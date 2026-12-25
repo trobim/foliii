@@ -1,0 +1,55 @@
+{
+  "contexte": "Concept art for an ORIGINAL funny lane-defence game for children aged 10 to 13. Original characters and design only: no characters, plants, zombies, logos or interface copied from any existing game. STYLE: hand-drawn 2D CARTOON for a mobile game: bold clean dark outlines, big expressive goofy faces with large round eyes, exaggerated silly shapes, saturated cheerful colours, smooth cel shading with soft gradients and glossy highlights. NOT felt, NOT wool, NOT 3D render, NOT pixel art, NOT photo. The reference images show the heroes ONLY for their fur colours and markings: redraw them completely in the cartoon style, never copy the felt texture. Image 1 = POPCORN: white body, blue-grey patches around the eyes, white stripe on the forehead, pink ears. Image 2 = CHOCOLAT: dark brown and red-orange swirly tousled fur. Image 3 = MIMOU: orange and cream bands. Image 4 = POUPI: white with light brown patches. Guinea pigs are round and potato-shaped, with small round ears and tiny paws and NO TAIL. Slapstick only: no blood, no injuries, no dark red liquid, no weapons that look real. NO text, NO letters, NO logo anywhere in the image.\n",
+  "rendus": [
+    {
+      "id": "PG-1A-jardin-trait",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a landscape phone game, seen from the front and slightly from above. A sunny back garden lawn made of a neat checkerboard of light and dark green grass tiles, exactly FIVE horizontal rows and nine columns, filling most of the image. On the far LEFT edge, a cosy red wooden barn overflowing with golden hay, with one big round hay bale waiting at the left end of each row. On the far RIGHT edge, a hedge with a broken gate where the enemies come in. DEFENDERS stand on the left half, one per tile, all facing RIGHT: Popcorn in a tiny cape ready to jump; Chocolat with green vines growing out of the ground around her; Mimou puffing a little flame from his mouth; Poupi blowing icy blue snowflakes along his row; a huge very fluffy long-haired guinea pig sitting like a wall; a tiny baby guinea pig spitting melon pips. In the leftmost column, two corn plants whose cobs are popping fluffy white popcorn. ENEMIES come from the right half, all facing LEFT, spread over the rows: two grumpy round robot vacuum cleaners with angry headlight eyes, one tall canister vacuum with a long wobbly hose sucking up wisps of hay, two funny zombie carrots walking stiffly with arms stretched forward, wilted leaves, droopy eyelids and patches of earth, and one sneaky orange fox tiptoeing with a mischievous grin and a hay sack over the shoulder. INTERFACE: one slim row of six rounded cards along the top, each with a guinea pig portrait and a small popcorn price number, a popcorn counter showing 150 at the top left, and a small round pause button at the top right. Clear, readable, not crowded. VARIANT: very thick dark outlines, flat bright colours, simple shapes like a TV cartoon."
+    },
+    {
+      "id": "PG-1B-jardin-peint",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a landscape phone game, seen from the front and slightly from above. A sunny back garden lawn made of a neat checkerboard of light and dark green grass tiles, exactly FIVE horizontal rows and nine columns, filling most of the image. On the far LEFT edge, a cosy red wooden barn overflowing with golden hay, with one big round hay bale waiting at the left end of each row. On the far RIGHT edge, a hedge with a broken gate where the enemies come in. DEFENDERS stand on the left half, one per tile, all facing RIGHT: Popcorn in a tiny cape ready to jump; Chocolat with green vines growing out of the ground around her; Mimou puffing a little flame from his mouth; Poupi blowing icy blue snowflakes along his row; a huge very fluffy long-haired guinea pig sitting like a wall; a tiny baby guinea pig spitting melon pips. In the leftmost column, two corn plants whose cobs are popping fluffy white popcorn. ENEMIES come from the right half, all facing LEFT, spread over the rows: two grumpy round robot vacuum cleaners with angry headlight eyes, one tall canister vacuum with a long wobbly hose sucking up wisps of hay, two funny zombie carrots walking stiffly with arms stretched forward, wilted leaves, droopy eyelids and patches of earth, and one sneaky orange fox tiptoeing with a mischievous grin and a hay sack over the shoulder. INTERFACE: one slim row of six rounded cards along the top, each with a guinea pig portrait and a small popcorn price number, a popcorn counter showing 150 at the top left, and a small round pause button at the top right. Clear, readable, not crowded. VARIANT: thinner coloured outlines, rich painterly shading, more volume and light, lush detailed garden with flowers and warm afternoon sun."
+    },
+    {
+      "id": "PG-2-equipe",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png"
+      ],
+      "texte": "CHARACTER LINE-UP of the defenders on a plain soft pale green background, two rows of four, well separated, full body, same scale logic. Top row: Popcorn in a tiny blue cape leaping with both feet forward like a wrestler; Chocolat with curling green jungle vines sprouting around her, one leafy vine tied like a headband; Mimou with puffed cheeks blowing a small cheerful flame, holding a chilli pepper; Poupi with a pale blue scarf blowing an icy breath of snowflakes. Bottom row: a gigantic long-haired guinea pig, fluffy like a mop, sitting calmly as a wall, only its nose and eyes visible; a guinea pig with a miner's helmet and lamp popping out of a molehill; a tiny baby guinea pig spitting melon pips from puffed cheeks; a potted corn plant with a cute face whose cob is bursting with white popcorn."
+    },
+    {
+      "id": "PG-3-ennemis",
+      "ratio": "16:9",
+      "references": [],
+      "texte": "CHARACTER LINE-UP of the three enemy gangs on a plain soft lilac background, three clear groups side by side, full body, facing left. LEFT GROUP, the VACUUM CLEANERS: a small round robot vacuum with furious headlight eyes and a whirling brush moustache; a tall canister vacuum on wheels with a long hose like an elephant trunk and a bulging bag; a handheld vacuum flying like a wasp. MIDDLE GROUP, the SNEAKY FOXES: a fox tiptoeing with a hay sack; a fox badly disguised as a bush with only the eyes and tail showing; a fox digging out of a tunnel with goggles. RIGHT GROUP, the ZOMBIE CARROTS: a wilted zombie carrot walking with stiff arms and droopy eyelids; a carrot wearing an upside-down flowerpot as a helmet; a very fat giant carrot carrying two baby carrots on its shoulders. All goofy and funny, never frightening."
+    },
+    {
+      "id": "PG-4-boss-nuit",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a landscape phone game, BOSS BATTLE at night. A garden lawn made of a checkerboard of five horizontal rows, blue moonlight, glowing fireflies, lanterns, stars, low mist on the right. On the left, the hay barn with warm light in its windows and five round hay bales. On the RIGHT, filling the full height of the lawn, the giant boss: a colossal old-fashioned vacuum cleaner on huge wheels, with angry glowing yellow headlights, a giant toothy nozzle mouth, a patched swollen bag, and a sly fox pilot with aviator goggles sitting in a cockpit on top; zombie carrots pour out of a hatch at its side. It sucks in leaves, hay and popcorn in a big swirling wind. On the left, the guinea pigs hold on: Popcorn in a cape leaping at the boss, Chocolat's vines wrapped around the hose, Mimou blowing flame, Poupi freezing a wheel in a block of ice, a huge fluffy guinea pig whose long hair is blown sideways. INTERFACE: a slim row of six rounded cards along the top, a boss health bar at the bottom. Epic and funny, not frightening."
+    }
+  ]
+}
