@@ -147,4 +147,11 @@ test('la glissade de Poupi : sans bouger, il gagne ; rien n’est perdu, on peut
   // Il est toujours dans sa grotte, prêt pour la revanche.
   await expect(poupi).toBeAttached();
   expect((await lire(page)).neige.poupi.retrouve).toBe(false);
+
+  // Le bouton Retour du téléphone sort de la glissade sans quitter le jeu.
+  await appuyer(poupi);
+  await expect(course).toHaveCount(1);
+  await page.goBack();
+  await expect(course).toHaveCount(0);
+  await expect(poupi).toBeAttached();
 });

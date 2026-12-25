@@ -193,7 +193,7 @@ export const TEXTES_AVENTURE = {
     offrir: 'Offrir',
     champignon: 'Champignon',
     reussi: 'Miam ! +1 flocon',
-    rate: 'Pas maintenant…',
+    rate: 'Raté ! Vise le vert.',
     fuite: 'Il sursaute et file ! Ses flocons restent.',
     /** Essais restants (nom accessible). */
     essais: 'Essais : {n}',

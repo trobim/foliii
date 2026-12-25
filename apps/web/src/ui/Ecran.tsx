@@ -148,6 +148,7 @@ import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
 import { EcranAccueil, PageConnexion } from './Accueil';
 import { retirerAccueilStatique, useModelesCalmes } from './chargement';
+import { useRetour } from './useRetour';
 import { essaiSansCompte, essaiSansTuto } from './compte';
 import {
   BandeauTuto,
@@ -2675,6 +2676,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     suiteAventure.current = null;
     if (r?.neige?.adopte || r?.neige?.attente) apresNeige(r);
   };
+  // Le bouton Retour du téléphone rentre au Mont Givre, comme « Quitter ».
+  useRetour(aventure !== null, fermerAventure);
 
   /** Fin de la glissade : battu, Poupi vient ; sinon rien ne change, on peut rejouer. */
   const arriveeGlissade = (place: number) => {

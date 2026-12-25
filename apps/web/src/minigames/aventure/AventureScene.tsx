@@ -60,7 +60,7 @@ const TEINTES = {
   alerte: '#ff9a6b',
   halo: '#ffe694',
   anneau: '#fff6e2',
-  vert: '#7ed3a0',
+  vert: '#3cc47e',
   touffe: '#6d9fdc',
 } as const;
 
@@ -445,6 +445,8 @@ const GEO_HALO = new RingGeometry(0.98, 1.1, 48).rotateX(-Math.PI / 2);
 
 const RAYON_CERCLE = 1.75;
 const LARGEUR_CERCLE = 0.4;
+/** Le cercle se dessine après le sol (−1), avant les ombres et la neige qui tombe (0). */
+const ORDRE_CERCLE = -0.5;
 const GEO_CERCLE = new RingGeometry(
   RAYON_CERCLE - LARGEUR_CERCLE / 2,
   RAYON_CERCLE + LARGEUR_CERCLE / 2,
@@ -495,11 +497,28 @@ function Cercle({
     boule.current?.position.set(Math.cos(a) * RAYON_CERCLE, 0.24, -Math.sin(a) * RAYON_CERCLE);
     if (boule.current) boule.current.rotation.set(0, a, a * 3);
   });
+  // Ordre de dessin imposé : Three.js trie les matières transparentes par le milieu de leur
+  // géométrie. Un vert au fond du cercle passait donc avant l'anneau, qui le recouvrait.
   return (
     <group position={[POSITION_GIVRE.x, 0, POSITION_GIVRE.z]}>
-      <mesh geometry={GEO_LISERE} material={matieres.bord} position={[0, 0.032, 0]} />
-      <mesh geometry={GEO_CERCLE} material={matieres.fond} position={[0, 0.03, 0]} />
-      <mesh geometry={geoVert} material={matieres.vert} position={[0, 0.036, 0]} />
+      <mesh
+        geometry={GEO_CERCLE}
+        material={matieres.fond}
+        position={[0, 0.03, 0]}
+        renderOrder={ORDRE_CERCLE}
+      />
+      <mesh
+        geometry={GEO_LISERE}
+        material={matieres.bord}
+        position={[0, 0.032, 0]}
+        renderOrder={ORDRE_CERCLE + 0.1}
+      />
+      <mesh
+        geometry={geoVert}
+        material={matieres.vert}
+        position={[0, 0.036, 0]}
+        renderOrder={ORDRE_CERCLE + 0.2}
+      />
       <mesh
         ref={boule}
         geometry={GEO.boule}
