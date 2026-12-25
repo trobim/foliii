@@ -1235,5 +1235,10 @@
   "Les Andes": "And Dağları",
   "{nom} a un nouvel ami lama 🦙": "{nom} yeni bir lama dost edindi 🦙",
   "Village": "Köy",
-  "La course": "Yarış"
+  "La course": "Yarış",
+  "{n} jours": "{n} gün",
+  "{n} h": "{n} sa",
+  "{n} min": "{n} dk",
+  "{a} et {b}": "{a} ve {b}",
+  "Reposer": "Yerleştir"
 }

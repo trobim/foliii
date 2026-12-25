@@ -91,7 +91,7 @@ export const TEXTES_RESERVE = traduire({
     vendre: 'Vendre',
     ranger: 'Ranger',
     /** Dans la réserve : reposer l'objet dans la ferme. */
-    sortir: 'Sortir',
+    sortir: 'Reposer',
   },
   /** « Vendre » touché une fois : son mot devient celui-ci, un second toucher vend. */
   confirmer: 'Sûr ?',

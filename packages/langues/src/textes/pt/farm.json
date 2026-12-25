@@ -1235,5 +1235,10 @@
   "Les Andes": "Os Andes",
   "{nom} a un nouvel ami lama 🦙": "{nom} tem um novo amigo lama 🦙",
   "Village": "Aldeia",
-  "La course": "A corrida"
+  "La course": "A corrida",
+  "{n} jours": "{n} dias",
+  "{n} h": "{n} h",
+  "{n} min": "{n} min",
+  "{a} et {b}": "{a} e {b}",
+  "Reposer": "Repor"
 }
