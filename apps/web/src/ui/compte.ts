@@ -47,6 +47,11 @@ export interface CompteLocal {
   revision: number | null;
   /** Une action du joueur n'a pas encore été envoyée (survit à un rechargement). */
   enAttente: boolean;
+  /**
+   * Heure (ms) de l'entrée dans le compte : reste la même quand les jetons sont rafraîchis,
+   * change à chaque nouvelle connexion. Absente d'un compte noté avant le 25 décembre 2026.
+   */
+  entree?: number;
 }
 
 function lireBrut(stockage: Stockage, cle: string): string | null {
@@ -73,6 +78,7 @@ export function lireCompte(stockage: Stockage): CompteLocal | null {
       joueur: joueur.data,
       revision,
       enAttente: lu.enAttente === true,
+      ...(typeof lu.entree === 'number' ? { entree: lu.entree } : {}),
     };
   } catch {
     return null;

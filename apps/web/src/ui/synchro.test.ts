@@ -265,10 +265,40 @@ describe('synchro : conflit et relecture', () => {
     expect(m.envois).toHaveLength(1);
   });
 
-  it('relève régulière : pas encore rattaché → rien', async () => {
-    const m = monter({ revision: null });
+  it('relève régulière : pas encore rattaché (première lecture ratée) → nouvel essai', async () => {
+    const m = monter({ revision: null, locale: creerFerme(T0) });
+    m.reponsesGet.push({ ok: false, erreur: 'reseau' });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(0);
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 158 }), revision: 686 },
+    });
     await m.synchro.releve();
-    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.locale().pieces).toBe(158);
+    expect(lireCompte(m.stockage)?.revision).toBe(686);
+  });
+
+  it('relève régulière : choix de ferme en attente → rien n’est relu', async () => {
+    const m = monter({ revision: null });
+    const serveur = json({ ...creerFerme(T0), pieces: 158 });
+    m.reponsesGet.push({ ok: true, donnees: { ferme: serveur, revision: 686 } });
+    await m.synchro.relire();
+    expect(m.synchro.choix).not.toBeNull();
+    await m.synchro.releve();
+    expect(m.api.lireFerme).toHaveBeenCalledTimes(1);
+  });
+
+  it('deux rattachements ensemble : la ferme du compte arrive une fois, sans question', async () => {
+    const m = monter({ revision: null, locale: creerFerme(T0) });
+    const serveur = json({ ...creerFerme(T0), pieces: 158 });
+    m.reponsesGet.push(
+      { ok: true, donnees: { ferme: serveur, revision: 686 } },
+      { ok: true, donnees: { ferme: serveur, revision: 686 } },
+    );
+    await Promise.all([m.synchro.relire(), m.synchro.releve()]);
+    expect(m.synchro.choix).toBeNull();
+    expect(m.locale().pieces).toBe(158);
   });
 
   it('même révision : la ferme de l’appareil reste', async () => {
@@ -526,6 +556,64 @@ describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
     expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
     expect(m.locale().pieces).toBe(25);
     expect(m.synchro.etat).toBe('sauve');
+  });
+});
+
+describe('synchro : jetons rafraîchis pendant une requête (session de plus d’une heure)', () => {
+  /** L'API range de nouveaux jetons dans le compte avant de répondre (voir creerSynchro). */
+  const rafraichir = (m: ReturnType<typeof monter>) =>
+    ecrireCompte(m.stockage, {
+      ...lireCompte(m.stockage)!,
+      session: { ...SESSION, accessToken: 'a2', refreshToken: 'r2' },
+    });
+
+  it('entré sur la page des jeux, ferme ouverte plus tard : la ferme du compte arrive', async () => {
+    const m = monter({ compte: false, locale: creerFerme(T0) });
+    m.synchro.noterEntree(SESSION, JOUEUR);
+    m.api.lireFerme.mockImplementationOnce(async () => {
+      rafraichir(m);
+      const ferme = json({ ...creerFerme(T0), pieces: 158 });
+      return { ok: true as const, donnees: { ferme, revision: 686 } };
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(158);
+    expect(lireCompte(m.stockage)).toMatchObject({
+      revision: 686,
+      session: { refreshToken: 'r2' },
+    });
+  });
+
+  it('relecture : la ferme plus récente du serveur est adoptée', async () => {
+    const m = monter();
+    m.api.lireFerme.mockImplementationOnce(async () => {
+      rafraichir(m);
+      const ferme = json({ ...creerFerme(T0), pieces: 60 });
+      return { ok: true as const, donnees: { ferme, revision: 5 } };
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(60);
+  });
+
+  it('envoi : la nouvelle révision est notée (pas de faux conflit ensuite)', async () => {
+    const m = monter();
+    m.api.enregistrerFerme.mockImplementationOnce(async () => {
+      rafraichir(m);
+      return { ok: true as const, donnees: { revision: 5 } };
+    });
+    m.jouer({ ...m.locale(), pieces: 26 });
+    await m.synchro.envoyer();
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 5, enAttente: false });
+  });
+
+  it('sorti puis rentré dans le même compte pendant la requête : la réponse est ignorée', async () => {
+    const m = monter({ locale: creerFerme(T0) });
+    m.api.enregistrerFerme.mockImplementationOnce(async () => {
+      m.synchro.noterEntree({ ...SESSION, refreshToken: 'r2' }, JOUEUR);
+      return { ok: true as const, donnees: { revision: 5 } };
+    });
+    m.jouer({ ...m.locale(), pieces: 26 });
+    await m.synchro.envoyer();
+    expect(lireCompte(m.stockage)?.revision).toBeNull();
   });
 });
 
