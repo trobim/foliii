@@ -59,6 +59,7 @@ async function phrasesDe(jeu: Jeu): Promise<Set<string>> {
   if (jeu === 'farm')
     return new Set([
       ...(await phrasesDesConstantes(() => import(`${RACINE}${CONTENT}/index.ts?farm`))),
+      ...phrasesDuCode('packages/game-core/src/**/*.ts'),
       ...phrasesDuCode('apps/web/src/**/*.{ts,tsx}'),
       ...phrasesDeLaPage('apps/web/farm/index.html'),
     ]);

@@ -92,7 +92,7 @@ describe('journal de Piquou', () => {
     expect(entrees).toEqual([
       { genre: 'naissance', nom: 'Noisette', n: 1 },
       { genre: 'naissance', nom: '', n: 2 },
-      { genre: 'page', type: 'Abyssin' },
+      { genre: 'page', type: 'abyssin' },
     ]);
     const textes = ajouterAuJournal([], entrees, 1).map(texteEntree);
     expect(textes).toEqual([

@@ -31,6 +31,8 @@ describe('remplir', () => {
     installer('en', {});
     expect(remplir('{n} {n|coin|coins}', { n: 1 })).toBe('1 coin');
     expect(remplir('{n} {n|coin|coins}', { n: 0 })).toBe('0 coins');
+    installer('de', {});
+    expect(remplir('{n} {n|Punkt|Punkte}', { n: nombre(1000) })).toBe('1.000 Punkte');
     installer('fr', {});
     expect(remplir('{n} {n|pièce|pièces}', { n: 0 })).toBe('0 pièce');
   });

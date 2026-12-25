@@ -202,6 +202,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../content
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../langues
     devDependencies:
       fast-check:
         specifier: ^4.11.0

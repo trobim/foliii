@@ -10,6 +10,7 @@ import {
   type SorteEnvie,
   type SorteStock,
 } from '@foliii/content';
+import { enPhrase } from '@foliii/langues';
 import type { Ferme, Message, Stock, Valeurs } from './types';
 
 /*
@@ -87,7 +88,7 @@ export function nomSorte(sorte: SorteEnvie): string {
     NOURRITURES.find((n) => n.id === sorte) ??
     LEGUMES.find((l) => l.id === sorte) ??
     FRUITS.find((f) => f.id === sorte);
-  return x ? x.nom.toLowerCase() : sorte;
+  return x ? enPhrase(x.nom) : sorte;
 }
 
 /** Ce qu'une sorte rend à un cochon d'Inde qui la mange (satiété, bonheur), ou `undefined`. */
