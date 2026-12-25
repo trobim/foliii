@@ -14,6 +14,11 @@ import {
   FRIGO,
   GLACON,
   RAFALE,
+  CHARBON,
+  DRAISINE,
+  LOCO,
+  POUTRE,
+  TRAIN,
   CHOURAVE,
   cranArme,
   creerMonde,
@@ -38,7 +43,7 @@ import {
   VISEE,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
-import { tomberMeteore } from './pieges';
+import { lancerPoutre, tomberMeteore } from './pieges';
 
 const VIDE: Niveau = {
   id: 'potager',
@@ -825,12 +830,155 @@ describe('le volcan', () => {
   });
 });
 
+describe('le train', () => {
+  const TOIT: Niveau = { ...VIDE, id: 'train', vide: true, plateformes: [] };
+  const solide = (heros: Heros = 'popcorn', niveau = TOIT): Monde => {
+    const m = monde(heros, niveau);
+    m.joueur.invincible = 0;
+    return m;
+  };
+
+  it('un trou entre deux wagons coûte une vie et renvoie en l’air : on en ressort toujours', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = solide(heros, { ...TOIT, boue: [{ x: 300, l: 250 }] });
+      m.joueur.x = 330;
+      jouer(m, {}, 2);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie - 1);
+      jouer(m, { droite: true }, 200);
+      expect(m.joueur.x).toBeGreaterThan(550);
+      expect(m.joueur.vie).toBeGreaterThanOrEqual(HEROS[heros].vie - 3);
+    }
+  });
+
+  it('la poutre siffle avant de passer, touche qui saute, jamais qui court', () => {
+    for (const saute of [false, true])
+      for (const heros of ['popcorn', 'chocolat'] as const) {
+        const m = solide(heros);
+        jouer(m, {}, 1);
+        lancerPoutre(m);
+        expect(m.evenements).toContainEqual({ type: 'sifflet' });
+        const passe = POUTRE.alerte + (m.largeurVue + POUTRE.l * 2) / POUTRE.vitesse;
+        for (let i = 0; i < passe; i++) {
+          // Il saute au moment où elle arrive sur lui.
+          const poutre = m.tirs.find((t) => t.type === 'poutre');
+          const pres = !!poutre && poutre.reste === 0 && poutre.x - m.joueur.x < 220;
+          jouer(m, { droite: !saute, saut: saute && pres }, 1);
+        }
+        expect(m.tirs.some((t) => t.type === 'poutre')).toBe(false);
+        expect(m.joueur.vie).toBe(HEROS[heros].vie - (saute ? 1 : 0));
+      }
+  });
+
+  it('la poutre épargne aussi le héros debout sur une caisse', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = solide(heros, { ...TOIT, obstacles: [{ type: 'caisse', x: 300 }] });
+      Object.assign(m.joueur, { x: 300, y: SOL - 60 });
+      jouer(m, {}, 30);
+      expect(m.joueur.y).toBeLessThan(SOL - 20);
+      lancerPoutre(m);
+      jouer(m, {}, 260);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+    }
+  });
+
+  it('une draisine ne charge jamais pendant qu’une poutre passe', () => {
+    const m = solide();
+    m.joueur.invincible = 9999;
+    const e = ajouterEnnemi(m, 'draisine', m.camera + m.largeurVue - 60);
+    while (e.etat !== 'elan') jouer(m, {}, 1);
+    lancerPoutre(m);
+    while (m.tirs.some((t) => t.type === 'poutre')) {
+      expect(e.etat).toBe('elan');
+      jouer(m, {}, 1);
+    }
+    jouer(m, {}, 2);
+    expect(e.etat).toBe('charge');
+  });
+
+  it('le charbon brûle un moment sur le toit, puis s’éteint ; dans un trou, tout de suite', () => {
+    const tomber = (boue: Niveau['boue']): Monde => {
+      const m = solide('popcorn', { ...TOIT, boue });
+      const tir = { ami: false, x: 300, y: SOL - 30, vx: 0, vy: 2, g: 0.1, reste: 200 };
+      ajouterTir(m, { type: 'charbon', ...tir });
+      jouer(m, {}, 30);
+      return m;
+    };
+    const m = tomber([]);
+    expect(m.tirs.map((t) => t.type)).toEqual(['charbon']);
+    m.joueur.x = 300;
+    jouer(m, {}, 1);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie - 1);
+    jouer(m, {}, CHARBON.brule);
+    expect(m.tirs).toEqual([]);
+    expect(tomber([{ x: 250, l: 100 }]).tirs).toEqual([]);
+  });
+
+  it('le bandit se ramasse avant de sauter, et retombe là où était le héros', () => {
+    const m = solide();
+    const e = ajouterEnnemi(m, 'bandit', m.joueur.x + 180);
+    const vus = new Set<string>();
+    for (let i = 0; i < 200 && e.etat !== 'attente'; i++) {
+      jouer(m, {}, 1);
+      vus.add(e.etat);
+    }
+    expect([...vus].slice(-3)).toEqual(['elan', 'bond', 'attente']);
+    expect(Math.abs(e.x - m.joueur.x)).toBeLessThan(40);
+  });
+
+  it('la draisine traverse l’écran, freine au bord, puis tire vers le héros', () => {
+    const m = solide();
+    m.joueur.invincible = 9999;
+    const e = ajouterEnnemi(m, 'draisine', m.camera + m.largeurVue - 40);
+    for (let i = 0; i < 400 && e.etat !== 'pose'; i++) jouer(m, {}, 1);
+    expect(e.x).toBeLessThan(m.camera + 40);
+    jouer(m, {}, DRAISINE.freine + DRAISINE.ecart + 2);
+    expect(e.dir).toBe(1);
+    expect(m.tirs.some((t) => t.type === 'pois' && t.vx > 0)).toBe(true);
+  });
+
+  it('le canon à vapeur repousse un légume, jamais un boss', () => {
+    const place = (type: 'chourave' | 'loco', tire: boolean): number => {
+      const m = solide();
+      const e = ajouterEnnemi(m, type, 400);
+      const tir = { type: 'vapeur', ami: true, vx: 6, vy: 0, g: 0, reste: 20 } as const;
+      if (tire) ajouterTir(m, { ...tir, x: type === 'loco' ? 400 : 340, y: SOL - 20, touches: [] });
+      jouer(m, {}, 12);
+      expect(e.vie < e.vieMax).toBe(tire);
+      return e.x;
+    };
+    expect(place('chourave', true) - place('chourave', false)).toBeGreaterThan(6);
+    expect(place('loco', true)).toBe(place('loco', false));
+  });
+
+  it('la Loco-Patate charge sans jamais coincer le héros, et siffle avant ses poutres', () => {
+    for (const largeurVue of [480, 880]) {
+      const m = creerMonde('chocolat', { niveau: TRAIN, reprise: 5, largeurVue, graine: 3 });
+      let loco = m.ennemis.find((e) => e.type === 'loco');
+      let mini = Infinity;
+      let sifflets = 0;
+      for (let i = 0; i < 60 * 60; i++) {
+        m.joueur.vie = HEROS.chocolat.vie;
+        // On marche jusqu'à l'arène, puis on attend collé au bord gauche.
+        jouer(m, loco ? { gauche: true } : { droite: true }, 1);
+        loco ??= m.ennemis.find((e) => e.type === 'loco');
+        sifflets += m.evenements.filter((e) => e.type === 'sifflet').length;
+        if (loco) mini = Math.min(mini, loco.x - m.camera);
+      }
+      expect(loco).toBeDefined();
+      expect(mini).toBeLessThan(largeurVue * 0.5);
+      expect(mini).toBeGreaterThan(largeurVue * 0.48 - LOCO.charge - 1);
+      expect(sifflets).toBeGreaterThan(2);
+    }
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
   ['grotte', GROTTE],
   ['frigo', SURGELES],
   ['volcan', VOLCAN],
+  ['train', TRAIN],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.

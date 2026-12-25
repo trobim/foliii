@@ -11,8 +11,20 @@ export const PARTIE_METAL_MAX_OCTETS = 8 * 1024;
 
 export const HerosMetalSchema = z.enum(['popcorn', 'chocolat']);
 
-/** Les niveaux, dans l'ordre de la carte. */
-export const NIVEAUX_METAL = ['potager', 'serre', 'grotte', 'frigo', 'volcan'] as const;
+/** Les niveaux, dans l'ordre de la carte : le monde 1, puis le monde 2. */
+export const NIVEAUX_METAL = [
+  'potager',
+  'serre',
+  'grotte',
+  'frigo',
+  'volcan',
+  'train',
+  'pirates',
+  'marais',
+  'usine',
+  'ciel',
+  'espace',
+] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
 
@@ -88,8 +100,8 @@ export const ConflitMetalSchema = z.object({
 export type ConflitMetal = z.infer<typeof ConflitMetalSchema>;
 
 /**
- * Plafond d'un record montré aux amis : une très bonne partie en fait moins de 30 000. Le score vient
- * du navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
+ * Plafond d'un record montré aux amis : une très bonne partie en fait bien moins. Le score vient du
+ * navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
  */
 export const RECORD_METAL_MAX = 200_000;
 

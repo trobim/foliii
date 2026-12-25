@@ -171,6 +171,33 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé se regarde', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOISIR').click();
+  await expect(bouton(page, /POTAGER/)).toBeVisible();
+  await bouton(page, 'MONDE 2').click();
+  await expect(bouton(page, /TRAIN/)).toBeDisabled();
+  await expect(page.locator('#lieu')).toContainText('Finis le monde d’avant');
+  await expect(bouton(page, 'JOUER')).toBeHidden();
+  await bouton(page, 'MONDE 1').click();
+  await expect(bouton(page, 'JOUER')).toBeVisible();
+
+  await page.goto('/metal/?niveau=train');
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /TRAIN/)).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: 'test-results/metal-monde2.png' });
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-train.png' });
+  expect(erreurs).toEqual([]);
+});
+
 test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ page }) => {
   await bouton(page, 'RECORDS').click();
   await expect(page.locator('#astuce')).toContainText('Connecte-toi');

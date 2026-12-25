@@ -1,8 +1,19 @@
 import { ajouterEnnemi, ajouterTir, blesser } from './avancer';
 import { lancer, passer, roulerNeige } from './ennemis';
 import { hasard } from './monde';
-import { tomberMeteore, tomberStalactite } from './pieges';
-import { BARON, BROCOLOSSE, ENNEMIS, FRIGO, GEYSER, ROI, SOL, TANK } from './reglages';
+import { lancerPoutre, tomberMeteore, tomberStalactite } from './pieges';
+import {
+  BARON,
+  BROCOLOSSE,
+  ENNEMIS,
+  FRIGO,
+  GEYSER,
+  LOCO,
+  POUTRE,
+  ROI,
+  SOL,
+  TANK,
+} from './reglages';
 import type { Ennemi, Monde } from './types';
 
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
@@ -397,5 +408,57 @@ export function avancerRoi(m: Monde, e: Ennemi): void {
       });
     }
     if (pas >= 22 * (coups - 1) + 30) passer(e, 'attente');
+  }
+}
+
+/**
+ * La Locomotive-Patate : ses cheminées crachent du charbon qui reste à brûler, elle tape le toit
+ * (des ondes à sauter), charge, et siffle une poutre de signal (là, surtout ne pas sauter).
+ */
+export function avancerLoco(m: Monde, e: Ennemi): void {
+  const colere = e.vie < e.vieMax / 2;
+  const place = m.camera + m.largeurVue - 78;
+  e.dir = -1;
+  if (e.etat === 'arrive' || e.etat === 'recule') {
+    const sens = e.x > place ? -1 : 1;
+    e.x += sens * Math.min(LOCO.recul, Math.abs(place - e.x));
+    if (Math.abs(place - e.x) < 1) passer(e, 'attente');
+    return;
+  }
+  if (m.fin > 0) return;
+  const pas = e.t - LOCO.visee;
+  if (e.etat === 'charge') {
+    if (pas < 0) return;
+    e.x -= LOCO.charge;
+    // Il reste toujours de la place derrière.
+    if (e.x < m.camera + m.largeurVue * 0.48) passer(e, 'recule');
+    return;
+  }
+  e.x += Math.max(-6, Math.min(6, place - e.x));
+  if (e.etat === 'attente') {
+    if (e.t < (colere ? LOCO.repos * 0.65 : LOCO.repos)) return;
+    const attaques = ['lance', 'frappe', 'rugit', 'charge'] as const;
+    passer(e, attaques[e.tour % attaques.length]!);
+    e.tour++;
+    if (colere && e.tour % 4 === 0 && m.ennemis.length < 2)
+      ajouterEnnemi(m, 'bandit', m.camera + m.largeurVue * 0.15, -20);
+  } else if (e.etat === 'lance') {
+    const coups = colere ? 6 : 4;
+    if (pas >= 0 && pas % 17 === 0) {
+      const cible = Math.min(e.x - 80, m.joueur.x + AUTOUR[(pas / 17) % 5]!);
+      const [dx, dy] = LOCO.cheminee;
+      lancer(m, 'charbon', e.x - dx, SOL - dy, cible, 6, LOCO.gravite);
+    }
+    if (pas >= 17 * (coups - 1)) passer(e, 'attente');
+  } else if (e.etat === 'frappe') {
+    const coups = colere ? 3 : 2;
+    if (pas >= 0 && pas % LOCO.ecartOndes === 0) frapperSol(m, e.x - 74, -1);
+    if (pas >= LOCO.ecartOndes * (coups - 1) + 30) passer(e, 'attente');
+  } else {
+    const coups = colere ? 2 : 1;
+    if (e.t % LOCO.ecartPoutres === 1 && e.t < LOCO.ecartPoutres * coups) lancerPoutre(m);
+    // Le toit est dégagé avant l'attaque suivante : on n'a jamais à sauter sous une poutre.
+    const fin = LOCO.ecartPoutres * (coups - 1) + POUTRE.alerte;
+    if (e.t >= fin + (m.largeurVue + POUTRE.l * 2) / POUTRE.vitesse) passer(e, 'attente');
   }
 }
