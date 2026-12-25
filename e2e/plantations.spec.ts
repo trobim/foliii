@@ -393,6 +393,23 @@ test.describe('Plantations payantes et garde-manger', () => {
     expect(erreurs).toEqual([]);
   });
 
+  test('garde-manger : l’agrandissement ouvre sa carte ; la flèche y revient, la croix ferme tout', async ({
+    page,
+  }) => {
+    await ouvrir(page, { ...ferme(300), xp: 100000 });
+    await appuyer(bouton(page, 'Garde-manger'));
+    const agrandir = garde(page).getByTestId('construction-gardeManger2').getByRole('button');
+    const achat = page.getByRole('dialog', { name: 'Grand garde-manger' });
+    await agrandir.click();
+    await achat.getByRole('button', { name: 'Retour' }).click();
+    await expect(achat).toHaveCount(0);
+    await expect(garde(page)).toBeVisible();
+    await agrandir.click();
+    await achat.getByRole('button', { name: 'Fermer' }).click();
+    await expect(achat).toHaveCount(0);
+    await expect(garde(page)).toHaveCount(0);
+  });
+
   test('garde-manger plein : la récolte est refusée gentiment et la plante reste prête', async ({
     page,
   }) => {

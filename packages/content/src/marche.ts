@@ -889,7 +889,6 @@ export const TEXTES_MARCHE = {
     bonusTresContent: 'Très content +{n} %',
     /** Carte d'achat. */
     acheter: 'Acheter',
-    plusTard: 'Plus tard',
     manque: 'Encore {n} pièces',
     cadenasNiveau: 'Niveau {n}',
     bientot: 'Bientôt !',

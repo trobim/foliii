@@ -1438,12 +1438,6 @@ body,
   content: attr(data-n);
 }
 
-/* Libellé au-dessus du disque : la pastille passe en haut, pour ne pas le cacher. */
-.libelle-dessus .pastille-compteur {
-  top: -6px;
-  bottom: auto;
-}
-
 /* À 0 : pastille grise en pointillés (la forme le dit aussi, pas seulement la couleur). */
 .pastille-compteur.zero {
   color: var(--couleur-encre-grise);

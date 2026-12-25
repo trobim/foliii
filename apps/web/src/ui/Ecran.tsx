@@ -3197,10 +3197,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteGardeManger
           ferme={ferme}
           onAcheterGranules={acheterGranules}
-          onAgrandir={(achat) => {
-            setGardeMangerOuvert(false);
-            setAchatOuvert(achat);
-          }}
+          onAgrandir={setAchatOuvert}
           onFermer={() => setGardeMangerOuvert(false)}
         />
       )}
@@ -3310,7 +3307,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }
           onAcheter={acheterOuvert}
           onRetour={
-            catalogue
+            catalogue || gardeMangerOuvert
               ? () => {
                   setAchatOuvert(null);
                   setCoteAchat(null);
@@ -3321,6 +3318,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setAchatOuvert(null);
             setCoteAchat(null);
             setCatalogue(false);
+            setGardeMangerOuvert(false);
           }}
         />
       )}

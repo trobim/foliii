@@ -271,8 +271,7 @@ describe('récoltes, XP et textes des cultures', () => {
     expect(T.libelles.prix).toBe('{n}');
     expect(T.libelles.donne).toBe('donne {n}');
     expect(T.gardeManger.places).toBe('{n} / {max} places');
-    // Boutons en un mot.
-    for (const b of [T.gardeManger.fermer]) expect(b).not.toMatch(/\s/);
+    expect(T.gardeManger.fermer).toBe('Fermer');
   });
 
   it('noms courts, émoji pour les icônes et description visuelle feutrine', () => {

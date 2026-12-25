@@ -174,7 +174,7 @@ interface AchatProps {
   sousTitre?: string | undefined;
   onAcheter: () => void;
   onFermer: () => void;
-  /** Ouverte depuis « Construire » : la flèche y revient, la croix ferme tout. */
+  /** Ouverte depuis « Construire » ou le garde-manger : la flèche y revient, la croix ferme tout. */
   onRetour?: (() => void) | undefined;
 }
 
