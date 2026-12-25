@@ -231,7 +231,8 @@ fenetre.addEventListener('click', (e) => {
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
-  echap();
+  // Téléphone debout, la fenêtre est cachée : la fermer relancerait le niveau sans qu'on le voie.
+  if (!debout.matches) echap();
 });
 
 // --- Écrans ---------------------------------------------------------------------------------------

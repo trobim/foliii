@@ -7,6 +7,7 @@ const bouton = (page: Page, name: string | RegExp) =>
 type Fenetre = Window & {
   popcornGuard: {
     partie: {
+      t: number;
       popcorn: number;
       grains: { x: number; y: number }[];
       gardes: { qui: string; rang: number; col: number }[];
@@ -132,6 +133,11 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
   // La fenêtre de pause attend derrière, et le temps ne passe plus.
   await expect(page.locator('#fenetre')).toHaveJSProperty('open', true);
   await expect(page.locator('#fenetre')).toBeHidden();
+  const temps = () => page.evaluate(() => (window as unknown as Fenetre).popcornGuard.partie.t);
+  const avant = await temps();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  expect(await temps()).toBe(avant);
   await page.screenshot({ path: 'test-results/guard-debout.png' });
   await page.setViewportSize({ width: 860, height: 400 });
   await expect(tourner).toBeHidden();
