@@ -2,7 +2,7 @@
  * Tous les chiffres de Popcorn Metal. Unités : pixels du jeu (écran de 360 de haut) et pas de
  * simulation (60 par seconde).
  */
-export type Heros = 'popcorn' | 'chocolat';
+export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
 export type TypeEnnemi =
   | 'patate'
   | 'pois'
@@ -73,11 +73,15 @@ export interface ReglageHeros {
 export const HEROS: Record<Heros, ReglageHeros> = {
   popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
+  mimou: { vitesse: 2.3, saut: 7, sauts: 1, vie: 9, cadence: 6, cadenceBonus: 4 },
+  poupi: { vitesse: 2.15, saut: 7, sauts: 1, vie: 10, cadence: 17, cadenceBonus: 10 },
 };
 /** Points forts montrés sur la page des héros, de 1 à 5 (à accorder avec HEROS et les armes). */
 export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number }> = {
   popcorn: { vie: 3, vitesse: 4, force: 3 },
   chocolat: { vie: 5, vitesse: 3, force: 4 },
+  mimou: { vie: 3, vitesse: 3, force: 5 },
+  poupi: { vie: 4, vitesse: 3, force: 3 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
 /** Angles du tir au clavier et à la croix ; le stick, lui, vise où il veut. */
@@ -98,6 +102,42 @@ export const VISEE = {
 export const ARME_TENUE: Record<Heros, { x: number; y: number; l: number }> = {
   popcorn: { x: 5, y: -25, l: 42 },
   chocolat: { x: 4, y: -28, l: 45 },
+  mimou: { x: 5, y: -20, l: 45 },
+  poupi: { x: 4, y: -20, l: 47 },
+};
+/**
+ * Le chalumeau au piment de Mimou : il porte peu, mais traverse toute une file, et le légume
+ * touché continue de brûler (`feu` pas, un dégât tous les `chaque`). En avion, il porte plus loin.
+ */
+export const BRASIER = {
+  vitesse: 6,
+  degats: 1,
+  duree: 15,
+  enAvion: 34,
+  dispersion: 0.2,
+  feu: 90,
+  chaque: 30,
+};
+/** Les boules de neige de Poupi : le légume givré devient un bloc sur lequel on monte. */
+export const BOULE = { vitesse: 7.4, degats: 3, duree: 80, gravite: 0.13, elan: 0.9, gel: 200 };
+/**
+ * Le deuxième appui sur SAUT, en l'air. Mimou fonce tout droit dans une traînée de feu : rien ne la
+ * touche pendant `duree` pas, puis encore pendant `reste` pas.
+ */
+export const FONCE = { vitesse: 7.4, duree: 15, reste: 10, degats: 4, repos: 40, pique: 3 };
+/** Pour les deux. Sous `bas`, en retombant, l'appui attend le sol ; `portee` et `dessous` : ce que l'élan touche autour. */
+export const ELAN = { bas: 26, portee: 22, dessous: 14 };
+/** Quand la glace fond sous Poupi, il rebondit, un instant à l'abri. */
+export const FONTE = { rebond: 5, abri: 45 };
+/** Poupi, lui, plonge et glisse sur le ventre : il passe sous les tirs et givre ce qu'il touche. */
+export const GLISSE = {
+  plonge: 6.5,
+  vitesse: 5.2,
+  duree: 34,
+  degats: 2,
+  gel: 120,
+  h: 26,
+  epaule: -10,
 };
 
 /** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
@@ -189,6 +229,8 @@ export const ARME = { rapide: 2, cadence: 0.82, double: 3, ecart: 0.11, max: 6 }
 export const GROS_TIR = {
   popcorn: { tous: 5, degats: 3 },
   chocolat: { tous: 3, degats: 8, souffle: 5, rayon: 72 },
+  mimou: { tous: 6, degats: 4 },
+  poupi: { tous: 4, degats: 5 },
 };
 export const RAGE = { max: 100, parDegat: 1.3, degats: 14, rayon: 330, invincible: 60 };
 

@@ -34,5 +34,7 @@ export function piloter(m: Monde, c: Commande): void {
   j.auSol = false;
   // En sautant de l'avion, Popcorn garde son deuxième saut.
   j.sautsFaits = 1;
+  j.elan = 0;
+  j.elanFait = false;
   j.boue = 0;
 }

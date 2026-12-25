@@ -17,7 +17,7 @@ import {
   TONNEAU,
   VERRE,
 } from './reglages';
-import type { Monde, Plateforme } from './types';
+import type { Joueur, Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
 export const porte = (p: Plateforme): boolean => p.casse <= VERRE.tient;
@@ -144,6 +144,11 @@ function avancerCoulee(m: Monde): void {
   j.x = m.coulee + 12;
 }
 
+/** Pris par l'air ou un champignon, Poupi ne glisse plus : sans sol, sa glissade ne finirait pas. */
+function finirGlisse(j: Joueur): void {
+  if (j.heros === 'poupi') j.elan = 0;
+}
+
 export function avancerPieges(m: Monde): void {
   const j = m.joueur;
   m.vent = rafale(m);
@@ -161,6 +166,7 @@ export function avancerPieges(m: Monde): void {
     if (Math.abs(j.x - x) > SOUFFLE.l || j.y < SOL - SOUFFLE.h || j.y > SOL || m.avant.bas)
       continue;
     if (j.auSol) m.evenements.push({ type: 'rafale' });
+    finirGlisse(j);
     j.vy = Math.max(-SOUFFLE.max, j.vy - SOUFFLE.pousse);
     j.auSol = false;
     j.enLair = TOLERANCE_BORD + 1;
@@ -171,6 +177,7 @@ export function avancerPieges(m: Monde): void {
     const dessus = Math.abs(j.x - r.x) < RESSORT.l && j.y > SOL - RESSORT.h && j.y < SOL + 1;
     if (!dessus || j.auSol || j.vy < 1) continue;
     r.t = 0;
+    finirGlisse(j);
     j.y = SOL - RESSORT.h;
     j.vy = -RESSORT.rebond;
     j.sautsFaits = 1;
