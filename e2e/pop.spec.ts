@@ -91,6 +91,34 @@ test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
+  await page.goto('/pop/');
+  await bouton(page, 'Menu').click();
+  const fenetre = page.getByRole('dialog');
+  const musique = fenetre.getByRole('switch', { name: 'Musique' });
+  await expect(musique).toBeChecked();
+  await musique.click();
+  await expect(musique).not.toBeChecked();
+  await bouton(page, 'Aide').click();
+  await bouton(page, 'Fais rouler les pastèques').click();
+  await expect(fenetre).toContainText('elles sortent par le bas');
+  await page.screenshot({ path: 'test-results/pop-aide.png' });
+  // La croix de l'aide ramène au menu, celle du menu à la carte.
+  await bouton(page, 'Fermer').click();
+  await expect(bouton(page, 'Changer de jeu')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(fenetre).toBeHidden();
+
+  // La pause rappelle ce qu'il faut faire, et le choix du son est gardé.
+  await page.goto('/pop/?niveau=12');
+  await bouton(page, 'OK').click();
+  await bouton(page, 'Pause').click();
+  await expect(fenetre).toContainText('Fais rouler les pastèques');
+  await expect(musique).not.toBeChecked();
+  await bouton(page, 'Reprendre').click();
+  await expect(fenetre).toBeHidden();
+});
+
 test('Popcorn Pop : tout le monde a mangé, le jeu montre ce qui reste', async ({ page }) => {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
