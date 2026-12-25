@@ -86,6 +86,18 @@ test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ p
   await expect.poll(() => serveur.ferme()?.cadeauJour, { timeout: 20_000 }).toBe(1);
 });
 
+test('Cadeau du jour : refermé pendant le ruban, il montre quand même son contenu', async ({
+  page,
+}) => {
+  await fauxServeur(page, 0);
+  await page.goto('/');
+  await aOuvrir(page).click();
+  const fenetre = page.getByRole('dialog', { name: 'Cadeau du jour' });
+  await expect(fenetre).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(fenetre.getByRole('listitem')).toHaveCount(3);
+});
+
 test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte', async ({
   page,
 }) => {

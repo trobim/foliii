@@ -148,7 +148,8 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
     ]);
     occupe.current = false;
     if (r.ok) setEtat(r.donnees);
-    setFenetre((f) => (f === 'fermee' ? f : r.ok ? 'ouverte' : 'panne'));
+    // Fenêtre refermée trop vite (double appui) : le paquet s'en va, son contenu se montre quand même.
+    setFenetre((f) => (r.ok ? 'ouverte' : f === 'fermee' ? f : 'panne'));
   }, [api]);
 
   const visible = fenetre !== 'fermee';
