@@ -12,8 +12,9 @@ Date : 25 décembre 2026.
 
 - `apps/guard` est construit dans `apps/web/dist/guard` et servi sous `/guard/`, comme les autres jeux. Une toile 2D, sans moteur de jeu.
 - Les règles (`src/regles`) sont pures : `avancer(partie, dt)` fait passer le temps et laisse dans `partie.evenements` ce qu'il faut montrer. Tous les chiffres sont dans `reglages.ts`, les textes dans `textes.ts`.
-- **Niveaux sans fin** : `creerNiveau(numero)` prend le numéro comme graine, donc le niveau 57 est le même pour tout le monde. Un budget achète les ennemis ; une surprise change la partie ; tous les dix niveaux un boss, et une respiration entre deux. Un robot joue chaque niveau : s'il perd, le niveau est allégé jusqu'à ce qu'il gagne. Changer un chiffre change tous les niveaux.
-- **Pour des enfants** : personne n'est blessé. Un cochon bousculé file à la grange, un renard s'enfuit, une carotte zombie redevient une carotte (et le cochon d'à côté la mange). Quatre popcorns en plus après trois échecs.
+- **Niveaux sans fin** : `creerNiveau(numero)` prend le numéro comme graine, donc le niveau 57 est le même pour tout le monde. Un budget achète les ennemis ; une surprise change la partie ; tous les dix niveaux un boss, et une respiration entre deux. Un robot joue chaque niveau deux fois, vite puis comme un débutant (lent, il oublie du popcorn, il plante peu de maïs) : s'il perd une fois, le niveau est allégé jusqu'à ce qu'il gagne. Changer un chiffre change tous les niveaux.
+- **Pour des enfants** : personne n'est blessé. Un cochon bousculé file à la grange, un renard s'enfuit, une carotte zombie redevient une carotte (et le cochon d'à côté la mange). Quatre popcorns en plus par échec au même niveau, jusqu'à seize.
+- **Réglé avec un vrai enfant** (25 décembre 2026) : Deniz, bloqué au niveau 4, trouvait qu'il y avait trop peu de popcorn. Départ à 10 au lieu de 4, il en tombe et il en pousse presque deux fois plus, moins de renards au niveau 4, un premier Méga-Aspi moins solide.
 - Téléphone debout, tout le jeu se couche d'un quart de tour, et passe en plein écran au premier toucher (demande de Fabio, 25 décembre 2026). Safari sur iPhone refuse le plein écran : le jeu y est couché, avec la barre du navigateur. Sur tablette debout, les cartes passent en bas.
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-guard/planches` ; `tools/guard/decouper.py` en fait toutes les images.
 
@@ -34,5 +35,5 @@ Demandé par Fabio pour tous les jeux (25 décembre 2026).
 - **Progression** : écrite d'abord sur l'appareil, puis envoyée (`apps/guard/src/compte.ts`, `/api/guard`). Entre deux appareils, on garde le meilleur de chaque niveau : jamais de conflit. Ce qui a été joué avant rejoint le compte tout seul.
 - **Classement** entre amis acceptés : le nombre de popcorns dorés (un à trois par niveau), depuis lundi et depuis toujours. Rejouer un niveau ne compte que ce qu'il ajoute. Le résultat vient du navigateur : le serveur refuse les progressions impossibles, pas une triche appliquée, comme pour Popcorn Pop.
 - **Champions Foliii** : deux points par niveau gagné, comme Popcorn Pop (à vérifier avec de vrais joueurs).
-- **Cadeau du jour** : 2 à 10 popcorns de plus au départ du prochain niveau (il commence avec 4), jamais au niveau 1, qui montre les gestes.
+- **Cadeau du jour** : 2 à 10 popcorns de plus au départ du prochain niveau (il commence avec 10), jamais au niveau 1, qui montre les gestes.
 - L'accès au compte (`packages/navigateur/src/compte.ts`) est partagé avec Popcorn Pop.

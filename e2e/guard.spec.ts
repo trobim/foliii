@@ -45,7 +45,7 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   await bouton(page, 'Maïs, 2 popcorns').click();
   await page.mouse.click(...(await caseDe(page, 2, 0)));
   expect(await gardes(page)).toEqual([['mais', 2, 0]]);
-  await expect(page.locator('#compteur')).toHaveText('2');
+  await expect(page.locator('#compteur')).toHaveText('8');
   await page.screenshot({ path: 'test-results/guard-jeu.png' });
   await bouton(page, 'Pause').click();
   await bouton(page, 'Carte').click();
@@ -195,7 +195,7 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   // Le cadeau du jour sert au premier niveau lancé, une seule fois.
   await bouton(page, 'Niveau 3').click();
   await expect(page.locator('#annonce')).toHaveText('Cadeau du jour : 2 popcorns de plus !');
-  await expect(page.locator('#compteur')).toHaveText('6');
+  await expect(page.locator('#compteur')).toHaveText('12');
   await page.screenshot({ path: 'test-results/guard-cadeau.png' });
   expect(erreurs).toEqual([]);
 });

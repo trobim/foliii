@@ -130,7 +130,11 @@ function arriver(p: Partie, qui: Ennemi, rang: number, x: number): void {
 /** Le boss revient un peu plus solide tous les dix niveaux. */
 export const pvMax = (n: Niveau, qui: Ennemi): number =>
   ENNEMIS[qui].pv +
-  (qui === 'boss' ? Math.min(BOSS.retours, Math.floor(n.numero / 10)) * BOSS.parRetour : 0);
+  (qui !== 'boss'
+    ? 0
+    : n.numero === 5
+      ? -BOSS.premiereFois
+      : Math.min(BOSS.retours, Math.floor(n.numero / 10)) * BOSS.parRetour);
 
 function blesser(p: Partie, e: Intrus, degats: number, doux = false): void {
   if (e.pv <= 0) return;
