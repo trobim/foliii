@@ -21,7 +21,7 @@ import {
   type Sens,
 } from './regles';
 import { Sons } from './sons';
-import { garderAJour } from '@foliii/navigateur';
+import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
 import { stockage } from './stockage';
 import {
   LOTO,
@@ -50,6 +50,7 @@ let niveau: Niveau | null = null;
 /** Le jour du puzzle en cours ; null : un niveau de la carte. */
 let puzzle: string | null = null;
 
+if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
 const version = garderAJour({
   calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),

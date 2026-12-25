@@ -55,12 +55,23 @@ Le même nom se retrouve dans chaque couche : chiffres et textes dans `packages/
 
 Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la même PR. `pnpm territoires` échoue si la carte cite un fichier disparu.
 
+## Jouer sans Internet (commun à tous les jeux)
+
+- Ce qui garde les jeux sur l'appareil : `apps/web/public/sw.js`, avec la liste écrite à la fin du build par `tools/hors-ligne.mjs`.
+- Chaque page le demande : `packages/navigateur/src/horsLigne.ts`. La page des jeux dit ce qui est prêt : `apps/web/src/ui/portail/useHorsLigne.ts`.
+- Parcours réseau coupé pour de vrai : `e2e/sans-internet.spec.ts`. Pourquoi c'est fait ainsi : `docs/decisions/0009-jouer-sans-internet.md`.
+
 ## Popcorn Pop (`apps/pop`, un jeu à part)
 
 - Règles pures : `apps/pop/src/regles/reglages.ts` (tous les chiffres), `apps/pop/src/regles/jouer.ts` (un coup, étape par étape), `apps/pop/src/regles/grille.ts` (alignements, coups possibles), `apps/pop/src/regles/niveau.ts` (niveaux sans fin), `apps/pop/src/regles/robot.ts`, `apps/pop/src/regles/progression.ts`.
 - Écran : `apps/pop/src/main.ts` (écrans, fenêtres), `apps/pop/src/jeu/scene.ts` (plateau, animations, gestes), `apps/pop/src/jeu/disposition.ts` (tailles), `apps/pop/src/ecrans/carte.ts` (le chemin), `apps/pop/src/textes.ts`, `apps/pop/src/sons.ts`, `apps/pop/src/images.ts`.
 - Chaque jour : `apps/pop/src/ecrans/loto.ts`, `apps/pop/src/ecrans/classement.ts`, lots dans `packages/content/src/pop.ts`.
 - Compte : `apps/pop/src/compte/index.ts` (appareil et synchro), `apps/pop/src/compte/serveur.ts` (session et appels), `packages/protocol/src/pop.ts` (messages, fusion), `apps/api/src/routes/pop.ts`, `supabase/migrations/20261225190000_pop.sql`.
+
+## Popcorn Guard (`apps/guard`, un jeu à part)
+
+- Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
+- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/repere.ts` (page couchée, téléphone debout), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/sauvegarde.ts`.
 
 ## Cadeau du jour (commun à tous les jeux)
 

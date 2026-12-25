@@ -4,8 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../style.css';
 import './portail.css';
-import { garderAJour } from '@foliii/navigateur';
-import { installerServiceWorker } from '../../serviceWorker';
+import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
 import { stockageNavigateur } from '../sauvegarde';
 import { Portail } from './Portail';
 
@@ -15,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-installerServiceWorker();
+if (import.meta.env.PROD) garderHorsLigne();
 // Rien d'ouvert (cadeau, champions, déconnexion en cours) ni de commencé dans le formulaire.
 garderAJour({
   calme: () =>

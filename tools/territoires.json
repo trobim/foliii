@@ -13,13 +13,13 @@
     "apps/web/public/manifest.webmanifest",
     "apps/web/public/sons/",
     "apps/web/public/sw.js",
-    "apps/web/src/serviceWorker.ts",
     "packages/navigateur/",
     "tools/sons/"
   ],
   "mini-jeux": ["apps/web/src/minigames/"],
   "metal": ["apps/metal/", "tools/metal/"],
   "pop": ["apps/pop/", "tools/pop/"],
+  "guard": ["apps/guard/", "tools/guard/"],
   "devops": [
     ".github/",
     "vercel.json",
@@ -28,6 +28,7 @@
     "pnpm-lock.yaml",
     "docs/exploitation/",
     "tools/codegraph/",
+    "tools/hors-ligne.mjs",
     "tools/territoires.mjs",
     "tools/territoires.json",
     "supabase/config.toml"

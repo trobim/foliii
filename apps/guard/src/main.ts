@@ -1,0 +1,358 @@
+import '@fontsource-variable/nunito';
+import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
+import './style.css';
+import { dessinerCarte, recentrer } from './ecrans';
+import { adresse, charger, type NomImage } from './images';
+import { cadre, defiler } from './jeu/repere';
+import { Scene } from './jeu/scene';
+import {
+  GARDES,
+  creerNiveau,
+  etoilesDe,
+  noter,
+  popcornEnPlus,
+  type Defenseur,
+  type Niveau,
+  type Partie,
+} from './regles';
+import { garder, lireProgression } from './sauvegarde';
+import { Sons } from './sons';
+import { MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
+
+const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
+/** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
+const adresseEssai = new URLSearchParams(location.search);
+const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
+
+const sons = new Sons();
+const fenetre = $<HTMLDialogElement>('#fenetre');
+const ecrans = ['chargement', 'carte', 'jeu'] as const;
+let progression = lireProgression();
+let niveau: Niveau | null = null;
+
+if (import.meta.env.PROD) garderHorsLigne();
+/** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const version = garderAJour({
+  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+});
+
+/** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
+async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {
+  try {
+    return await charger();
+  } catch {
+    const encore = $<HTMLButtonElement>('#encore');
+    encore.hidden = false;
+    await new Promise((fait) => encore.addEventListener('click', fait, { once: true }));
+    encore.hidden = true;
+    return chargerOuReessayer();
+  }
+}
+const [images] = await Promise.all([
+  chargerOuReessayer(),
+  document.fonts.load("900 20px 'Nunito Variable'").catch(() => undefined),
+]);
+const image = (nom: NomImage, classe = ''): string =>
+  `<img src="${adresse(nom)}" alt="" class="${classe}" draggable="false" />`;
+
+function montrer(ecran: (typeof ecrans)[number]): void {
+  for (const e of ecrans) $(`#${e}`).hidden = e !== ecran;
+}
+
+// --- Le jeu : compteur, cartes, annonces ----------------------------------------------------------
+
+const cartes = $('#cartes');
+const jauge = $('#avancee i');
+/** Dernier état écrit dans la page : on n'y touche que s'il change. */
+let ecrit = '';
+/** Le premier niveau montre les gestes, un à la fois. */
+let ramasse = false;
+
+function peindreBarre(p: Partie, choix: Defenseur | null): void {
+  const etat = `${p.popcorn}|${choix}|${p.niveau.equipe.map((q) => Math.ceil((p.recharge[q] ?? 0) * 8)).join()}`;
+  if (etat !== ecrit) {
+    ecrit = etat;
+    $('#compteur b').textContent = String(p.popcorn);
+    for (const c of cartes.querySelectorAll<HTMLElement>('[data-carte]')) {
+      const q = c.dataset.carte as Defenseur;
+      const reste = (p.recharge[q] ?? 0) / GARDES[q].recharge;
+      c.style.setProperty('--reste', String(reste));
+      c.classList.toggle('cher', p.popcorn < GARDES[q].prix);
+      c.classList.toggle('prete', p.popcorn >= GARDES[q].prix && reste <= 0);
+      c.setAttribute('aria-pressed', String(choix === q));
+    }
+  }
+  const total = p.niveau.arrivees.length;
+  const part = Math.min(1, (p.prochaine + Math.min(p.battus, total)) / (2 * total));
+  const large = `${Math.round(part * 100)}%`;
+  if (jauge.style.width !== large) jauge.style.width = large;
+  if (p.niveau.numero === 1) guider(p, choix);
+}
+
+let dernierGuide = '';
+function guider(p: Partie, choix: Defenseur | null): void {
+  if (p.popcorn > 4) ramasse = true;
+  const a = (q: Defenseur) => p.gardes.some((g) => g.qui === q);
+  const pas = p.fin
+    ? ''
+    : !a('mais')
+      ? 'mais'
+      : p.grains.length > 0 && !ramasse
+        ? 'ramasse'
+        : !a('bebe') && p.popcorn >= GARDES.bebe.prix
+          ? 'bebe'
+          : '';
+  if (pas === 'ramasse') p.grains.forEach((g) => (g.reste = Math.max(g.reste, 4)));
+  if (pas !== dernierGuide) {
+    dernierGuide = pas;
+    const mots = {
+      mais: MOTS.poseMais,
+      bebe: MOTS.poseBebe,
+      ramasse: MOTS.ramasse,
+      '': '',
+    } as const;
+    dire(mots[pas], 0);
+  }
+  for (const c of cartes.querySelectorAll<HTMLElement>('[data-carte]'))
+    c.classList.toggle('montre', c.dataset.carte === pas && choix === null);
+}
+
+let effacer = 0;
+/** Un seul message à la fois, en haut du jardin. `duree` 0 : il reste. */
+function dire(texte: string, duree = 2400): void {
+  const a = $('#annonce');
+  clearTimeout(effacer);
+  a.textContent = texte;
+  a.classList.toggle('visible', texte !== '');
+  if (duree && texte)
+    effacer = window.setTimeout(() => {
+      a.classList.remove('visible');
+      // La consigne du premier niveau revient, si elle attend toujours.
+      dernierGuide = '';
+    }, duree);
+}
+
+const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
+  marges() {
+    const h = $('#jeu').clientHeight;
+    const c = cadre(cartes);
+    const enBas = c.haut > h / 2;
+    return [cadre($(enBas ? '#compteur' : '#barre')).bas + 6, enBas ? h - c.haut + 6 : 4];
+  },
+  etat: peindreBarre,
+  annonce(quoi) {
+    dire(MOTS[quoi]);
+  },
+  fini,
+});
+scene.robot = adresseEssai.has('robot');
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+const reglerCalme = (): void => void (scene.calme = calme.matches);
+reglerCalme();
+calme.addEventListener('change', reglerCalme);
+
+cartes.addEventListener('pointerdown', (e) => {
+  const c = (e.target as Element).closest<HTMLElement>('[data-carte]');
+  if (!c) return;
+  sons.reveiller();
+  // Le doigt peut continuer jusqu'au jardin : la carte se glisse aussi.
+  c.releasePointerCapture?.(e.pointerId);
+  scene.prendre(c.dataset.carte as Defenseur, e);
+});
+// Au clavier, un clic arrive sans doigt.
+cartes.addEventListener('click', (e) => {
+  const c = (e.target as Element).closest<HTMLElement>('[data-carte]');
+  if (c && e.detail === 0) {
+    scene.choisir(c.dataset.carte as Defenseur);
+    $('#toile').focus();
+  }
+});
+
+// --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
+
+type Bouton = { mot: string; fait: () => void; gros?: boolean };
+let actions: Bouton[] = [];
+let echap: () => void = fermer;
+
+function ouvrir(html: string, boutons: Bouton[], quitter: () => void = fermer): void {
+  actions = boutons;
+  echap = quitter;
+  scene.gele = true;
+  fenetre.innerHTML = `${html}<div class="boutons">${boutons
+    .map(
+      (b, i) =>
+        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.mot}</button>`,
+    )
+    .join('')}</div>`;
+  if (!fenetre.open) fenetre.showModal();
+  fenetre.querySelector<HTMLButtonElement>('.gros')?.focus();
+}
+function fermer(): void {
+  if (fenetre.open) fenetre.close();
+  scene.gele = false;
+  if (niveau) $('#toile').focus({ preventScroll: true });
+}
+fenetre.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
+  if (b) actions[Number(b.dataset.i)]?.fait();
+});
+fenetre.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  echap();
+});
+
+// --- Écrans ---------------------------------------------------------------------------------------
+
+defiler($('#chemin'));
+// L'écran tourne, ou passe en plein écran : le niveau en cours reste en vue.
+new ResizeObserver(() => recentrer($('#chemin'))).observe($('#chemin'));
+
+function voirCarte(): void {
+  fermer();
+  scene.fermer();
+  niveau = null;
+  const total = progression.etoiles.reduce((a, b) => a + b, 0);
+  $('#total').innerHTML = `${image('grain')}<b>${total}</b>`;
+  montrer('carte');
+  dessinerCarte($('#chemin'), progression, lancer);
+  version.arrivee();
+}
+
+function lancer(numero: number): void {
+  sons.reveiller();
+  niveau = creerNiveau(numero);
+  ecrit = '';
+  dernierGuide = '';
+  ramasse = false;
+  $('#compteur').innerHTML = `${image('seau')}<b>0</b>`;
+  cartes.innerHTML = niveau.equipe
+    .map(
+      (q) => `<button type="button" class="carte" data-carte="${q}"
+        aria-label="${NOMS[q]}, ${GARDES[q].prix} popcorns">${image(q)}<b>${GARDES[q].prix}</b></button>`,
+    )
+    .join('');
+  $('#avancee').classList.toggle(
+    'chef',
+    niveau.arrivees.some((a) => a.qui === 'boss'),
+  );
+  montrer('jeu');
+  dire('');
+  scene.ouvrir(niveau, essai ? 0 : popcornEnPlus(progression, numero));
+  const surprise = SURPRISES[niveau.surprise];
+  expliquer(
+    numero === progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : [],
+    () => numero > 1 && dire(surprise ? `Niveau ${numero} : ${surprise}` : `Niveau ${numero}`),
+  );
+}
+function expliquer(reste: Nouveaute[], apres: () => void): void {
+  const n = reste.shift();
+  if (!n) {
+    fermer();
+    apres();
+    return;
+  }
+  ouvrir(
+    `${image(n.image, 'vedette')}<h2>${n.titre}</h2><p>${n.texte}</p>`,
+    [{ mot: MOTS.ok, gros: true, fait: () => expliquer(reste, apres) }],
+    () => expliquer(reste, apres),
+  );
+}
+
+function fini(p: Partie): void {
+  const numero = p.niveau.numero;
+  if (!essai) {
+    progression = noter(progression, p);
+    garder(progression);
+  }
+  const rejouer: Bouton = { mot: MOTS.rejouer, fait: () => lancer(numero) };
+  const versCarte: Bouton = { mot: MOTS.carte, fait: voirCarte };
+  if (p.fin === 'gagne') {
+    const n = etoilesDe(p);
+    ouvrir(
+      `${image('popcorn-joie', 'vedette')}
+       <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
+       <div class="moisson" role="img" aria-label="${n} sur 3">${[1, 2, 3]
+         .map((k) => image('grain', k > n ? 'vide' : ''))
+         .join('')}</div>
+       <p>${MOTS.bottes(p.bottes.filter((b) => !b.partie).length)}</p>`,
+      [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
+      voirCarte,
+    );
+  } else {
+    const cadeau = essai ? 0 : popcornEnPlus(progression, numero);
+    ouvrir(
+      `${image('popcorn-assis', 'vedette')}
+       <h2>${MOTS.perdu}</h2>
+       <p>${cadeau ? MOTS.cadeau(cadeau) : MOTS.encore}</p>`,
+      [{ ...rejouer, gros: true }, versCarte],
+      voirCarte,
+    );
+  }
+}
+
+/** Pause en jeu, et menu sur la carte : mêmes réglages, une seule sortie du jeu. */
+function menu(): void {
+  const oui = (b: boolean) => (b ? MOTS.oui : MOTS.non);
+  const reglage = (quoi: 'son' | 'musique', mot: string): Bouton => ({
+    mot: `${mot} : ${oui(sons[quoi])}`,
+    fait: () => {
+      sons.basculer(quoi);
+      sons.reveiller();
+      menu();
+    },
+  });
+  const enJeu = niveau !== null;
+  ouvrir(`<h2>${enJeu ? MOTS.pause : MOTS.menu}</h2>`, [
+    { mot: enJeu ? MOTS.reprendre : MOTS.retour, gros: true, fait: fermer },
+    reglage('son', MOTS.son),
+    reglage('musique', MOTS.musique),
+    ...(enJeu
+      ? [
+          { mot: MOTS.recommencer, fait: () => lancer(niveau!.numero) },
+          { mot: MOTS.carte, fait: voirCarte },
+        ]
+      : [{ mot: MOTS.changer, fait: () => location.assign('/') }]),
+  ]);
+}
+
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-fait]');
+  if (!b) return;
+  sons.reveiller();
+  const { fait } = b.dataset;
+  if (fait === 'jouer') lancer(progression.niveau);
+  else if (fait === 'vite') {
+    scene.vitesse = scene.vitesse === 1 ? 2 : 1;
+    b.setAttribute('aria-pressed', String(scene.vitesse === 2));
+  } else if (!scene.partie?.fin) menu();
+});
+/**
+ * Au doigt, le premier toucher cache les barres du navigateur et couche l'écran pour de bon. Un
+ * navigateur qui refuse (Safari sur iPhone) garde la page couchée par le style : tout reste jouable.
+ * Une seule demande : qui quitte le plein écran n'y est pas ramené.
+ */
+let demande = false;
+async function pleinEcran(e: PointerEvent): Promise<void> {
+  if (e.pointerType !== 'touch' || demande) return;
+  demande = true;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    // Une tablette se tient comme on veut.
+    if (Math.min(screen.width, screen.height) > 600) return;
+    const sens = screen.orientation as ScreenOrientation & { lock?(o: string): Promise<void> };
+    await sens.lock?.('landscape');
+  } catch {
+    // Refusé : tant pis.
+  }
+}
+// Au clic, pas au lever du doigt : l'écran changerait avant le clic, qui tomberait à côté.
+window.addEventListener('click', (e) => void pleinEcran(e as PointerEvent), { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) menu();
+});
+
+if (essai) lancer(essai);
+else voirCarte();
+
+// Les essais automatiques lisent l'état du jardin au lieu de deviner les images.
+if (essai) Object.assign(window, { popcornGuard: scene });

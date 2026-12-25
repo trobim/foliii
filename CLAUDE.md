@@ -4,7 +4,7 @@ Lis ce fichier en entier avant toute tâche.
 
 ## Le jeu en 5 lignes
 
-**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`. Chaque jeu ne charge que ses fichiers.
+**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`. Chaque jeu ne charge que ses fichiers.
 Popcorn Farm : jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
@@ -34,7 +34,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - `packages/content` : toutes les données chiffrées (races, nourritures, réglages). Aucun chiffre de jeu ailleurs.
 - `packages/game-core` : les règles, **pures** : pas d'écran, de réseau, de base, d'heure système ni de `Math.random`. L'heure et la graine de hasard sont passées en paramètre (le lint l'impose).
 - `packages/protocol` : les messages entre le jeu et le serveur, décrits avec Zod.
-- `packages/navigateur` : ce que toutes les pages font pareil dans le navigateur (se recharger quand une nouvelle version sort, `garderAJour`). Tout nouveau jeu l'appelle, et met dans son `index.html` les trois liens de l'icône Foliii.
+- `packages/navigateur` : ce que toutes les pages font pareil dans le navigateur (se recharger quand une nouvelle version sort, `garderAJour` ; se garder sur l'appareil pour jouer sans Internet, `garderHorsLigne`). Tout nouveau jeu appelle les deux, et met dans son `index.html` les trois liens de l'icône Foliii.
 - `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Modèles 3D `.glb` générés par Meshy à partir des rendus Gemini (`apps/web/public/modeles`), formes simples en code pour le décor ou en secours.
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
@@ -58,6 +58,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                                                                                   |
 | metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)                                                                        |
 | pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                |
+| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                        |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                   |
 | testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                         |
 | chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                           |
@@ -125,6 +126,8 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 - Une migration poussée sur une PR est appliquée tout de suite à la base test (workflow « Migrations Supabase ») : elle est figée, on corrige par une nouvelle migration.
 - Le repo GitHub est **public** : rien de sensible dans les artefacts d'Actions (les sauvegardes sont chiffrées).
 - Les connexions à la base passent par le pooler partagé Supabase (IPv4) : port 6543 pour l'application, 5432 pour les migrations. La connexion directe est en IPv6 et ne marche ni depuis Vercel ni depuis GitHub Actions.
+
+- Jouer sans Internet : `apps/web/public/sw.js` garde ce que liste `dist/hors-ligne.json`, écrit par `tools/hors-ligne.mjs` tout à la fin de `pnpm build`. Un nouveau jeu se construit **avant** lui dans le script `build`, et y entre tout seul. Tout ce qui se joue doit marcher sans l'API ; ce qui en a besoin le dit gentiment (voir `docs/decisions/0009-jouer-sans-internet.md`).
 
 ## Interdits
 
