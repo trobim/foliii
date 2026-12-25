@@ -16,6 +16,7 @@ import { SERRE } from './serre';
 import { CIEL } from './ciel';
 import { ESPACE } from './espace';
 import * as mer from './mer';
+import * as dinos from './dinos';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
 import { TRAIN } from './train';
@@ -46,12 +47,21 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   port: mer.PORT,
   abysses: mer.ABYSSES,
   palais: mer.PALAIS,
+  fougeres: dinos.FOUGERES,
+  nids: dinos.NIDS,
+  cascade: dinos.CASCADE,
+  geysers: dinos.GEYSERS,
+  cavalcade: dinos.CAVALCADE,
+  falaise: dinos.FALAISE,
+  goudron: dinos.GOUDRON,
+  cratere: dinos.CRATERE,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [
   NIVEAUX_METAL.slice(0, 5),
   NIVEAUX_METAL.slice(5, 11),
-  NIVEAUX_METAL.slice(11),
+  NIVEAUX_METAL.slice(11, 19),
+  NIVEAUX_METAL.slice(19),
 ];
 export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));
 

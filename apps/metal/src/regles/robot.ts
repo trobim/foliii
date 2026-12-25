@@ -1,7 +1,7 @@
 import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
 import { enBoule, rayon } from './legumesEspace';
-import { COMMANDANT, ENNEMIS, PINCE, PRESSE, SOL } from './reglages';
+import { COMMANDANT, ENNEMIS, PINCE, PRESSE, REINE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
@@ -106,6 +106,15 @@ export function robot(m: Monde): Commande {
     if (boss.y > SOL - 90) c.saut = m.t % 6 === 0;
     else c.saut = false;
   }
+  // La Reine Ptéro a pris sa ligne : on saute par-dessus au dernier moment, ou on reste en bas.
+  if (boss?.type === 'reine' && boss.etat === 'charge' && boss.t > REINE.suit) {
+    const part = REINE.suit + REINE.signal - boss.t;
+    const avant = Math.max(0, part) + (boss.x - 52 - j.x) / REINE.charge;
+    if (boss.y > SOL - 60) {
+      if (avant < 14) saute();
+      else c.saut = false;
+    } else c.saut = false;
+  }
   // Le sable bouillonne autour de nous : on va au coin tranquille le plus proche.
   const bouillons = m.tirs.filter((t) => t.type === 'tentacule').map((t) => t.x);
   if (bouillons.some((x) => Math.abs(x - j.x) < 40)) {
@@ -126,7 +135,7 @@ export function robot(m: Monde): Commande {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }
-    } else if (t.type === 'charbon' || t.type === 'soupe') {
+    } else if (['charbon', 'soupe', 'vinaigre'].includes(t.type)) {
       // Un charbon qui brûle par terre, sur le chemin.
       const devant = (t.x - j.x) * (c.droite ? 1 : c.gauche ? -1 : 0);
       if (devant > 0 && devant < 46) saute();

@@ -58,7 +58,16 @@ export type TypeEnnemi =
   | 'mine'
   | 'pince'
   | 'commandant'
-  | 'kraken';
+  | 'kraken'
+  | 'raptor'
+  | 'ptero'
+  | 'oeuf'
+  | 'ankylo'
+  | 'cracheur'
+  | 'stego'
+  | 'trice'
+  | 'reine'
+  | 'trex';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -313,6 +322,15 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   pince: { vie: 880, l: 108, h: 92, points: 65000, boss: { garde: 78 } },
   commandant: { vie: 920, l: 126, h: 44, points: 70000, boss: { garde: 84 } },
   kraken: { vie: 980, l: 84, h: 120, points: 80000, boss: { garde: 70 } },
+  raptor: { vie: 7, l: 32, h: 46, points: 400, ecrous: 2, fusil: 'pois' },
+  ptero: { vie: 8, l: 44, h: 34, points: 420, ecrous: 2, fusil: 'fusees' },
+  oeuf: { vie: 8, l: 34, h: 40, points: 380, ecrous: 2, fusil: 'flammes' },
+  ankylo: { vie: 12, l: 46, h: 36, points: 440, ecrous: 3, fusil: 'canon' },
+  cracheur: { vie: 9, l: 32, h: 48, points: 420, ecrous: 2, fusil: 'givre' },
+  stego: { vie: 11, l: 48, h: 44, points: 440, ecrous: 3, fusil: 'harpon' },
+  trice: { vie: 1000, l: 124, h: 96, points: 85000, boss: { garde: 80 } },
+  reine: { vie: 1020, l: 100, h: 52, points: 90000, boss: { garde: 76 } },
+  trex: { vie: 1120, l: 96, h: 128, points: 100000, boss: { garde: 74 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -826,6 +844,108 @@ export const KRAKEN = {
 };
 /** Le sable bouillonne (c'est le signal), puis le tentacule jaillit. */
 export const TENTACULE = { alerte: 46, duree: 34, l: 24, h: 128 };
+// --- Le monde des dinosaures ---------------------------------------------------------------------
+
+/** Plus vif que le bandit, il se tasse avant de sauter sur le héros. */
+export const RAPTOR = { vitesse: 2.7, portee: 180, elan: 24, saut: 6, repos: 46 };
+export const PTERO = {
+  altitude: 152,
+  distance: 120,
+  vitesse: 2.1,
+  portee: 230,
+  pause: 80,
+  elan: 28,
+  plongeon: 62,
+  /** Il traverse au-dessus du héros en `survol` pas, et lâche une coquille tous les `ecart`. */
+  passage: 260,
+  survol: 78,
+  ecart: 22,
+  gravite: 0.12,
+};
+export const OEUF = {
+  reveil: 210,
+  eclosion: 44,
+  pause: 70,
+  portee: 420,
+  visee: 30,
+  jet: 5.4,
+  gravite: 0.14,
+};
+export const ANKYLO = {
+  vitesse: 0.9,
+  portee: 260,
+  elan: 36,
+  roule: 4.2,
+  duree: 92,
+  tournis: 76,
+  visee: 34,
+};
+export const CRACHEUR = {
+  vitesse: 1.3,
+  distance: 190,
+  portee: 420,
+  pause: 85,
+  visee: 34,
+  gravite: 0.15,
+  jet: 5,
+};
+export const STEGO = {
+  vitesse: 0.9,
+  distance: 200,
+  portee: 420,
+  pause: 90,
+  visee: 38,
+  gravite: 0.14,
+  jet: 6.4,
+  /** Autour du héros : jamais sur lui. */
+  pointes: [-160, -80, 80, 160],
+};
+export const ROCHER = { vitesse: 3.4, gravite: 0.3, r: 15 };
+export const TRICE = {
+  repos: 46,
+  visee: 45,
+  gratte: 58,
+  recul: 1.8,
+  charge: 6.4,
+  retour: 3.6,
+  ecartOndes: 60,
+  ecartRochers: 56,
+};
+export const REINE = {
+  repos: 44,
+  visee: 45,
+  recul: 1.8,
+  gravite: 0.09,
+  repose: 14,
+  haut: 178,
+  passage: 4.2,
+  retour: 5,
+  demiTour: 24,
+  ecartCoquilles: 21,
+  suit: 42,
+  signal: 34,
+  charge: 8.4,
+  /** Le battement d'ailes, en pas, et ce qu'il pousse. */
+  vent: 150,
+  souffle: 1.1,
+  ecartPointes: 26,
+};
+export const TREX = {
+  repos: 44,
+  visee: 45,
+  recul: 1.7,
+  gravite: 0.13,
+  ecartOndes: 60,
+  ecartCornichons: 17,
+  ecartEtoiles: 18,
+  gueule: 60,
+  morsure: 4.6,
+  retour: 3.4,
+  /** La gueule ouverte, il a plus mal. */
+  gueuleOuverte: 1.5,
+};
+/** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
+export const MONTURE = { defile: 2.7, marge: 60, corne: 46, selle: 24, degats: 6, rebond: 6.2 };
 /** Le champ de force rend le héros à la station. */
 export const CHAMP = { rebond: 5.8 };
 /** Le plafond de la station : on s'y cogne tout doucement. */

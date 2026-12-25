@@ -77,6 +77,8 @@ export interface Joueur {
   ko: boolean;
   /** 0 à pied, 1 aux commandes, puis les pas depuis qu'il a sauté de l'avion. */
   avion: number;
+  /** Sur le dos du petit dinosaure. */
+  selle: boolean;
 }
 
 export type EtatEnnemi =
@@ -187,7 +189,13 @@ export type TypeTir =
   | 'encre'
   | 'tentacule'
   | 'grenade'
-  | 'perle';
+  | 'perle'
+  | 'rocher'
+  | 'coquille'
+  | 'crachat'
+  | 'vinaigre'
+  | 'pointe'
+  | 'cornichon';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -265,10 +273,11 @@ export type Evenement =
   | { type: 'champ'; x: number; y: number }
   | { type: 'bulles'; x: number; y: number }
   | { type: 'decolle'; engin: 'avion' | 'sous-marin'; x: number; y: number }
+  | { type: 'enSelle'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
   | { type: 'ressort'; x: number; y: number }
-  | { type: 'hurle'; x: number; y: number }
+  | { type: 'hurle'; x: number; y: number; grave?: boolean }
   | { type: 'coulee'; train: boolean }
   | { type: 'sifflet' }
   | { type: 'victoire' };

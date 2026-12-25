@@ -94,6 +94,16 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   anemones: { dx: 0, dy: 34, r: 90, c: 'spectre' },
   'phare-englouti': { dx: 0, dy: 132, r: 190, c: 'feu' },
   'cuve-hublot': { dx: 0, dy: 70, r: 110, c: 'feu' },
+  'amplis-jungle': { dx: 0, dy: 74, r: 130, c: 'spectre' },
+  ambre: { dx: 0, dy: 54, r: 180, c: 'feu' },
+  'petit-ambre': { dx: 0, dy: 26, r: 120, c: 'feu' },
+  'pic-lave': { dx: 0, dy: 100, r: 190, c: 'feu' },
+  'arbre-brule': { dx: 0, dy: 84, r: 140, c: 'feu' },
+  'torche-os': { dx: 6, dy: 60, r: 150, c: 'feu' },
+  'butte-fumante': { dx: 0, dy: 24, r: 100, c: 'feu' },
+  champignon: { dx: 0, dy: 110, r: 170, c: 'feu' },
+  'chute-eau': { dx: 0, dy: 40, r: 150, c: 'spectre' },
+  'hutte-feuilles': { dx: -6, dy: 30, r: 90, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -140,6 +150,8 @@ export interface Theme {
   /** Sous l'eau : des bulles montent, et le soleil descend en rayons de cette force (0 : aucun). */
   eau?: number;
   chauvesSouris: boolean;
+  /** Chez les dinosaures : geysers de roche, champignons orange, berges de pierre, étoiles filantes. */
+  prehistoire?: boolean;
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];
   milieu: Objet[];

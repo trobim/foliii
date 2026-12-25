@@ -80,6 +80,15 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   pince: ['#e05ac0', '#ff8ae0', '#ffc2ee', '#ffd84a'],
   commandant: ['#4fae2c', '#8be04a', '#d3f58a', '#ffb84d'],
   kraken: ['#d3f58a', '#8be04a', '#fff6dc', '#4fae2c'],
+  raptor: ['#8be04a', '#4fae2c', '#d3f58a', '#fff6dc'],
+  ptero: ['#ff8a2e', '#8be04a', '#ffc23e', '#d3f58a'],
+  oeuf: ['#ff8a2e', '#ffc23e', '#fff6dc', '#f0e2b8'],
+  ankylo: ['#ffb84d', '#c98232', '#ffe08a', '#f08a24'],
+  cracheur: ['#ff8ab4', '#fff6dc', '#ffc2d6', '#8be04a'],
+  stego: ['#8be04a', '#4fae2c', '#d3f58a', '#b48ae0'],
+  trice: ['#8be04a', '#d3f58a', '#fff6dc', '#4fae2c'],
+  reine: ['#e05ac0', '#ffc2ee', '#8be04a', '#ffd84a'],
+  trex: ['#4fae2c', '#8be04a', '#d3f58a', '#ffd84a'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -132,6 +141,15 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   pince: 'pince-epave',
   commandant: 'commandant-epave',
   kraken: 'kraken-epave',
+  raptor: 'raptor-aie',
+  ptero: 'ptero-aie',
+  oeuf: 'oeuf-aie',
+  ankylo: 'ankylo-aie',
+  cracheur: 'cracheur-aie',
+  stego: 'stego-aie',
+  trice: 'trice-epave',
+  reine: 'reine-epave',
+  trex: 'trex-epave',
 };
 const MAX = 420;
 
@@ -340,6 +358,7 @@ export class Particules {
       case 'plouf':
         this.jet(e.x, e.y, 26, 5.6, ['#e8ffff', '#7fd6cc', '#1c7a88']);
         break;
+      case 'enSelle':
       case 'ressort':
         this.jet(e.x, e.y, 16, 4, ['#8ae8ff', '#e8ffff', '#4f8af0'], 0.08);
         break;

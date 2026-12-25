@@ -7,6 +7,7 @@ import { SURGELES } from './decorFrigo';
 import { GROTTE } from './decorGrotte';
 import { MARAIS } from './decorMarais';
 import { PIRATES } from './decorPirates';
+import * as dinos from './decorDinos';
 import * as mer from './decorMer';
 import { SERRE } from './decorSerre';
 import { TRAIN } from './decorTrain';
@@ -33,5 +34,13 @@ const THEMES: Partial<Record<NiveauMetal, Theme>> = {
   port: mer.THEME_PORT,
   abysses: mer.THEME_ABYSSES,
   palais: mer.THEME_PALAIS,
+  fougeres: dinos.THEME_FOUGERES,
+  nids: dinos.THEME_NIDS,
+  cascade: dinos.THEME_CASCADE,
+  geysers: dinos.THEME_GEYSERS,
+  cavalcade: dinos.THEME_CAVALCADE,
+  falaise: dinos.THEME_FALAISE,
+  goudron: dinos.THEME_GOUDRON,
+  cratere: dinos.THEME_CRATERE,
 };
 export const theme = (niveau: NiveauMetal): Theme => THEMES[niveau] ?? JARDIN;

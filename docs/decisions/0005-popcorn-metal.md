@@ -59,6 +59,8 @@ La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss
 
 **Le monde 3, la mer** (Fabio, 25 décembre 2026 : « more levels and more worlds », puis les six idées proposées, l'une après l'autre) : huit niveaux au lieu de six, et la carte tourne ses mondes avec deux flèches. Les nouveaux niveaux s'écrivent en quelques lignes avec `regles/plan.ts` (étages, trous, troupes, vagues, antre) ; leurs décors se montent avec la fabrique `sousLEau` de `rendu/decorMer.ts`.
 
+**Le monde 4, les dinosaures** : huit niveaux, trois boss (Tricéra-Chou, la Reine Ptéro, le Cornichon-Rex, qui garde un corps de cornichon : Fabio veut que les légumes se reconnaissent). L'idée nouvelle est la monture (`monture: { de, a }`) : le petit dinosaure galope tout seul, casse les barrages d'un coup de corne et rebondit sur les légumes ; on saute et on tire. Les pointes du stégo tombent autour du héros, jamais dessus : il faut oser ne pas bouger. Dans ce monde, le geyser bleu porte et le geyser orange brûle (`prehistoire` dans le thème).
+
 - **Nager** (`nage: true`) : chaque appui sur SAUT est une brasse, sans limite, et on coule doucement. Le nageur s'arrête sous la guitare et le score. Les trous sont des failles, qui coûtent une vie et nous rendent sur leurs bulles.
 - **Sans boss** : quatre niveaux finissent devant la cage d'un copain. Eux ne renforcent pas l'arme : `forceArme` compte les boss battus, pas les niveaux finis.
 - **Trois boss** : le Roi Crabe-Betterave, le Commandant Courgette et le Kraken-Fenouil. Chacun montre son coup avant de le donner ; quand le Kraken ouvre la gueule, nos tirs lui font plus mal.
