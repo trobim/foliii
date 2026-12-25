@@ -5249,10 +5249,26 @@ body,
   color: var(--couleur-encre-douce);
 }
 
-/* Connexion : les deux mondes floutés derrière, le titre, la carte avec les héros qui dépassent. */
+/*
+ * Connexion : motif de jouets en feutrine (aucun jeu en particulier), le grand titre, la carte.
+ * Les images gardent une place vide sous le titre et la carte : au milieu en hauteur sur un écran
+ * debout (téléphone, puis tablette), au milieu en largeur sur un écran couché.
+ */
 .page-connexion {
   z-index: 55;
-  background: #a9ddeb url('./ui/images/mondes-flous.webp') center / cover;
+  background: #9fcdea url('./ui/images/connexion-motif-telephone.webp') center / cover;
+}
+
+@media (min-aspect-ratio: 5/8) {
+  .page-connexion {
+    background-image: url('./ui/images/connexion-motif-debout.webp');
+  }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .page-connexion {
+    background-image: url('./ui/images/connexion-motif-large.webp');
+  }
 }
 
 .connexion-contenu {
@@ -5262,35 +5278,16 @@ body,
   gap: var(--espace-3);
   width: min(100%, 420px);
   margin-block: auto;
-  padding-bottom: var(--espace-4);
+  padding-block: 24px var(--espace-4);
 }
 
 .connexion-logo {
-  width: min(70%, 240px);
+  width: min(68%, 280px);
   height: auto;
   filter: drop-shadow(0 4px 8px rgba(74, 59, 44, 0.2));
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
-}
-
-/* Place en haut de la carte pour les deux héros posés sur son bord. */
-.carte-connexion {
-  margin-top: 100px;
-  padding-top: 40px;
-}
-
-.connexion-heros {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 200px;
-  height: auto;
-  transform: translate(-50%, -76%);
-  filter: drop-shadow(0 4px 6px rgba(74, 59, 44, 0.18));
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .connexion-invitation {
@@ -5305,49 +5302,21 @@ body,
   border-radius: var(--rayon-2);
 }
 
-.connexion-piquou {
-  align-self: flex-end;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--espace-2);
-}
-
-.connexion-bulle {
-  padding: var(--espace-2) var(--espace-3);
-  font-size: var(--texte-petit);
-  font-weight: 800;
-  background: var(--couleur-creme);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-2) var(--rayon-2) 6px var(--rayon-2);
-  box-shadow: var(--ombre-douce);
-}
-
-.connexion-piquou-avatar {
-  width: 56px;
-  height: 56px;
-}
-
-/* Petit téléphone : le titre et les héros rapetissent, tout le haut reste visible. */
+/* Petit écran : le titre rapetisse, le formulaire garde sa place. */
 @media (max-height: 700px) {
-  .connexion-logo {
-    width: 130px;
+  .connexion-contenu {
+    padding-top: 0;
   }
-  .connexion-heros {
-    width: 130px;
-  }
-  .carte-connexion {
-    margin-top: 58px;
-    padding-top: 28px;
-  }
-}
-
-/* Petit écran en paysage : le texte d'invitation et Piquou laissent la place au formulaire. */
-@media (max-height: 560px) {
   .connexion-logo {
     width: 150px;
   }
-  .connexion-piquou {
-    display: none;
+}
+
+/* Petit téléphone : seuls les jouets du bas restent, pour ne pas toucher le titre. */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .page-connexion {
+    background-position: center bottom;
+    background-size: auto 122%;
   }
 }
 
