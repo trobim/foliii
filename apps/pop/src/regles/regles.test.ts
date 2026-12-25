@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { pointsPop } from '@foliii/protocol';
 import {
+  aFaire,
   choisirCoup,
+  MONDES,
+  mondeDe,
   commencer,
   grainesGagnees,
   RECETTE,
@@ -17,6 +20,7 @@ import {
   relire,
   CASES,
   type Aliment,
+  type Mission,
   type Niveau,
   type Partie,
   type Piece,
@@ -48,11 +52,13 @@ const FOND = [
 function partie(lignes: string[], plus: Partial<Niveau> = {}): Partie {
   const texte = [...FOND.slice(0, 8 - lignes.length), ...lignes].join('');
   const grille = [...texte].map((l, i): Piece | null =>
-    l === ' ' ? null : l === 'o' ? piece(i, null, { pot: true }) : piece(i, LETTRES[l]!),
+    l === ' ' ? null : l === 'o' ? piece(i, null, { objet: 'pot' }) : piece(i, LETTRES[l]!),
   );
   return commencer({
     numero: 1,
     monde: 'jardin',
+    mission: null,
+    feuilles: Array<boolean>(CASES).fill(false),
     aliments: ['carotte', 'salade', 'pissenlit', 'poivron', 'myrtille', 'champignon'],
     trous: Array<boolean>(CASES).fill(false),
     grille,
@@ -123,11 +129,11 @@ describe('un coup', () => {
     expect(premier(p, 0, 1).eclat.manges).toHaveLength(CASES);
   });
   it('la glace casse d’abord, l’aliment reste ; elle ne se déplace pas', () => {
-    const p = avec(partie(['mvcmvmv', 'ccsvmvm']), place(7, 0), { glace: true });
+    const p = avec(partie(['mvcmvmv', 'ccsvmvm']), place(7, 0), { prise: 'glace' });
     const { eclat } = premier(p, place(6, 2), place(7, 2));
     expect(eclat.manges).toHaveLength(2);
-    expect(eclat.grille[place(7, 0)]).toMatchObject({ aliment: 'carotte', glace: false });
-    expect(jouer(avec(p, place(7, 2), { glace: true }), place(6, 2), place(7, 2))).toBeNull();
+    expect(eclat.grille[place(7, 0)]).toMatchObject({ aliment: 'carotte', prise: null });
+    expect(jouer(avec(p, place(7, 2), { prise: 'glace' }), place(6, 2), place(7, 2))).toBeNull();
   });
   it('un pot casse quand on aligne à côté', () => {
     const { eclat } = premier(partie(['mvcmvmv', 'ccsovmv']), place(6, 2), place(7, 2));
@@ -184,7 +190,8 @@ describe('la fin des coups', () => {
 
 describe('les niveaux sans fin', () => {
   const numeros = [
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 20, 23, 30, 37, 45, 50, 75, 100, 250, 1000,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 20, 23, 30, 37, 45, 50, 55, 65, 70, 75, 100, 115, 250,
+    1000,
   ];
   it.each(numeros)('niveau %i : jouable, et le robot le gagne avec ses coups', (n) => {
     const niveau = creerNiveau(n);
@@ -270,5 +277,100 @@ describe('le goûter', () => {
     expect(p).toMatchObject({ coups: 5, fin: null, score: 900 });
     expect(coupsPossibles(p.grille).length).toBeGreaterThan(0);
     expect(grainesGagnees({ ...p, coups: 30, fin: 'gagne' })).toBe(1);
+  });
+});
+
+describe('les missions des mondes', () => {
+  /** Le coup de départ de ces tests : trois carottes couchées en bas à gauche. */
+  const lignes = ['mvcmvmv', 'ccsvmvm'];
+  const [a, b] = [place(6, 2), place(7, 2)];
+  const monde = (mission: Mission, plus: Partial<Niveau> = {}) =>
+    partie(lignes, { mission, ...plus });
+  const objet = (p: Partie, i: number, quoi: Partial<Piece>) =>
+    avec(p, i, { aliment: null, ...quoi });
+
+  it('sept mondes, puis le printemps revient ; à chacun sa mission', () => {
+    expect([1, 11, 21, 31, 41, 51, 61, 71].map(mondeDe)).toEqual([...MONDES, 'jardin']);
+    expect([1, 6, 11, 21, 31, 41, 51, 61].map((n) => creerNiveau(n).mission)).toEqual([
+      null,
+      'pots',
+      'pasteques',
+      'feuilles',
+      'glace',
+      'grains',
+      'lianes',
+      'etoiles',
+    ]);
+  });
+  it('tout le monde a mangé, mais il reste un pot : on continue', () => {
+    const p = objet(
+      monde('pots', {
+        convives: [{ qui: 'poupi', envie: 'carotte', faim: 3, recu: 0, tours: 1 }],
+      }),
+      place(0, 6),
+      { objet: 'pot' },
+    );
+    expect(aFaire('pots', p)).toBe(1);
+    const r = jouer(p, a, b)!.partie;
+    expect(r.convives[0]!.tours).toBe(0);
+    expect(r.fin).toBeNull();
+  });
+  it('la pastèque descend quand on vide sous elle, puis sort par le bas', () => {
+    const p = objet(monde('pasteques'), place(6, 0), { objet: 'pasteque' });
+    const { etapes, partie: r } = jouer(p, a, b)!;
+    expect(etapes.flatMap((e) => e.manges.map((m) => m.id))).toContain(place(6, 0));
+    expect(aFaire('pasteques', r)).toBe(0);
+  });
+  it('rien ne casse une pastèque, même deux arcs-en-ciel', () => {
+    let p = objet(monde('pasteques'), place(2, 3), { objet: 'pasteque' });
+    for (const i of [0, 1]) p = avec(p, i, { special: 'arc', aliment: null });
+    expect(premier(p, 0, 1).eclat.grille[place(2, 3)]?.objet).toBe('pasteque');
+  });
+  it('un arc-en-ciel ne s’échange pas avec une pastèque', () => {
+    let p = objet(monde('pasteques'), 1, { objet: 'pasteque' });
+    p = avec(p, 0, { special: 'arc', aliment: null });
+    expect(jouer(p, 0, 1)).toBeNull();
+  });
+  it('aligner sur les feuilles les balaie', () => {
+    const feuilles = Array.from({ length: CASES }, (_, i) => i === place(7, 0) || i === 0);
+    const { eclat } = premier(monde('feuilles', { feuilles }), a, b);
+    expect(eclat.feuilles[place(7, 0)]).toBe(false);
+    expect(eclat.feuilles[0]).toBe(true);
+  });
+  it('un grain chauffe à chaque alignement voisin, et éclate au troisième', () => {
+    const pose = (chaleur: number) =>
+      premier(objet(monde('grains'), place(6, 1), { objet: 'grain', chaleur }), a, b).eclat;
+    expect(pose(0).grille[place(6, 1)]).toMatchObject({ objet: 'grain', chaleur: 1 });
+    const pop = pose(2);
+    expect(pop.manges.map((m) => m.i)).toContain(place(5, 1));
+    expect(pop.effets).toHaveLength(1);
+  });
+  it('les lianes poussent, sauf quand on en coupe une, et jamais trop', () => {
+    const loin = avec(monde('lianes'), 0, { prise: 'liane' });
+    const niveau = { ...loin.niveau, grille: loin.grille };
+    const r = jouer({ ...loin, niveau }, a, b)!;
+    expect(aFaire('lianes', r.partie)).toBe(2);
+    expect(r.etapes.at(-1)!.genre).toBe('liane');
+    const coupe = avec(monde('lianes'), place(7, 0), { prise: 'liane' });
+    expect(aFaire('lianes', jouer(coupe, a, b)!.partie)).toBe(0);
+    let p = commencer({ ...creerNiveau(51), coups: 60 });
+    const depart = aFaire('lianes', p);
+    for (let k = 0; k < 25 && !p.fin; k++) {
+      p = jouer(p, ...choisirCoup(p, null)!)!.partie;
+      expect(aFaire('lianes', p)).toBeLessThanOrEqual(depart + RECETTE.lianesEnPlus);
+    }
+  });
+  it('dans l’espace, ça tombe une fois en bas, une fois en haut', () => {
+    const p = monde('etoiles');
+    const un = jouer(p, a, b)!;
+    expect([p.sens, un.partie.sens]).toEqual(['bas', 'haut']);
+    // Vers le haut : ce qui est au-dessus du trou ne bouge pas.
+    const haut = jouer({ ...p, sens: 'haut' }, a, b)!;
+    const chute = haut.etapes.find((e) => e.genre === 'chute')!;
+    expect(chute.grille[place(6, 0)]!.id).toBe(place(6, 0));
+    expect(chute.grille[place(7, 0)]!.id).toBeGreaterThanOrEqual(CASES);
+    // Une étoile sort par le bord du haut.
+    const etoile = objet({ ...p, sens: 'haut' }, place(0, 4), { objet: 'etoile' });
+    expect(aFaire('etoiles', jouer(etoile, a, b)!.partie)).toBe(0);
   });
 });

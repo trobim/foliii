@@ -1,4 +1,4 @@
-import type { Aliment, Cochon, Monde } from './types';
+import type { Aliment, Cochon, Mission, Monde } from './types';
 
 /** Tous les chiffres de Popcorn Pop. À régler en jouant. */
 export const COLONNES = 7;
@@ -14,8 +14,26 @@ export const ALIMENTS: readonly Aliment[] = [
   'champignon',
 ];
 export const COCHONS: readonly Cochon[] = ['popcorn', 'chocolat', 'mimou', 'poupi'];
-export const MONDES: readonly Monde[] = ['jardin', 'neige', 'volcan', 'jungle', 'espace'];
-/** Un nouveau décor tous les dix niveaux ; après l'espace, on repart au jardin. */
+/** Les saisons, puis les mondes ; après l'espace, le printemps revient. */
+export const MONDES: readonly Monde[] = [
+  'jardin',
+  'ete',
+  'automne',
+  'neige',
+  'volcan',
+  'jungle',
+  'espace',
+];
+export const MISSIONS: Readonly<Record<Monde, Mission>> = {
+  jardin: 'pots',
+  ete: 'pasteques',
+  automne: 'feuilles',
+  neige: 'glace',
+  volcan: 'grains',
+  jungle: 'lianes',
+  espace: 'etoiles',
+};
+/** Un nouveau monde tous les dix niveaux. */
 export const NIVEAUX_PAR_MONDE = 10;
 
 export const POINTS = {
@@ -26,6 +44,9 @@ export const POINTS = {
   pouvoir: 300,
   coupRestant: 250,
 } as const;
+
+/** Un grain de maïs éclate quand on a aligné tant de fois à côté. */
+export const CHALEUR = 3;
 
 /** Coups gratuits quand Poupi est rassasié. */
 export const GEL_POUPI = 3;
@@ -44,11 +65,31 @@ export const PUZZLE = { numero: 1_000_000, difficulte: 0.42 } as const;
 
 export const RECETTE = {
   /** Premier niveau où chaque nouveauté apparaît. */
-  apparait: { deuxieme: 2, formes: 4, troisieme: 4, pots: 6, sixAliments: 8, glace: 11, poupi: 11 },
+  apparait: {
+    deuxieme: 2,
+    formes: 4,
+    troisieme: 4,
+    pots: 6,
+    sixAliments: 8,
+    poupi: 31,
+    melange: 71,
+  },
   faim: { min: 10, max: 18 },
   toursMax: 3,
-  potsMax: 9,
-  glacesMax: 12,
+  /** Combien il y a à faire dans chaque monde, du plus facile au plus dur. */
+  missions: {
+    pots: { min: 3, max: 9 },
+    pasteques: { min: 2, max: 4 },
+    feuilles: { min: 9, max: 26 },
+    glace: { min: 4, max: 13 },
+    grains: { min: 3, max: 6 },
+    lianes: { min: 3, max: 9 },
+    etoiles: { min: 2, max: 4 },
+  },
+  /** Les lianes repoussent, mais jamais plus de tant au-delà du départ. */
+  lianesEnPlus: 3,
+  /** Pots ajoutés dans les autres mondes, à partir du deuxième tour. */
+  potsEnPlus: 4,
   /** La difficulté monte vite puis de moins en moins : à ce niveau, on est à mi-chemin. */
   miChemin: 45,
   /** Coups accordés : le robot gagne avec ces coups dans cette part de ses essais. */

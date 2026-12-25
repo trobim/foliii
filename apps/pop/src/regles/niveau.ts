@@ -1,9 +1,20 @@
-import { coupsPossibles, groupes, place } from './grille';
+import { colonne, coupsPossibles, groupes, ligne, place } from './grille';
 import { graine, Hasard } from './hasard';
 import { melanger, piece } from './jouer';
-import { ALIMENTS, CASES, COCHONS, MONDES, NIVEAUX_PAR_MONDE, PUZZLE, RECETTE } from './reglages';
+import {
+  ALIMENTS,
+  CASES,
+  COCHONS,
+  COLONNES,
+  LIGNES,
+  MISSIONS,
+  MONDES,
+  NIVEAUX_PAR_MONDE,
+  PUZZLE,
+  RECETTE,
+} from './reglages';
 import { coupsPourGagner } from './robot';
-import type { Cochon, Convive, Monde, Niveau, Piece } from './types';
+import type { Cochon, Convive, Mission, Monde, Niveau, Objet, Piece } from './types';
 
 /** Le numéro du puzzle de ce jour (AAAA-MM-JJ) : le même pour tout le monde. */
 export const numeroPuzzle = (jour: string): number =>
@@ -76,9 +87,10 @@ const FORMES: readonly (readonly [number, number][])[] = [
 /** Une proposition de niveau, sans son nombre de coups. `essai` : plus il monte, plus c'est doux. */
 function proposer(numero: number, essai: number): Niveau {
   const h = new Hasard(graine(numero, essai));
-  const { apparait, faim, toursMax, potsMax, glacesMax } = RECETTE;
+  const { apparait, faim, toursMax, missions, potsEnPlus } = RECETTE;
   const d = Math.max(0, difficulte(numero) - essai * 0.04);
   const monde = mondeDe(numero);
+  const mission = numero < apparait.pots ? null : MISSIONS[monde];
   const entre = (min: number, max: number) => Math.round(min + (max - min) * d);
 
   const aliments = h
@@ -99,25 +111,66 @@ function proposer(numero: number, essai: number): Niveau {
     envie: envies[k]!,
     faim: numero === 1 ? 8 : entre(faim.min, faim.max) + h.entier(2),
     recu: 0,
-    tours: numero === 1 ? 2 : Math.min(toursMax, 1 + Math.floor(d * 2 + h.tirer() * 0.7)),
+    tours:
+      numero === 1
+        ? 2
+        : Math.min(
+            // La mission occupe déjà : les ventres se remplissent plus vite.
+            mission ? toursMax - 1 : toursMax,
+            1 + Math.floor(d * (mission ? 1.2 : 2) + h.tirer() * 0.7),
+          ),
   }));
 
-  // Les obstacles : des pots partout, de la glace dès la Neige.
+  // Ce qu'il y a à faire dans ce monde ; au deuxième tour, des pots s'y ajoutent parfois.
   const libres = h.melanger(Array.from({ length: CASES }, (_, i) => i).filter((i) => !trous[i]));
-  const pots =
-    numero < apparait.pots || (monde === 'neige' && h.tirer() < 0.6)
-      ? 0
-      : h.entier(entre(3, potsMax) + 1);
-  const glaces =
-    numero < apparait.glace || (monde !== 'neige' && h.tirer() < 0.5) ? 0 : entre(3, glacesMax);
-  const estPot = new Set(libres.slice(0, pots));
-  const estGlace = new Set(libres.slice(pots, pots + glaces));
+  const nombreDe = (m: Mission) => entre(missions[m].min, missions[m].max);
   const depart: (Piece | null)[] = trous.map((trou, i) =>
-    trou ? null : estPot.has(i) ? piece(i, null, { pot: true }) : piece(i, h.choisir(aliments)),
+    trou ? null : piece(i, h.choisir(aliments)),
   );
+  const poser = (cases: readonly number[], objet: Objet) => {
+    for (const i of cases) depart[i] = piece(i, null, { objet });
+  };
+  if (mission === 'pots') poser(libres.splice(0, nombreDe('pots')), 'pot');
+  if (mission === 'grains') {
+    // Au bord du plateau, un grain a trop peu de voisins pour chauffer.
+    const centre = libres.filter((i) => ligne(i) > 0 && colonne(i) % (COLONNES - 1) !== 0);
+    poser(centre.slice(0, nombreDe('grains')), 'grain');
+  }
+  if (mission === 'pasteques' || mission === 'etoiles') {
+    // Une par colonne : en haut pour les pastèques, au milieu pour les étoiles.
+    const rangs = mission === 'pasteques' ? [0, 1] : [3, 4];
+    const vues = new Set<number>();
+    const places = libres.filter((i) => {
+      if (!rangs.includes(ligne(i)) || vues.has(colonne(i))) return false;
+      vues.add(colonne(i));
+      return true;
+    });
+    poser(places.slice(0, nombreDe(mission)), mission === 'pasteques' ? 'pasteque' : 'etoile');
+  }
+  if (mission !== 'pots' && numero >= apparait.melange && h.tirer() < 0.5) {
+    const simples = libres.filter((i) => !depart[i]!.objet);
+    poser(simples.slice(0, h.entier(potsEnPlus) + 1), 'pot');
+  }
+  const simples = libres.filter((i) => !depart[i]!.objet);
+  const prise: Piece['prise'] =
+    mission === 'glace' ? 'glace' : mission === 'lianes' ? 'liane' : null;
+  const prises = new Set(prise ? simples.slice(0, nombreDe(mission!)) : []);
+  const feuilles = Array<boolean>(CASES).fill(false);
+  if (mission === 'feuilles') {
+    // Un tas autour d'une case, un peu irrégulier.
+    const [l, c] = [1 + h.entier(LIGNES - 2), 1 + h.entier(COLONNES - 2)];
+    const loin = new Map(
+      libres.map((i) => [i, Math.hypot(ligne(i) - l, colonne(i) - c) + h.tirer() * 1.2]),
+    );
+    const tas = [...libres].sort((x, y) => loin.get(x)! - loin.get(y)!);
+    for (const i of tas.slice(0, nombreDe('feuilles'))) feuilles[i] = true;
+  }
   const melange = melanger(depart, h, aliments);
-  const grille = melange.map((p, i) => (p && estGlace.has(i) ? { ...p, glace: true } : p));
-  return { numero, monde, aliments, trous, grille, convives, coups: 0, graine: h.etat };
+  const grille = melange.map((p, i) => (p && prises.has(i) ? { ...p, prise } : p));
+  return {
+    ...{ numero, monde, mission, aliments, trous, grille, feuilles, convives },
+    ...{ coups: 0, graine: h.etat },
+  };
 }
 
 /**

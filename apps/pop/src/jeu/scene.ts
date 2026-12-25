@@ -1,5 +1,7 @@
 import type { NomImage, Planche } from '../images';
 import {
+  aFaire,
+  CHALEUR,
   choisirCoup,
   colonne,
   COLONNES,
@@ -14,8 +16,10 @@ import {
   type Convive,
   type Etape,
   type Niveau,
+  type Objet,
   type Partie,
   type Piece,
+  type Sens,
 } from '../regles';
 import type { Sons } from '../sons';
 import { CRIS } from '../textes';
@@ -105,12 +109,25 @@ const rebond = (t: number): number =>
   t < 0.72 ? (t / 0.72) ** 2 : 1 - 0.06 * Math.sin(((t - 0.72) / 0.28) * Math.PI);
 const entre = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+const IMAGES_OBJETS = {
+  pot: 'pot',
+  pasteque: 'pasteque',
+  grain: 'grain-ferme',
+  etoile: 'etoile',
+} as const satisfies Record<Objet, NomImage>;
+/** Ce qui saute quand un objet s'en va. */
+const BRINS_OBJETS: Readonly<Record<Objet, string>> = {
+  pot: '#c0623f',
+  pasteque: '#5fae4a',
+  grain: '#fff4cf',
+  etoile: '#ffd34d',
+};
 const imageDe = (p: Piece): NomImage =>
-  p.pot ? 'pot' : p.special === 'arc' ? 'arc' : (p.aliment ?? 'arc');
+  p.objet ? IMAGES_OBJETS[p.objet] : p.special === 'arc' ? 'arc' : (p.aliment ?? 'arc');
 
 export interface Ecoute {
   /** Coups restants, score ou coups gratuits ont changé. */
-  compteurs(partie: Pick<Partie, 'coups' | 'gel' | 'score'>): void;
+  compteurs(partie: Pick<Partie, 'coups' | 'gel' | 'score' | 'sens'> & { reste: number }): void;
   /** Dès le dernier coup, avant les animations : c'est là qu'on sauvegarde. */
   conclu(partie: Partie): void;
   /** Après la fête : on montre le résultat. */
@@ -137,6 +154,8 @@ export class Scene {
   private partie: Partie | null = null;
   private convives: readonly Convive[] = [];
   private jauges: number[] = [];
+  private feuilles: readonly boolean[] = [];
+  private sens: Sens = 'bas';
   private vues = new Map<number, Vue>();
   private vols: Vol[] = [];
   /** Le robot joue tout seul (essais). */
@@ -191,6 +210,8 @@ export class Scene {
     const partie = commencer(niveau, coupsEnPlus);
     this.partie = partie;
     this.convives = partie.convives;
+    this.feuilles = partie.feuilles;
+    this.sens = partie.sens;
     this.jauges = partie.convives.map(() => 0);
     this.joies = partie.convives.map(() => -Infinity);
     this.animations = [];
@@ -203,7 +224,7 @@ export class Scene {
     );
     this.occupe = true;
     this.ajuster();
-    this.ecoute.compteurs(partie);
+    this.compter(partie);
     const vues = [...this.vues.values()];
     void this.animer(this.calme ? 200 : 520, (t) => {
       for (const v of vues)
@@ -226,9 +247,14 @@ export class Scene {
       const v = piece && this.vues.get(piece.id);
       if (v) [v.piece, v.l, v.c] = [piece, ligne(i), colonne(i)];
     });
-    this.ecoute.compteurs(partie);
+    this.compter(partie);
     this.occupe = false;
     this.dernierGeste = this.temps;
+  }
+  private compter(
+    e: Pick<Partie, 'coups' | 'gel' | 'score' | 'sens' | 'grille' | 'feuilles'>,
+  ): void {
+    this.ecoute.compteurs({ ...e, reste: aFaire(this.partie?.niveau.mission ?? null, e) });
   }
   fermer(): void {
     this.partie = null;
@@ -379,13 +405,14 @@ export class Scene {
       if (e.genre === 'eclat' || e.genre === 'pouvoir') suite++;
       await this.montrer(e, suite);
       if (this.partie !== avant) return;
-      this.ecoute.compteurs({ coups: partie.coups, gel: e.gel, score: e.score });
+      this.compter({ ...e, coups: partie.coups });
     }
     this.partie = partie;
+    this.sens = partie.sens;
+    this.compter(partie);
     if (partie.fin) {
       if (partie.fin === 'gagne') await this.feter(partie.coups);
       if (this.partie !== partie) return;
-      this.ecoute.compteurs(partie);
       this.ecoute.fini(partie);
       return;
     }
@@ -397,8 +424,9 @@ export class Scene {
     this.sons.refus();
     const [dl, dc] = [ligne(b) - ligne(a), colonne(b) - colonne(a)];
     const [la, ca] = [ligne(a), colonne(a)];
-    // Un pot ou une pièce gelée ne bouge pas du tout : seule l'autre se cogne.
-    const mobile = (v: Vue | undefined) => v && !v.piece.pot && !v.piece.glace;
+    // Un pot, un grain ou une pièce prise ne bouge pas du tout : seule l'autre se cogne.
+    const mobile = (v: Vue | undefined) =>
+      v && v.piece.objet !== 'pot' && v.piece.objet !== 'grain' && !v.piece.prise;
     await this.animer(230, (t) => {
       const e = Math.sin(t * Math.PI) * 0.32;
       if (mobile(va)) [va!.l, va!.c] = [la + dl * e, ca + dc * e];
@@ -414,6 +442,7 @@ export class Scene {
   private async montrer(e: Etape, suite: number): Promise<void> {
     if (e.genre === 'pouvoir') await this.sauter(e);
     if (e.genre === 'eclat' || e.genre === 'pouvoir') return this.eclater(e, suite);
+    if (e.genre === 'liane') return this.pousser(e);
     this.convives = e.convives;
     const bouge: { v: Vue; l: number; c: number; l0: number; c0: number }[] = [];
     const neuves = new Array<number>(COLONNES).fill(0);
@@ -424,8 +453,8 @@ export class Scene {
       const [l, c] = [ligne(i), colonne(i)];
       let v = this.vues.get(piece.id);
       if (!v) {
-        // Les nouvelles arrivent d'au-dessus du cageot, dans l'ordre.
-        v = { piece, l: l - neuves[c]! - 0.6, c, taille: 1 };
+        // Les nouvelles arrivent d'au-delà du cageot, dans l'ordre.
+        v = { piece, l: l - (neuves[c]! + 0.6) * (e.sens === 'bas' ? 1 : -1), c, taille: 1 };
         this.vues.set(piece.id, v);
       }
       v.piece = piece;
@@ -434,11 +463,12 @@ export class Scene {
     if (e.genre === 'echange') this.sons.echange();
     const duree = DUREE[e.genre as 'echange' | 'chute' | 'melange'];
     const courbe = e.genre === 'chute' ? rebond : doux;
-    const plusLoin = Math.max(1, ...bouge.map((b) => b.l - b.l0));
+    const plusLoin = Math.max(1, ...bouge.map((b) => Math.abs(b.l - b.l0)));
     await this.animer(duree + (e.genre === 'chute' ? plusLoin * 22 : 0), (t) => {
       for (const b of bouge) {
         // Ce qui tombe de moins haut arrive plus tôt.
-        const vite = e.genre === 'chute' ? Math.sqrt(plusLoin / Math.max(1, b.l - b.l0)) : 1;
+        const vite =
+          e.genre === 'chute' ? Math.sqrt(plusLoin / Math.max(1, Math.abs(b.l - b.l0))) : 1;
         const u = courbe(Math.min(1, t * vite));
         b.v.l = entre(b.l0, b.l, u);
         b.v.c = entre(b.c0, b.c, u);
@@ -448,8 +478,26 @@ export class Scene {
     if (e.genre === 'chute' && bouge.length > 0) this.sons.chute();
   }
 
+  /** Une liane gagne une case : la pièce sursaute, prise dedans. */
+  private async pousser(e: Etape): Promise<void> {
+    const piece = e.grille[e.centre!]!;
+    const v = this.vues.get(piece.id)!;
+    v.piece = piece;
+    const { x, y } = centreCase(this.d, e.centre!);
+    this.brins(x, y, '#6fb23f', 6);
+    this.sons.refus();
+    await this.animer(DUREE.eclat, (t) => (v.taille = 1 + 0.2 * Math.sin(t * Math.PI)));
+    v.taille = 1;
+  }
+
   private async eclater(e: Etape, suite: number): Promise<void> {
     this.sons.pop(suite - 1);
+    this.feuilles.forEach((avant, i) => {
+      if (!avant || e.feuilles[i]) return;
+      const { x, y } = centreCase(this.d, i);
+      this.brins(x, y, i % 2 ? '#e58a2b' : '#f0b53a', 6);
+    });
+    this.feuilles = e.feuilles;
     for (const f of e.effets) {
       const { x, y } = centreCase(this.d, f.i);
       if (f.genre === 'botte') this.roules.push({ i: f.i, sens: f.sens, debut: this.temps });
@@ -482,9 +530,14 @@ export class Scene {
           debut: this.temps + (k % 6) * 35,
         });
       else parties.push(v);
-      this.brins(x, y, p.pot ? '#c0623f' : p.aliment ? BRINS[p.aliment] : '#fff4cf', 5);
+      const couleur = p.objet ? BRINS_OBJETS[p.objet] : p.aliment ? BRINS[p.aliment] : '#fff4cf';
+      this.brins(x, y, couleur, 5);
+      if (p.objet === 'pasteque' || p.objet === 'etoile') {
+        this.gerbe(x, y, 8, this.d.cote * 4);
+        this.sons.special();
+      }
     });
-    // Les spéciales qui naissent, et la glace qui casse.
+    // Les spéciales qui naissent, et ce qui se libère.
     const naissent: Vue[] = [];
     e.grille.forEach((piece, i) => {
       if (!piece) return;
@@ -493,9 +546,9 @@ export class Scene {
         const neuve = { piece, l: ligne(i), c: colonne(i), taille: 0 };
         this.vues.set(piece.id, neuve);
         naissent.push(neuve);
-      } else if (v.piece.glace && !piece.glace) {
+      } else if (v.piece.prise && !piece.prise) {
         const { x, y } = centreCase(this.d, i);
-        this.brins(x, y, '#bfe3f5', 8);
+        this.brins(x, y, v.piece.prise === 'glace' ? '#bfe3f5' : '#6fb23f', 8);
       }
       this.vues.get(piece.id)!.piece = piece;
     });
@@ -747,6 +800,15 @@ export class Scene {
     const { p, d } = this;
     const { cageot: b, cote } = d;
     p.drawImage(this.fond, 0, 0, d.largeur, d.hauteur);
+    // Un peu effacées : l'aliment posé dessus se lit d'abord.
+    p.globalAlpha = 0.72;
+    this.feuilles.forEach((oui, i) => {
+      if (!oui) return;
+      const { x, y } = centreCase(d, i);
+      p.drawImage(this.images.get('tas')!, x - cote / 2, y - cote / 2, cote, cote);
+    });
+    p.globalAlpha = 1;
+    if (this.partie!.niveau.mission === 'etoiles') this.dessinerSens();
     for (const [i, couleur] of [
       [this.curseur, '#2f6fd6'],
       [this.choisie, '#ffffff'],
@@ -762,10 +824,10 @@ export class Scene {
       p.stroke();
     }
 
-    // Les pièces : celles qui arrivent d'en haut restent cachées par le bord du cageot.
+    // Les pièces : celles qui arrivent restent cachées par le bord du cageot.
     p.save();
     p.beginPath();
-    p.rect(b.x, d.y0 - cote * 0.12, b.l, d.hauteur);
+    p.rect(b.x, d.y0 - cote * 0.12, b.l, cote * (LIGNES + 0.24));
     p.clip();
     const onde = Math.sin(this.temps * 0.009);
     const choisie = this.choisie === null ? null : this.partie!.grille[this.choisie]?.id;
@@ -809,8 +871,10 @@ export class Scene {
     } else if (special === 'mais') {
       this.poser('mais', x, y, taille * 1.04, angle);
       this.poser(piece.aliment!, x, y + taille * 0.08, taille * 0.5, angle);
-    } else this.poser(imageDe(piece), x, y, special === 'arc' ? taille * 1.05 : taille, angle);
-    if (piece.glace) {
+    } else if (piece.objet === 'grain') this.dessinerGrain(piece, x, y, taille, angle);
+    else this.poser(imageDe(piece), x, y, special === 'arc' ? taille * 1.05 : taille, angle);
+    if (piece.prise === 'liane') this.poser('liane', x, y, taille * 1.12, 0);
+    if (piece.prise === 'glace') {
       const c = taille * 0.96;
       this.pilule({ x: x - c / 2, y: y - c / 2, l: c, h: c }, c * 0.24);
       p.fillStyle = 'rgba(176, 222, 245, 0.42)';
@@ -825,6 +889,57 @@ export class Scene {
       p.lineTo(x + c * 0.1, y - c * 0.3);
       p.stroke();
     }
+  }
+
+  /** Un grain de maïs : plus il chauffe, plus il gonfle et tremble ; trois points le comptent. */
+  private dessinerGrain(piece: Piece, x: number, y: number, taille: number, angle: number): void {
+    const { p } = this;
+    const { chaleur } = piece;
+    const tremble = this.calme ? 0 : Math.sin(this.temps * 0.03 + piece.id) * 0.05 * chaleur;
+    this.poser(
+      'grain-ferme',
+      x,
+      y - taille * 0.06,
+      taille * (0.78 + 0.08 * chaleur),
+      angle + tremble,
+    );
+    // Trop petit : il arrive ou s'en va.
+    if (taille < this.d.cote * 0.4) return;
+    for (let k = 0; k < CHALEUR; k++) {
+      p.beginPath();
+      p.arc(x + (k - (CHALEUR - 1) / 2) * taille * 0.26, y + taille * 0.42, taille * 0.09, 0, TAU);
+      p.fillStyle = k < chaleur ? '#f0641e' : '#fff';
+      p.fill();
+      p.strokeStyle = ENCRE;
+      p.lineWidth = 1.5;
+      p.stroke();
+    }
+  }
+
+  /** L'espace : de grands chevrons glissent sur la toile, du côté où ça va tomber. */
+  private dessinerSens(): void {
+    const { p, d } = this;
+    const { cote } = d;
+    const s = this.sens === 'bas' ? 1 : -1;
+    const [h, pas] = [cote * LIGNES, cote * 2];
+    const glisse = this.calme ? 0 : ((this.temps * 0.00035) % 1) * pas;
+    p.save();
+    p.beginPath();
+    p.rect(d.x0, d.y0, cote * COLONNES, h);
+    p.clip();
+    p.lineWidth = cote * 0.5;
+    p.lineJoin = 'round';
+    p.strokeStyle = 'rgba(122, 88, 200, 0.2)';
+    const centre = d.x0 + (cote * COLONNES) / 2;
+    for (let k = -1; k <= LIGNES / 2; k++) {
+      const y = d.y0 + h / 2 + s * (k * pas + glisse - h / 2);
+      p.beginPath();
+      p.moveTo(centre - cote * 3.2, y - s * cote * 0.9);
+      p.lineTo(centre, y + s * cote * 0.4);
+      p.lineTo(centre + cote * 3.2, y - s * cote * 0.9);
+      p.stroke();
+    }
+    p.restore();
   }
 
   private dessinerConvives(): void {

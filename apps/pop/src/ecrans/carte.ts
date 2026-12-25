@@ -85,19 +85,19 @@ export class Carte {
   private terre(t: number, p: Progression): string {
     const premier = t * NIVEAUX_PAR_MONDE + 1;
     const monde = mondeDe(premier);
-    // Au tour suivant des cinq mondes, les paysages se retournent.
-    const miroir = Math.floor(t / Object.keys(MONDES_NOMS).length) % 2 === 1;
     const sentier = SENTIERS[monde] ?? SENTIER;
-    let html = `<section class="terre${miroir ? ' miroir' : ''}">
+    let html = `<section class="terre">
       <picture><img class="paysage" src="${paysage(monde)}" alt="" decoding="async" /></picture>`;
     if (premier > p.niveau) html += '<div class="voile"></div>';
     html += VOLANTS[monde].map((v) => `<img class="volant" src="${adresse(v)}" alt="" />`).join('');
     // Du haut vers le bas : le plus proche se dessine par-dessus.
     for (let k = NIVEAUX_PAR_MONDE - 1; k >= 0; k--) {
       const x = sentier[k]! * 100;
-      html += this.pierre(premier + k, p, miroir ? 100 - x : x, (BAS + k * PAS) * 100);
+      html += this.pierre(premier + k, p, x, (BAS + k * PAS) * 100);
     }
-    return `${html}<div class="gue"><picture><img src="${adresse('nuages')}" alt="" /></picture>
+    // Les paysages se fondent l'un dans l'autre ; des nuages, seulement tout en bas du chemin.
+    const nuages = t === 0 ? `<picture><img src="${adresse('nuages')}" alt="" /></picture>` : '';
+    return `${html}<div class="gue">${nuages}
       <p class="monde pastille">${MONDES_NOMS[monde]}</p></div></section>`;
   }
 
