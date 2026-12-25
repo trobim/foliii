@@ -121,6 +121,48 @@
         "../rendus/PM-1-heros.png"
       ],
       "texte": "LEVEL WON SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Huge chrome spiky title at the top: VICTOIRE. In the centre, Popcorn of image 2 in full equipment on top of a hill of smashed vegetables and orange purée, eating a carrot, one fist raised, fireworks and lightning behind. Left and right of Popcorn, three big round pumpkin medals, two lit and one dark. Below, two equal buttons side by side: dark CARTE (map icon) and glowing SUIVANT (right arrow icon)."
+    },
+    {
+      "id": "PM-7b-menu",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-7-menu.png"
+      ],
+      "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: the logo becomes a bit smaller so that the left column holds FIVE equal, evenly spaced buttons, each with one icon on the left and one word: glowing orange CONTINUER (play icon), then dark steel NOUVELLE (plus icon), PARTIES (cassette icon), HÉROS (guinea pig head icon), OPTIONS (gear icon). The whole background becomes true pixel art like the characters."
+    },
+    {
+      "id": "PM-8b-heros",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-8-heros.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: 1) the big Popcorn on stage and the small portrait wear the torn red bandana and black spiked shoulder pads of image 2; 2) MIMOU and POUPI are not visible yet: pure black guinea pig silhouettes on a dim background, each with a big iron padlock, and three question marks ??? instead of their names; 3) the three stat bars differ: heart 3 of 5, lightning bolt 4 of 5, explosion 3 of 5; 4) at the bottom of the stage, left and right of the name POPCORN, two square steel icon tiles: the popcorn cannon (weapon) and a flaming axe-shaped black electric guitar (special move)."
+    },
+    {
+      "id": "PM-9b-parties",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-9-parties.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: 1) the three frames have exactly the same size and are aligned; 2) Popcorn wears the torn red bandana and spiked shoulder pads of image 2; 3) replace the medal rows by three short lines, each an icon and a number: frame POPCORN: flag icon 3, star icon 48 200, clock icon 2:15; frame CHOCOLAT: flag icon 1, star icon 9 750, clock icon 0:40; 4) the picture in the Popcorn frame is a dark night garden in flames under a red moon; 5) the button JOUER at the bottom right does not touch any frame."
+    },
+    {
+      "id": "PM-10b-carte",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-10-carte.png"
+      ],
+      "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: 1) remove ALL the small texts above and below the medallions, and write only ONE word under each medallion in the same chunky pixel lettering: POTAGER, SERRE, GROTTE, FRIGO, VOLCAN; 2) the title CARTE and the back arrow sit directly on the night sky, no black band; 3) the path winds up and down between the medallions like a trail on a map; 4) the first medallion carries a small lit pumpkin medal."
+    },
+    {
+      "id": "PM-11b-pause",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-11-pause.png"
+      ],
+      "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: this is a single-player game: at the top left keep ONLY the white and grey guinea pig portrait and its health bar, remove the brown guinea pig portrait and its bar; remove any trace of a second hero behind the panel; the title PAUSE becomes brighter, light steel, easy to read; button icons all on the left of the words."
     }
   ]
 }
