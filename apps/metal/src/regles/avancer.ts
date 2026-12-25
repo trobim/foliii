@@ -751,6 +751,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       o.vie -= force(t).degats;
       m.evenements.push({ type: 'impact', x: t.x, y: t.y });
       if (o.vie <= 0) casserTonneau(m, o);
+      if (explose(t)) exploser(m, t);
       if (!t.touches) return false;
       t.touches.push(o.id);
     }

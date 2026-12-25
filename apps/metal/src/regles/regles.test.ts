@@ -1020,7 +1020,54 @@ describe('les pirates', () => {
     }
     expect(ploufs).toBe(1);
     expect(m.tirs).toHaveLength(0);
-    expect(TONNEAU.vie).toBeGreaterThan(1);
+  });
+
+  it('aucun tonneau ne surgit pendant qu’une arène bloque l’écran', () => {
+    const niveau: Niveau = {
+      ...PONT,
+      tonneaux: [{ x: 0, l: 3000 }],
+      arenes: [{ x: 100, vagues: [[{ type: 'navet', cote: 'droite', apres: 9999 }]] }],
+    };
+    const tonneaux = (bloque: boolean): number => {
+      const m = monde('popcorn', bloque ? niveau : { ...niveau, arenes: [] });
+      let vus = 0;
+      for (let i = 0; i < TONNEAU.periode * 4; i++) {
+        m.joueur.invincible = 99;
+        jouer(m, { droite: true }, 1);
+        if (i > TONNEAU.periode * 1.5) vus += m.tirs.filter((t) => t.reste === 599).length;
+      }
+      return vus;
+    };
+    expect(tonneaux(true)).toBe(0);
+    expect(tonneaux(false)).toBeGreaterThan(0);
+  });
+
+  it('une roquette explose sur un tonneau et touche le légume derrière', () => {
+    const m = monde('chocolat', PONT);
+    roulerTonneau(m, 300);
+    m.tirs[0]!.y = SOL - 14;
+    const e = ajouterEnnemi(m, 'canonnier', 320, SOL);
+    jouer(m, { tir: true }, 40);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('un canonnier ne reste jamais planté au-dessus de l’eau, et son boulet se saute', () => {
+    const m = monde('popcorn', { ...PONT, boue: [{ x: 250, l: 120 }] });
+    m.joueur.invincible = 999;
+    const e = ajouterEnnemi(m, 'canonnier', 330, SOL);
+    jouer(m, {}, 60);
+    expect(e.x < 250 || e.x > 370).toBe(true);
+    const n = monde('chocolat', PONT);
+    n.joueur.invincible = 0;
+    ajouterEnnemi(n, 'canonnier', 330, SOL);
+    let tires = 0;
+    for (let i = 0; i < 200; i++) {
+      const b = n.tirs.find((t) => t.type === 'boulet-fer');
+      if (b) tires++;
+      jouer(n, { saut: b !== undefined && b.x - n.joueur.x < 62 }, 1);
+    }
+    expect(tires).toBeGreaterThan(0);
+    expect(n.joueur.vie).toBe(HEROS.chocolat.vie);
   });
 
   it('le crochet du Capitaine part, revient, se saute deux fois, et ne casse pas les caisses', () => {

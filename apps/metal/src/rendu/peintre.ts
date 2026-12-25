@@ -1169,6 +1169,9 @@ export class Peintre {
     const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
     if (e.vie < e.vieMax / 2) this.eclairer(e.x, e.y - 60, 190 + Math.sin(e.t / 6) * 20);
     const x = e.x + (visee ? (e.t % 4 < 2 ? 1 : -1) : 0);
+    // Le tonneau qu'il va pousser se voit d'avance : on sait qu'il faudra sauter.
+    if (e.type === 'capitaine' && e.etat === 'canon' && visee)
+      poser(this.ctx, this.p, 'tonneau', x - 44, SOL - TONNEAU.r);
     poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 4 - marche, {
       retourne: true,
       echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.014 : 1,
@@ -1355,7 +1358,8 @@ const tourner = (x: number, boucle: number): number =>
 function elanAuTrou(m: Monde, e: Ennemi): number {
   if (!m.niveau.trou || e.y < SOL || ENNEMIS[e.type].boss) return 0;
   // Arrêté sur l'attelage, il ne reste pas en l'air.
-  if (['pose', 'canon', 'lance', 'elan', 'attente'].includes(e.etat)) return 0;
+  if (m.niveau.trou === 'wagons' && ['pose', 'canon', 'lance', 'elan', 'attente'].includes(e.etat))
+    return 0;
   const trou = m.niveau.boue.find((b) => e.x > b.x - 10 && e.x < b.x + b.l + 10);
   if (!trou) return 0;
   return Math.sin((Math.PI * (e.x - trou.x + 10)) / (trou.l + 20)) * Math.min(34, trou.l * 0.3);

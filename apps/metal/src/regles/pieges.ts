@@ -109,7 +109,12 @@ export function avancerPieges(m: Monde): void {
   avancerCoulee(m);
   if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
     tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!, m.niveau.pluie);
-  if (m.t % TONNEAU.periode === 0 && m.niveau.tonneaux?.some((z) => j.x > z.x && j.x < z.x + z.l))
+  // Jamais pendant une arène : l'écran est bloqué, il surgirait sur le héros collé au bord.
+  if (
+    !m.arene &&
+    m.t % TONNEAU.periode === 0 &&
+    m.niveau.tonneaux?.some((z) => j.x > z.x && j.x < z.x + z.l)
+  )
     roulerTonneau(m, m.camera + m.largeurVue + 20);
   const sous = m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l);
   // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.

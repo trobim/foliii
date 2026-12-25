@@ -43,6 +43,8 @@ describe('les dessins d’un niveau', () => {
     const noms: NomSprite[] = [
       ...[...t.lointains, ...t.milieu, ...t.proche, ...t.avant].map((o) => o.nom),
       ...[t.sol.nom, t.passerelle.nom, t.barricade],
+      ...(NIVEAUX[niveau]!.wagons ? [t.wagon] : []),
+      ...(NIVEAUX[niveau]!.stalactites ? [t.pendu] : []),
     ];
     const chargees = feuillesDe(niveau);
     expect(noms.filter((n) => !chargees.has(feuilleDe(n)))).toEqual([]);

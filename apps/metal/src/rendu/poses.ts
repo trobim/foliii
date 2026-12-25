@@ -48,7 +48,8 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
 export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) => string>> = {
   capitaine(e, visee) {
     if (e.etat === 'lance') return visee ? 'arme' : 'lance';
-    if (e.etat === 'canon' || e.etat === 'rugit') return 'ordre';
+    if (e.etat === 'rugit') return 'ordre';
+    if (e.etat === 'canon') return visee ? 'arme' : 'lance';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
 };

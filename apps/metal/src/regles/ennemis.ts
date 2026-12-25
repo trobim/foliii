@@ -110,6 +110,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   }
   e.t++;
   if (e.touche > 0) e.touche--;
+  const avant = e.x;
   const vole = e.etat === 'balance' || LIBRES[e.type];
   if (vole) (LIBRES[e.type] ?? AU_SOL[e.type]!)(m, e);
   else {
@@ -125,6 +126,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       }
     } else AU_SOL[e.type]?.(m, e);
   }
+  // Personne ne s'arrête au-dessus de l'eau : il finit d'abord son bond.
+  if (m.niveau.trou === 'mer' && e.y >= SOL && !ENNEMIS[e.type].boss && Math.abs(e.x - avant) < 1)
+    if (m.niveau.boue.some((b) => e.x > b.x - 8 && e.x < b.x + b.l + 8)) e.x += e.dir * 2.4;
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
