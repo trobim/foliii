@@ -55,13 +55,6 @@ export function dessinerCarte(ou: HTMLElement, p: Progression, lancer: (n: numbe
   recentrer(ou);
 }
 
-/** Le nom du monde en vue, pour le panneau. */
-export function mondeEnVue(ou: HTMLElement): string {
-  const vue = ou.scrollLeft + ou.clientWidth * ICI;
-  const terres = [...ou.querySelectorAll<HTMLElement>('.terre')];
-  return terres.findLast((t) => t.offsetLeft <= vue)?.ariaLabel ?? '';
-}
-
 /** Ramène le niveau en cours à sa place. */
 export function recentrer(ou: HTMLElement): void {
   const ici = ou.querySelector<HTMLElement>('.ici');
