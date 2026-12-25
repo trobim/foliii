@@ -13,7 +13,9 @@ import {
   htmlMondes,
   htmlNiveaux,
   htmlParties,
+  htmlRappel,
   image as imageMenu,
+  LIEUX,
   NOMS,
   FINS,
   phraseArme,
@@ -142,7 +144,7 @@ let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
 let creation: { place: number | undefined } | null = null;
 if (import.meta.env.PROD) garderHorsLigne();
-/** Nouvelle version du jeu : jamais pendant un niveau, ni la pause ou les options (on y revient). */
+/** Nouvelle version du jeu : jamais pendant un niveau, ni la pause. */
 const version = garderAJour({
   calme: () => ['chargement', 'titre', 'parties', 'carte'].includes(ecran),
   avant: () => parties.envoyer(),
@@ -175,8 +177,8 @@ let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
 let cadeaux = 0;
 /** Pas de jeu pas encore ajoutés au temps de la partie. */
 let pasJoues = 0;
-/** D'où l'on vient, pour la flèche de retour des options, des héros et des records. */
-let origine: Ecran = 'titre';
+/** D'où l'on est entré dans chaque page, pour sa flèche de retour ou sa croix. */
+const origines: Partial<Record<Ecran, Ecran>> = {};
 
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
@@ -216,16 +218,15 @@ debout.addEventListener('change', () => debout.matches && pause());
 
 // --- Écrans ---------------------------------------------------------------------------------------
 
-function aller(vers: Ecran): void {
+function aller(vers: Ecran, enArriere = false): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
-  if (vers === 'options' || vers === 'records' || (vers === 'heros' && ecran !== 'options'))
-    origine = ecran;
+  if (!enArriere) origines[vers] = ecran;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
-  const desRecords = ecran === 'records';
+  const depuisUneFenetre = ecran === 'records' || ecran === 'options';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -240,8 +241,8 @@ function aller(vers: Ecran): void {
     voirLeJour();
     const p = partie();
     if (!p) return aller('titre');
-    // Au retour des records, le niveau regardé reste choisi.
-    if (!desRecords) niveauVu = niveauEssai ?? niveauActuel(p);
+    // Au retour des records ou du menu, le niveau regardé reste choisi.
+    if (!depuisUneFenetre) niveauVu = niveauEssai ?? niveauActuel(p);
     mondeVu = mondeDe(niveauVu);
   }
   montrer();
@@ -249,7 +250,7 @@ function aller(vers: Ecran): void {
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
   const choisi = document.querySelector<HTMLElement>(
-    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled',
+    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled, .ecran:not([hidden]) [data-fait=reprendre]',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
@@ -318,7 +319,7 @@ function montrer(): void {
       : parties.sessionFinie
         ? t('Reconnecte-toi sur la page des jeux pour voir les scores.')
         : astuce(classement, onglet);
-  } else if (ecran === 'options') {
+  } else if (ecran === 'options' || ecran === 'pause') {
     montrerOptions();
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
@@ -377,10 +378,9 @@ function boutons(): HTMLElement[] {
   const liste = document.querySelectorAll<HTMLElement>(
     '.ecran:not([hidden]) :is(button:not([disabled]), a):not([hidden])',
   );
-  // La flèche de retour passe en dernier.
-  return [...liste].sort(
-    (a, b) => Number(a.classList.contains('retour')) - Number(b.classList.contains('retour')),
-  );
+  // La flèche de retour, la croix et le menu passent en dernier.
+  const apres = (b: HTMLElement) => Number(b.matches('.retour, .fermer, .menu'));
+  return [...liste].sort((a, b) => apres(a) - apres(b));
 }
 
 function montrerTactile(): void {
@@ -533,12 +533,17 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
       return aller('carte');
     }
     if (courante) parties.modifier(courante, (p) => ({ ...p, heros: herosVu }));
-    aller(origine);
+    aller(origines.heros ?? 'titre', true);
   },
   jouer: () => void jouer(),
   suivant: () => void jouer(niveauSuivant()),
   recommencer: () => void jouer(niveauVu, true),
-  retour: () => aller(ecran === 'parties' ? 'titre' : origine),
+  retour: () => aller(ecran === 'parties' ? 'titre' : (origines[ecran] ?? 'titre'), true),
+  /** La croix ferme tout : une page ouverte depuis le menu ne repasse pas par lui. */
+  fermer: () => {
+    const avant = origines[ecran] ?? 'titre';
+    aller(avant === 'options' ? (origines.options ?? 'titre') : avant, true);
+  },
   partir: () => {
     // On laisse une seconde à la dernière sauvegarde pour partir ; sinon elle attendra ici.
     const attente = new Promise((fini) => setTimeout(fini, 1000));
@@ -575,16 +580,19 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
   },
 };
 function montrerOptions(): void {
-  const dire = (quoi: string, nom: string, oui: boolean): void => {
-    $(`[data-fait=${quoi}]`).textContent = t('{a} : {b}', {
-      a: nom,
-      b: oui ? t('OUI') : t('NON'),
-    });
+  // Les mêmes interrupteurs servent dans les options et dans la pause.
+  const dire = (quoi: string, oui: boolean): void => {
+    for (const b of document.querySelectorAll(`[data-fait=${quoi}]`))
+      b.setAttribute('aria-checked', String(oui));
   };
-  dire('son', t('SON'), !sons.muet);
-  dire('musique', t('MUSIQUE'), !sons.sansMusique);
-  dire('secousses', t('SECOUSSES'), !peintre.calme);
-  $('#aide').textContent = aide();
+  dire('son', !sons.muet);
+  dire('musique', !sons.sansMusique);
+  dire('secousses', !peintre.calme);
+  for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
+  if (ecran === 'pause') {
+    $('#titre-pause').textContent = LIEUX[niveauVu];
+    $('#rappel').innerHTML = htmlRappel(niveauVu);
+  }
 }
 
 $('#ecrans').addEventListener('click', (e) => {
@@ -636,7 +644,7 @@ window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'options') montrerOptions();
+  if (ecran === 'options' || ecran === 'pause') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.
@@ -667,7 +675,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 function flecheRetour(): void {
-  document.querySelector<HTMLElement>('.ecran:not([hidden]) .retour')?.click();
+  document.querySelector<HTMLElement>('.ecran:not([hidden]) :is(.retour, .fermer)')?.click();
 }
 
 /** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */

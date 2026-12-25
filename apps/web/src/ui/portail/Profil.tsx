@@ -1,6 +1,7 @@
 import { TEXTES_PORTAIL } from '@foliii/content';
 import { langue, LANGUES, NOMS_LANGUES, type Langue } from '@foliii/langues';
 import { choisirLangue } from '@foliii/langues/page';
+import type { EtatHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
 
@@ -32,20 +33,21 @@ export function ChoixLangue({ inactif }: { inactif: boolean }) {
   );
 }
 
-/** Les jeux sont-ils gardés sur l'appareil ? Une petite flèche, verte quand tout est prêt. */
-export function PretHorsLigne({ pret }: { pret: boolean }) {
-  const texte = pret ? T.horsLignePret : T.horsLigneBientot;
+const DESSINS: Record<EtatHorsLigne, string> = {
+  pret: 'M7.4 12.4l3.2 3.2 6-6.4',
+  encours: 'M12 6.8v9.6M8 12.6l4 4 4-4',
+  absent: 'M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2',
+};
+
+/** Note discrète en bas du menu : les jeux sont-ils gardés sur l'appareil ? */
+export function NoteHorsLigne({ etat }: { etat: EtatHorsLigne }) {
   return (
-    <span
-      className={`portail-hors-ligne${pret ? ' pret' : ''}`}
-      role="img"
-      aria-label={texte}
-      title={texte}
-    >
+    <p className={`portail-hors-ligne ${etat}`} role="status">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
-        <path d="M12 6.5v10M7.8 12.6l4.2 4.2 4.2-4.2" />
+        <path d={DESSINS[etat]} />
       </svg>
-    </span>
+      {T.horsLigne[etat]}
+    </p>
   );
 }

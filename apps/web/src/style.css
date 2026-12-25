@@ -1683,7 +1683,17 @@ body,
 }
 
 .fenetre-reglages .interrupteur {
-  justify-content: space-between;
+  justify-content: flex-start;
+}
+
+.fenetre-reglages .interrupteur-piste {
+  margin-left: auto;
+}
+
+.reglage-icone {
+  flex: none;
+  width: 26px;
+  height: 26px;
 }
 
 .reglages-compte {
@@ -1749,12 +1759,39 @@ body,
 }
 
 .reglage-jeux {
-  display: grid;
+  display: flex;
   flex: none;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
   min-height: 56px;
   font-size: var(--texte-normal);
-  border-radius: var(--rayon-rond);
+  font-weight: 900;
+}
+
+/* Téléphone couché : deux colonnes, tout se voit sans faire défiler. */
+@media (min-width: 640px) and (max-height: 599.98px) {
+  .fenetre-reglages {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-content: center;
+    gap: var(--espace-2) var(--espace-3);
+    width: min(100%, 780px);
+    padding-block: 10px;
+  }
+
+  .fenetre-reglages > .fenetre-tete,
+  .reglages-compte {
+    grid-column: 1 / -1;
+  }
+
+  .reglages-sons {
+    grid-row: span 3;
+  }
+
+  .fenetre-reglages .reglage-tuile {
+    padding-block: 4px 8px;
+  }
 }
 
 .reglage-tuile:active,

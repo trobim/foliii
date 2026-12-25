@@ -17,10 +17,10 @@
   font-size: clamp(10px, 2.9vh, 14px);
   background-image: none;
 }
-/* Écran étroit : la première plaque ne passe pas sous la flèche de retour. */
+/* Écran étroit : la première plaque ne passe pas sous la croix. */
 @media (max-width: 1000px) {
   .onglets {
-    padding-left: 52px;
+    padding-right: 56px;
   }
 }
 #classement {
@@ -66,7 +66,7 @@
   word-spacing: -0.5em;
 }
 .etoile {
-  right: max(10px, env(safe-area-inset-right));
+  right: calc(max(10px, env(safe-area-inset-right)) + 62px);
 }
 .etoile img {
   height: 24px;

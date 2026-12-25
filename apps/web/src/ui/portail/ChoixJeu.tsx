@@ -10,9 +10,11 @@ import {
 } from '@foliii/content';
 import { deuxPoints } from '@foliii/langues';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
+import { Dialogue } from '../Dialogues';
+import { IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
-import { remplir } from '../textes';
+import { remplir, TI } from '../textes';
 import type { Joueur } from '@foliii/protocol';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
@@ -25,7 +27,7 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
-import { ChoixLangue, PretHorsLigne } from './Profil';
+import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
@@ -118,30 +120,27 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
-  const compte = useRef<HTMLDivElement>(null);
+  const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
-  // Un appui ailleurs ou Échap referme le petit panneau du compte.
+  const fermerCompte = () => {
+    // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
+    flushSync(() => setCompteOuvert(false));
+    compte.current?.focus();
+  };
   useEffect(() => {
-    if (!compteOuvert) return;
-    const ailleurs = (e: PointerEvent) => {
-      if (e.target instanceof Node && !compte.current?.contains(e.target)) setCompteOuvert(false);
-    };
+    if (!compteOuvert || depart) return;
     const echap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCompteOuvert(false);
+      if (e.key === 'Escape') fermerCompte();
     };
-    document.addEventListener('pointerdown', ailleurs);
     document.addEventListener('keydown', echap);
-    return () => {
-      document.removeEventListener('pointerdown', ailleurs);
-      document.removeEventListener('keydown', echap);
-    };
-  }, [compteOuvert]);
+    return () => document.removeEventListener('keydown', echap);
+  }, [compteOuvert, depart]);
 
   return (
     <>
-      <main className="portail" data-testid="choix-jeu" inert={course}>
+      <main className="portail" data-testid="choix-jeu" inert={course || compteOuvert}>
         <header className="portail-haut">
           <h1 className="portail-titre">
             <img className="portail-logo" src={logo} alt={T.titre} />
@@ -160,40 +159,17 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               >
                 <Trophee classe="portail-trophee" />
               </button>
-              <div ref={compte} className="portail-compte">
-                <button
-                  type="button"
-                  className="bouton rond"
-                  aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
-                  aria-expanded={compteOuvert}
-                  onClick={() => setCompteOuvert(!compteOuvert)}
-                >
-                  <AvatarCochon cle={joueur.id} classe="portail-avatar" />
-                </button>
-                {compteOuvert && (
-                  <div className="portail-panneau">
-                    <div className="portail-identite">
-                      <p className="portail-pseudo" data-testid="pseudo-connecte">
-                        {joueur.pseudo}
-                      </p>
-                      <PretHorsLigne pret={horsLigne.toutPret} />
-                    </div>
-                    <ChoixLangue inactif={depart} />
-                    <button
-                      type="button"
-                      className="bouton portail-deconnecter"
-                      disabled={depart}
-                      aria-busy={depart}
-                      onClick={() => {
-                        setDepart(true);
-                        onDeconnecter();
-                      }}
-                    >
-                      {T.deconnecter}
-                    </button>
-                  </div>
-                )}
-              </div>
+              <button
+                ref={compte}
+                type="button"
+                className="bouton rond"
+                aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
+                aria-haspopup="dialog"
+                aria-expanded={compteOuvert}
+                onClick={() => setCompteOuvert(true)}
+              >
+                <IconeReglages classe="portail-roue" />
+              </button>
             </div>
           )}
         </header>
@@ -208,6 +184,37 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           ))}
         </div>
       </main>
+      {compteOuvert && joueur !== null && (
+        <Dialogue
+          titre={T.menu}
+          classe="fenetre-reglages fenetre-compte"
+          fermer={TI.fermer}
+          onAnnuler={() => {
+            if (!depart) fermerCompte();
+          }}
+        >
+          <section className="reglages-compte">
+            <AvatarCochon cle={joueur.id} classe="reglages-avatar" />
+            <p className="reglages-pseudo" data-testid="pseudo-connecte">
+              {joueur.pseudo}
+            </p>
+          </section>
+          <ChoixLangue inactif={depart} />
+          <button
+            type="button"
+            className="bouton reglage-jeux"
+            disabled={depart}
+            aria-busy={depart}
+            onClick={() => {
+              setDepart(true);
+              onDeconnecter();
+            }}
+          >
+            {T.deconnecter}
+          </button>
+          <NoteHorsLigne etat={horsLigne.etat} />
+        </Dialogue>
+      )}
       {course && joueur !== null && (
         <Champions
           api={api}

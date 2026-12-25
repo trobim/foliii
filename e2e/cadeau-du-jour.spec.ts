@@ -131,7 +131,6 @@ test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'test-results/metal-arme.png' });
   await page.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: 'QUITTER' }).click();
-  await page.getByRole('button', { name: 'CONTINUER' }).click();
+  await page.getByRole('button', { name: 'CARTE', exact: true }).click();
   await expect(arme).toContainText('x2');
 });

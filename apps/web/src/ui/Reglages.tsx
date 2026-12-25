@@ -3,7 +3,7 @@ import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/co
 import type { Joueur } from '@foliii/protocol';
 import { Dialogue } from './Dialogues';
 import { AvatarCochon } from './DessinsCourrier';
-import { IconeNuage, IconeReglages } from './Icones';
+import { IconeCommune, IconeNuage, IconeReglages } from './Icones';
 import { ICONES_MARCHE, ICONES_NEIGE, ICONES_TUTO, Illustration } from './Illustrations';
 import type { EtatSynchro } from './synchro';
 import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
@@ -13,10 +13,12 @@ const TC = TEXTES.compte;
 
 /** Un curseur de volume (0 à 100 %, par pas de 10), enregistré entre 0 et 1. */
 function Curseur({
+  icone,
   texte,
   valeur,
   onChange,
 }: {
+  icone: 'son' | 'musique';
   texte: string;
   valeur: number;
   onChange: (v: number) => void;
@@ -24,6 +26,7 @@ function Curseur({
   const pourcent = Math.round(valeur * 100);
   return (
     <label className="curseur-volume">
+      <IconeCommune nom={icone} classe="reglage-icone" />
       <span className="curseur-texte">{texte}</span>
       <input
         type="range"
@@ -87,7 +90,7 @@ export function PastilleSauvegarde({ etat }: { etat: EtatSynchro }) {
   );
 }
 
-/** Bouton des réglages, en haut à droite : il ouvre la fenêtre `Reglages`. */
+/** Bouton du menu, en haut à droite : il ouvre la fenêtre `Reglages`. */
 export function BoutonReglages({ ouvert, onOuvrir }: { ouvert: boolean; onOuvrir: () => void }) {
   return (
     <button
@@ -115,7 +118,7 @@ function Tuile({ emoji, texte, onClick }: { emoji: string; texte: string; onClic
 }
 
 /**
- * La fenêtre Réglages : le joueur et sa sauvegarde, les sons, « Calme », puis Tuto, Avis et
+ * La fenêtre Menu, rangée comme dans tous les jeux Foliii : le joueur et sa sauvegarde, les sons, « Calme », puis Tuto, Avis et
  * « Changer de jeu ». Tout se voit d'un coup, rien à déplier.
  */
 export function Reglages({
@@ -138,13 +141,7 @@ export function Reglages({
   onTuto,
 }: Props) {
   return (
-    <Dialogue
-      titre={TI.reglages}
-      classe="fenetre-reglages"
-      icone={<IconeReglages classe="fenetre-icone" />}
-      fermer={TI.fermer}
-      onAnnuler={onFermer}
-    >
+    <Dialogue titre={TI.reglages} classe="fenetre-reglages" fermer={TI.fermer} onAnnuler={onFermer}>
       {joueur !== null && (
         <section className="reglages-compte" aria-label={TC.titre}>
           <AvatarCochon cle={joueur.id} classe="reglages-avatar" />
@@ -155,10 +152,15 @@ export function Reglages({
         </section>
       )}
       <section className="reglages-sons" aria-label={TI.sons}>
-        <Curseur texte={TI.effets} valeur={effets} onChange={onEffets} />
+        <Curseur icone="son" texte={TI.effets} valeur={effets} onChange={onEffets} />
         {onMusique && LISTE_MUSIQUES.length > 0 && (
           <>
-            <Curseur texte={TI.musique} valeur={volumeMusique} onChange={onVolumeMusique} />
+            <Curseur
+              icone="musique"
+              texte={TI.musique}
+              valeur={volumeMusique}
+              onChange={onVolumeMusique}
+            />
             <div className="choix-musique" role="group" aria-label={TI.musique}>
               {[null, ...LISTE_MUSIQUES].map((m) => (
                 <button
@@ -182,6 +184,7 @@ export function Reglages({
         disabled={imposeParSysteme}
         onClick={() => onMouvementReduit(!mouvementReduit)}
       >
+        <IconeCommune nom="calme" classe="reglage-icone" />
         <span className="interrupteur-texte">{TI.mouvementsReduits}</span>
         <span className="interrupteur-piste" aria-hidden="true">
           <span className="interrupteur-bouton" />
@@ -210,6 +213,7 @@ export function Reglages({
             onJeux();
           }}
         >
+          <IconeCommune nom="jeux" classe="reglage-icone" />
           {TEXTES_PORTAIL.retour}
         </a>
       )}

@@ -190,6 +190,10 @@ export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   return t('Record : {n}', { n: nombre(finis.score) });
 }
 
+/** Pause : ce qu'il faut faire dans ce niveau. */
+export const htmlRappel = (niveau: NiveauMetal): string =>
+  `${img(`vue-${niveau}`)}<p>${NIVEAU[niveau]?.phrase ?? ''}</p>`;
+
 export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): string {
   const { id, medaille } = m.niveau;
   const noms: Record<MedailleMetal, string> = {

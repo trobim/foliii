@@ -375,7 +375,7 @@ export const TEXTES = traduire({
     },
     /* --- Écran (repris de apps/web/src/ui/textes.ts par l'agent interface, J2) --- */
     /** Bouton des réglages en haut à droite (nom accessible et titre du panneau). */
-    reglages: 'Réglages',
+    reglages: 'Menu',
     mouvementsReduits: 'Calme',
     /** Gros bouton « + » en bas à droite (nom accessible). */
     plus: 'Plus d’actions',

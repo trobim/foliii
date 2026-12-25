@@ -85,8 +85,9 @@
   "Jouer": "Spielen",
   "Bientôt": "Bald",
   "Avec Internet": "Mit Internet",
-  "Prêt sans Internet": "Bereit ohne Internet",
-  "Bientôt prêt sans Internet": "Bald bereit ohne Internet",
+  "Prêt hors ligne": "Offline bereit",
+  "Synchro hors ligne…": "Offline-Sync läuft…",
+  "Pas prêt hors ligne": "Offline nicht bereit",
   "Langue": "Sprache",
   "Prochain jeu : bientôt": "Nächstes Spiel: bald",
   "Compte de {pseudo}": "Konto von {pseudo}",
@@ -125,5 +126,6 @@
   "Canon de poche": "Taschenkanone",
   "Botte de foin": "Heuballen",
   "Boule de maïs": "Maiskugel",
-  "Champignon arc-en-ciel": "Regenbogenpilz"
+  "Champignon arc-en-ciel": "Regenbogenpilz",
+  "Menu": "Menü"
 }

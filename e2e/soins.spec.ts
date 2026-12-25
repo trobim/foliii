@@ -563,7 +563,7 @@ test.describe('Accessibilité et capture', () => {
       'Champignons exotiques',
     ];
     // Les coins (effacés pendant que le menu est ouvert) se mesurent menu fermé.
-    const coins = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
+    const coins = ['Recentrer', 'Courrier', 'Menu', 'Plus d’actions'];
     for (const nom of [...noms, ...coins]) {
       if (nom === coins[0]) await page.keyboard.press('Escape');
       // Taille finale, une fois l'animation d'ouverture du menu terminée.
