@@ -4,7 +4,7 @@ Date : 25 décembre 2026.
 
 **Décidé par Fabio** : un troisième jeu, « comme un Candy Crush mais avec des cochons d'Inde ». Niveaux sans fin fabriqués par le jeu, cadeaux chaque jour, une sorte de loto, un classement. Look « jardin en feutrine » (rendu A). Le nom Popcorn Pop est une proposition.
 
-**Première version jouable** : le plateau, les pièces spéciales, les convives, les niveaux sans fin et la carte. Le loto du jour, la guirlande, le puzzle du jour, le classement et la sauvegarde dans le compte viennent ensuite ; pour l'instant la progression reste sur l'appareil, une par joueur.
+**En place** : le plateau, les pièces spéciales, les convives, les niveaux sans fin et la carte ; puis, chaque jour, le loto, la guirlande, le puzzle, et le classement entre amis. Tout est sauvegardé dans le compte.
 
 **Choix techniques**
 
@@ -13,6 +13,12 @@ Date : 25 décembre 2026.
 - **Un convive** a envie d'un aliment. Son ventre plein, il fait son grand pop (Popcorn un rond, Chocolat deux colonnes, Mimou un carré et toute la glace, Poupi trois coups gratuits), puis a envie d'autre chose. Le niveau est gagné quand tous ont assez mangé.
 - **Niveaux sans fin** : `creerNiveau(numero)` tire une recette avec le numéro comme graine, donc le niveau 27 est le même pour tout le monde. Un robot le joue plusieurs fois ; le nombre de coups vient de ses parties, et un niveau qu'il ne gagne pas est jeté. Changer un chiffre de `RECETTE` ou l'ordre des tirages change tous les niveaux.
 - **Pour des enfants** : pas de vies à attendre, rien à acheter, quatre coups en plus après trois échecs. Les brins qui sautent ne sont jamais rouge sombre.
+- **Compte** : tout s'écrit d'abord sur l'appareil, puis part vers `/api/pop` (`src/compte`). Le serveur garde le meilleur de chaque niveau des deux côtés (`fusionnerPop`), donc jamais de conflit. Sans compte, on joue, mais sans les cadeaux du jour.
+- **Chaque jour** : le serveur dit le jour (Zurich) et tire le lot, une seule fois par jour. Toujours un cadeau, rien à acheter ; les lots et leurs chances sont dans `packages/content/src/pop.ts`. Une fleur par loto, un bouquet toutes les sept fleurs : manquer un jour ne fait rien perdre. Un goûter donne cinq coups quand il n'en reste plus (la victoire vaut alors une graine), sauf au puzzle, où tout le monde a les mêmes chances.
+- **Puzzle du jour** : `creerNiveau(numeroPuzzle(jour))`, un niveau loin de la carte, le même pour tous. On rejoue autant qu'on veut, le meilleur score compte.
+- **Classement** : seulement les amis acceptés dans Popcorn Farm. Les scores viennent du navigateur, comme pour Popcorn Metal : le plafond arrête les nombres absurdes, pas un tricheur appliqué. À revoir si le classement sort du cercle des amis.
+- **La carte** : un paysage peint par monde (dix niveaux), des nuages entre deux. Les rendus suivent un guide de sentier ; les places des niveaux sont dans `SENTIER` (`ecrans/carte.ts`). Au tour suivant des cinq mondes, les paysages sont en miroir.
+- **Le plateau** : debout, les cases prennent toute la largeur et les convives s'assoient sur le bord du cageot (demande de Fabio, 25 décembre 2026 : plus de place pour glisser).
 - La musique et trois bruits viennent de la ferme (`apps/web/public/sons`).
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-pop/planches` ; `tools/pop/decouper.py` en fait toutes les images du jeu et de la page des jeux.
 

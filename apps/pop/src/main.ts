@@ -4,7 +4,7 @@ import { Compte } from './compte';
 import { Carte } from './ecrans/carte';
 import { Classement, type Onglet } from './ecrans/classement';
 import { htmlGain, Loto } from './ecrans/loto';
-import { adresse, charger } from './images';
+import { adresse, charger, paysage } from './images';
 import { Scene } from './jeu/scene';
 import {
   COUPS_GOUTER,
@@ -72,7 +72,7 @@ reglerCalme();
 calme.addEventListener('change', reglerCalme);
 
 const carte = new Carte($('#chemin'), $('#etages'), lancer);
-for (const e of ['#fond', '#loto', '#classement'])
+for (const e of ['#loto', '#classement'])
   $(e).style.backgroundImage = `url("${adresse('jardin')}")`;
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
@@ -241,7 +241,8 @@ function lancerPuzzle(jour: string): void {
 function entrer(n: Niveau, titre: string, enPlus: number): void {
   sons.reveiller();
   $('#titre-niveau').textContent = titre;
-  $('#jeu').dataset.monde = n.monde;
+  // Derrière le cageot, le monde où l'on joue, un peu flou.
+  $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
   scene.ouvrir(n, enPlus);
 }

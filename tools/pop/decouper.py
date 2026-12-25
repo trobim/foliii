@@ -2,7 +2,7 @@
 
     python3 tools/pop/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S11).
+Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S13, POP-M-*).
 Demande numpy, Pillow et scipy.
 """
 
@@ -95,11 +95,21 @@ speciaux = planche(
 QUI = ["popcorn", "chocolat", "mimou", "poupi"]
 cochons = planche("POP-S3-cochons", QUI + [f"{q}-saute" for q in QUI], [4, 4], 300)
 planche(
-    "POP-S8-decor",
-    ["buisson", "potager", "sapin", "igloo", "volcan", "palmier", "planete", "fusee"],
-    [4, 4],
-    240,
+    "POP-S13-volants",
+    ["papillon-jaune", "flocon", "etincelle", "feuille", "etoile-filante", "papillon-bleu"],
+    [3, 3],
+    120,
 )
+banc_nuages, nuage = morceaux(detourer("POP-S12-nuages"), [1, 1])
+ecrire(banc_nuages.resize((900, round(900 * banc_nuages.height / banc_nuages.width)), Image.LANCZOS),
+       "nuages")
+ecrire(nuage.resize((260, round(260 * nuage.height / nuage.width)), Image.LANCZOS), "nuage")
+
+# La carte : un paysage peint par monde. Le sentier suit le guide donné au rendu (carte.ts).
+MONDES = IMAGES / "mondes"
+MONDES.mkdir(exist_ok=True)
+for monde in ["jardin", "neige", "volcan", "jungle", "espace"]:
+    ecrire(Image.open(SOURCE / f"POP-M-{monde}.png").convert("RGB"), monde, MONDES, 80)
 
 # Le fond de cette planche est un rose pâle, avec des ombres.
 rose = detourer("POP-S11-loto", seuil=48, largeur=22)

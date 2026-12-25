@@ -48,7 +48,7 @@ export const NOUVEAUTES: Readonly<
   ],
   11: [
     {
-      image: 'igloo',
+      image: 'flocon',
       titre: 'Ça gèle',
       texte: 'Un aliment gelé ne bouge plus. Mets-le dans un alignement pour le libérer.',
     },

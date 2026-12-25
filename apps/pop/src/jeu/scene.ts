@@ -788,8 +788,10 @@ export class Scene {
   private dessinerConvives(): void {
     const { p, d } = this;
     const { banc } = d;
-    this.ombre(banc.x + banc.l / 2, banc.y + banc.h * 0.97, banc.l * 0.8, 0.12);
-    p.drawImage(this.images.get('banc')!, banc.x, banc.y, banc.l, banc.h);
+    if (banc) {
+      this.ombre(banc.x + banc.l / 2, banc.y + banc.h * 0.97, banc.l * 0.8, 0.12);
+      p.drawImage(this.images.get('banc')!, banc.x, banc.y, banc.l, banc.h);
+    }
     const n = this.convives.length;
     this.convives.forEach((c, k) => {
       const { x, y } = centreConvive(d, k, n);
@@ -810,24 +812,28 @@ export class Scene {
 
   private dessinerEnvie(c: Convive, k: number, x: number, y: number): void {
     const { p, d } = this;
-    const t = d.cochon;
     // La bulle : ce qu'il veut, puis un cœur quand il a bien mangé.
-    const r = t * 0.31;
-    const by = y - t * 1.02 - r;
+    const { r } = d.bulle;
+    const [bx, by] = [x + d.bulle.dx, y + d.bulle.dy];
     p.fillStyle = 'rgba(255, 255, 255, 0.97)';
     p.beginPath();
-    p.arc(x, by, r, 0, TAU);
+    p.arc(bx, by, r, 0, TAU);
     p.fill();
+    // La pointe montre le cochon : en dessous, ou à côté.
+    p.save();
+    p.translate(bx, by);
+    if (d.bulle.dx > 0) p.rotate(Math.PI / 2.6);
     p.beginPath();
-    p.moveTo(x - r * 0.3, by + r * 0.88);
-    p.lineTo(x, by + r * 1.3);
-    p.lineTo(x + r * 0.3, by + r * 0.88);
+    p.moveTo(-r * 0.3, r * 0.88);
+    p.lineTo(0, r * 1.3);
+    p.lineTo(r * 0.3, r * 0.88);
     p.fill();
-    if (c.tours > 0) this.poser(c.envie, x, by, r * 1.55);
-    else this.coeur(x, by, r * 1.1);
+    p.restore();
+    if (c.tours > 0) this.poser(c.envie, bx, by, r * 1.6);
+    else this.coeur(bx, by, r * 1.1);
     // Combien de fois il a encore faim.
     if (c.tours > 1) {
-      const [px, py, pr] = [x + r * 0.85, by - r * 0.7, r * 0.42];
+      const [px, py, pr] = [bx + r * 0.8, by - r * 0.72, r * 0.42];
       p.fillStyle = '#c25810';
       p.beginPath();
       p.arc(px, py, pr, 0, TAU);
@@ -841,13 +847,8 @@ export class Scene {
       p.textBaseline = 'middle';
       p.fillText(`×${c.tours}`, px, py + pr * 0.06);
     }
-    // Le ventre qui se remplit, posé sur le banc.
-    const b = {
-      x: x - t * 0.44,
-      y: d.banc.y + d.banc.h * 0.42,
-      l: t * 0.88,
-      h: Math.max(12, t * 0.17),
-    };
+    // Le ventre qui se remplit, posé sur le bois.
+    const b = { ...d.jauge, x: x + d.jauge.x };
     this.pilule(b);
     p.fillStyle = '#8a6a4c';
     p.fill();
