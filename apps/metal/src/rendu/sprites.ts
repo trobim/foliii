@@ -207,6 +207,14 @@ export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<v
   p.ciels[niveau] = ciel;
 }
 
+export async function chargerFusil(p: Planches, fusil: Fusil | null): Promise<void> {
+  const tir = fusil && TIRS[fusil];
+  const f = tir ? ficheDe(tir).feuille : 'commune';
+  if (f === 'commune' || p.atlas[f]) return;
+  const image = await charger(ATLAS[f]);
+  (p.atlas[f] ??= teintes(image))('blanc');
+}
+
 /** Hauteur du premier pixel plein de chaque colonne d'un sprite (pour y poser des flammes). */
 export function silhouette(p: Planches, nom: NomSprite): number[] {
   const { l, h } = taille(nom);

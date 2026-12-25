@@ -1,5 +1,5 @@
 import type { NiveauMetal } from '@foliii/protocol';
-import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
+import type { Bonus, Ennemi, Fusil, Monde, Plateforme } from '../regles';
 import {
   ARME_TENUE,
   avantFlamme,
@@ -66,7 +66,7 @@ import { Hud } from './hud';
 import { Particules } from './particules';
 import { POSES, POSES_BOSS } from './poses';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
-import { chargerNiveau, morceau, poser, taille } from './sprites';
+import { chargerFusil, chargerNiveau, morceau, poser, taille } from './sprites';
 import { theme } from './themes';
 
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
@@ -109,8 +109,9 @@ export class Peintre {
   }
 
   /** À attendre avant de jouer un niveau : ses dessins. */
-  preparer(niveau: NiveauMetal): Promise<void> {
-    return chargerNiveau(this.p, niveau);
+  /** `fusil` : l'arme d'une caisse, dont les tirs viennent peut-être d'un autre niveau. */
+  async preparer(niveau: NiveauMetal, fusil: Fusil | null = null): Promise<void> {
+    await Promise.all([chargerNiveau(this.p, niveau), chargerFusil(this.p, fusil)]);
   }
 
   vider(): void {

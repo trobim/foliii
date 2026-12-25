@@ -645,8 +645,10 @@ function lireCompteurCacheCache(x: unknown): CompteurCacheCache | undefined {
  * Quêtes du jour et cadeaux de niveau d'une v6 (facultatifs). Abîmés ou absents : oubliés, et
  * game-core les refait (nouveau tirage du jour, cadeaux comptés depuis l'XP).
  */
-function lireProgression(x: Objet): Pick<Ferme, 'quetesDuJour' | 'cadeauxNiveau'> {
-  const sortie: Pick<Ferme, 'quetesDuJour' | 'cadeauxNiveau'> = {};
+type Progression = Pick<Ferme, 'quetesDuJour' | 'cadeauxNiveau' | 'cadeauJour'>;
+function lireProgression(x: Objet): Progression {
+  const sortie: Progression = {};
+  if (estEntier(x.cadeauJour, 1)) sortie.cadeauJour = x.cadeauJour;
   if (estEntier(x.cadeauxNiveau, 1)) sortie.cadeauxNiveau = x.cadeauxNiveau;
   const q = x.quetesDuJour;
   if (

@@ -65,7 +65,7 @@ import {
 import type { Fusil, TypeEnnemi } from './reglages';
 import { trouverBoss } from './boss';
 import { avancerEnnemi, boite, absent } from './ennemis';
-import { borner, bouche, cranArme, hasard } from './monde';
+import { borner, bouche, cranArme, hasard, mettreFusilDeCote, sortirFusilCadeau } from './monde';
 import { enBoule } from './legumesEspace';
 import { enVol, piloter } from './vol';
 import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
@@ -120,7 +120,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const reglage = HEROS[j.heros];
   if (j.invincible > 0) j.invincible--;
   if (j.bonus > 0) j.bonus--;
-  if (j.resteFusil > 0 && --j.resteFusil === 0) j.fusil = null;
+  if (j.resteFusil > 0 && --j.resteFusil === 0) sortirFusilCadeau(j);
   j.ecrous = Math.max(0, j.ecrous - ECROUS.fuite);
   if (j.palier > 0 && j.ecrous < ECROUS.paliers[j.palier - 1]! - ECROUS.marge) j.palier--;
   if (j.attenteTir > 0) j.attenteTir--;
@@ -705,8 +705,9 @@ function avancerBonus(m: Monde): void {
       else if (b.type === 'mais') j.bonus = DUREE_BONUS;
       else if (b.type === 'ecrou') ramasserEcrou(m);
       else {
+        mettreFusilDeCote(j);
         j.fusil = b.type;
-        j.resteFusil = DUREE_FUSIL;
+        j.resteFusil = j.dureeFusil = DUREE_FUSIL;
         j.attenteTir = 0;
       }
       if (b.type !== 'ecrou') m.score += 50;

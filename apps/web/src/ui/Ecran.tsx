@@ -196,6 +196,7 @@ import {
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
+import { useCadeauJour } from './useCadeauJour';
 import { Carnet } from './Carnet';
 import { Catalogue } from './Construire';
 import { estConstruction } from './constructions';
@@ -583,6 +584,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
+  useCadeauJour(compte, ferme, !accueil, faire, dire);
   const departVersJeux = !essai && compte.joueur === null;
   useEffect(() => {
     if (departVersJeux) location.replace(ADRESSE_PORTAIL);

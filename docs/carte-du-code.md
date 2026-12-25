@@ -61,6 +61,13 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Chaque jour : `apps/pop/src/ecrans/loto.ts`, `apps/pop/src/ecrans/classement.ts`, lots dans `packages/content/src/pop.ts`.
 - Compte : `apps/pop/src/compte/index.ts` (appareil et synchro), `apps/pop/src/compte/serveur.ts` (session et appels), `packages/protocol/src/pop.ts` (messages, fusion), `apps/api/src/routes/pop.ts`, `supabase/migrations/20261225190000_pop.sql`.
 
+## Cadeau du jour (commun à tous les jeux)
+
+- Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.
+- Le paquet sur la page des jeux : `apps/web/src/ui/portail/CadeauJour.tsx`.
+- La part de chaque jeu : ferme `packages/game-core/src/cadeauJour.ts` et `apps/web/src/ui/useCadeauJour.ts`, Metal `apps/metal/src/regles/jour.ts`, Pop `apps/pop/src/cadeau.ts` et `apps/pop/src/regles/cadeau.ts`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0007-cadeau-du-jour.md`.
+
 ## Popcorn Metal (`apps/metal`, un jeu à part)
 
 - Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (niveau 1), `apps/metal/src/regles/serre.ts` (niveau 2), `apps/metal/src/regles/grotte.ts` (niveau 3), `apps/metal/src/regles/frigo.ts` (niveau 4), `apps/metal/src/regles/volcan.ts` (niveau 5), `apps/metal/src/regles/train.ts` (monde 2, niveau 1), `apps/metal/src/regles/pirates.ts` (monde 2, niveau 2 ; ses légumes et son boss : `apps/metal/src/regles/legumesPirates.ts`), `apps/metal/src/regles/marais.ts` (monde 2, niveau 3, avec `legumesMarais.ts`), `apps/metal/src/regles/usine.ts` (monde 2, niveau 4, avec `legumesUsine.ts`), `apps/metal/src/regles/ciel.ts` (monde 2, niveau 5, avec `legumesCiel.ts` et l'avion dans `vol.ts`), `apps/metal/src/regles/espace.ts` (monde 2, niveau 6, avec `legumesEspace.ts` : rayons, Empereur Chou), `apps/metal/src/regles/boss.ts`, `apps/metal/src/regles/pieges.ts` (vitres, jets de gaz, wagonnets, stalactites, blizzard, pierres en feu, coulée, poutres, tapis roulants, presses), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).
@@ -68,4 +75,5 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Commandes : `apps/metal/src/entrees/tactile.ts`, `apps/metal/src/entrees/clavier.ts`, `apps/metal/src/entrees/manette.ts`. Sons : `apps/metal/src/sons.ts`. Écrans et boucle : `apps/metal/src/main.ts`.
 - Menus : `apps/metal/src/menus/index.ts` (contenu), `apps/metal/index.html`, `apps/metal/src/style.css`. Citrouilles, niveaux ouverts, reprise : `apps/metal/src/regles/progression.ts`.
 - Parties sauvegardées : `apps/metal/src/parties/index.ts` (appareil et synchro), `apps/metal/src/parties/serveur.ts` (session et appels), `packages/protocol/src/metal.ts`, `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225120000_metal_parties.sql`.
+- Cadeau et mission du jour : `apps/metal/src/regles/jour.ts` (armes en attente, défis), `apps/metal/src/menus/jour.ts` (bandeau et arme de la carte).
 - Records entre amis : `apps/metal/src/menus/classement.ts` (tri, phrases, liste), `GET /api/metal/classement` dans `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225150000_metal_records.sql`.
