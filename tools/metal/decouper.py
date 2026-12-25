@@ -320,7 +320,9 @@ for planche, (rangs, hauts) in RICHE.items():
         img[ZONE_MARQUE] = (56, 47, 60, 255)
     boites = ranger(morceaux(img, sum(rangs)), rangs)
     lot = [reduire(img, b, h / (b[3] - b[1])) for b, h in zip(boites, hauts.values())]
-    ajouter(hauts, palette([sans_poussiere(i, 5) for i in lot], 96))
+    # Des miettes de la ronce voisine tombent dans la boîte de la carotte.
+    lot = [sans_poussiere(i, 60 if n == "carotte-geante" else 5) for n, i in zip(hauts, lot)]
+    ajouter(hauts, palette(lot, 96))
 
 img = detourer("MS-avant")
 boites = ranger(morceaux(img, 6), [3, 3])

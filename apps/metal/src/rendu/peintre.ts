@@ -112,7 +112,7 @@ export class Peintre {
       ctx.fillStyle = `rgba(255, 236, 190, ${this.flash * 0.035})`;
       ctx.fillRect(0, 0, l, HAUTEUR_VUE);
     }
-    if (avecHud) this.hud.dessiner(m, l);
+    if (avecHud) this.hud.dessiner(m, l, this.calme);
   }
 
   /** Un élément du décor et la lumière qu'il donne, qui vacille doucement. */

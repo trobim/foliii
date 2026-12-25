@@ -41,9 +41,9 @@ export async function chargerPlanches(): Promise<Planches> {
       pale: teinter(atlas, 'rgba(255, 220, 160, 0.16)'),
       // La guitare de rage, froide.
       eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
-      // Le plan du milieu est noyé dans la brume bleue de la nuit.
       // Juste derrière les héros : un peu assombri, pour que l'action ressorte.
       proche: teinter(atlas, 'rgba(26, 24, 46, 0.42)'),
+      // Le plan du milieu est noyé dans la brume bleue de la nuit.
       loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
     },
   };

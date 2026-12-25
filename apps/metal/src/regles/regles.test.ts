@@ -78,6 +78,17 @@ describe('le héros', () => {
     expect(m.joueur.dir).toBe(-1);
   });
 
+  it('sur une plateforme, bas + saut descend, mais bas + direction + saut saute', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros);
+      m.joueur.x = 260;
+      m.joueur.y = SOL - 56;
+      jouer(m, {}, 3);
+      jouer(m, { bas: true, droite: true, saut: true }, 6);
+      expect(m.joueur.y).toBeLessThan(SOL - 70);
+    }
+  });
+
   it('perché sur une plateforme, touche un légume juste en dessous', () => {
     for (const heros of ['popcorn', 'chocolat'] as const) {
       const m = monde(heros);

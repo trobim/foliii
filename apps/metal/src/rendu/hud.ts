@@ -56,9 +56,9 @@ export class Hud {
     }
   }
 
-  dessiner(m: Monde, l: number): void {
+  dessiner(m: Monde, l: number, calme: boolean): void {
     const { heros } = m.joueur;
-    const tremble = this.secousse > 0 ? (this.secousse % 4 < 2 ? -1 : 1) : 0;
+    const tremble = this.secousse > 0 && !calme ? (this.secousse % 4 < 2 ? -1 : 1) : 0;
     this.vie(m, 58, 14 + tremble);
     poser(this.ctx, this.p, `${heros}-portrait`, 32, 54 + tremble);
     this.rage(m, Math.max(190, Math.round(l / 2 - taille('guitare').l / 2)));

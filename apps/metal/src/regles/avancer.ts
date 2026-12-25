@@ -61,6 +61,7 @@ function avancerFin(m: Monde): void {
     if (m.fin > DUREE_KO) m.phase = 'perdu';
   } else {
     j.vx = 0;
+    j.visee = 'avant';
     tomber(m);
     if (m.fin > DUREE_VICTOIRE) m.phase = 'gagne';
   }
