@@ -100,8 +100,8 @@ export const ConflitMetalSchema = z.object({
 export type ConflitMetal = z.infer<typeof ConflitMetalSchema>;
 
 /**
- * Plafond d'un record montré aux amis : une très bonne partie en fait moins de 30 000. Le score vient
- * du navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
+ * Plafond d'un record montré aux amis : une très bonne partie en fait bien moins. Le score vient du
+ * navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
  */
 export const RECORD_METAL_MAX = 200_000;
 

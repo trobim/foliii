@@ -869,6 +869,32 @@ describe('le train', () => {
       }
   });
 
+  it('la poutre épargne aussi le héros debout sur une caisse', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = solide(heros, { ...TOIT, obstacles: [{ type: 'caisse', x: 300 }] });
+      Object.assign(m.joueur, { x: 300, y: SOL - 60 });
+      jouer(m, {}, 30);
+      expect(m.joueur.y).toBeLessThan(SOL - 20);
+      lancerPoutre(m);
+      jouer(m, {}, 260);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+    }
+  });
+
+  it('une draisine ne charge jamais pendant qu’une poutre passe', () => {
+    const m = solide();
+    m.joueur.invincible = 9999;
+    const e = ajouterEnnemi(m, 'draisine', m.camera + m.largeurVue - 60);
+    while (e.etat !== 'elan') jouer(m, {}, 1);
+    lancerPoutre(m);
+    while (m.tirs.some((t) => t.type === 'poutre')) {
+      expect(e.etat).toBe('elan');
+      jouer(m, {}, 1);
+    }
+    jouer(m, {}, 2);
+    expect(e.etat).toBe('charge');
+  });
+
   it('le charbon brûle un moment sur le toit, puis s’éteint ; dans un trou, tout de suite', () => {
     const tomber = (boue: Niveau['boue']): Monde => {
       const m = solide('popcorn', { ...TOIT, boue });

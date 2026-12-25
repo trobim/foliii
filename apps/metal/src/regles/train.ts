@@ -42,7 +42,7 @@ export const TRAIN: Niveau = {
   ],
   poutres: [
     { x: 3560, l: 1020 },
-    { x: 8020, l: 420 },
+    { x: 8100, l: 340 },
   ],
   coulee: { de: 5500, a: 6960, vitesse: 1.5 },
   boue: [

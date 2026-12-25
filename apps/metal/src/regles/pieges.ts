@@ -87,8 +87,10 @@ export function avancerPieges(m: Monde): void {
   avancerCoulee(m);
   if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
     tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!);
-  if (m.t % POUTRE.periode === 0 && m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l))
-    lancerPoutre(m);
+  const sous = m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l);
+  // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.
+  const charge = m.ennemis.some((e) => e.type === 'draisine' && e.etat === 'charge');
+  if (sous && !charge && m.t % POUTRE.periode === 0) lancerPoutre(m);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;

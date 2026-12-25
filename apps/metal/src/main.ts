@@ -187,7 +187,7 @@ function aller(vers: Ecran): void {
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
   const choisi = document.querySelector<HTMLElement>(
-    ':is(.carte, .records):not([hidden]) [aria-pressed=true]',
+    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
 }

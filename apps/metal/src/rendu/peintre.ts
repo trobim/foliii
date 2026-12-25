@@ -1265,6 +1265,8 @@ const tourner = (x: number, boucle: number): number =>
 /** Un légume qui court passe d'un wagon à l'autre d'un petit bond. */
 function elanAuTrou(m: Monde, e: Ennemi): number {
   if (!m.niveau.vide || e.y < SOL || ENNEMIS[e.type].boss) return 0;
+  // Arrêté sur l'attelage, il ne reste pas en l'air.
+  if (['pose', 'canon', 'lance', 'elan', 'attente'].includes(e.etat)) return 0;
   const trou = m.niveau.boue.find((b) => e.x > b.x - 10 && e.x < b.x + b.l + 10);
   if (!trou) return 0;
   return Math.sin((Math.PI * (e.x - trou.x + 10)) / (trou.l + 20)) * Math.min(34, trou.l * 0.3);

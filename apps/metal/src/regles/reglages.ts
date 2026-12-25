@@ -368,7 +368,8 @@ export const POUTRE = {
   vitesse: 7,
   l: 150,
   h: 18,
-  altitude: 84,
+  /** Au-dessus d'un héros debout sur une caisse. */
+  altitude: 92,
   degats: 5,
 };
 export const LOCO = {

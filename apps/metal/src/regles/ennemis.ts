@@ -489,7 +489,8 @@ function avancerDraisine(m: Monde, e: Ennemi): void {
     if (e.x < gauche || e.x > droite) e.x += e.dir * DRAISINE.vitesse;
     else if (e.t > 20) passer(e, 'elan');
   } else if (e.etat === 'elan') {
-    if (e.t >= DRAISINE.elan) passer(e, 'charge');
+    // Sous une poutre on ne peut pas sauter : elle attend qu'elle soit passée.
+    if (e.t >= DRAISINE.elan && !m.tirs.some((t) => t.type === 'poutre')) passer(e, 'charge');
   } else if (e.etat === 'charge') {
     e.x += e.dir * DRAISINE.charge;
     if (e.dir > 0 ? e.x < droite : e.x > gauche) return;
