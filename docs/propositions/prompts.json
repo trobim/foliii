@@ -1,0 +1,29 @@
+{
+  "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, funny, suitable for a 10-year-old. No blood, no text, no logos: everything is an original design.",
+  "rendus": [
+    {
+      "id": "VIS-popcorn-corps",
+      "ratio": "16:9",
+      "references": ["popcorn-poses.png"],
+      "texte": "Edit image 1: the same 4 poses of the black and white guinea pig with the red headband, the spiked black shoulder pads and the ammunition belt, in the same order, same size, same place, same heads, same faces, same legs and feet, facing right. The ONLY change: REMOVE THE MINIGUN (ROTARY POPCORN CANNON WITH A RED RING) COMPLETELY from the 4 drawings, and hide both front arms (no arms, no paws, no hands visible at all, as if held behind the back). Where the weapon and arms were, draw the full round chest and belly with its fur and the ammunition belt across it. Exactly 4 characters in one row, generously spaced, not touching. No weapon anywhere. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no text. Never use magenta or pink in the drawings. STYLE: exactly the hand-made 2D pixel art of image 1, same crisp visible square pixels, same palette, same dark outlines."
+    },
+    {
+      "id": "VIS-popcorn-arme",
+      "ratio": "16:9",
+      "references": ["popcorn-seul.png"],
+      "texte": "From image 1, draw ONLY THE WEAPON of the character, alone, big, in the centre: the minigun (rotary popcorn cannon with a red ring), same design, same colours, in strict side view, PERFECTLY HORIZONTAL, the muzzle pointing exactly to the right. It is held by two small white and grey furry paws with very short forearms: one paw on the rear grip, one paw under the middle of the barrel. No head, no body, no character, only the weapon and the two gripping paws. One single drawing. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no text. Never use magenta or pink in the drawings. STYLE: exactly the hand-made 2D pixel art of image 1, same crisp visible square pixels, same palette, same dark outlines."
+    },
+    {
+      "id": "VIS-chocolat-corps",
+      "ratio": "16:9",
+      "references": ["chocolat-poses.png"],
+      "texte": "Edit image 1: the same 4 poses of the red-brown guinea pig with the mohawk, black eye paint and steel chain collar, in the same order, same size, same place, same heads, same faces, same legs and feet, facing right. The ONLY change: REMOVE THE STEEL BAZOOKA (FLARED TUBE WITH A BLACK GRIP BLOCK) COMPLETELY from the 4 drawings, and hide both front arms (no arms, no paws, no hands visible at all, as if held behind the back). Where the weapon and arms were, draw the full round chest and belly with its fur and the chain collar. Exactly 4 characters in one row, generously spaced, not touching. No weapon anywhere. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no text. Never use magenta or pink in the drawings. STYLE: exactly the hand-made 2D pixel art of image 1, same crisp visible square pixels, same palette, same dark outlines."
+    },
+    {
+      "id": "VIS-chocolat-arme",
+      "ratio": "16:9",
+      "references": ["chocolat-seul.png"],
+      "texte": "From image 1, draw ONLY THE WEAPON of the character, alone, big, in the centre: the steel bazooka (flared tube with a black grip block), same design, same colours, in strict side view, PERFECTLY HORIZONTAL, the muzzle pointing exactly to the right. It is held by two small red-brown furry paws with very short forearms: one paw on the rear grip, one paw under the middle of the barrel. No head, no body, no character, only the weapon and the two gripping paws. One single drawing. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no text. Never use magenta or pink in the drawings. STYLE: exactly the hand-made 2D pixel art of image 1, same crisp visible square pixels, same palette, same dark outlines."
+    }
+  ]
+}
