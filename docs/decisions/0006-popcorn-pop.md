@@ -9,11 +9,11 @@ Date : 25 décembre 2026.
 **Choix techniques**
 
 - `apps/pop` est construit dans `apps/web/dist/pop` et servi sous `/pop/`, comme Popcorn Metal. Une toile 2D, sans moteur de jeu.
-- Les règles (`src/regles`) sont pures : `jouer(partie, a, b)` rend la partie suivante et la liste des étapes à montrer. Le rendu (`src/jeu/scene.ts`) suit chaque pièce par son `id` et anime la différence entre deux étapes. Tous les chiffres sont dans `reglages.ts`.
+- Les règles (`src/regles`) sont pures : `jouer(partie, a, b)` rend la partie suivante et la liste des étapes à montrer. Le rendu (`src/jeu/scene.ts`) suit chaque pièce par son `id` et anime la différence entre deux étapes. Tous les chiffres sont dans `reglages.ts` et les textes dans `textes.ts`, dans le jeu lui-même comme pour Popcorn Metal.
 - **Un convive** a envie d'un aliment. Son ventre plein, il fait son grand pop (Popcorn un rond, Chocolat deux colonnes, Mimou un carré et toute la glace, Poupi trois coups gratuits), puis a envie d'autre chose. Le niveau est gagné quand tous ont assez mangé.
 - **Niveaux sans fin** : `creerNiveau(numero)` tire une recette avec le numéro comme graine, donc le niveau 27 est le même pour tout le monde. Un robot le joue plusieurs fois ; le nombre de coups vient de ses parties, et un niveau qu'il ne gagne pas est jeté. Changer un chiffre de `RECETTE` ou l'ordre des tirages change tous les niveaux.
 - **Pour des enfants** : pas de vies à attendre, rien à acheter, quatre coups en plus après trois échecs. Les brins qui sautent ne sont jamais rouge sombre.
 - La musique et trois bruits viennent de la ferme (`apps/web/public/sons`).
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-pop/planches` ; `tools/pop/decouper.py` en fait toutes les images du jeu et de la page des jeux.
 
-**Essayer vite** : `/pop/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n'est sauvegardé dans ces modes.
+**Essayer vite** : `/pop/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n’est sauvegardé avec `?niveau=`.

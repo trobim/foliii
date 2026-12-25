@@ -10,6 +10,7 @@
     <section id="chargement" class="ecran">
       <img src="./src/images/logo.webp" alt="Popcorn Pop" />
       <p role="status">On chauffe le maïs…</p>
+      <button id="encore" class="gros" type="button" hidden>Réessayer</button>
     </section>
 
     <main id="carte" class="ecran" hidden>
@@ -25,7 +26,13 @@
 
     <main id="jeu" class="ecran" hidden>
       <div id="fond"></div>
-      <canvas id="toile" tabindex="0" aria-describedby="consigne"></canvas>
+      <canvas
+        id="toile"
+        tabindex="0"
+        role="application"
+        aria-label="Plateau"
+        aria-describedby="consigne"
+      ></canvas>
       <p id="consigne" class="cache">
         Échange deux cases voisines pour aligner trois aliments. Au clavier : flèches pour bouger,
         Entrée pour attraper, puis une flèche pour échanger.
@@ -39,7 +46,7 @@
       </header>
     </main>
 
-    <dialog id="fenetre"></dialog>
+    <dialog id="fenetre" aria-label="Popcorn Pop"></dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -17,6 +17,7 @@ import {
   type Piece,
 } from '../regles';
 import type { Sons } from '../sons';
+import { CRIS } from '../textes';
 import {
   caseSous,
   centreCase,
@@ -102,6 +103,9 @@ const imageDe = (p: Piece): NomImage =>
 export interface Ecoute {
   /** Coups restants, score ou coups gratuits ont changé. */
   compteurs(partie: Pick<Partie, 'coups' | 'gel' | 'score'>): void;
+  /** Dès le dernier coup, avant les animations : c'est là qu'on sauvegarde. */
+  conclu(partie: Partie): void;
+  /** Après la fête : on montre le résultat. */
   fini(partie: Partie): void;
 }
 
@@ -338,6 +342,7 @@ export class Scene {
       return;
     }
     const { partie, etapes } = jouer(avant, a, b)!;
+    if (partie.fin) this.ecoute.conclu(partie);
     let suite = 0;
     for (const e of etapes) {
       if (e.genre === 'eclat' || e.genre === 'pouvoir') suite++;
@@ -464,7 +469,7 @@ export class Scene {
       this.vues.get(piece.id)!.piece = piece;
     });
     if (naissent.length > 0) this.sons.special();
-    if (suite >= 3 && e.genre === 'eclat') this.dire(suite >= 6 ? 'Festin !' : 'Miam !', 0.5);
+    if (suite >= 3 && e.genre === 'eclat') this.dire(suite >= 6 ? CRIS.festin : CRIS.miam, 0.5);
     const cle = -1 - this.temps;
     parties.forEach((v, k) => this.vues.set(cle - k * 1e-3, v));
     await this.animer(DUREE.eclat, (t) => {
@@ -503,7 +508,7 @@ export class Scene {
     this.trembler(1);
     const { x, y } = this.saut;
     this.gerbe(x, y, this.calme ? 10 : 30, this.d.cote * 7);
-    this.dire(qui === 'poupi' ? 'Coups gratuits !' : 'POP !', 1);
+    this.dire(qui === 'poupi' ? CRIS.poupi : CRIS.pop, 1);
   }
   private async rentrer(k: number): Promise<void> {
     if (!this.saut) return;

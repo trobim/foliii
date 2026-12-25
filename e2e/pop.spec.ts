@@ -53,6 +53,21 @@ test('Popcorn Pop : la carte, un coup au doigt, la pause @fumee', async ({ page 
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Pop : quitter pendant la fête ne perd pas la victoire', async ({ page }) => {
+  test.slow();
+  await page.goto('/pop/?robot');
+  await bouton(page, 'Jouer').click();
+  await bouton(page, 'OK').click();
+  // La sauvegarde arrive dès le dernier coup : on recharge aussitôt, avant la fenêtre de victoire.
+  await page.waitForFunction(
+    () => localStorage.getItem('popcorn-pop.progression.appareil')?.includes('"niveau":2'),
+    undefined,
+    { timeout: 60_000 },
+  );
+  await page.goto('/pop/');
+  await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+});
+
 test('Popcorn Pop : gagner ouvre le niveau suivant', async ({ page }) => {
   // Le robot joue le premier niveau jusqu'au bout : long sur une machine sans carte graphique.
   test.slow();

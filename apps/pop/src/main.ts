@@ -14,7 +14,7 @@ import {
 } from './regles';
 import { garder, lireProgression } from './sauvegarde';
 import { Sons } from './sons';
-import { NOUVEAUTES, VICTOIRES } from './textes';
+import { MOTS, NOUVEAUTES, VICTOIRES } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -28,7 +28,22 @@ const ecrans = ['chargement', 'carte', 'jeu'] as const;
 let progression = lireProgression();
 let niveau: Niveau | null = null;
 
-const [images] = await Promise.all([charger(), document.fonts.load("900 20px 'Nunito Variable'")]);
+/** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
+async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {
+  try {
+    return await charger();
+  } catch {
+    const encore = $<HTMLButtonElement>('#encore');
+    encore.hidden = false;
+    await new Promise((fait) => encore.addEventListener('click', fait, { once: true }));
+    encore.hidden = true;
+    return chargerOuReessayer();
+  }
+}
+const [images] = await Promise.all([
+  chargerOuReessayer(),
+  document.fonts.load("900 20px 'Nunito Variable'").catch(() => undefined),
+]);
 
 function montrer(ecran: (typeof ecrans)[number]): void {
   for (const e of ecrans) $(`#${e}`).hidden = e !== ecran;
@@ -40,10 +55,12 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     const p = $('#coups');
     p.classList.toggle('gel', gel > 0);
     p.classList.toggle('peu', gel === 0 && coups <= 5);
-    p.innerHTML = `<b>${gel > 0 ? gel : coups}</b> ${gel > 0 ? 'gratuits' : coups > 1 ? 'coups' : 'coup'}`;
+    p.innerHTML = `<b>${gel > 0 ? gel : coups}</b> ${gel > 0 ? MOTS.gratuits : coups > 1 ? MOTS.coups : MOTS.coup}`;
   },
+  conclu,
   fini,
 });
+scene.robot = adresseEssai.has('robot');
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
@@ -75,6 +92,7 @@ function ouvrir(html: string, boutons: Bouton[], quitter: () => void = fermer): 
 function fermer(): void {
   if (fenetre.open) fenetre.close();
   scene.gele = false;
+  if (niveau) $('#toile').focus({ preventScroll: true });
 }
 fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
@@ -95,14 +113,20 @@ function voirCarte(): void {
   scene.fermer();
   niveau = null;
   $('#points').innerHTML =
-    `${image('graine')}<b>${nombre.format(pointsDe(progression))}</b> points`;
+    `${image('graine')}<b>${nombre.format(pointsDe(progression))}</b> ${MOTS.points}`;
   montrer('carte');
   carte.montrer(progression);
 }
 
+/** Le niveau suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ». */
+let avance: Niveau | null = null;
+
 function lancer(numero: number): void {
   sons.reveiller();
-  niveau = creerNiveau(numero);
+  niveau = avance?.numero === numero ? avance : creerNiveau(numero);
+  setTimeout(() => {
+    if (niveau && avance?.numero !== niveau.numero + 1) avance = creerNiveau(niveau.numero + 1);
+  }, 1500);
   $('#titre-niveau').textContent = `Niveau ${numero}`;
   $('#jeu').dataset.monde = niveau.monde;
   montrer('jeu');
@@ -115,25 +139,29 @@ function expliquer(
   const n = reste.shift();
   if (!n) {
     fermer();
-    $('#toile').focus({ preventScroll: true });
     return;
   }
   ouvrir(
     `${image(n.image, 'vedette')}<h2>${n.titre}</h2><p>${n.texte}</p>`,
-    [{ mot: 'OK', gros: true, fait: () => expliquer(reste) }],
+    [{ mot: MOTS.ok, gros: true, fait: () => expliquer(reste) }],
     () => expliquer(reste),
   );
 }
 
+/** Meilleur score du niveau avant cette partie. */
+let record = 0;
+/** Sauvegarde tout de suite : une pause ou un onglet fermé pendant la fête ne fait rien perdre. */
+function conclu(partie: Partie): void {
+  record = progression.scores[partie.niveau.numero - 1] ?? 0;
+  if (essai) return;
+  progression = noter(progression, partie);
+  garder(progression);
+}
+
 function fini(partie: Partie): void {
   const numero = partie.niveau.numero;
-  const record = progression.scores[numero - 1] ?? 0;
-  if (!essai) {
-    progression = noter(progression, partie);
-    garder(progression);
-  }
-  const rejouer: Bouton = { mot: 'Rejouer', fait: () => lancer(numero) };
-  const versCarte: Bouton = { mot: 'Carte', fait: voirCarte };
+  const rejouer: Bouton = { mot: MOTS.rejouer, fait: () => lancer(numero) };
+  const versCarte: Bouton = { mot: MOTS.carte, fait: voirCarte };
   if (partie.fin === 'gagne') {
     const g = grainesGagnees(partie);
     ouvrir(
@@ -142,8 +170,8 @@ function fini(partie: Partie): void {
         .join('')}</div>
        <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
        <p class="score">${nombre.format(partie.score)}</p>
-       <p>${record > 0 && partie.score > record ? 'Nouveau record !' : 'points'}</p>`,
-      [{ mot: 'Suivant', gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
+       <p>${record > 0 && partie.score > record ? MOTS.record : MOTS.points}</p>`,
+      [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
       voirCarte,
     );
   } else {
@@ -151,8 +179,8 @@ function fini(partie: Partie): void {
     const cadeau = coupsEnPlus(progression, numero);
     ouvrir(
       `${image(partie.convives.find((c) => c.tours > 0)?.qui ?? 'popcorn', 'vedette')}
-       <h2>Encore faim !</h2>
-       <p>${cadeau ? `Tiens, ${cadeau} coups en plus pour la prochaine.` : 'Il restait un petit creux.'}</p>`,
+       <h2>${MOTS.perdu}</h2>
+       <p>${cadeau ? MOTS.cadeau(cadeau) : MOTS.petitCreux}</p>`,
       [{ ...rejouer, gros: true }, versCarte],
       voirCarte,
     );
@@ -161,7 +189,7 @@ function fini(partie: Partie): void {
 
 /** Pause en jeu, et menu sur la carte : mêmes réglages, une seule sortie du jeu. */
 function menu(): void {
-  const oui = (b: boolean) => (b ? 'oui' : 'non');
+  const oui = (b: boolean) => (b ? MOTS.oui : MOTS.non);
   const reglage = (quoi: 'son' | 'musique', mot: string): Bouton => ({
     mot: `${mot} : ${oui(sons[quoi])}`,
     fait: () => {
@@ -171,16 +199,16 @@ function menu(): void {
     },
   });
   const enJeu = niveau !== null;
-  ouvrir(`<h2>${enJeu ? 'Pause' : 'Menu'}</h2>`, [
-    { mot: enJeu ? 'Reprendre' : 'Retour', gros: true, fait: fermer },
-    reglage('son', 'Son'),
-    reglage('musique', 'Musique'),
+  ouvrir(`<h2>${enJeu ? MOTS.pause : MOTS.menu}</h2>`, [
+    { mot: enJeu ? MOTS.reprendre : MOTS.retour, gros: true, fait: fermer },
+    reglage('son', MOTS.son),
+    reglage('musique', MOTS.musique),
     ...(enJeu
       ? [
-          { mot: 'Recommencer', fait: () => lancer(niveau!.numero) },
-          { mot: 'Carte', fait: voirCarte },
+          { mot: MOTS.recommencer, fait: () => lancer(niveau!.numero) },
+          { mot: MOTS.carte, fait: voirCarte },
         ]
-      : [{ mot: 'Changer de jeu', fait: () => location.assign('/') }]),
+      : [{ mot: MOTS.changer, fait: () => location.assign('/') }]),
   ]);
 }
 
@@ -195,10 +223,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && niveau && !fenetre.open) menu();
 });
 
-if (essai) {
-  scene.robot = adresseEssai.has('robot');
-  lancer(essai);
-} else voirCarte();
+if (essai) lancer(essai);
+else voirCarte();
 
 // Les essais automatiques lisent l'état du plateau au lieu de deviner les images.
 if (essai) Object.assign(window, { popcornPop: scene });

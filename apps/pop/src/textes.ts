@@ -61,3 +61,36 @@ export const NOUVEAUTES: Readonly<
 };
 
 export const VICTOIRES = ['Miam !', 'Régalé !', 'Quel festin !', 'Ventres pleins !'] as const;
+
+/** Les mots qui éclatent sur le plateau. */
+export const CRIS = {
+  pop: 'POP !',
+  poupi: 'Coups gratuits !',
+  miam: 'Miam !',
+  festin: 'Festin !',
+} as const;
+
+export const MOTS = {
+  coup: 'coup',
+  coups: 'coups',
+  gratuits: 'gratuits',
+  points: 'points',
+  record: 'Nouveau record !',
+  perdu: 'Encore faim !',
+  petitCreux: 'Il restait un petit creux.',
+  cadeau: (n: number): string => `Tiens, ${n} coups en plus pour la prochaine.`,
+  pause: 'Pause',
+  menu: 'Menu',
+  ok: 'OK',
+  suivant: 'Suivant',
+  rejouer: 'Rejouer',
+  recommencer: 'Recommencer',
+  carte: 'Carte',
+  reprendre: 'Reprendre',
+  retour: 'Retour',
+  son: 'Son',
+  musique: 'Musique',
+  oui: 'oui',
+  non: 'non',
+  changer: 'Changer de jeu',
+} as const;

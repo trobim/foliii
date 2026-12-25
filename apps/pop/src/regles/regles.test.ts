@@ -165,6 +165,19 @@ describe('les convives', () => {
   });
 });
 
+describe('la fin des coups', () => {
+  const dernier = (gel: number) => {
+    const p = { ...partie(['mvcmvmv', 'ccsvmvm']), coups: 1, gel };
+    return jouer(p, place(6, 2), place(7, 2))!.partie;
+  };
+  it('plus de coups et des ventres vides : perdu', () => {
+    expect(dernier(0)).toMatchObject({ coups: 0, fin: 'perdu' });
+  });
+  it('tant qu’il reste des coups gratuits, on continue', () => {
+    expect(dernier(2)).toMatchObject({ coups: 1, gel: 1, fin: null });
+  });
+});
+
 describe('les niveaux sans fin', () => {
   const numeros = [
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 20, 23, 30, 37, 45, 50, 75, 100, 250, 1000,

@@ -37,7 +37,11 @@ export async function charger(): Promise<Planche> {
     Object.entries(adresses).map(async ([chemin, url]) => {
       const img = new Image();
       img.src = url;
-      await img.decode();
+      // Une image ratée se redemande une fois ; ensuite, l'écran propose de réessayer.
+      await img.decode().catch(() => {
+        img.src = `${url}?encore`;
+        return img.decode();
+      });
       return [chemin.slice('./images/'.length, -'.webp'.length), img] as const;
     }),
   );
