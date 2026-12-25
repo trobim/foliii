@@ -31,5 +31,6 @@ export function dessinerCarte(ou: HTMLElement, p: Progression, lancer: (n: numbe
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-n]');
     if (b && !b.disabled) lancer(Number(b.dataset.n));
   };
-  ou.querySelector('.ici')?.scrollIntoView({ block: 'center' });
+  const ligne = ou.querySelector('.ici')!.parentElement!;
+  ou.scrollTop = ligne.offsetTop - (ou.clientHeight - ligne.offsetHeight) / 2;
 }

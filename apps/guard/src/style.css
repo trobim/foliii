@@ -9,6 +9,13 @@
   --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
   --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
   --marge: 12px;
+  /* Largeur, hauteur et bords du jeu, comme le joueur les voit. */
+  --l: 100vw;
+  --h: 100vh;
+  --bord-haut: env(safe-area-inset-top);
+  --bord-droit: env(safe-area-inset-right);
+  --bord-bas: env(safe-area-inset-bottom);
+  --bord-gauche: env(safe-area-inset-left);
   font-family: 'Nunito Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 700;
@@ -43,6 +50,26 @@ h2 {
 .ecran {
   position: fixed;
   inset: 0;
+}
+/* Téléphone debout : toute la page se couche (même règle dans jeu/repere.ts). */
+@media (orientation: portrait) and (max-width: 600px) {
+  :root {
+    --l: 100dvh;
+    --h: 100dvw;
+    --bord-haut: env(safe-area-inset-right);
+    --bord-droit: env(safe-area-inset-bottom);
+    --bord-bas: env(safe-area-inset-left);
+    --bord-gauche: env(safe-area-inset-top);
+  }
+  body {
+    position: fixed;
+    top: 0;
+    left: 100%;
+    width: var(--l);
+    height: var(--h);
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+  }
 }
 
 /* ---------- Boutons et pastilles ---------- */
@@ -124,8 +151,8 @@ button:focus-visible {
 }
 header {
   position: absolute;
-  inset: max(8px, env(safe-area-inset-top)) max(var(--marge), env(safe-area-inset-right)) auto
-    max(var(--marge), env(safe-area-inset-left));
+  inset: max(8px, var(--bord-haut)) max(var(--marge), var(--bord-droit)) auto
+    max(var(--marge), var(--bord-gauche));
   display: flex;
   gap: 8px;
   align-items: center;
@@ -144,7 +171,7 @@ header button {
   gap: 20px;
 }
 #chargement img {
-  width: min(78vw, 420px);
+  width: min(calc(var(--l) * 0.78), 420px);
 }
 
 /* ---------- Carte des niveaux ---------- */
@@ -266,12 +293,12 @@ header button {
   position: absolute;
   top: 0;
   left: 50%;
-  height: min(112px, 24vh);
+  height: min(112px, calc(var(--h) * 0.24));
   filter: drop-shadow(0 4px 6px rgba(50, 40, 10, 0.35));
   transform: translateX(-50%);
 }
 /* Couché, le chemin a besoin de toute la hauteur. */
-@media (max-height: 480px) {
+@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
   #titre {
     display: none;
   }
@@ -287,7 +314,7 @@ header button {
 }
 #carte footer {
   position: absolute;
-  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  inset: auto 0 max(16px, var(--bord-bas));
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -310,7 +337,7 @@ header button {
   outline: none;
 }
 #barre {
-  --carte: clamp(56px, 13vh, 92px);
+  --carte: clamp(56px, calc(var(--h) * 0.13), 92px);
   gap: 10px;
   align-items: flex-start;
 }
@@ -388,9 +415,9 @@ header button {
 }
 #avancee {
   position: absolute;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: min(180px, 30vw);
+  right: max(14px, var(--bord-droit));
+  bottom: max(8px, var(--bord-bas));
+  width: min(180px, calc(var(--l) * 0.3));
   height: 12px;
   overflow: hidden;
   background: rgba(60, 40, 22, 0.7);
@@ -409,10 +436,10 @@ header button {
 }
 #annonce {
   position: absolute;
-  top: calc(max(8px, env(safe-area-inset-top)) + clamp(56px, 13vh, 92px) * 1.12 + 14px);
+  top: calc(max(8px, var(--bord-haut)) + clamp(56px, calc(var(--h) * 0.13), 92px) * 1.12 + 14px);
   left: 50%;
   width: max-content;
-  max-width: calc(100vw - 24px);
+  max-width: calc(var(--l) - 24px);
   padding: 8px 22px;
   font-size: 1.25rem;
   font-weight: 900;
@@ -431,10 +458,10 @@ header button {
   opacity: 1;
   transform: translateX(-50%);
 }
-/* Debout : les cartes passent en bas, sous le pouce. */
-@media (orientation: portrait) {
+/* Tablette debout : les cartes passent en bas, sous le pouce. */
+@media (orientation: portrait) and (min-width: 600.02px) {
   #barre {
-    --carte: min(calc((100vw - 60px) / 6), 104px);
+    --carte: min(calc((var(--l) - 60px) / 6), 104px);
   }
   #compteur {
     margin-right: auto;
@@ -442,26 +469,26 @@ header button {
   #cartes {
     position: fixed;
     right: 0;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 22px);
+    bottom: calc(max(12px, var(--bord-bas)) + 22px);
     left: 0;
     justify-content: center;
   }
   #annonce {
-    top: calc(max(8px, env(safe-area-inset-top)) + 68px);
+    top: calc(max(8px, var(--bord-haut)) + 68px);
     padding: 8px 16px;
     font-size: 1.1rem;
   }
   #avancee {
     right: 50%;
-    width: min(300px, 70vw);
+    width: min(300px, calc(var(--l) * 0.7));
     transform: translateX(50%);
   }
 }
 
 /* ---------- Fenêtres ---------- */
 dialog {
-  width: min(340px, calc(100vw - 32px));
-  max-height: calc(100dvh - 24px);
+  width: min(340px, calc(var(--l) - 32px));
+  max-height: calc(var(--h) - 24px);
   padding: 24px 20px;
   overflow: visible auto;
   color: inherit;
@@ -470,6 +497,16 @@ dialog {
   border: 4px solid #fff;
   border-radius: 28px;
   box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
+}
+/* Une fenêtre passe au-dessus de la page : elle se couche toute seule. */
+@media (orientation: portrait) and (max-width: 600px) {
+  dialog {
+    inset: 50% auto auto 50%;
+    max-width: none;
+    margin: 0;
+    translate: -50% -50%;
+    rotate: 90deg;
+  }
 }
 dialog[open] {
   animation: arrive 0.32s var(--ressort);
@@ -496,6 +533,9 @@ dialog h2 {
   gap: 10px;
   margin-top: 18px;
 }
+.boutons button {
+  padding-inline: 10px;
+}
 .moisson {
   display: flex;
   justify-content: center;
@@ -513,9 +553,9 @@ dialog h2 {
   line-height: 1.1;
 }
 /* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
-@media (max-height: 480px) {
+@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
   dialog {
-    width: min(620px, calc(100vw - 32px));
+    width: min(620px, calc(var(--l) - 32px));
     padding: 14px 20px;
   }
   .boutons {

@@ -2,6 +2,7 @@ import '@fontsource-variable/nunito';
 import './style.css';
 import { dessinerCarte } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
+import { cadre } from './jeu/repere';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
@@ -127,13 +128,9 @@ function dire(texte: string, duree = 2400): void {
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   marges() {
     const h = $('#jeu').clientHeight;
-    const barre = $('#barre').getBoundingClientRect();
-    const c = cartes.getBoundingClientRect();
-    const enBas = c.top > h / 2;
-    return [
-      (enBas ? $('#compteur').getBoundingClientRect().bottom : barre.bottom) + 6,
-      enBas ? h - c.top + 6 : 4,
-    ];
+    const c = cadre(cartes);
+    const enBas = c.haut > h / 2;
+    return [cadre($(enBas ? '#compteur' : '#barre')).bas + 6, enBas ? h - c.haut + 6 : 4];
   },
   etat: peindreBarre,
   annonce(quoi) {
@@ -317,6 +314,23 @@ document.addEventListener('click', (e) => {
     b.setAttribute('aria-pressed', String(scene.vitesse === 2));
   } else if (!scene.partie?.fin) menu();
 });
+/**
+ * Au doigt, le premier toucher cache les barres du navigateur et couche l'écran pour de bon. Un
+ * navigateur qui refuse (Safari sur iPhone) garde la page couchée par le style : tout reste jouable.
+ */
+async function pleinEcran(e: PointerEvent): Promise<void> {
+  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    // Une tablette se tient comme on veut.
+    if (Math.min(screen.width, screen.height) > 600) return;
+    const sens = screen.orientation as ScreenOrientation & { lock?(o: string): Promise<void> };
+    await sens.lock?.('landscape');
+  } catch {
+    // Refusé : tant pis.
+  }
+}
+window.addEventListener('pointerup', (e) => void pleinEcran(e), { capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) menu();
 });

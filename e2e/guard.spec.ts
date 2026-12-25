@@ -35,6 +35,11 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   await bouton(page, 'OK').click();
   await bouton(page, 'OK').click();
   await expect(page.locator('#annonce')).toHaveText('Touche le maïs, puis une case.');
+  // Téléphone debout, le jardin se couche tout seul.
+  if (page.viewportSize()!.width <= 600)
+    expect(await page.locator('#toile').evaluate((t) => t.clientWidth > t.clientHeight * 1.5)).toBe(
+      true,
+    );
   // En touchant : la carte, puis la case.
   await bouton(page, 'Maïs, 2 popcorns').click();
   await page.mouse.click(...(await caseDe(page, 2, 0)));
