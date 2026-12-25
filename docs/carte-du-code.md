@@ -57,7 +57,9 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 ## Popcorn Pop (`apps/pop`, un jeu à part)
 
 - Règles pures : `apps/pop/src/regles/reglages.ts` (tous les chiffres), `apps/pop/src/regles/jouer.ts` (un coup, étape par étape), `apps/pop/src/regles/grille.ts` (alignements, coups possibles), `apps/pop/src/regles/niveau.ts` (niveaux sans fin), `apps/pop/src/regles/robot.ts`, `apps/pop/src/regles/progression.ts`.
-- Écran : `apps/pop/src/main.ts` (écrans, fenêtres), `apps/pop/src/jeu/scene.ts` (plateau, animations, gestes), `apps/pop/src/jeu/disposition.ts` (tailles), `apps/pop/src/ecrans/carte.ts` (le chemin), `apps/pop/src/textes.ts`, `apps/pop/src/sons.ts`, `apps/pop/src/sauvegarde.ts`.
+- Écran : `apps/pop/src/main.ts` (écrans, fenêtres), `apps/pop/src/jeu/scene.ts` (plateau, animations, gestes), `apps/pop/src/jeu/disposition.ts` (tailles), `apps/pop/src/ecrans/carte.ts` (le chemin), `apps/pop/src/textes.ts`, `apps/pop/src/sons.ts`, `apps/pop/src/images.ts`.
+- Chaque jour : `apps/pop/src/ecrans/loto.ts`, `apps/pop/src/ecrans/classement.ts`, lots dans `packages/content/src/pop.ts`.
+- Compte : `apps/pop/src/compte/index.ts` (appareil et synchro), `apps/pop/src/compte/serveur.ts` (session et appels), `packages/protocol/src/pop.ts` (messages, fusion), `apps/api/src/routes/pop.ts`, `supabase/migrations/20261225190000_pop.sql`.
 
 ## Cadeau du jour (commun à tous les jeux)
 

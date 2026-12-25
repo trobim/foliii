@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@foliii/content": "workspace:*",
+    "@foliii/protocol": "workspace:*",
     "@fontsource-variable/nunito": "^5.3.1"
   },
   "devDependencies": {

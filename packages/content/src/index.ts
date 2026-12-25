@@ -11,6 +11,8 @@ export * from './quetesDuJour';
 export * from './jeux';
 /* Le cadeau du jour, commun à tous les jeux. */
 export * from './cadeauJour';
+/* Popcorn Pop : loto du jour et bouquet (voir pop.ts). */
+export * from './pop';
 
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';

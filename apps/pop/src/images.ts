@@ -15,18 +15,31 @@ export type NomImage =
   | 'pot'
   | 'popcorn-grain'
   | 'graine'
+  | 'grain-ferme'
+  | 'grain-pop'
+  | 'grain-or'
+  | 'etoile'
+  | 'pousse'
+  | 'fleur-rose'
+  | 'fleur-blanche'
+  | 'cadeau'
+  | 'marmite'
+  | 'marmite-pleine'
+  | 'calendrier'
+  | 'podium'
+  | 'gouter'
   | 'cageot'
   | 'banc'
   | 'jardin'
   | 'logo'
-  | 'buisson'
-  | 'potager'
-  | 'sapin'
-  | 'igloo'
-  | 'volcan'
-  | 'palmier'
-  | 'planete'
-  | 'fusee';
+  | 'nuage'
+  | 'nuages'
+  | 'papillon-jaune'
+  | 'papillon-bleu'
+  | 'flocon'
+  | 'etincelle'
+  | 'feuille'
+  | 'etoile-filante';
 
 export const adresse = (nom: NomImage): string => adresses[`./images/${nom}.webp`]!;
 export type Planche = ReadonlyMap<string, HTMLImageElement>;
@@ -48,11 +61,19 @@ export async function charger(): Promise<Planche> {
   return new Map(paires);
 }
 
-/** Les décors qui bordent le chemin, monde par monde. */
-export const DECORS: Readonly<Record<Monde, readonly NomImage[]>> = {
-  jardin: ['buisson', 'potager', 'carotte', 'pissenlit'],
-  neige: ['sapin', 'igloo', 'sapin', 'myrtille'],
-  volcan: ['volcan', 'poivron', 'volcan', 'popcorn-grain'],
-  jungle: ['palmier', 'buisson', 'champignon', 'palmier'],
-  espace: ['planete', 'fusee', 'arc', 'planete'],
+/** Le paysage peint de chaque monde : lourd, il ne se charge que quand on le voit. */
+const paysages = import.meta.glob<string>('./images/mondes/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+export const paysage = (monde: Monde): string => paysages[`./images/mondes/${monde}.webp`]!;
+
+/** Ce qui flotte au-dessus de chaque monde. */
+export const VOLANTS: Readonly<Record<Monde, readonly NomImage[]>> = {
+  jardin: ['papillon-jaune', 'papillon-bleu', 'papillon-jaune', 'nuage'],
+  neige: ['flocon', 'flocon', 'nuage', 'flocon'],
+  volcan: ['etincelle', 'popcorn-grain', 'etincelle', 'popcorn-grain'],
+  jungle: ['feuille', 'papillon-bleu', 'feuille', 'papillon-jaune'],
+  espace: ['etoile-filante', 'nuage', 'etoile-filante', 'etincelle'],
 };
