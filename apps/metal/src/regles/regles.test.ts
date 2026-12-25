@@ -19,6 +19,10 @@ import {
   LOCO,
   POUTRE,
   TRAIN,
+  PIRATES,
+  CAPITAINE,
+  MATELOT,
+  TONNEAU,
   CHOURAVE,
   cranArme,
   creerMonde,
@@ -43,7 +47,7 @@ import {
   VISEE,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
-import { lancerPoutre, tomberMeteore } from './pieges';
+import { lancerPoutre, roulerTonneau, tomberMeteore } from './pieges';
 
 const VIDE: Niveau = {
   id: 'potager',
@@ -831,7 +835,7 @@ describe('le volcan', () => {
 });
 
 describe('le train', () => {
-  const TOIT: Niveau = { ...VIDE, id: 'train', vide: true, plateformes: [] };
+  const TOIT: Niveau = { ...VIDE, id: 'train', trou: 'wagons', plateformes: [] };
   const solide = (heros: Heros = 'popcorn', niveau = TOIT): Monde => {
     const m = monde(heros, niveau);
     m.joueur.invincible = 0;
@@ -972,6 +976,83 @@ describe('le train', () => {
   });
 });
 
+describe('les pirates', () => {
+  const PONT: Niveau = { ...VIDE, id: 'pirates', trou: 'mer', plateformes: [] };
+
+  it('le matelot arrive au bout de sa corde, lâche prise au-dessus du héros et retombe', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 300;
+    m.joueur.invincible = 999;
+    const e = ajouterEnnemi(m, 'matelot', 320);
+    expect(e.etat).toBe('balance');
+    for (let i = 0; i < 59; i++) {
+      jouer(m, {}, 1);
+      expect(e.y).toBeLessThan(SOL - 40);
+    }
+    jouer(m, {}, MATELOT.patience);
+    expect(e.etat).not.toBe('balance');
+    expect(e.y).toBeLessThanOrEqual(SOL);
+    expect(Math.abs(e.x - 320)).toBeLessThan(200);
+  });
+
+  it('un tonneau roule jusqu’au héros, se saute, ou se casse', () => {
+    const subir = (c: (x: number) => Partial<Commande>): Monde => {
+      const m = monde('chocolat', PONT);
+      m.joueur.invincible = 0;
+      roulerTonneau(m, 400);
+      for (let i = 0; i < 170; i++) jouer(m, c(m.tirs.find((t) => !t.ami)?.x ?? 999), 1);
+      return m;
+    };
+    expect(subir(() => ({})).joueur.vie).toBe(HEROS.chocolat.vie - 1);
+    expect(subir((x) => ({ saut: x < 110 })).joueur.vie).toBe(HEROS.chocolat.vie);
+    const casse = subir((x) => ({ tir: x < 390 }));
+    expect(casse.joueur.vie).toBe(HEROS.chocolat.vie);
+    expect(casse.bonus.some((b) => b.type === 'ecrou') || casse.joueur.ecrous > 0).toBe(true);
+  });
+
+  it('un tonneau tombe à l’eau entre deux navires', () => {
+    const m = monde('popcorn', { ...PONT, boue: [{ x: 250, l: 90 }] });
+    roulerTonneau(m, 400);
+    let ploufs = 0;
+    for (let i = 0; i < 120; i++) {
+      jouer(m, {}, 1);
+      ploufs += m.evenements.filter((e) => e.type === 'plouf').length;
+    }
+    expect(ploufs).toBe(1);
+    expect(m.tirs).toHaveLength(0);
+    expect(TONNEAU.vie).toBeGreaterThan(1);
+  });
+
+  it('le crochet du Capitaine part, revient, se saute deux fois, et ne casse pas les caisses', () => {
+    const m = monde('chocolat', PONT);
+    m.joueur.x = 200;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'capitaine', m.largeurVue - 66);
+    e.etat = 'lance';
+    let [aller, retour] = [false, false];
+    for (let i = 0; i < 400 && e.etat === 'lance'; i++) {
+      const c = m.tirs.find((t) => t.type === 'crochet');
+      if (c) [aller, retour] = [aller || c.vx < 0, retour || c.vx > 0];
+      const dans = c ? (m.joueur.x - c.x) / c.vx : 99;
+      jouer(m, { saut: dans > 0 && dans < 16 }, 1);
+    }
+    expect([aller, retour, e.etat]).toEqual([true, true, 'attente']);
+    expect(e.t).toBeLessThan(CAPITAINE.repos);
+    expect(m.joueur.vie).toBe(HEROS.chocolat.vie);
+  });
+
+  it('le canon de poche traverse toute une file, puis roule', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.fusil = 'canon';
+    m.joueur.resteFusil = 999;
+    m.joueur.invincible = 999;
+    const file = [160, 210, 260].map((x) => ajouterEnnemi(m, 'navet', x, SOL));
+    jouer(m, { tir: true }, 1);
+    jouer(m, {}, 60);
+    for (const e of file) expect(e.vie).toBeLessThan(e.vieMax);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
@@ -979,6 +1060,7 @@ describe.each([
   ['frigo', SURGELES],
   ['volcan', VOLCAN],
   ['train', TRAIN],
+  ['pirates', PIRATES],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.

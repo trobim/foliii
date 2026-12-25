@@ -14,10 +14,34 @@ import {
   SOL,
   TANK,
 } from './reglages';
-import type { Ennemi, Monde } from './types';
+import type { Ennemi, EtatEnnemi, Monde } from './types';
 
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
   m.ennemis.find((e) => ENNEMIS[e.type].boss && e.vie > 0);
+
+/**
+ * Un boss du monde 2 entre par la droite, puis reste au bord même si l'écran change de taille.
+ * Rend vrai tant qu'il n'a rien d'autre à faire.
+ */
+export function entrer(m: Monde, e: Ennemi, place: number, recul: number): boolean {
+  e.dir = -1;
+  if (e.etat === 'arrive') {
+    e.x = Math.max(place, e.x - recul);
+    if (e.x === place) passer(e, 'attente');
+    return true;
+  }
+  if (m.fin > 0) return true;
+  e.x += Math.max(-6, Math.min(6, place - e.x));
+  return false;
+}
+
+/** Après `repos` pas, il passe à l'attaque suivante de sa liste. */
+export function choisir(e: Ennemi, repos: number, attaques: readonly EtatEnnemi[]): boolean {
+  if (e.t < repos) return false;
+  passer(e, attaques[e.tour % attaques.length]!);
+  e.tour++;
+  return true;
+}
 
 /**
  * Le tank-patate : il alterne tir droit (à sauter), mortier (repères au sol à éviter) et charge.
@@ -91,7 +115,7 @@ export function avancerTank(m: Monde, e: Ennemi): void {
 }
 
 /** Autour du héros : un coup sur lui, les autres à côté ; il reste toujours un trou. */
-const AUTOUR = [0, -95, 95, -190, 190] as const;
+export const AUTOUR = [0, -95, 95, -190, 190] as const;
 
 /**
  * Brocolosse : il frappe le sol (une onde à sauter), lance ses fleurons (repères au sol) et rugit

@@ -8,6 +8,7 @@ export * from './serre';
 export * from './frigo';
 export * from './volcan';
 export * from './train';
+export * from './pirates';
 export * from './grotte';
 export * from './reglages';
 export * from './types';

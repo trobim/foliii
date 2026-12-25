@@ -8,6 +8,12 @@ import {
   avancerTank,
   frapperSol,
 } from './boss';
+import {
+  avancerCanonnier,
+  avancerCapitaine,
+  avancerFlibustier,
+  avancerMatelot,
+} from './legumesPirates';
 import { hasard } from './monde';
 import { porte } from './pieges';
 import {
@@ -35,6 +41,7 @@ import {
   SOL,
   TOMATE,
 } from './reglages';
+import type { TypeEnnemi } from './reglages';
 import type { Ennemi, EtatEnnemi, Monde } from './types';
 
 export function passer(e: Ennemi, etat: EtatEnnemi): void {
@@ -53,11 +60,46 @@ export const absent = (e: Ennemi): boolean =>
 const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
   e.etat === 'remonte' ||
-  (['baron', 'frigo', 'roi', 'loco'].includes(e.type) && e.etat === 'attente') ||
+  (['baron', 'frigo', 'roi', 'loco', 'capitaine'].includes(e.type) && e.etat === 'attente') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||
   (e.etat === 'perce' && e.t > BARON.perce - BARON.rentre);
+
+type Conduite = (m: Monde, e: Ennemi) => void;
+/** Ceux que la gravité ne concerne pas : les boss et tout ce qui vole. */
+const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
+  tank: avancerTank,
+  brocolosse: avancerBrocolosse,
+  baron: avancerBaron,
+  frigo: avancerFrigo,
+  roi: avancerRoi,
+  loco: avancerLoco,
+  capitaine: avancerCapitaine,
+  piment: avancerPiment,
+  ail: avancerAil,
+};
+const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
+  patate: avancerPatate,
+  pois: avancerPois,
+  tomate: avancerTomate,
+  aubergine: avancerAubergine,
+  oignon: avancerOignon,
+  radis: avancerRadis,
+  chourave: avancerChourave,
+  poireau: avancerPoireau,
+  celeri: avancerCeleri,
+  glacon: avancerGlacon,
+  epi: avancerEpi,
+  echalote: avancerEchalote,
+  navet: avancerNavet,
+  bandit: avancerBandit,
+  draisine: avancerDraisine,
+  chauffeur: avancerChauffeur,
+  flibustier: avancerFlibustier,
+  matelot: avancerMatelot,
+  canonnier: avancerCanonnier,
+};
 
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;
@@ -68,14 +110,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   }
   e.t++;
   if (e.touche > 0) e.touche--;
-  if (e.type === 'tank') avancerTank(m, e);
-  else if (e.type === 'brocolosse') avancerBrocolosse(m, e);
-  else if (e.type === 'baron') avancerBaron(m, e);
-  else if (e.type === 'frigo') avancerFrigo(m, e);
-  else if (e.type === 'roi') avancerRoi(m, e);
-  else if (e.type === 'loco') avancerLoco(m, e);
-  else if (e.type === 'piment') avancerPiment(m, e);
-  else if (e.type === 'ail') avancerAil(m, e);
+  const vole = e.etat === 'balance' || LIBRES[e.type];
+  if (vole) (LIBRES[e.type] ?? AU_SOL[e.type]!)(m, e);
   else {
     // Tombé du ciel ou d'une plateforme : il touche terre avant d'agir.
     const sol = solSous(m, e);
@@ -87,22 +123,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
         e.vy = 0;
         m.evenements.push({ type: 'atterrit', x: e.x, y: e.y });
       }
-    } else if (e.type === 'patate') avancerPatate(m, e);
-    else if (e.type === 'pois') avancerPois(m, e);
-    else if (e.type === 'aubergine') avancerAubergine(m, e);
-    else if (e.type === 'oignon') avancerOignon(m, e);
-    else if (e.type === 'radis') avancerRadis(m, e);
-    else if (e.type === 'chourave') avancerChourave(m, e);
-    else if (e.type === 'poireau') avancerPoireau(m, e);
-    else if (e.type === 'celeri') avancerCeleri(m, e);
-    else if (e.type === 'glacon') avancerGlacon(m, e);
-    else if (e.type === 'epi') avancerEpi(m, e);
-    else if (e.type === 'echalote') avancerEchalote(m, e);
-    else if (e.type === 'navet') avancerNavet(m, e);
-    else if (e.type === 'bandit') avancerBandit(m, e);
-    else if (e.type === 'draisine') avancerDraisine(m, e);
-    else if (e.type === 'chauffeur') avancerChauffeur(m, e);
-    else avancerTomate(m, e);
+    } else AU_SOL[e.type]?.(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
@@ -417,7 +438,7 @@ function avancerGlacon(m: Monde, e: Ennemi): void {
 }
 
 /** Il s'approche jusqu'à `distance`, puis passe à l'attaque dès qu'il est prêt et à l'écran. */
-function approcher(
+export function approcher(
   m: Monde,
   e: Ennemi,
   r: { vitesse: number; distance: number; portee: number; pause: number },
@@ -464,7 +485,7 @@ function avancerNavet(m: Monde, e: Ennemi): void {
   if (pas >= NAVET.ecart * (NAVET.coups - 1) + 24) passer(e, 'marche');
 }
 
-function avancerBandit(m: Monde, e: Ennemi): void {
+export function avancerBandit(m: Monde, e: Ennemi): void {
   const ecart = m.joueur.x - e.x;
   if (e.etat === 'marche') {
     if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
@@ -531,7 +552,8 @@ export function lancer(
     | 'braise'
     | 'echalote'
     | 'meteore'
-    | 'charbon',
+    | 'charbon'
+    | 'boulet-fer',
   x: number,
   y: number,
   cible: number,
