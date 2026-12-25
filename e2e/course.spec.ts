@@ -44,7 +44,13 @@ test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la fer
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Space');
 
+  // Une image n'avance la course que de 0,4 s au plus (RATTRAPAGE_MAX) : quand la CI met plus d'une
+  // seconde à dessiner une image de tablette, la course dure plus que le temps du test. On la laisse
+  // donc courir dans une petite fenêtre, puis on reprend la vraie taille pour lire la carte de fin.
+  const taille = page.viewportSize()!;
+  await page.setViewportSize({ width: 240, height: 320 });
   await expect(course).toHaveAttribute('data-phase', 'fin', { timeout: 150_000 });
+  await page.setViewportSize(taille);
   await expect(course.getByText(/^\+\d+ pièces, \+\d+ XP$/)).toBeVisible();
   // Presque sans sauter, Popcorn a heurté des bottes de foin : la carte de fin les compte.
   await expect(course.getByText(/bottes? heurtées?/)).toBeVisible();
