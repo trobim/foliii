@@ -1,5 +1,12 @@
 import { ajouterTir, blesser, souffler, toucheHeros } from './avancer';
-import { avancerBaron, avancerBrocolosse, avancerFrigo, avancerTank } from './boss';
+import {
+  avancerBaron,
+  avancerBrocolosse,
+  avancerFrigo,
+  avancerRoi,
+  avancerTank,
+  frapperSol,
+} from './boss';
 import { hasard } from './monde';
 import { porte } from './pieges';
 import {
@@ -8,9 +15,12 @@ import {
   BARON,
   CELERI,
   CHOURAVE,
+  ECHALOTE,
   ENNEMIS,
+  EPI,
   GRAVITE,
   GLACON,
+  NAVET,
   NEIGE,
   OIGNON,
   PATATE,
@@ -39,7 +49,7 @@ export const absent = (e: Ennemi): boolean =>
 const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
   e.etat === 'remonte' ||
-  ((e.type === 'baron' || e.type === 'frigo') && e.etat === 'attente') ||
+  (['baron', 'frigo', 'roi'].includes(e.type) && e.etat === 'attente') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||
@@ -58,6 +68,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   else if (e.type === 'brocolosse') avancerBrocolosse(m, e);
   else if (e.type === 'baron') avancerBaron(m, e);
   else if (e.type === 'frigo') avancerFrigo(m, e);
+  else if (e.type === 'roi') avancerRoi(m, e);
   else if (e.type === 'piment') avancerPiment(m, e);
   else if (e.type === 'ail') avancerAil(m, e);
   else {
@@ -80,6 +91,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     else if (e.type === 'poireau') avancerPoireau(m, e);
     else if (e.type === 'celeri') avancerCeleri(m, e);
     else if (e.type === 'glacon') avancerGlacon(m, e);
+    else if (e.type === 'epi') avancerEpi(m, e);
+    else if (e.type === 'echalote') avancerEchalote(m, e);
+    else if (e.type === 'navet') avancerNavet(m, e);
     else avancerTomate(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
@@ -387,10 +401,58 @@ function avancerGlacon(m: Monde, e: Ennemi): void {
   }
 }
 
+/** Il s'approche jusqu'à `distance`, puis passe à l'attaque dès qu'il est prêt et à l'écran. */
+function approcher(
+  m: Monde,
+  e: Ennemi,
+  r: { vitesse: number; distance: number; portee: number; pause: number },
+): void {
+  const ecart = m.joueur.x - e.x;
+  e.dir = ecart > 0 ? 1 : -1;
+  const visible = e.x < m.camera + m.largeurVue - 12 && e.x > m.camera + 12;
+  e.vx = Math.abs(ecart) > r.distance || !visible ? e.dir * r.vitesse : 0;
+  e.x += e.vx;
+  if (e.t < r.pause || !visible || Math.abs(ecart) > r.portee) return;
+  e.vx = 0;
+  passer(e, 'lance');
+}
+
+function avancerEpi(m: Monde, e: Ennemi): void {
+  if (e.etat !== 'lance') return approcher(m, e, EPI);
+  if (e.t === EPI.visee && m.fin === 0)
+    // Un grain sur le héros, deux autour : on bouge un peu, jamais entre les deux premiers.
+    for (const ecart of [0, 70, -70])
+      lancer(m, 'braise', e.x + e.dir * 14, e.y - 34, m.joueur.x + ecart, EPI.elan, EPI.gravite);
+  if (e.t >= EPI.visee + 18) passer(e, 'marche');
+}
+
+function avancerEchalote(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat !== 'elan') {
+    if (Math.abs(ecart) > 10) e.dir = ecart > 0 ? 1 : -1;
+    e.x += e.dir * ECHALOTE.vitesse;
+    if (Math.abs(ecart) > ECHALOTE.portee || e.t < 20 || m.fin > 0) return;
+    passer(e, 'elan');
+    m.evenements.push({ type: 'meche', x: e.x, y: e.y });
+    return;
+  }
+  if (e.t < ECHALOTE.elan || m.fin > 0) return;
+  // Elle devient sa propre bombe : ni points, ni rage.
+  lancer(m, 'echalote', e.x, e.y - 16, m.joueur.x, ECHALOTE.saut, ECHALOTE.gravite);
+  e.vie = 0;
+}
+
+function avancerNavet(m: Monde, e: Ennemi): void {
+  if (e.etat !== 'lance') return approcher(m, e, NAVET);
+  const pas = e.t - NAVET.visee;
+  if (pas >= 0 && pas % NAVET.ecart === 0 && m.fin === 0) frapperSol(m, e.x + e.dir * 26, e.dir);
+  if (pas >= NAVET.ecart * (NAVET.coups - 1) + 24) passer(e, 'marche');
+}
+
 /** Un tir en cloche qui retombe exactement sur `cible`, marquée au sol. */
 export function lancer(
   m: Monde,
-  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche' | 'cube',
+  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche' | 'cube' | 'braise' | 'echalote' | 'meteore',
   x: number,
   y: number,
   cible: number,

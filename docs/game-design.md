@@ -357,10 +357,10 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Doré      | Légendaire | Prairie | Surprise (toute petite chance)           | Champignons exotiques | Court, doré (0,3)         |
 | Popcorn   | Légendaire | Espace  | Au départ (page dorée)                   | Foin                  | Court (0,2)               |
 | Chocolat  | Légendaire | Jungle  | Au départ (page dorée)                   | Légumes               | Rosettes (0,4)            |
-| Mimou     | Légendaire | Volcan  | Plus tard (silhouette)                   | Granulés              | Court (0,2)               |
+| Mimou     | Légendaire | Volcan  | Petit cratère du Mont Braise (11.5)      | Granulés              | Court (0,2)               |
 | Poupi     | Légendaire | Neige   | J7 : grotte du Mont Givre (section 11.4) | Foin                  | Court (0,3)               |
 | Givre     | Épique     | Neige   | J7 : adoption au Mont Givre (11.4)       | Légumes               | 0,4                       |
-| Braise    | Épique     | Volcan  | Plus tard (silhouette)                   | Granulés              | 0,3                       |
+| Braise    | Épique     | Volcan  | Adoption au Mont Braise (11.5)           | Granulés              | 0,3                       |
 | Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
 | Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
 
@@ -504,7 +504,7 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 | Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), agrandir le terrain +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), terrain encore plus grand +4 places 300 (N6), potager +4 places et 3e nid 350 (N6, extension), terrain géant +4 places 500 (N7), verger +4 places et 4e nid 600 (N8, extension) |
 | Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                                                                                                                                                         |
 | XP                      | vente 10, envie 5, quête 15, chaque bébé né 5, plantation 1, récolte 2                                                                                                                                                                                                                                                                        |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige)                                                                                                                                                                                                    |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige), N11 à N50 : section 10.1                                                                                                                                                                          |
 | Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                                                                                                                                                              |
 | Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                                                                                                                                                      |
 
@@ -811,6 +811,18 @@ achète un sac sous 3 granulés et les pots 3 à 6 dès l'abreuvoir, donne 6 fri
 - Chaque niveau débloque quelque chose : un objet, un type de nourriture, un bâtiment, un monde.
 - **Niveaux infinis** : après le contenu prévu (ex. niveau 50), les niveaux continuent avec des récompenses générées (pièces, objets cosmétiques, chances de rareté) et une difficulté croissante des demandes villageois.
 
+**Niveaux 11 à 50, puis sans fin (25 décembre 2026, demande de Fabio)** — données : `NIVEAUX`, `NIVEAUX_SUIVANTS`, `MARCHE_EXIGEANT` (`packages/content/src/marche.ts`) ; règles : `packages/game-core/src/niveaux.ts` (`infosNiveau`, `renommeeDe`).
+
+Pour un enfant : « Tu gagnes toujours des niveaux. À chaque niveau, Piquou te fait un cadeau, et plus ta ferme est connue, mieux les villageois paient. »
+
+- **XP** : N11 2350, N12 2850, N13 3400, N14 4000, N15 4650, N16 5350, puis 700 par niveau, sans fin (N20 8150, N30 15 150, N50 29 150).
+- **Cadeaux** : des pièces à chaque niveau (250 au N11, 700 au N49, 1500 au N50) et souvent 2 à 5 champignons exotiques, qui peuvent dépasser le stock maximal.
+- **Renommée** : +5 % sur tout ce que paient les villageois au N15, puis +5 % tous les 5 niveaux (40 % au N50). Affichée sur la carte « Confier ».
+- **Mondes** : Volcan au N12, Jungle au N14, Espace au N16 ; chaque monde ajoute son `monde` à sa ligne quand il est jouable.
+- **Après le N50** : 700 XP par niveau et un cadeau surprise (gros cadeau tous les 10 niveaux). Dès le N51, commandes plus exigeantes (bébé 30, race 35, très content 20, rareté 15, et du **rare** au moins) mais payées double au lieu de +50 %. Hors commande, le prix ne change pas : jamais de punition. Borne technique : niveau 999.
+- **Simulateur** (24 parties de 170 h, sans quêtes du jour, monde Neige ni autres mondes) : N10 9 h, N12 13 h 30, N16 25 h, N20 41 h, N30 80 h, N40 120 h, N50 160 h ; environ 200 XP par heure, donc à peu près 4 h de jeu par niveau après le N16. Les quêtes du jour (50 XP) retirent environ 15 min par jour.
+- **À faire** : après le verger et la maison complète (vers 22 h de jeu, N15), il n'y a plus rien à acheter ; l'enfant simulé finit avec environ 50 000 pièces. Il faut de nouveaux achats entre le N17 et le N50.
+
 ### 10.2 Quêtes par niveau
 
 Chaque niveau propose quelques quêtes :
@@ -984,6 +996,21 @@ Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on r
 - Visuels : consignes de `DECOR_NEIGE` (porte, île, grotte, mare, toboggan, sapin, igloo, chemin, pont) et de `TYPES[].visuel.description` pour le Givre (bleu glacé, flocons blancs brodés) et Poupi (crème et caramel, liseré blanc, flocons bleus), au look `style-foliii`, éléments du monde en briques.
 
 ---
+
+### 11.5 Le Mont Braise : le monde Volcan (25 décembre 2026)
+
+**La règle pour un enfant :** « Au niveau 12, le portail du Volcan s'allume. Au Mont Braise, touche une Braise : elle file de l'autre côté de la rivière de lave. Saute de pierre en pierre, puis souffle sur le feu pour gagner sa confiance. Après 2 Braise, le petit cratère s'allume : bats Mimou à la grimpe et elle vient vivre avec toi ! »
+
+Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDES`, `SOUFFLE`, `GRIMPE`) ; règles communes à tous les mondes d'après la Neige : `mondes.ts` dans `content` et `game-core`. Plan et rendus `VOLCAN-0` à `VOLCAN-3` validés par Fabio le 25 décembre 2026. La lave est « de la mousse chaude » : on y rebondit, on ne se brûle jamais.
+
+1. **Les pierres chaudes.** 3 colonnes, 5 à 9 rangées. Les pierres grises tiennent un moment, les orange coulent vite, d'autres plongent (des bulles préviennent). Plouf : retour à la rive, la rivière ne change pas. Il existe toujours un chemin.
+2. **Souffler sur les braises.** Tenir le bouton fait monter la flamme, le lâcher la fait descendre. Rester dans le vert donne **1 flamme** de confiance (il en faut 5). Tout en haut ou tout en bas trop longtemps : une erreur ; à la 3e, la Braise file et la rivière à refaire est plus courte. Un champignon exotique vaut 3 flammes.
+3. **La grimpe de Mimou.** Monter 26 étages avant elle, et avant la mousse de lave. Corniches fissurées (elles s'effritent), à vapeur (elles repoussent), courants d'air (deux étages d'un coup). Perdu : on rejoue autant qu'on veut.
+
+- Chaque Braise adoptée durcit les jeux 1 et 2, jusqu'à la 6e (`niveauMax`). Des robots vérifient que tout se gagne (`minigames/volcan/logique.test.ts`).
+- 4 Braise se promènent, 2 adoptions possibles puis une toutes les 12 h, ferme pleine : elles attendent, jauge pleine. Une Braise adoptée : +25 XP. Mimou, une seule fois : +100 XP et 100 pièces.
+- L'état du monde n'est écrit dans la sauvegarde (`ferme.mondes.volcan`) qu'à la première action.
+- À venir : les bébés mi-ferme, mi-feu, comme les hybrides de la Neige (6.6).
 
 ## 12. Multijoueur : comptes et leaderboard
 

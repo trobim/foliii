@@ -57,6 +57,29 @@ export function dessinerFlocon(
   ctx.fillRect(cx - 1, cy - r, 2, r * 2);
 }
 
+/** Une onde de guitare : un éclair en arc, qui grandit en filant. */
+export function dessinerAccord(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  angle: number,
+): void {
+  for (const [couleur, recul, epais] of [
+    ['#c264f0', 6, 5],
+    ['#ffc23e', 3, 4],
+    ['#fff6dc', 0, 3],
+  ] as const) {
+    ctx.fillStyle = couleur;
+    for (let i = -5; i <= 5; i++) {
+      const a = angle + i * 0.2;
+      const d = r - recul + (i % 2 ? 2 : 0);
+      const [px, py] = [x + Math.cos(a) * d, y + Math.sin(a) * d];
+      ctx.fillRect(Math.round(px - epais / 2), Math.round(py - epais / 2), epais, epais);
+    }
+  }
+}
+
 /** L'arme à ramasser, ou son icône à côté de sa jauge : une plaque d'acier et son dessin. */
 export function dessinerFusil(
   ctx: CanvasRenderingContext2D,
@@ -92,6 +115,7 @@ export function dessinerFusil(
       teinte: 'blanc',
     });
   else if (fusil === 'givre') dessinerFlocon(ctx, cx, cy, 7);
+  else if (fusil === 'guitare') dessinerAccord(ctx, cx - 7, cy, 11, 0);
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

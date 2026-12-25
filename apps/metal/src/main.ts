@@ -1,6 +1,7 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import './style.css';
+import './menus/classement.css';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
@@ -14,9 +15,11 @@ import {
   htmlParties,
   image as imageMenu,
   NOMS,
+  FIN,
   phraseArme,
   phraseCarte,
 } from './menus';
+import { astuce, htmlOnglets, remplirClassement, type Onglet } from './menus/classement';
 import { Parties } from './parties';
 import type { Commande, Heros, Monde } from './regles';
 import {
@@ -46,7 +49,12 @@ import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
-import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
+import {
+  NIVEAUX_METAL,
+  type LigneClassementMetal,
+  type NiveauMetal,
+  type PartieMetal,
+} from '@foliii/protocol';
 
 type Ecran =
   | 'chargement'
@@ -55,6 +63,7 @@ type Ecran =
   | 'effacer'
   | 'heros'
   | 'carte'
+  | 'records'
   | 'options'
   | 'jeu'
   | 'pause'
@@ -101,9 +110,12 @@ let courante: string | null = parties.recente?.id ?? null;
 let creation: { place: number | undefined } | null = null;
 let herosVu: Heros = 'popcorn';
 let niveauVu: NiveauMetal = 'potager';
+/** L'onglet ouvert dans les records, et le dernier classement reçu du serveur. */
+let onglet: Onglet = 'total';
+let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
 /** Pas de jeu pas encore ajoutés au temps de la partie. */
 let pasJoues = 0;
-/** D'où l'on vient, pour la flèche de retour des options et des héros. */
+/** D'où l'on vient, pour la flèche de retour des options, des héros et des records. */
 let origine: Ecran = 'titre';
 
 const sons = new Sons();
@@ -141,11 +153,13 @@ debout.addEventListener('change', () => debout.matches && pause());
 function aller(vers: Ecran): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
-  if (vers === 'options' || (vers === 'heros' && ecran !== 'options')) origine = ecran;
+  if (vers === 'options' || vers === 'records' || (vers === 'heros' && ecran !== 'options'))
+    origine = ecran;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
+  const desRecords = ecran === 'records';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -159,13 +173,16 @@ function aller(vers: Ecran): void {
   if (vers === 'carte') {
     const p = partie();
     if (!p) return aller('titre');
-    niveauVu = niveauEssai ?? niveauActuel(p);
+    // Au retour des records, le niveau regardé reste choisi.
+    if (!desRecords) niveauVu = niveauEssai ?? niveauActuel(p);
   }
   montrer();
   if (vers !== 'jeu')
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
-  const choisi = document.querySelector<HTMLElement>('.carte:not([hidden]) [aria-pressed=true]');
+  const choisi = document.querySelector<HTMLElement>(
+    ':is(.carte, .records):not([hidden]) [aria-pressed=true]',
+  );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
 }
 
@@ -201,11 +218,24 @@ function montrer(): void {
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
     // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
     peintre.preparer(niveauVu).catch(() => undefined);
+  } else if (ecran === 'records') {
+    $('#onglets').innerHTML = htmlOnglets(onglet);
+    remplirClassement($('#classement'), Array.isArray(classement) ? classement : [], onglet);
+    $('#astuce').textContent = !parties.dansLeCompte
+      ? 'Connecte-toi sur la page des jeux pour défier tes copains.'
+      : parties.sessionFinie
+        ? 'Reconnecte-toi sur la page des jeux pour voir les scores.'
+        : astuce(classement, onglet);
   } else if (ecran === 'options') {
     montrerOptions();
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
-    $('#butin').textContent = p && butin ? phraseArme(p.heros, forceArme(p)) : '';
+    $('#butin').textContent =
+      !butin || !p
+        ? ''
+        : niveauVu === NIVEAUX_METAL.at(-1)
+          ? FIN
+          : phraseArme(p.heros, forceArme(p));
     $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
@@ -229,6 +259,18 @@ parties.change = () => {
     rafraichir();
   } else if (ecran === 'carte') rafraichir();
 };
+
+/** Les records s'ouvrent tout de suite ; les scores des amis arrivent après. */
+async function ouvrirRecords(): Promise<void> {
+  onglet = ecran === 'carte' ? niveauVu : 'total';
+  if (!Array.isArray(classement)) classement = 'attente';
+  aller('records');
+  const recu = await parties.classement();
+  // Sans réseau, le dernier classement vu reste affiché.
+  if (recu) classement = recu;
+  else if (!Array.isArray(classement)) classement = 'panne';
+  if (ecran === 'records') rafraichir();
+}
 
 function phraseGarde(): string {
   if (manquePlace) return 'Tes 3 places sont prises. Efface une partie pour en commencer une.';
@@ -391,6 +433,11 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     void Promise.race([parties.envoyer(), attente]).then(() => location.assign('/'));
   },
   reprendre: () => aller('jeu'),
+  records: () => void ouvrirRecords(),
+  onglet: (b) => {
+    onglet = b.dataset.onglet as Onglet;
+    rafraichir();
+  },
   son: () => {
     sons.basculer();
     montrerOptions();
@@ -492,13 +539,20 @@ window.addEventListener('keydown', (e) => {
     else if (ecran === 'jeu') pause();
     else flecheRetour();
   } else if (ecran !== 'jeu' && e.code.startsWith('Arrow')) {
-    deplacerChoix(e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1);
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') monter(e.code === 'ArrowDown' ? 1 : -1);
+    else deplacerChoix(e.code === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
   }
 });
 
 function flecheRetour(): void {
   document.querySelector<HTMLElement>('.ecran:not([hidden]) .retour')?.click();
+}
+
+/** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */
+function monter(sens: 1 | -1): void {
+  if (ecran === 'records') $('#classement').scrollBy({ top: sens * 92 });
+  else deplacerChoix(sens);
 }
 
 function deplacerChoix(sens: 1 | -1): void {
@@ -522,8 +576,10 @@ function manette(): Commande {
   if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
-    if (neuf('droite') || neuf('bas')) deplacerChoix(1);
-    else if (neuf('gauche') || neuf('haut')) deplacerChoix(-1);
+    if (neuf('droite')) deplacerChoix(1);
+    else if (neuf('gauche')) deplacerChoix(-1);
+    else if (neuf('bas')) monter(1);
+    else if (neuf('haut')) monter(-1);
     else if (neuf('saut') || neuf('solo')) (document.activeElement as HTMLElement | null)?.click();
     else if (neuf('tir')) flecheRetour();
   }

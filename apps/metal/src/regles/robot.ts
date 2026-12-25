@@ -82,7 +82,7 @@ export function robot(m: Monde): Commande {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;
     if (t.cible !== undefined) {
-      if (t.vy > 1 && Math.abs(t.cible - j.x) < 42) {
+      if ((t.vy > 1 || t.type === 'geyser') && Math.abs(t.cible - j.x) < 42) {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }
@@ -93,6 +93,11 @@ export function robot(m: Monde): Commande {
   if (m.vent > 0) {
     c.gauche = true;
     c.droite = false;
+  }
+  // Le mur de lave arrive : on ne traîne pas.
+  if (m.coulee !== null && j.x < m.niveau.coulee!.a && j.x - m.coulee < 200) {
+    c.droite = true;
+    c.gauche = false;
   }
   // Un jet de gaz : on attend qu'il s'éteigne, et on ne s'arrête jamais dessus.
   for (const f of m.niveau.flammes ?? []) {

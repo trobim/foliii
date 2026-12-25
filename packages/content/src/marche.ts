@@ -196,6 +196,24 @@ export const MARCHE = {
   jamaisConfies: ['popcorn', 'chocolat', 'mimou', 'poupi'] as readonly TypeId[],
 } as const;
 
+/**
+ * Après le niveau 50, les commandes sont plus exigeantes (moins de bébés, plus de races précises,
+ * et la commande « rareté » veut du rare), mais bien remplies elles paient double. Un cochon d'Inde
+ * hors commande se confie toujours au prix habituel : jamais de punition.
+ */
+export const MARCHE_EXIGEANT = {
+  /** Premier niveau concerné. */
+  niveau: 51,
+  bonusCommandePourcent: 100,
+  poidsCommandes: {
+    type: 35,
+    bebe: 30,
+    tresContent: 20,
+    rarete: 15,
+  } satisfies Record<TypeCommande, number>,
+  rareteMinCommande: 'rare' as RareteId,
+} as const;
+
 /* ============================================================================
  * Achats (en touchant leur emplacement dans la scène, ou la cabane)
  * ========================================================================== */
@@ -697,7 +715,7 @@ export const FERME_GRILLE = {
 } as const;
 
 /* ============================================================================
- * XP et niveaux 1 à 10
+ * XP et niveaux 1 à 50, puis sans fin
  * ========================================================================== */
 
 export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance' | 'plantation' | 'recolte';
@@ -728,6 +746,13 @@ export interface Niveau {
   monde?: MondeId;
   /** Cadeau de Piquou en pièces, donné en passant le niveau. */
   cadeau?: number;
+  /** Champignons exotiques offerts en plus (2 au moins ; ils peuvent dépasser le stock maximal). */
+  champignons?: number;
+  /**
+   * La renommée de la ferme, en % : à partir de ce niveau, les villageois paient tant de plus
+   * (valeur totale, pas un ajout : le dernier palier atteint remplace le précédent).
+   */
+  renommee?: number;
 }
 
 /**
@@ -737,8 +762,13 @@ export interface Niveau {
  * Niveaux 8 à 10 (15 décembre 2026) : chaque marche un peu plus haute (+300, +350, +400 XP), vers
  * 6 h, 7 h 50 et 10 h de jeu (simulateur, sans les quêtes du jour) ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
  * chaque jour. Chacun donne un cadeau de pièces ; le niveau 10 ouvre le chemin de la Neige.
- * Niveaux 11 et 12 (25 décembre 2026) : même pente (+450, +500 XP) ; le 12 ouvre le Volcan.
- * Après le dernier niveau, l'XP continue de monter mais le niveau reste le même.
+ * Niveaux 11 à 50 (25 décembre 2026) : la marche monte encore jusqu'au 16 (+450 à +700 XP), puis
+ * reste à 700 XP : environ 4 h de jeu par niveau (simulateur), pour ne jamais s'essouffler.
+ * Chaque niveau donne des pièces, souvent des champignons, et tous les 5 niveaux dès le 15 la
+ * renommée monte de 5 % (40 % au niveau 50).
+ * Le 12 ouvre le Volcan.
+ * Les mondes Jungle (14) et Espace (16) ajouteront leur `monde` quand ils seront jouables.
+ * Après le niveau 50 : voir NIVEAUX_SUIVANTS, les niveaux ne s'arrêtent plus.
  */
 export const NIVEAUX: readonly Niveau[] = [
   { niveau: 1, xp: 0, debloque: 'mangeoire' },
@@ -753,7 +783,68 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 10, xp: 1900, cadeau: 200, monde: 'neige' },
   { niveau: 11, xp: 2350, cadeau: 250 },
   { niveau: 12, xp: 2850, cadeau: 300, monde: 'volcan' },
+  { niveau: 13, xp: 3400, cadeau: 300, champignons: 2 },
+  { niveau: 14, xp: 4000, cadeau: 350 },
+  { niveau: 15, xp: 4650, cadeau: 350, renommee: 5 },
+  { niveau: 16, xp: 5350, cadeau: 400 },
+  { niveau: 17, xp: 6050, cadeau: 400, champignons: 2 },
+  { niveau: 18, xp: 6750, cadeau: 400 },
+  { niveau: 19, xp: 7450, cadeau: 400, champignons: 2 },
+  { niveau: 20, xp: 8150, cadeau: 500, renommee: 10 },
+  { niveau: 21, xp: 8850, cadeau: 450 },
+  { niveau: 22, xp: 9550, cadeau: 450, champignons: 2 },
+  { niveau: 23, xp: 10250, cadeau: 450 },
+  { niveau: 24, xp: 10950, cadeau: 450, champignons: 2 },
+  { niveau: 25, xp: 11650, cadeau: 650, renommee: 15 },
+  { niveau: 26, xp: 12350, cadeau: 500 },
+  { niveau: 27, xp: 13050, cadeau: 500, champignons: 2 },
+  { niveau: 28, xp: 13750, cadeau: 500 },
+  { niveau: 29, xp: 14450, cadeau: 500, champignons: 2 },
+  { niveau: 30, xp: 15150, cadeau: 800, renommee: 20 },
+  { niveau: 31, xp: 15850, cadeau: 550 },
+  { niveau: 32, xp: 16550, cadeau: 550, champignons: 3 },
+  { niveau: 33, xp: 17250, cadeau: 550 },
+  { niveau: 34, xp: 17950, cadeau: 550, champignons: 3 },
+  { niveau: 35, xp: 18650, cadeau: 950, renommee: 25 },
+  { niveau: 36, xp: 19350, cadeau: 600 },
+  { niveau: 37, xp: 20050, cadeau: 600, champignons: 3 },
+  { niveau: 38, xp: 20750, cadeau: 600 },
+  { niveau: 39, xp: 21450, cadeau: 600, champignons: 3 },
+  { niveau: 40, xp: 22150, cadeau: 1100, renommee: 30 },
+  { niveau: 41, xp: 22850, cadeau: 650 },
+  { niveau: 42, xp: 23550, cadeau: 650, champignons: 3 },
+  { niveau: 43, xp: 24250, cadeau: 650 },
+  { niveau: 44, xp: 24950, cadeau: 650, champignons: 3 },
+  { niveau: 45, xp: 25650, cadeau: 1250, renommee: 35 },
+  { niveau: 46, xp: 26350, cadeau: 700 },
+  { niveau: 47, xp: 27050, cadeau: 700, champignons: 3 },
+  { niveau: 48, xp: 27750, cadeau: 700 },
+  { niveau: 49, xp: 28450, cadeau: 700, champignons: 3 },
+  { niveau: 50, xp: 29150, cadeau: 1500, champignons: 5, renommee: 40 },
 ];
+
+/**
+ * Après le dernier niveau de NIVEAUX, ils continuent (décision de Fabio, 11 décembre 2026) :
+ * `xpParNiveau` à chaque fois, et un cadeau surprise tiré parmi `cadeaux` (le numéro du niveau sert
+ * de graine : le même pour tout le monde). Tous les `grandCadeau.tousLes` niveaux, un gros cadeau.
+ */
+export const NIVEAUX_SUIVANTS = {
+  xpParNiveau: 700,
+  cadeaux: [
+    { cadeau: 500 },
+    { cadeau: 800 },
+    { cadeau: 400, champignons: 3 },
+    { cadeau: 250, champignons: 5 },
+  ],
+  grandCadeau: { tousLes: 10, cadeau: 1500, champignons: 5 },
+  /** Borne technique (plus de 690 000 XP) : un compteur trafiqué ne fait pas tourner le jeu en rond. */
+  niveauMax: 999,
+} as const satisfies {
+  xpParNiveau: number;
+  cadeaux: readonly Pick<Niveau, 'cadeau' | 'champignons'>[];
+  grandCadeau: { tousLes: number; cadeau: number; champignons: number };
+  niveauMax: number;
+};
 
 /* ============================================================================
  * Envies : un cochon d'Inde montre l'icône d'une nourriture
@@ -890,6 +981,8 @@ export const TEXTES_MARCHE = {
     prix: '{n} pièces',
     bonusCommande: 'Commande remplie +{n} %',
     bonusTresContent: 'Très content +{n} %',
+    /** Bonus de la renommée de la ferme (NIVEAUX[].renommee). */
+    bonusRenommee: 'Renommée +{n} %',
     /** Carte d'achat. */
     acheter: 'Acheter',
     plusTard: 'Plus tard',
@@ -980,11 +1073,21 @@ export const TEXTES_MARCHE = {
   niveaux: {
     gagne: 'Niveau {n} ! Tu débloques : {nom}',
     bientot: 'Niveau {n} ! {nom} arrive bientôt, patience',
-    max: 'Niveau {n}, le plus haut pour l’instant. Chapeau bas !',
     /** Niveau sans achat à débloquer : le cadeau de Piquou. {nom} = nombre de pièces. */
-    cadeau: 'Niveau {n} ! Cadeau de Piquou : +{nom} pièces',
+    cadeau: 'Niveau {n} ! Cadeau de Piquou : +{nom} pièces !',
     /** Le cadeau, après l'annonce d'un monde ou d'un achat. */
-    cadeauEnPlus: 'Cadeau de Piquou : +{nom} pièces',
+    cadeauEnPlus: 'Cadeau de Piquou : +{nom} pièces !',
+    /**
+     * De nouveaux niveaux sont arrivés dans le jeu et l'XP les dépassait déjà : un seul message
+     * pour tous. {n} = le niveau maintenant, {nom} = total des pièces.
+     */
+    rattrapage: 'Nouveaux niveaux ! Te voilà au niveau {n} : +{nom} pièces !',
+    /** Les champignons offerts, après les pièces. {nom} = nombre (2 au moins). */
+    champignons: 'Et {nom} champignons exotiques !',
+    /** La renommée monte. {nom} = le nouveau % en plus chez les villageois. */
+    renommee: 'Ta ferme est connue ! Les villageois paient {nom} % de plus !',
+    /** Au premier niveau de MARCHE_EXIGEANT. */
+    exigeants: 'Les commandes se corsent, mais elles paient double !',
     /** Le chemin d'un monde s'ouvre. {nom} = nom du monde. */
     monde: 'Niveau {n} ! Le chemin du monde {nom} s’ouvre !',
   },

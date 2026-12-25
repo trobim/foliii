@@ -174,7 +174,8 @@ describe('extensions de la ferme : des bandes sur un côté entier (Fabio, 13 d�
     expect(cotesLibres(f)).not.toContain('gauche');
     expect(EXTENSIONS.parCote).toBe(1);
     // cadeauxNiveau : les cadeaux de niveau (N8+) sont déjà donnés, les pièces ne bougent pas.
-    const g = { ...f, xp: 1_000_000, pieces: 10_000, cadeauxNiveau: 1_000 };
+    const xp = NIVEAUX.at(-1)!.xp;
+    const g = { ...f, xp, pieces: 10_000, cadeauxNiveau: NIVEAUX.length };
     const r = agir(g, { type: 'acheter', achat: 'potager', cote: 'gauche' }, T0);
     expect(r.ok).toBe(false);
     expect(texteDe(r.message)).toBe('Ce côté est déjà pris ! Choisis un autre panneau.');

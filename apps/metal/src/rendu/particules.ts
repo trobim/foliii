@@ -41,6 +41,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   celeri: ['#8be04a', '#d3f58a', '#4fae2c', '#fff6dc'],
   glacon: ['#8be04a', '#d8f6ff', '#4fae2c', '#9fd6e8'],
   frigo: ['#d8f6ff', '#9fd6e8', '#ffffff', '#8a98a4'],
+  epi: ['#ffd84a', '#fff6dc', '#ff9a2e', '#8be04a'],
+  echalote: ['#d58ae8', '#ffe9b8', '#ffb84d', '#b05ac8'],
+  navet: ['#fff6dc', '#e2b8f0', '#8be04a', '#b48ae0'],
+  roi: ['#ffb84d', '#ff8a24', '#fff6dc', '#ffe08a'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -57,6 +61,10 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   celeri: 'celeri-aie',
   glacon: 'glacon-aie',
   frigo: 'frigo-epave',
+  epi: 'epi-aie',
+  echalote: 'echalote-aie',
+  navet: 'navet-aie',
+  roi: 'roi-epave',
 };
 const MAX = 420;
 
@@ -178,6 +186,9 @@ export class Particules {
       case 'verre':
         for (let i = 0; i < 5; i++)
           this.jet(e.x + (i - 2) * (e.l / 5), e.y, 7, 2.6, ['#e8ffff', '#9fd6d8', '#5b7f86']);
+        break;
+      case 'lave':
+        this.jet(e.x, e.y - 4, 16, 5, ['#ffe27a', '#ff8a24', '#ff5a1f']);
         break;
       case 'saut':
       case 'atterrit':

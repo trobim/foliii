@@ -2,6 +2,7 @@ import {
   FRUITS,
   LEGUMES,
   MARCHE,
+  MARCHE_EXIGEANT,
   NOURRITURES,
   RARETES,
   REPRODUCTION,
@@ -24,7 +25,7 @@ import { estSorteStock, stockDe } from './gardeManger';
 import { hasardNumero } from './hasard';
 import { estAdulte } from './naissances';
 import { auNid } from './nids';
-import { evenementsNiveau } from './niveaux';
+import { evenementRattrapage, evenementsNiveau, niveauDe, renommeeDe } from './niveaux';
 import { avancerQuete, evenementsQuete } from './quetes';
 import { evenementsQuetesDuJour } from './quetesDuJour';
 import type {
@@ -87,6 +88,10 @@ export function champsJ3(creeLe: number, depuis: number) {
   } satisfies Partial<Ferme>;
 }
 
+/** Les réglages des commandes pour le niveau du joueur : MARCHE, puis MARCHE_EXIGEANT. */
+const reglagesCommandes = (ferme: Ferme) =>
+  niveauDe(ferme.xp).niveau >= MARCHE_EXIGEANT.niveau ? MARCHE_EXIGEANT : MARCHE;
+
 /** Races qu'un villageois peut demander : déjà dans le carnet et nées à la ferme. */
 function racesCommandables(ferme: Ferme) {
   return TYPES.filter((t) => t.source === 'naissance' && (ferme.carnet.types[t.id] ?? 0) > 0);
@@ -94,11 +99,11 @@ function racesCommandables(ferme: Ferme) {
 
 /**
  * Chances de chaque type de commande pour la ferme du moment (total = 1), d'après
- * MARCHE.poidsCommandes. Sans race née à la ferme dans le carnet, « type » ne sort jamais (on
+ * les poids du moment (`reglagesCommandes`). Sans race née à la ferme dans le carnet, « type » ne sort jamais (on
  * tire parmi les autres).
  */
 export function chancesCommandes(ferme: Ferme): Record<TypeCommande, number> {
-  const poids: Record<TypeCommande, number> = { ...MARCHE.poidsCommandes };
+  const poids: Record<TypeCommande, number> = { ...reglagesCommandes(ferme).poidsCommandes };
   if (racesCommandables(ferme).length === 0) poids.type = 0;
   const total = Object.values(poids).reduce((s, x) => s + x, 0);
   const chances = { ...poids };
@@ -122,7 +127,9 @@ function tirerCommande(ferme: Ferme, u: number, v: number): Commande {
     const race = races[Math.floor(v * races.length)] ?? races[0]!;
     return { type: 'type', race: race.id };
   }
-  if (choisi === 'rarete') return { type: 'rarete', rarete: MARCHE.rareteMinCommande };
+  if (choisi === 'rarete') {
+    return { type: 'rarete', rarete: reglagesCommandes(ferme).rareteMinCommande };
+  }
   return { type: choisi };
 }
 
@@ -187,6 +194,7 @@ export function avancerMarche(avant: Ferme, apres: Ferme): Ferme {
 /** Niveaux franchis et quête finie entre deux états (actions comprises). */
 export function evenementsProgression(avant: Ferme, apres: Ferme): Evenement[] {
   return [
+    ...evenementRattrapage(avant, apres),
     ...evenementsNiveau(avant.xp, apres.xp),
     ...evenementsQuete(avant, apres),
     ...evenementsQuetesDuJour(avant, apres),
@@ -312,7 +320,7 @@ export function commandeRemplie(
 
 /** Le prix d'un cochon d'Inde confié, pour la carte de confirmation. */
 export interface PrixConfier {
-  /** Pièces gagnées : round(base × bonus commande × bonus très content). */
+  /** Pièces gagnées : round(base × bonus commande × bonus très content × renommée). */
   prix: number;
   /** Prix de base de sa rareté (MARCHE.prix). */
   base: number;
@@ -321,12 +329,14 @@ export interface PrixConfier {
   tresContent: boolean;
   bonusCommandePourcent: number;
   bonusTresContentPourcent: number;
+  /** La renommée de la ferme (0 avant le premier palier), toujours comptée. */
+  renommeePourcent: number;
 }
 
 /**
  * Combien ce villageois donne pour ce cochon d'Inde : prix de base de la rareté, × 1,5 si la
- * commande est remplie, × 1,2 si très content, arrondi. Un cochon hors commande se confie au prix
- * de base (avec le bonus très content s'il l'est).
+ * commande est remplie (× 2 après le niveau 50), × 1,2 si très content, puis la renommée, arrondi.
+ * Un cochon hors commande se confie au prix de base (avec le bonus très content s'il l'est).
  */
 export function prixDe(
   ferme: Ferme,
@@ -340,16 +350,20 @@ export function prixDe(
   const commande = commandeDe(ferme, villageoisId);
   const remplie = commande !== null && commandeRemplie(ferme, commande, cochonId, maintenant);
   const tresContent = estTresContent(c, ferme);
+  const { bonusCommandePourcent } = reglagesCommandes(ferme);
+  const renommeePourcent = renommeeDe(ferme.xp);
   let prix: number = base;
-  if (remplie) prix *= 1 + MARCHE.bonusCommandePourcent / 100;
+  if (remplie) prix *= 1 + bonusCommandePourcent / 100;
   if (tresContent) prix *= 1 + MARCHE.bonusTresContentPourcent / 100;
+  prix *= 1 + renommeePourcent / 100;
   return {
     prix: Math.round(prix),
     base,
     commandeRemplie: remplie,
     tresContent,
-    bonusCommandePourcent: MARCHE.bonusCommandePourcent,
+    bonusCommandePourcent,
     bonusTresContentPourcent: MARCHE.bonusTresContentPourcent,
+    renommeePourcent,
   };
 }
 
@@ -373,7 +387,11 @@ export function recompenseCommande(ferme: Ferme, villageoisId: VillageoisId): nu
       : commande.type === 'rarete'
         ? commande.rarete
         : (RARETES[0]?.id ?? 'commun');
-  return Math.round(MARCHE.prix[rarete] * (1 + MARCHE.bonusCommandePourcent / 100));
+  return Math.round(
+    MARCHE.prix[rarete] *
+      (1 + reglagesCommandes(ferme).bonusCommandePourcent / 100) *
+      (1 + renommeeDe(ferme.xp) / 100),
+  );
 }
 
 /**

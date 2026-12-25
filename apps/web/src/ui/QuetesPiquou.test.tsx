@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  NIVEAUX,
+  NIVEAUX_SUIVANTS,
   QUETES,
   QUETES_DU_JOUR,
   REGLES_QUETES_DU_JOUR,
@@ -63,11 +63,11 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
 
   it('toutes les quêtes faites, dernier niveau : barre pleine', () => {
     const html = renderToStaticMarkup(
-      <ProgressionPiquou niveau={niveauDe(99_999)} quete={null} onRecompense={rien} />,
+      <ProgressionPiquou niveau={niveauDe(1e9)} quete={null} onRecompense={rien} />,
     );
     expect(html).toContain(TEXTES_MARCHE.libelles.toutesQuetesFinies);
-    expect(html).toContain(`Niveau ${NIVEAUX[NIVEAUX.length - 1]!.niveau}`);
-    expect(pourcentXp(niveauDe(99_999))).toBe(100);
+    expect(html).toContain(`Niveau ${NIVEAUX_SUIVANTS.niveauMax}`);
+    expect(pourcentXp(niveauDe(1e9))).toBe(100);
   });
 
   it('carte de Piquou : conseil, « Quoi de neuf ? » (Prendre sur la quête finie), tuiles Guide et Niveau', () => {

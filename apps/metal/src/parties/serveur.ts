@@ -1,10 +1,12 @@
 import {
+  ClassementMetalSchema,
   ConflitMetalSchema,
   EnregistrerPartieMetalReponseSchema,
   JoueurSchema,
   PartiesMetalSchema,
   RafraichirReponseSchema,
   SessionSchema,
+  type LigneClassementMetal,
   type PartieMetal,
   type PartieMetalServeur,
   type Session,
@@ -67,6 +69,13 @@ export class Serveur {
     return r?.statut === 200 ? { etat: 'ok', revision: 0 } : this.echec(r);
   }
 
+  /** Moi et mes amis avec leurs records ; null : pas de réponse utilisable. */
+  async classement(): Promise<LigneClassementMetal[] | null> {
+    const r = await this.appel('GET', '', undefined, 'classement');
+    const lu = r?.statut === 200 ? ClassementMetalSchema.safeParse(r.json) : null;
+    return lu?.success ? lu.data.lignes : null;
+  }
+
   private echec(r: { statut: number; json: unknown } | null): Envoi {
     const lu = r?.statut === 409 ? ConflitMetalSchema.safeParse(r.json) : null;
     return lu?.success ? { etat: 'conflit', actuelle: lu.data.actuelle } : { etat: 'panne' };
@@ -77,11 +86,11 @@ export class Serveur {
     return compte && compte.joueurId === this.joueurId ? compte.session : null;
   }
 
-  private async appel(methode: string, fin: string, corps?: unknown) {
+  private async appel(methode: string, fin: string, corps?: unknown, quoi = 'parties') {
     const session = this.session();
     this.sessionFinie = !session;
     if (!session) return null;
-    const demander = (s: Session) => this.brut(`/api/metal/parties${fin}`, methode, corps, s);
+    const demander = (s: Session) => this.brut(`/api/metal/${quoi}${fin}`, methode, corps, s);
     const r = await demander(session);
     if (r?.statut !== 401) return r;
     const neuve = await this.rafraichir(session);

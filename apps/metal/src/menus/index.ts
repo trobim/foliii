@@ -21,7 +21,7 @@ export const ARMES: Record<Heros, string> = {
   popcorn: 'Mitraillette à popcorn, double saut',
   chocolat: 'Lance-roquettes, encaisse tout',
 };
-const LIEUX: Record<NiveauMetal, string> = {
+export const LIEUX: Record<NiveauMetal, string> = {
   potager: 'POTAGER',
   serre: 'SERRE',
   grotte: 'GROTTE',
@@ -46,9 +46,13 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'Le supermarché gelé. Ça glisse, ça souffle, et le Grand Frigo a un petit creux.',
     fini: 'Frigo dégivré',
   },
+  volcan: {
+    phrase: 'Le volcan est branché sur les amplis. Le Roi Citrouille t’attend tout en haut.',
+    fini: 'Roi en soupe',
+  },
 };
 
-const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
+export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
 /** 135 min → 2:15 */
 const duree = (secondes: number): string => {
   const min = Math.floor(secondes / 60);
@@ -147,6 +151,9 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
       ${noms[quoi]}</li>`;
   }).join('');
 }
+
+/** Le dernier boss battu pour la première fois. */
+export const FIN = 'Le Roi est cuit, le foin est sauvé. Bravo, tu as fini le jeu !';
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */
 export function phraseArme(heros: Heros, force: number): string {

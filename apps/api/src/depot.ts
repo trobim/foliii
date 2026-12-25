@@ -132,7 +132,19 @@ export interface Depot {
   ): Promise<number | null>;
   /** false si l'emplacement n'est plus à cette révision. */
   effacerPartieMetal(joueurId: string, emplacement: number, revision: number): Promise<boolean>;
+  /**
+   * Les records de ces joueurs, un par niveau fini. `enregistrerPartieMetal` les tient à jour ;
+   * effacer une partie n'efface pas ses records.
+   */
+  recordsMetalDe(ids: readonly string[]): Promise<RecordMetalLigne[]>;
 }
+
+export type RecordMetalLigne = {
+  joueurId: string;
+  niveau: string;
+  score: number;
+  heros: string;
+};
 
 /** `majLe` en ISO 8601. */
 export type PartieMetalLigne = {

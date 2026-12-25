@@ -4,8 +4,13 @@ import {
   EmplacementMetalSchema,
   EnregistrerPartieMetalSchema,
   PARTIE_METAL_MAX_OCTETS,
+  NiveauMetalSchema,
   PartieMetalSchema,
+  PseudoSchema,
+  RECORD_METAL_MAX,
+  RecordMetalSchema,
   RevisionSchema,
+  type ClassementMetal,
   type ConflitMetal,
   type EnregistrerPartieMetalReponse,
   type Ok,
@@ -47,6 +52,37 @@ async function conflit(depot: Depot, joueurId: string, emplacement: number): Pro
 metal.get('/parties', async (c) => {
   const reponse: PartiesMetal = {
     parties: await lireParties(c.get('deps').depot, c.get('joueur').id),
+  };
+  return c.json(reponse, 200);
+});
+
+/** Les records du joueur et de ses amis acceptés, personne d'autre. */
+metal.get('/classement', async (c) => {
+  const { depot } = c.get('deps');
+  const moi = c.get('joueur');
+  const amis = (await depot.listerAmities(moi.id)).filter(
+    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
+    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
+  );
+  const joueurs = [
+    { id: moi.id, pseudo: moi.pseudo, moi: true },
+    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
+  ];
+  const lignes = await depot.recordsMetalDe(joueurs.map((j) => j.id));
+  const reponse: ClassementMetal = {
+    lignes: joueurs.map(({ id, ...joueur }) => {
+      const records: ClassementMetal['lignes'][number]['records'] = {};
+      for (const l of lignes) {
+        if (l.joueurId !== id) continue;
+        const niveau = NiveauMetalSchema.safeParse(l.niveau);
+        const record = RecordMetalSchema.safeParse({
+          score: Math.min(l.score, RECORD_METAL_MAX),
+          heros: l.heros,
+        });
+        if (niveau.success && record.success) records[niveau.data] = record.data;
+      }
+      return { ...joueur, records };
+    }),
   };
   return c.json(reponse, 200);
 });
