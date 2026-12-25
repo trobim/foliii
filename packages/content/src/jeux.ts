@@ -54,16 +54,6 @@ export const TEXTES_PORTAIL = traduire({
   nouveau: 'Nouveau !',
   /** Lu au lecteur d'écran pour la pastille ronde d'une carte. */
   niveau: 'niveau {n}',
-  /** La bande du jour : trois choses à faire, une coche quand c'est fait. */
-  jour: {
-    titre: 'Aujourd’hui',
-    cadeau: 'Cadeau',
-    puzzle: 'Puzzle',
-    mission: 'Mission',
-    fait: '{quoi} : fait',
-  },
-  /** Popcorn donne des nouvelles d'un copain. */
-  nouvelle: '{pseudo} est au niveau\u00a0{n} dans {jeu} !',
   /** Nom accessible d'un cochon d'Inde de la prairie : le toucher le fait sauter. */
   caresser: 'Caresser {nom}',
   /** La fenêtre du compte : le même menu, rangé pareil, que dans chaque jeu. */

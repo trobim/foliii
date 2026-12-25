@@ -4,13 +4,20 @@
   --espace-portail: clamp(12px, 2vw, 24px);
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  /* Les jeux au milieu de l'écran : autant de place au-dessus (la ligne du haut) qu'en dessous. */
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(72px, 1fr);
+  justify-items: center;
   gap: var(--espace-portail);
   padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
   overflow-y: auto;
   background: linear-gradient(180deg, #a9ddeb 0%, #cfe3ea 55%, #f7ecd8 100%);
+}
+
+/* Hors de la grille : il ne prend pas de rangée. */
+.portail > picture {
+  position: absolute;
+  width: 0;
 }
 
 /* Le décor peint, bord à bord : il ne défile pas, et son sol reste en bas. */
@@ -28,17 +35,17 @@
 }
 
 .portail > * {
-  flex: none;
   width: 100%;
   max-width: var(--largeur-portail);
 }
 
 .portail {
   /* Debout : quatre scènes carrées, deux par deux, tout tient à l'écran. */
-  --largeur-portail: min(720px, max(260px, calc(100dvh - 320px)));
+  --largeur-portail: min(720px, max(260px, calc(100dvh - 290px)));
 }
 
 .portail-haut {
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -262,23 +269,22 @@
   box-shadow: var(--ombre-douce);
 }
 
-/* Le niveau du joueur : discret, dans le coin en haut à gauche de la carte. */
+/* Le niveau du joueur : un coin blanc qui prolonge le bord de la carte et en suit l'arrondi. */
 .jeu-niveau {
   position: absolute;
-  top: -5px;
-  left: -5px;
+  top: 3px;
+  left: 3px;
   display: grid;
   pointer-events: none;
   place-items: center;
-  min-width: clamp(26px, 15cqw, 36px);
-  height: clamp(26px, 15cqw, 36px);
-  padding: 0 5px;
-  font-size: clamp(0.8125rem, 7cqw, 1rem);
+  min-width: clamp(24px, 17.5cqw, 32px);
+  height: clamp(22px, 15.5cqw, 28px);
+  padding: 0 5px 0 7px;
+  font-size: clamp(0.75rem, 7.8cqw, 0.875rem);
   font-weight: 900;
   color: var(--couleur-encre);
-  background: var(--couleur-creme);
-  border-radius: var(--rayon-rond);
-  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.28);
+  background: var(--couleur-blanc);
+  border-radius: calc(var(--rayon-3) - 4px) 0 16px;
 }
 
 /* Du neuf dans ce jeu, jusqu'à ce qu'on y entre. */
@@ -299,139 +305,10 @@
   transform: rotate(5deg);
 }
 
-/* ---------- Aujourd'hui : cadeau, puzzle, mission ---------- */
-
-.jour {
-  display: flex;
-  justify-content: space-around;
-  width: fit-content;
-  min-width: min(100%, 460px);
-  margin-inline: auto;
-  padding: 2px var(--espace-2);
-  background: rgba(255, 250, 240, 0.93);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: 28px;
-  box-shadow: var(--ombre-douce);
-}
-
-.jour-case {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 50px;
-  padding: 0 4px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  color: var(--couleur-encre);
-  text-decoration: none;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  border-radius: var(--rayon-2);
-  touch-action: manipulation;
-}
-
-.jour-case:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.jour-case:focus-visible {
-  outline: 4px solid var(--couleur-focus);
-  outline-offset: 1px;
-}
-
-.jour-dessin {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-}
-
-.jour-dessin img {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.jour-pixels {
-  border: 2px solid var(--couleur-blanc);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(74, 59, 44, 0.4);
-}
-
-.jour-fait::after {
-  content: '';
-  position: absolute;
-  right: -4px;
-  bottom: -1px;
-  width: 19px;
-  height: 19px;
-  background: var(--couleur-principal)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 100%;
-  border: 2px solid var(--couleur-blanc);
-  border-radius: 50%;
-}
-
-/* Petit téléphone : les trois mots restent sur une ligne. */
-@media (max-width: 359px), (max-aspect-ratio: 1/1) and (max-height: 700px) {
-  .jour {
-    padding-inline: 2px;
-  }
-
-  .jour-case {
-    gap: 4px;
-    padding: 0 2px;
-    font-size: 0.8125rem;
-  }
-
-  .jour-dessin {
-    width: 34px;
-    height: 34px;
-  }
-}
-
-.portail > .portail-jour {
-  max-width: max(var(--largeur-portail), 296px);
-}
-
-/* Téléphone couché : la bande du jour monte entre le logo et les boutons. */
-@media (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
-  .portail > .portail-jour {
-    position: absolute;
-    top: var(--haut-ecran);
-    right: calc(var(--droite-ecran) + 190px);
-    left: calc(var(--gauche-ecran) + 134px);
-    width: auto;
-    max-width: none;
-  }
-
-  .jour {
-    min-width: min(100%, 380px);
-  }
-}
-
-@media (min-aspect-ratio: 1/1) and (max-height: 599.98px) and (max-width: 720px) {
-  .jour-case {
-    gap: 3px;
-    padding: 0 1px;
-    font-size: 0.8125rem;
-  }
-
-  .jour-dessin {
-    width: 32px;
-    height: 32px;
-  }
-}
-
 /* ---------- La prairie : Popcorn et Chocolat ---------- */
 
-/* Toute la place qui reste sous les jeux ; ils marchent tout en bas. */
+/* Toute la place sous les jeux ; ils marchent tout en bas. */
 .portail > .prairie {
-  flex: 1 0 112px;
   max-width: 720px;
   container-type: size;
 }
@@ -541,58 +418,10 @@
   }
 }
 
-/* Popcorn parle : la bulle est juste au-dessus de lui. */
-.prairie-bulle {
-  position: absolute;
-  bottom: calc(var(--cochon) * 0.86 + 12px);
-  left: max(0px, calc(48cqw - var(--cochon) * 1.15));
-  z-index: 1;
-  width: max-content;
-  max-width: 220px;
-  margin: 0;
-  padding: 6px 14px 7px;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  line-height: 1.25;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  background: var(--couleur-creme);
-  border-radius: 18px;
-  box-shadow: 0 4px 12px rgba(74, 59, 44, 0.24);
-}
-
-.prairie-bulle::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: calc(var(--cochon) * 0.6);
-  border: 9px solid transparent;
-  border-top-color: var(--couleur-creme);
-  border-bottom: 0;
-}
-
-/* Peu de hauteur : debout, ils sont plus petits ; couché, la bulle passe à côté de Popcorn. */
+/* Téléphone debout très court : ils sont plus petits. */
 @container (max-height: 159px) and (max-width: 500px) {
   .prairie-scene {
-    --cochon: 52cqh;
-  }
-}
-
-@container (max-height: 159px) and (min-width: 501px) {
-  .prairie-bulle {
-    right: calc(54cqw + var(--cochon));
-    bottom: 34%;
-    left: auto;
-    max-width: calc(44cqw - var(--cochon));
-    font-size: 0.875rem;
-  }
-
-  .prairie-bulle::after {
-    top: calc(50% - 9px);
-    left: 100%;
-    border: 9px solid transparent;
-    border-right: 0;
-    border-left-color: var(--couleur-creme);
+    --cochon: 64cqh;
   }
 }
 
@@ -827,6 +656,31 @@
 
 /* ---------- Cadeau du jour ---------- */
 
+.cadeau-bouton {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--rayon-2);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cadeau-bouton img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(74, 59, 44, 0.28));
+}
+
+.cadeau-bouton:focus-visible {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 2px;
+}
+
 /* Il attend : il gigote un peu, puis se repose. */
 .cadeau-attend img {
   transform-origin: 50% 90%;
@@ -955,7 +809,8 @@
 
 /* Peu de place : des icônes un peu plus petites, pour garder un logo lisible. */
 @media (max-width: 350px), (max-aspect-ratio: 1/1) and (max-height: 760px) {
-  .portail-haut .rond {
+  .portail-haut .rond,
+  .cadeau-bouton {
     width: 48px;
     height: 48px;
   }

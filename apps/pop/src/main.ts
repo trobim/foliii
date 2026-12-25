@@ -543,11 +543,6 @@ void compte.synchroniser();
 
 if (essai) lancer(essai);
 else voirCarte();
-// La bande du jour de la page des jeux mène droit au puzzle ; recharger la page ne le rouvre pas.
-if (adresseEssai.has('puzzle')) {
-  history.replaceState(null, '', location.pathname);
-  void avecLeServeur($('[data-fait="puzzle"]'), voirPuzzle);
-}
 
 // Les essais automatiques lisent l'état du plateau au lieu de deviner les images.
 if (essai) Object.assign(window, { popcornPop: scene });

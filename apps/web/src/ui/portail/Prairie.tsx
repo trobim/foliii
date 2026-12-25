@@ -35,19 +35,17 @@ const SAUT_MS = 900;
 interface CochonProps {
   nom: 'Popcorn' | 'Chocolat';
   echarpe: boolean;
-  /** Il parle : il reste à sa place, sous sa bulle. */
-  immobile: boolean;
 }
 
 /** Il se promène dans sa moitié de prairie, et saute de joie quand on le touche. */
-function Cochon({ nom, echarpe, immobile }: CochonProps) {
+function Cochon({ nom, echarpe }: CochonProps) {
   /** Écart avec sa place, de -1 à 1. */
   const [ou, setOu] = useState(0);
   const [versLaGauche, setVersLaGauche] = useState(false);
   const [saute, setSaute] = useState(false);
   const fin = useRef(0);
   useEffect(() => {
-    if (immobile || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let minuteur = 0;
     let ici = 0;
     const attendre = () => {
@@ -63,12 +61,8 @@ function Cochon({ nom, echarpe, immobile }: CochonProps) {
       attendre();
     };
     attendre();
-    return () => {
-      window.clearTimeout(minuteur);
-      setOu(0);
-      setVersLaGauche(false);
-    };
-  }, [immobile]);
+    return () => window.clearTimeout(minuteur);
+  }, []);
   useEffect(() => () => window.clearTimeout(fin.current), []);
   const sauter = () => {
     window.clearTimeout(fin.current);
@@ -100,10 +94,9 @@ function Cochon({ nom, echarpe, immobile }: CochonProps) {
 
 /**
  * La prairie de la page des jeux (rendus choisis par Fabio le 25 décembre 2026) : un fond peint
- * bord à bord, selon la saison et l'heure, où se promènent Popcorn et Chocolat. Popcorn donne la
- * nouvelle d'un copain, s'il y en a une.
+ * bord à bord, selon la saison et l'heure, où se promènent Popcorn et Chocolat.
  */
-export function Prairie({ nouvelle }: { nouvelle: string | null }) {
+export function Prairie() {
   const { saison, moment } = useDecor();
   const decor = `${saison}-${moment}`;
   return (
@@ -114,13 +107,8 @@ export function Prairie({ nouvelle }: { nouvelle: string | null }) {
       </picture>
       <div className={`prairie prairie-${moment}`}>
         <div className="prairie-scene">
-          {nouvelle !== null && (
-            <p className="prairie-bulle" data-testid="nouvelle">
-              {nouvelle}
-            </p>
-          )}
-          <Cochon nom="Popcorn" echarpe={saison === 'hiver'} immobile={nouvelle !== null} />
-          <Cochon nom="Chocolat" echarpe={saison === 'hiver'} immobile={false} />
+          <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
+          <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
         </div>
       </div>
     </>

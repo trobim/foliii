@@ -1,33 +1,31 @@
 import { useEffect, useState } from 'react';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
-import { comparer, ecrireVus, lireVus, type Vus } from './niveaux';
+import { garderNiveaux, lireNiveaux, niveauxDe, type Niveaux } from './niveaux';
 import { useRetour } from './useRetour';
 
-/** Mes niveaux et la nouvelle d'un copain : d'abord ceux de l'appareil, puis ceux du compte. */
+/** Où j'en suis dans chaque jeu : d'abord selon l'appareil, puis selon le compte. */
 export function useNiveaux(
   api: Pick<Api, 'champions'>,
   stockage: Stockage,
   joueurId: string | null,
-): Pick<Vus, 'moi' | 'nouvelle'> {
-  const [lus, setLus] = useState<{ de: string; vus: Vus } | null>(null);
+): Niveaux {
+  const [lus, setLus] = useState<{ de: string; niveaux: Niveaux } | null>(null);
   const retour = useRetour();
   useEffect(() => {
     if (joueurId === null) return;
     let parti = false;
-    const jour = new Date().toDateString();
     void api.champions().then((r) => {
-      if (parti || !r.ok) return;
-      const vus = comparer(lireVus(stockage, joueurId), r.donnees.lignes, jour);
-      ecrireVus(stockage, joueurId, vus);
-      setLus({ de: joueurId, vus });
+      const moi = r.ok ? r.donnees.lignes.find((l) => l.moi) : undefined;
+      if (parti || !moi) return;
+      const niveaux = niveauxDe(moi.niveaux);
+      garderNiveaux(stockage, joueurId, niveaux);
+      setLus({ de: joueurId, niveaux });
     });
     return () => {
       parti = true;
     };
   }, [api, stockage, joueurId, retour]);
-  if (joueurId === null) return { moi: {}, nouvelle: null };
-  if (lus?.de === joueurId) return lus.vus;
-  // Sans réseau : les niveaux de la dernière fois, sans vieille nouvelle.
-  return { moi: lireVus(stockage, joueurId).moi, nouvelle: null };
+  if (joueurId === null) return {};
+  return lus?.de === joueurId ? lus.niveaux : lireNiveaux(stockage, joueurId);
 }

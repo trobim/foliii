@@ -4,16 +4,16 @@
 
 ## Choix
 
-- **Tout en haut, une ligne** : le logo à gauche, puis avis, champions, menu.
-- **Sur chaque carte** : le niveau du joueur dans une petite pastille ronde, discrète, en haut à gauche, sans le mot « niveau ». Rien pour un jeu pas commencé (C). Popcorn Metal compte ses niveaux finis, comme les autres, pas ses mondes (C).
+- **Tout en haut, une ligne** : le logo à gauche, puis avis, champions, menu. Le cadeau du jour s'y ajoute tant qu'il attend, comme avant (C).
+- **Les cartes au milieu de l'écran**, en hauteur.
+- **Le niveau du joueur** dans chaque carte, en haut à gauche : un petit coin blanc qui suit l'arrondi de la carte, juste le nombre. Un rond entier cachait le nom du jeu. Rien pour un jeu pas commencé (C). Popcorn Metal compte ses niveaux, comme les autres, pas ses mondes (C).
 - **« Nouveau ! »** quand un jeu a du neuf : `nouveau` dans `JEUX`. Le bandeau s'en va dès qu'on entre dans le jeu ; changer le mot le remontre. C'est retenu par appareil, pas par joueur (C).
-- **La bande du jour** : cadeau, puzzle de Pop, mission de Metal, avec une coche quand c'est fait. Manquer un jour ne perd rien. Sans réseau, la case d'un jeu pas encore gardé sur l'appareil est grisée. Metal ne donne une mission qu'après un premier niveau fini.
 - **La prairie** : fond peint selon la saison et l'heure de l'appareil ; Popcorn et Chocolat s'y promènent et sautent quand on les touche.
-- **Les nouvelles des copains** : une phrase dans la bulle de Popcorn, seulement sur des amis acceptés (C). L'appareil compare avec sa dernière visite (la première fois, il présente le copain le plus avancé) : aucune nouvelle table, aucun journal d'activité gardé sur le serveur. Se déconnecter les efface de l'appareil.
 - **Plus de carte « Bientôt »**, pas de bandeau « Continuer ».
+- **Essayés puis retirés par Fabio** : une bande du jour (cadeau, puzzle, mission) et les nouvelles des copains dans une bulle. Ne pas les remettre.
 
 ## Technique
 
-- `GET /api/jour` donne les deux coches ; les niveaux viennent de `GET /api/champions`.
+- Les niveaux viennent de `GET /api/champions`, gardés sur l'appareil pour le hors ligne.
 - Essayer un décor : `/?saison=ete&moment=nuit` (hiver, printemps, ete, automne ; jour, nuit).
 - Fonds et cochons d'Inde : `apps/web/src/ui/images/prairie/`, environ 1 Mo gardé hors ligne.

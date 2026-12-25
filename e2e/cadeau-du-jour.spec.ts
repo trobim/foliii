@@ -63,10 +63,9 @@ test('Cadeau du jour : ouvert une fois, il sert dans tous les jeux', async ({ pa
   ]);
   await page.screenshot({ path: 'test-results/cadeau-ouvert.png' });
   await fenetre.getByRole('button', { name: 'OK' }).click();
-  // Ouvert, le paquet porte une coche jusqu'au lendemain.
+  // Ouvert, le paquet s'en va jusqu'au lendemain.
   await expect(fenetre).toBeHidden();
   await expect(aOuvrir(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Cadeau : fait' })).toBeVisible();
   const relu = page.waitForResponse('**/api/cadeau-jour');
   await page.reload();
   await relu;

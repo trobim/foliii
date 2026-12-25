@@ -25,8 +25,8 @@ import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
-import { Aujourdhui } from './Aujourdhui';
 import { AvisPortail } from './AvisPortail';
+import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
 import { Prairie } from './Prairie';
@@ -50,7 +50,7 @@ const COUCHE = '(min-aspect-ratio: 1/1) and (max-height: 599.98px)';
 interface SceneProps {
   jeu: Jeu;
   joignable: boolean;
-  /** Le niveau où en est le joueur : une petite pastille ronde dans le coin (Fabio, 25 décembre 2026). */
+  /** Le niveau où en est le joueur : il remplit le coin de la carte et en suit l'arrondi (Fabio, 25 décembre 2026). */
   niveau: number | undefined;
   stockage: Stockage;
 }
@@ -117,18 +117,15 @@ function SceneJeu({ jeu, joignable, niveau, stockage }: SceneProps) {
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
-  api: Pick<
-    Api,
-    'cadeauJour' | 'ouvrirCadeauJour' | 'faitDuJour' | 'champions' | 'listeAmis' | 'envoyerAvis'
-  >;
+  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'>;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
 
 /**
  * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
- * et trois icônes : l'avis, les champions, le menu. Puis une scène par jeu, la bande du jour, et la
- * prairie où se promènent Popcorn et Chocolat. Pas de titre écrit.
+ * et des icônes : le cadeau s'il attend, l'avis, les champions, le menu. Une scène par jeu au milieu
+ * de l'écran, et la prairie où se promènent Popcorn et Chocolat. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -136,7 +133,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
-  const { moi, nouvelle } = useNiveaux(api, stockage, joueur?.id ?? null);
+  const niveaux = useNiveaux(api, stockage, joueur?.id ?? null);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
   const [avis, setAvis] = useState(false);
@@ -170,6 +167,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           </h1>
           {joueur !== null && (
             <div className="portail-droite">
+              <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
               <button
                 ref={bulle}
                 type="button"
@@ -212,32 +210,12 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               key={jeu.id}
               jeu={jeu}
               joignable={horsLigne.joignable(jeu)}
-              niveau={moi[jeu.id]}
+              niveau={niveaux[jeu.id]}
               stockage={stockage}
             />
           ))}
         </div>
-        {joueur !== null && (
-          <div className="portail-jour" inert={depart}>
-            <Aujourdhui
-              key={joueur.id}
-              api={api}
-              stockage={stockage}
-              joueurId={joueur.id}
-              joignable={horsLigne.joignable}
-            />
-          </div>
-        )}
-        <Prairie
-          nouvelle={
-            nouvelle &&
-            remplir(T.nouvelle, {
-              pseudo: nouvelle.pseudo,
-              n: nouvelle.niveau,
-              jeu: JEUX.find((j) => j.id === nouvelle.jeu)?.nom ?? '',
-            })
-          }
-        />
+        <Prairie />
       </main>
       {compteOuvert && joueur !== null && (
         <Dialogue
