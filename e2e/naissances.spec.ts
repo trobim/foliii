@@ -1339,15 +1339,21 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     for (const nom of COINS) await expect(bouton(page, nom), nom).toBeVisible();
   });
 
-  test('carnet : les pages des mondes ont un cadenas (Neige au niveau 10, Volcan au niveau 12)', async ({
+  test('carnet : les pages des mondes ont un cadenas avec le niveau de leur portail', async ({
     page,
   }) => {
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     // Chaque monde ouvert dit le niveau de son portail.
-    await expect(carnet(page).getByText('Monde Neige, niveau 10', { exact: true })).toBeVisible();
-    await expect(carnet(page).getByText('Monde Volcan, niveau 12', { exact: true })).toBeVisible();
+    for (const cadenas of [
+      'Monde Neige, niveau 10',
+      'Monde Volcan, niveau 12',
+      'Monde Jungle, niveau 14',
+      'Monde Espace, niveau 16',
+    ]) {
+      await expect(carnet(page).getByText(cadenas, { exact: true }), cadenas).toBeVisible();
+    }
     await carnet(page)
       .getByRole('button', { name: /Monde Neige, niveau 10/ })
       .first()

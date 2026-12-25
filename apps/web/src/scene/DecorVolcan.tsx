@@ -4,11 +4,10 @@
  * arbres de braise, rochers de basalte, petit cratère de Mimou, étincelles. Tout en code, sans
  * modèle à télécharger. Couleurs : TEINTES_VOLCAN (palettes.ts).
  */
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   CircleGeometry,
-  Color,
   ExtrudeGeometry,
   LatheGeometry,
   MeshBasicMaterial,
@@ -22,175 +21,24 @@ import {
 import { UNIFORMES_FONDU } from './fondu';
 import { TEINTES_VOLCAN as T, type Palette } from './palettes';
 import { GEO, OmbreDouce, mat, matLumineux, matPelage } from './partage';
-import { textureBrume } from './PorteGlace';
+import { LueurSol, Mare, TEMPS_LIQUIDE, matLiquide, matLueur } from './liquide';
 import { avancerTemps } from './tempsContinu';
 
 /* ------------------------------------------------------------------ la lave */
 
-const uTemps = { value: 0 };
-let lave: MeshBasicMaterial | null = null;
+/** La lave : une crème orange qui brille d'elle-même, avec des veines claires qui dérivent. */
+export const matLave = (): MeshBasicMaterial =>
+  matLiquide({ base: T.lave, clair: T.laveClaire, sombre: T.laveSombre });
 
-/**
- * La lave : une crème orange qui brille d'elle-même, avec des veines claires qui dérivent
- * lentement (calculées dans la matière, sans texture). Une seule matière, partagée.
- */
-export function matLave(): MeshBasicMaterial {
-  if (lave) return lave;
-  const m = new MeshBasicMaterial({ color: T.lave, toneMapped: false });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTemps = uTemps;
-    sh.uniforms.uClair = { value: new Color(T.laveClaire) };
-    sh.uniforms.uSombre = { value: new Color(T.laveSombre) };
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLave;')
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-        #ifdef USE_INSTANCING
-          vLave = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-        #else
-          vLave = (modelMatrix * vec4(transformed, 1.0)).xyz;
-        #endif`,
-      );
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vLave;
-        uniform float uTemps;
-        uniform vec3 uClair;
-        uniform vec3 uSombre;`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec2 p = vLave.xz + vec2(0.0, vLave.y);
-        p += 0.55 * vec2(sin(p.y * 1.3 + uTemps * 0.35), cos(p.x * 1.1 - uTemps * 0.3));
-        float vague = sin(p.x * 1.6 + uTemps * 0.25) + sin(p.y * 2.1 - uTemps * 0.3)
-          + 0.6 * sin((p.x + p.y) * 2.7 + uTemps * 0.4);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSombre, smoothstep(0.3, 2.2, -vague) * 0.55);
-        // Des filets clairs et fins, comme du caramel qu'on remue.
-        float filet = 1.0 - smoothstep(0.0, 0.16, abs(vague - 0.9));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uClair, filet * 0.65);`,
-      );
-  };
-  lave = m;
-  return m;
-}
-
-/** Fait avancer la lave (à poser une fois dans chaque scène qui en montre). */
-export function LaveVivante({ immobile }: { immobile: boolean }): null {
-  useFrame((_, dt) => {
-    if (!immobile) uTemps.value = avancerTemps(uTemps.value, dt) % 10_000;
-  });
-  return null;
-}
-
-const lueurs = new Map<string, MeshBasicMaterial>();
-/** Une flaque de lumière chaude à plat (posée sur le sol, sans ombre). */
-export function matLueur(couleur: string, opacite: number): MeshBasicMaterial {
-  const cle = `${couleur}|${opacite}`;
-  let m = lueurs.get(cle);
-  if (!m) {
-    m = new MeshBasicMaterial({
-      map: textureBrume('#ffffff'),
-      color: couleur,
-      transparent: true,
-      opacity: opacite,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    lueurs.set(cle, m);
-  }
-  return m;
-}
-
-export function LueurSol({
-  p = [0, 0, 0],
-  taille,
-  opacite = 0.5,
-  couleur = T.lave,
-}: {
-  p?: readonly [number, number, number];
-  taille: number;
-  opacite?: number;
-  couleur?: string;
-}): JSX.Element {
-  return (
-    <mesh
-      geometry={GEO.plan}
-      material={matLueur(couleur, opacite)}
-      position={[p[0], p[1] + 0.02, p[2]]}
-      scale={[taille, 1, taille]}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ la mare */
-
-function rectangleArrondi(l: number, p: number, r: number): Shape {
-  const s = new Shape();
-  const x = -l / 2;
-  const y = -p / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + l - r, y);
-  s.quadraticCurveTo(x + l, y, x + l, y + r);
-  s.lineTo(x + l, y + p - r);
-  s.quadraticCurveTo(x + l, y + p, x + l - r, y + p);
-  s.lineTo(x + r, y + p);
-  s.quadraticCurveTo(x, y + p, x, y + p - r);
-  s.lineTo(x, y + r);
-  s.quadraticCurveTo(x, y, x + r, y);
-  return s;
-}
-
-/** Mare de lave au rebord caramel dodu (largeur × profondeur, coins ronds). */
-export function MareLave({
-  largeur,
-  profondeur,
-  rayon,
-}: {
-  largeur: number;
-  profondeur: number;
-  rayon: number;
-}): JSX.Element {
-  const { creme, bord } = useMemo(() => {
-    const creme = new ExtrudeGeometry(
-      rectangleArrondi(largeur - 0.2, profondeur - 0.2, rayon - 0.05),
-      { depth: 0.03, bevelEnabled: false, curveSegments: 16 },
-    ).rotateX(-Math.PI / 2);
-    const tour = rectangleArrondi(largeur + 0.12, profondeur + 0.12, rayon + 0.08);
-    tour.holes.push(rectangleArrondi(largeur - 0.3, profondeur - 0.3, rayon - 0.1));
-    const bord = new ExtrudeGeometry(tour, {
-      depth: 0.05,
-      bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.08,
-      bevelSegments: 5,
-      curveSegments: 16,
-    }).rotateX(-Math.PI / 2);
-    return { creme, bord };
-  }, [largeur, profondeur, rayon]);
-  useEffect(
-    () => () => {
-      creme.dispose();
-      bord.dispose();
-    },
-    [creme, bord],
-  );
-  return (
-    <group>
-      <mesh
-        geometry={GEO.plan}
-        material={matLueur(T.lave, 0.55)}
-        position={[0, 0.012, 0]}
-        scale={[largeur * 1.7, 1, profondeur * 1.9]}
-      />
-      <mesh geometry={creme} material={matLave()} position={[0, 0.02, 0]} />
-      <mesh geometry={bord} material={matPelage(T.caramel, T.caramelClair)} receiveShadow />
-    </group>
-  );
-}
+/** Mare de lave au rebord caramel dodu. */
+export const MareLave = (p: { largeur: number; profondeur: number; rayon: number }) => (
+  <Mare
+    {...p}
+    liquide={matLave()}
+    bord={matPelage(T.caramel, T.caramelClair)}
+    lueur={matLueur(T.lave, 0.55)}
+  />
+);
 
 /** Quelques bulles rondes qui gonflent à la surface de la lave, puis s'effacent. */
 export function Bulles({
@@ -208,7 +56,7 @@ export function Bulles({
     const m = ref.current;
     if (!m) return;
     places.forEach(([x, y, z], k) => {
-      const u = immobile ? 0.5 : (uTemps.value * 0.35 + k * 0.37) % 1;
+      const u = immobile ? 0.5 : (TEMPS_LIQUIDE.value * 0.35 + k * 0.37) % 1;
       const s = taille * (0.6 + (k % 3) * 0.25) * Math.sin(Math.min(1, u * 1.25) * Math.PI);
       o.position.set(x, y, z);
       o.scale.set(s, s * 0.8, s);
@@ -443,7 +291,7 @@ export function CratereMimou({
 }): JSX.Element {
   return (
     <group>
-      {ouvert && <LueurSol p={[0, 0, 1.1]} taille={3} opacite={0.8} />}
+      {ouvert && <LueurSol couleur={T.lave} p={[0, 0, 1.1]} taille={3} opacite={0.8} />}
       <OmbreDouce c={palette.lumiere.ombre} s={[2.4, 2.3]} opacite={0.4} />
       <mesh
         geometry={GEO_FLANC}
@@ -492,11 +340,13 @@ export function Etincelles({
   centre = CENTRE_ILE,
   rayon = 9,
   haut = 6,
+  couleur = T.etincelle,
   immobile,
 }: {
   centre?: readonly [number, number];
   rayon?: number;
   haut?: number;
+  couleur?: string;
   immobile: boolean;
 }): JSX.Element {
   const ref = useRef<InstancedMesh>(null);
@@ -539,7 +389,7 @@ export function Etincelles({
   return (
     <instancedMesh
       ref={ref}
-      args={[GEO.bille, matLumineux(T.etincelle), NB_ETINCELLES]}
+      args={[GEO.bille, matLumineux(couleur), NB_ETINCELLES]}
       frustumCulled={false}
     />
   );

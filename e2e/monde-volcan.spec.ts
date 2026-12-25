@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { appuyer, lire, partirVers } from './mondes';
 
 /**
  * Le Mont Braise : partir par le portail du Volcan, toucher une Braise (jeton clavier), traverser
@@ -7,88 +8,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * Les règles et les robots sont testés dans apps/web/src/minigames/volcan/logique.test.ts.
  */
 
-const CLE = 'foliii.ferme.v1';
-
-async function appuyer(loc: Locator) {
-  await loc.focus();
-  await loc.press('Enter');
-}
-const lire = (page: Page) =>
-  page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE);
-
-/** Une ferme de niveau 12 avec deux cochons d'Inde, déjà au Mont Braise. */
-async function auMontBraise(page: Page, adoptes = 0) {
-  const T0 = Date.now();
-  const cochon = (id: string, nom: string, sexe: string) => ({
-    id,
-    nom,
-    type: id,
-    sexe,
-    satiete: 90,
-    hydratation: 90,
-    bonheur: 90,
-    dernierCalinLe: 0,
-    neLe: T0 - 3_600_000,
-  });
-  const ferme = {
-    version: 5,
-    creeLe: T0,
-    majLe: T0,
-    proprete: 100,
-    champignons: 3,
-    champignonsMajLe: T0,
-    visites: 1,
-    cochons: [cochon('popcorn', 'Popcorn', 'male'), cochon('chocolat', 'Chocolat', 'femelle')],
-    carnet: { types: { popcorn: 1, chocolat: 1, americain: 1 }, recettes: [] },
-    nid: { etat: 'vide' },
-    prochainId: 2,
-    voyages: [],
-    pieces: 100,
+const auMontBraise = (page: Page, adoptes = 0) =>
+  partirVers(page, {
     xp: 2900,
-    achats: [],
-    villageois: [],
-    envie: null,
-    quete: { index: 0, progres: 0 },
-    marche: {
-      graine: 12345,
-      arrivees: 1,
-      envies: 1,
-      prochaineArriveeLe: T0 + 3_600_000,
-      prochaineEnvieLe: T0 + 3_600_000,
-    },
-  };
-  await page.addInitScript(
-    ([cle, brut]) => {
-      if (sessionStorage.getItem('e2e.injecte')) return;
-      sessionStorage.setItem('e2e.injecte', '1');
-      localStorage.setItem(cle as string, brut as string);
-    },
-    [CLE, JSON.stringify(ferme)],
-  );
-  await page.goto('/farm/');
-  const portail = page
-    .locator('.jeton-portail')
-    .getByRole('button', { name: 'Portail du Volcan', exact: true });
-  await expect(portail).toHaveCount(1, { timeout: 30_000 });
-  if (adoptes > 0) {
-    // La sauvegarde, remise à la dernière version par le jeu, avec des Braise déjà adoptées.
-    await expect.poll(async () => (await lire(page))?.version).toBeGreaterThan(5);
-    const f = { ...(await lire(page)), mondes: { volcan: { adoptes } } };
-    await page.addInitScript(
-      ([cle, brut]) => {
-        if (sessionStorage.getItem('e2e.braise')) return;
-        sessionStorage.setItem('e2e.braise', '1');
-        localStorage.setItem(cle as string, brut as string);
-      },
-      [CLE, JSON.stringify(f)],
-    );
-    await page.reload();
-    await expect(portail).toHaveCount(1, { timeout: 30_000 });
-  }
-  await appuyer(portail);
-  await page.getByRole('button', { name: 'Partir', exact: true }).click();
-  await expect(page.locator('.jeton-monde button').first()).toBeAttached({ timeout: 10_000 });
-}
+    nom: 'Portail du Volcan',
+    ...(adoptes > 0 && { mondes: { volcan: { adoptes } } }),
+  });
 
 test('suivre une Braise sur les pierres chaudes et gagner sa confiance', async ({ page }) => {
   test.setTimeout(240_000);

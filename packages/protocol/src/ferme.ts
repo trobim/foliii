@@ -568,7 +568,7 @@ export const NeigeSchema = z.object({
 /* ---------- Les mondes d'après la Neige (Volcan…) ---------- */
 
 /** Les mondes ouverts (MONDES_AVENTURE_IDS de packages/content), recopiés ; un test les compare. */
-export const MondeAventureSchema = z.enum(['volcan']);
+export const MondeAventureSchema = z.enum(['volcan', 'jungle', 'espace']);
 
 /** Un monde (même forme que `EtatMonde` dans game-core, qui vérifie les vraies bornes). */
 export const EtatMondeSchema = z.object({
@@ -592,7 +592,11 @@ export const EtatMondeSchema = z.object({
 });
 
 /** Les mondes déjà visités (facultatif : un monde n'y entre qu'à la première action). */
-export const MondesSchema = z.object({ volcan: EtatMondeSchema.optional() });
+export const MondesSchema = z.object({
+  volcan: EtatMondeSchema.optional(),
+  jungle: EtatMondeSchema.optional(),
+  espace: EtatMondeSchema.optional(),
+});
 
 /**
  * Cache-cache avec Chocolat : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich).
@@ -636,6 +640,8 @@ export const IdNouveauSchema = z.enum([
   'perou',
   'neige',
   'volcan',
+  'jungle',
+  'espace',
 ]);
 
 /**

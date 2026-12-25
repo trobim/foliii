@@ -217,6 +217,7 @@ export {
 } from './neige';
 /* Les mondes d'après la Neige (Volcan…) : sauvages, adoptions, héros. */
 export {
+  aSonPouvoir,
   etatMonde,
   messagePortail,
   messageRepaire,

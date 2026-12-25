@@ -21,7 +21,8 @@ import { cadrageFond, cadrageTour, HAUTEUR_FOND, LARGEUR_FOND, peindreFond } fro
 export function Ciel({ palette }: { palette: Palette }) {
   // La scène est lue dans l'effet (via get) : c'est un objet Three.js qu'on règle, pas un état React.
   const lire = useThree((s) => s.get);
-  const { cielHaut, cielMilieu, cielBas, horizon, solLoin, solLoinFonce } = palette.lumiere;
+  const { cielHaut, cielMilieu, cielBas, horizon, solLoin, solLoinFonce, etoiles, cielNuit } =
+    palette.lumiere;
   const { nuage, nuageOmbre } = palette.ambiance;
   const texture = useMemo(() => {
     const toile = document.createElement('canvas');
@@ -38,6 +39,8 @@ export function Ciel({ palette }: { palette: Palette }) {
         solLoinFonce,
         nuage,
         nuageOmbre,
+        etoiles,
+        cielNuit,
       });
     }
     const t = new CanvasTexture(toile);
@@ -46,7 +49,18 @@ export function Ciel({ palette }: { palette: Palette }) {
     t.generateMipmaps = false;
     t.minFilter = LinearFilter;
     return t;
-  }, [cielHaut, cielMilieu, cielBas, horizon, solLoin, solLoinFonce, nuage, nuageOmbre]);
+  }, [
+    cielHaut,
+    cielMilieu,
+    cielBas,
+    horizon,
+    solLoin,
+    solLoinFonce,
+    nuage,
+    nuageOmbre,
+    etoiles,
+    cielNuit,
+  ]);
 
   useLayoutEffect(() => {
     const { scene } = lire();

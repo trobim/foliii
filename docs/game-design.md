@@ -361,8 +361,8 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Poupi     | Légendaire | Neige   | J7 : grotte du Mont Givre (section 11.4) | Foin                  | Court (0,3)               |
 | Givre     | Épique     | Neige   | J7 : adoption au Mont Givre (11.4)       | Légumes               | 0,4                       |
 | Braise    | Épique     | Volcan  | Adoption au Mont Braise (11.5)           | Granulés              | 0,3                       |
-| Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
-| Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
+| Comète    | Épique     | Espace  | Adoption à la Baie des Comètes (11.7)    | Champignons exotiques | 0,3                       |
+| Liane     | Épique     | Jungle  | Adoption au Val Liane (11.6)             | Légumes               | 0,5                       |
 
 Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 26 (17 + les 9 hybrides, 6.6), arrondi à l'entier inférieur (7 % au départ avec Popcorn et Chocolat).
 
@@ -1023,6 +1023,33 @@ Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDE
 - 4 Braise se promènent, 2 adoptions possibles puis une toutes les 12 h, ferme pleine : elles attendent, jauge pleine. Une Braise adoptée : +25 XP. Mimou, une seule fois : +100 XP et 100 pièces.
 - L'état du monde n'est écrit dans la sauvegarde (`ferme.mondes.volcan`) qu'à la première action.
 - À venir : les bébés mi-ferme, mi-feu, comme les hybrides de la Neige (6.6).
+
+### 11.6 Le Val Liane : le monde Jungle (25 décembre 2026)
+
+**La règle pour un enfant :** « Au niveau 14, le portail de la Jungle s'allume. Au Val Liane, touche une Liane : elle file se cacher dans les feuilles. Trouve-la, puis aide Chocolat à la suivre de liane en liane. Après 2 Liane, le grand arbre se réveille : amène l'eau jusqu'à sa fleur géante, et Chocolat gagne son pouvoir ! »
+
+Chiffres et textes : `packages/content/src/jungle.ts` (`JUNGLE`, `CACHETTES`, `LIANES`, `GRAND_ARBRE`, `FLEURS_CHOCOLAT`). Rendus `JUNGLE-0` à `JUNGLE-3` validés par Fabio le 25 décembre 2026. On y joue avec Chocolat.
+
+1. **Qui se cache ?** Un mur de feuilles, 12 cachettes. Deux yeux, ou une feuille qui bouge toute seule, trahissent la Liane ; un fruit ou un papillon trompent. Se tromper ne fait que perdre un peu de temps.
+2. **De liane en liane.** Toucher l'écran lâche la liane ; le pointillé montre le saut, l'anneau clair la prise suivante. Arriver sur la grande feuille donne **1 feuille** de confiance (il en faut 5). Dans l'eau, un nénuphar renvoie Chocolat à sa liane ; au 3e plouf, la Liane file se cacher. Un champignon exotique vaut 3 feuilles.
+3. **Le grand arbre.** Trois jardins (3 × 4, 4 × 5, 5 × 6 cases) : tourner les morceaux de liane creuse pour relier la source à la fleur. Pas de chrono, pas d'échec ; chaque jardin a toujours une solution.
+
+- Chocolat vit déjà à la ferme : elle ne « rejoint » pas, elle **gagne son pouvoir** (`rejoint: false`). Des fleurs poussent où elle marche à la ferme, puis s'effacent (`FleursChocolat.tsx`) ; c'est seulement joli, aucune règle n'en dépend. +120 XP et 150 pièces, une seule fois.
+- Chaque Liane adoptée durcit les jeux 1 et 2 ; adoptions et stock comme au Mont Braise. Une Liane adoptée : +30 XP.
+- Tous les portails sont à la ferme (décision de Fabio, 25 décembre 2026) : villageois à gauche, course au fond, Neige et Volcan à droite, Jungle et Espace devant (`horizonPlan.ts`).
+
+### 11.7 La Baie des Comètes : le monde Espace (25 décembre 2026)
+
+**La règle pour un enfant :** « Au niveau 16, le portail de l'Espace s'allume. À la Baie des Comètes, touche une Comète : elle saute sur sa lune. Lance Popcorn entre les planètes pour la rejoindre, puis relie les constellations de mémoire. Après 2 Comète, la fusée est prête : rejoins la grande comète d'anneau en anneau, et Popcorn saura voler ! »
+
+Chiffres et textes : `packages/content/src/espace.ts` (`ESPACE`, `PLANETES`, `CONSTELLATIONS`, `CONSTELLATION`, `VOL`, `VOL_POPCORN`). Rendus `ESPACE-0` à `ESPACE-3` validés par Fabio le 25 décembre 2026. On y joue avec Popcorn.
+
+1. **De planète en planète.** On tire Popcorn en arrière comme un lance-pierre, puis on lâche. Les planètes attirent et courbent le vol ; le pointillé en montre le début. Chaque ciel est vérifié au tirage : il existe toujours un chemin, et dès la 2e Comète un tir tout droit ne suffit plus. Raté : une fusée-taxi ramène Popcorn, et le pointillé s'allonge.
+2. **La constellation.** Un dessin (la montagne, le cœur, la fusée…) se trace dans le ciel puis s'efface ; on relie les mêmes étoiles, d'une touche ou d'un trait, dans un sens ou dans l'autre. Chaque dessin donne **1 étoile** de confiance (il en faut 5). Une mauvaise étoile : le dessin se remontre ; à la 3e, la Comète file sur une autre lune. Un champignon exotique vaut 3 étoiles.
+3. **La grande comète.** Popcorn, cape au vent, suit le doigt dans 26 anneaux dorés. Chaque anneau le rapproche de la comète, un raté ou un caillou l'éloigne un peu. Si elle passe, elle revient : on recommence quand on veut.
+
+- Popcorn vit déjà à la ferme : il ne « rejoint » pas, il **gagne son pouvoir** (`rejoint: false`). Il flotte au-dessus de l'herbe avec sa cape et une traînée d'étoiles, et se pose pour jouer, dormir ou quand on le touche ; c'est seulement joli, aucune règle n'en dépend. +150 XP et 200 pièces, une seule fois.
+- Chaque Comète adoptée durcit les jeux 1 et 2 ; adoptions et stock comme au Mont Braise. Une Comète adoptée : +35 XP. Son pelage est toujours bleu nuit, des étoiles brodées sur le dos.
 
 ## 12. Multijoueur : comptes et leaderboard
 

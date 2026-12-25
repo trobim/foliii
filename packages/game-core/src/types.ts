@@ -776,6 +776,8 @@ export interface ResultatMonde {
   monde: MondeAventureId;
   /** Id du cochon d'Inde arrivé à la ferme (sauvage adopté ou héros). */
   adopte?: string;
+  /** Défi gagné par un héros qui vit déjà à la ferme : il a son pouvoir (Chocolat, Popcorn). */
+  pouvoir?: TypeId;
   /** Jauge pleine (ou défi gagné), mais il attend sur place. */
   attente?: AttenteNeige;
 }

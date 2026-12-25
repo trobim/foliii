@@ -112,7 +112,7 @@ const aUnePorte = (origine: OrigineId) => origine === NEIGE.monde;
  */
 export function obtenableMaintenant(type: TypeCochon, ferme: Ferme): boolean {
   if (type.source !== 'naissance' && aUnePorte(type.origine)) return neigeOuverte(ferme);
-  if (type.source !== 'naissance' && estMondeAventure(type.origine))
+  if (type.source === 'monde' && estMondeAventure(type.origine))
     return mondeOuvert(ferme, type.origine);
   return type.obtenable;
 }

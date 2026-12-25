@@ -18,7 +18,11 @@ import type { ToucherNeige } from './neige';
 import { remplir } from './textes';
 
 /** Le dessin de chaque monde (Illustrations.tsx) : voyage, portail, adoptions, fête. */
-export const EMBLEMES: Readonly<Record<MondeAventureId, string>> = { volcan: '🔥' };
+export const EMBLEMES: Readonly<Record<MondeAventureId, string>> = {
+  volcan: '🔥',
+  jungle: '🍃',
+  espace: '⭐',
+};
 
 /** Ce que fait un toucher sur un sauvage (mêmes choix qu'au Mont Givre). */
 export function toucherSauvage(

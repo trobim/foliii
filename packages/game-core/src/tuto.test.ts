@@ -360,7 +360,7 @@ describe('tuto : cartes « Nouveau ! »', () => {
   });
 
   it('dans l’ordre de NOUVEAUTES, sans celles déjà vues', () => {
-    const f = { ...calme('fini', ['course', 'cabane']), xp: xpDuNiveau(12) };
+    const f = { ...calme('fini', ['course', 'cabane']), xp: xpDuNiveau(20) };
     const attendu = NOUVEAUTES.map((c) => c.id).filter(
       (id) => !['course', 'cabane', 'envie', 'perou'].includes(id),
     );

@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, PX_HAUT_BARRE_FINE, unitesParPixel } from './BarreSante';
 import { CochonModele } from './CochonModele';
+import { Cape, Trainee } from './DecorEspace';
 import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { avancerTemps } from './tempsContinu';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
@@ -41,7 +42,7 @@ import {
   type Point,
 } from './jeuxScene';
 import type { PointMaison } from './maisonScene';
-import { NOURRITURES, type NourritureId, type RecolteId } from '@foliii/content';
+import { NOURRITURES, VOL_POPCORN as V, type NourritureId, type RecolteId } from '@foliii/content';
 
 /** Vrai pour une nourriture du menu (foin, granulés…), faux pour une récolte (carotte, pomme…). */
 const estNourriture = (x: NourritureId | RecolteId): x is NourritureId =>
@@ -103,6 +104,11 @@ interface Props {
    * caché, le cochon d'Inde disparaît en douceur (il revient quand on regarde tout).
    */
   etageVu?: number | null | undefined;
+  /**
+   * Pouvoir de Popcorn (Espace) : il flotte au-dessus de l'herbe, cape au vent. Il se pose pour
+   * jouer, dormir ou quand on le touche. Visuel seulement.
+   */
+  vole?: boolean | undefined;
 }
 
 /** Un jeu en cours : le lieu, le chemin (dans son sens), le point visé, la fin de l'action. */
@@ -141,6 +147,8 @@ const DETOURS_MAX = 3;
 /** Longueur d'un pas de côté (unités). */
 const PAS_DE_COTE = 0.9;
 
+/** La poussière d'étoiles derrière Popcorn quand il vole. */
+const SILLAGE = [0, -0.25, -1.1] as const;
 const SANS_LIEU: readonly LieuJeu[] = [];
 /** Grignoter (manger, boire, ronger) : la tête hoche. */
 const HOCHE = { vitesse: 11, angle: 0.13 } as const;
@@ -268,6 +276,7 @@ export function CochonPromeneur({
   absent = false,
   retour = null,
   etageVu = null,
+  vole = false,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -315,6 +324,9 @@ export function CochonPromeneur({
   const leve = useRef(0);
   const tasse = useRef(1);
   const cabre = useRef(0);
+  /** Envol de Popcorn : 0 posé, 1 à sa hauteur. */
+  const envole = useRef(0);
+  const sillage = useRef<Group>(null);
   /** Absent (cache-cache) à l'image d'avant. */
   const etaitAbsent = useRef(false);
 
@@ -417,6 +429,7 @@ export function CochonPromeneur({
         etaitAbsent.current = true;
         finirJeu();
         leve.current = 0;
+        envole.current = 0;
         carte.delete(id);
       }
       if (racine.current) racine.current.visible = false;
@@ -740,6 +753,11 @@ export function CochonPromeneur({
       : bondBord !== null
         ? lisse(leve.current, bondBord, 16)
         : lisse(leve.current, surObjet ? j.hauteur : 0, 6);
+    envole.current = lisse(envole.current, vole && !auNid && !immobile && j === null ? 1 : 0, 2.5);
+    const vol =
+      envole.current *
+      (V.hauteur + (mouvementReduit ? 0 : Math.sin(t * 1.7 + index) * V.balance)) *
+      ta;
     tasse.current = lisse(tasse.current, action === 'sieste' ? ALLONGE : 1, 3);
     cabre.current = lisse(cabre.current, j !== null && j.fin !== null ? j.cabre : 0, 5);
     const grignote =
@@ -765,9 +783,9 @@ export function CochonPromeneur({
       racine.current.visible = !cache;
     }
     if (modele.current) {
-      modele.current.position.y = saut + dandine + bondCourse + bondBain;
+      modele.current.position.y = saut + dandine + bondCourse + bondBain + vol;
       modele.current.rotation.order = 'YXZ';
-      modele.current.rotation.x = hoche - cabre.current;
+      modele.current.rotation.x = hoche - cabre.current - envole.current * 0.12;
       modele.current.rotation.y = e.angle + bond.tour;
       modele.current.rotation.z = trotte
         ? Math.sin(t * cadence) * 0.04
@@ -777,7 +795,10 @@ export function CochonPromeneur({
       const k = ECHELLE_COCHON * ta * ressort * (mouvementReduit ? 1 : serre);
       modele.current.scale.set(k * ex, k * ey, k * ex);
     }
-    if (corps.current) corps.current.scale.setScalar(ta * Math.min(1, ressort));
+    if (corps.current) {
+      corps.current.scale.setScalar(ta * Math.min(1, ressort) * (1 - envole.current * 0.18));
+    }
+    sillage.current?.scale.setScalar(Math.max(0.001, envole.current));
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }
@@ -790,11 +811,11 @@ export function CochonPromeneur({
       camera.position.z - e.z,
     );
     const k = unitesParPixel(camera, size.height, loin);
-    if (bulles.current) bulles.current.position.y = saut + dandine - HAUT_COCHON * (1 - ta);
+    if (bulles.current) bulles.current.position.y = saut + dandine + vol - HAUT_COCHON * (1 - ta);
     // Zone d'appui : du sol jusqu'en haut de la barre (ou un peu au-dessus de la tête). Un bébé
     // garde une zone assez large pour un doigt d'enfant.
     const barre = sante !== undefined && !auNid;
-    const hautZone = haut + (barre ? PX_HAUT_BARRE * k : MARGE_APPUI);
+    const hautZone = haut + vol + (barre ? PX_HAUT_BARRE * k : MARGE_APPUI);
     const rayon = RAYON_APPUI * Math.max(0.75, ta);
     if (appuiZone.current) {
       appuiZone.current.scale.set(rayon * 2, hautZone, rayon * 2);
@@ -831,7 +852,7 @@ export function CochonPromeneur({
       const flotte = mouvementReduit ? 0 : Math.sin(t * 2.4 + index) * ENVIE.flotte;
       // Juste au-dessus de la barre fine (la zone d'appui, elle, reste haute pour les doigts).
       const dessus = haut + (barre ? PX_HAUT_BARRE_FINE * k : MARGE_APPUI);
-      envieRef.current.position.y = dessus + saut + ENVIE.taille * 0.5 + 0.02 + flotte;
+      envieRef.current.position.y = dessus + saut + vol + ENVIE.taille * 0.5 + 0.02 + flotte;
       const taille = ENVIE.taille * (0.6 + 0.4 * o);
       envieRef.current.scale.set(taille, taille, 1);
     }
@@ -900,6 +921,21 @@ export function CochonPromeneur({
       </group>
       <group ref={modele}>
         <CochonModele graine={id} type={type} nom={cochon.heros?.nom ?? id} palette={palette} />
+        {vole && (
+          <>
+            <Cape />
+            <group ref={sillage} position={[0, 0.35, -0.55]}>
+              <Trainee
+                sens={SILLAGE}
+                largeur={0.4}
+                nombre={V.etoiles}
+                taille={0.09}
+                vitesse={2.5 / V.vie}
+                immobile={mouvementReduit}
+              />
+            </group>
+          </>
+        )}
       </group>
       {/* Barre de santé juste au-dessus de la tête (cachée si la santé n'est pas donnée) */}
       {/* Au nid, la barre du nid (biberon) suffit : celle des parents se cache. */}

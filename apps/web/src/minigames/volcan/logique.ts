@@ -12,27 +12,11 @@ import {
   type Progression,
 } from '@foliii/content';
 import { creerHasard } from '@foliii/game-core';
-
-/** Pas de temps le plus long d'un calcul (un onglet qui dort ne fait pas perdre). */
-const PAS_MAX = 0.05;
-
-/** Découpe `dt` en petits pas : le jeu donne le même résultat à 30 ou 120 images par seconde. */
-function enPas<E>(etat: E, dt: number, avancer: (e: E, dt: number) => E): E {
-  let e = etat;
-  let reste = Math.min(Math.max(0, dt), 0.25);
-  while (reste > 1e-6) {
-    const pas = Math.min(PAS_MAX, reste);
-    e = avancer(e, pas);
-    reste -= pas;
-  }
-  return e;
-}
+import { auNiveau, enPas } from '../pas';
 
 /** Valeur d'une progression au niveau `niveau` (nombre de Braise déjà adoptées). */
-export function auNiveauVolcan([debut, fin]: Progression, niveau: number): number {
-  const p = Math.max(0, Math.min(1, niveau / PIERRES_CHAUDES.niveauMax));
-  return debut + (fin - debut) * p;
-}
+export const auNiveauVolcan = (p: Progression, niveau: number): number =>
+  auNiveau(p, niveau, PIERRES_CHAUDES.niveauMax);
 
 /* ============================================================================
  * 1. Les pierres chaudes
