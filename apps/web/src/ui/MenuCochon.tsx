@@ -395,7 +395,8 @@ export function MenuCochon({
     actions.filter((a) => enStock.has(a) || montrees.has(a)),
     onDonner ? recoltesDuMenu(ferme, actions, montrees) : [],
     modePanier,
-    envieAuDepart ?? envie,
+    // Une envie qui arrive menu ouvert ne passe devant que si on ne l'a pas : sinon elle est déjà là.
+    envieAuDepart ?? (envie && !auDepart.has(envie) ? envie : null),
     auDepart,
   );
   const disposition = avecPanier.soins;
