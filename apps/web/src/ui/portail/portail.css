@@ -178,8 +178,10 @@
   place-items: center;
   width: 49%;
   height: 17%;
+  min-height: 30px;
   transform: translateX(-50%);
-  font-size: clamp(1.25rem, 8cqw, 2.25rem);
+  /* Très petit écran (320 px) : le mot rétrécit avec sa scène au lieu d'être coupé. */
+  font-size: clamp(1rem, max(8cqw, min(11.5cqw, 1.25rem)), 2.25rem);
   font-weight: 900;
   line-height: 1;
   border: 3px solid var(--couleur-blanc);
