@@ -117,6 +117,16 @@ export const MONDES: Readonly<Record<Monde, string>> = {
 
 export const VICTOIRES = ['Foin sauvé !', 'Bien gardé !', 'Dehors !', 'Quelle équipe !'] as const;
 
+export const RANGS = {
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: 'Gagne un niveau pour entrer dans le classement.',
+  doubler: (n: number, pseudo: string): string =>
+    `Encore ${n} ${n > 1 ? 'popcorns dorés' : 'popcorn doré'} pour doubler ${pseudo}.`,
+  premier: 'Personne devant toi. Garde ta place !',
+} as const;
+
 export const MOTS = {
   poseMais: 'Touche le maïs, puis une case.',
   poseBebe: 'Pose un bébé sur le rang de la carotte.',
@@ -128,6 +138,7 @@ export const MOTS = {
   perdu: 'Le foin est parti !',
   encore: 'On le récupère à la prochaine.',
   cadeau: (n: number): string => `Tiens, ${n} popcorns en plus pour la prochaine.`,
+  cadeauDuJour: (n: number): string => `Cadeau du jour : ${n} popcorns de plus !`,
   bottes: (n: number): string =>
     n === 5
       ? 'Toutes tes bottes de foin sont là.'

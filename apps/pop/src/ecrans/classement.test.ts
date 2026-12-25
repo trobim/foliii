@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LigneClassementPop } from '@foliii/protocol';
-import { astuce, classer } from './classement';
+import { classer } from '@foliii/navigateur';
+import { astuce } from './classement';
 
 const ligne = (pseudo: string, semaine: number, moi = false): LigneClassementPop => ({
   pseudo,
@@ -13,12 +14,12 @@ const ligne = (pseudo: string, semaine: number, moi = false): LigneClassementPop
 describe('le classement', () => {
   it('trie par onglet, met les ex æquo au même rang et cache les zéros', () => {
     const lignes = [ligne('Tom', 50), ligne('Zoe', 90, true), ligne('Ana', 50), ligne('Léo', 0)];
-    expect(classer(lignes, 'semaine').map((r) => [r.rang, r.pseudo])).toEqual([
+    expect(classer(lignes, (l) => l.semaine).map((r) => [r.rang, r.pseudo])).toEqual([
       [1, 'Zoe'],
       [2, 'Ana'],
       [2, 'Tom'],
     ]);
-    expect(classer(lignes, 'puzzle')).toEqual([]);
+    expect(classer(lignes, (l) => l.puzzle)).toEqual([]);
   });
   it('dit toujours quoi faire ensuite', () => {
     expect(astuce([ligne('Zoe', 0, true)], 'semaine')).toMatch(/Gagne un niveau/);

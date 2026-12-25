@@ -65,7 +65,8 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 ## Popcorn Guard (`apps/guard`, un jeu à part)
 
 - Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
-- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/repere.ts` (page couchée, téléphone debout), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/sauvegarde.ts`.
+- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/repere.ts` (page couchée, téléphone debout), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/stockage.ts`.
+- Compte et classement : `apps/guard/src/compte.ts`, `apps/guard/src/classement.ts`, `apps/guard/src/cadeau.ts` (cadeau du jour), `packages/protocol/src/guard.ts`, `apps/api/src/routes/guard.ts`, `supabase/migrations/20261225200000_guard.sql`. Session partagée avec Popcorn Pop : `packages/navigateur/src/compte.ts`.
 
 ## Cadeau du jour (commun à tous les jeux)
 

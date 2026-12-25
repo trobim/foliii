@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { JeuChampion } from '@foliii/content';
+import type { JeuId } from '@foliii/content';
 import {
   NIVEAUX_CHAMPIONS_MAX,
   NiveauMetalSchema,
@@ -28,23 +28,25 @@ champions.get('/', async (c) => {
     ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
   ];
   const ids = joueurs.map((j) => j.id);
-  const [ferme, metal, pop] = await Promise.all([
+  const [ferme, metal, pop, guard] = await Promise.all([
     depot.classementDe(ids),
     depot.recordsMetalDe(ids),
     depot.niveauxPopDe(ids),
+    depot.rangsGuardDe(ids),
   ]);
   const reponse: Champions = {
     lignes: joueurs.map(({ id, ...joueur }) => ({
       ...joueur,
       niveaux: {
-        // On commence au niveau 1 à la ferme et dans Pop : ce niveau-là n'est pas encore gagné.
+        // Sauf dans Metal, on commence au niveau 1 : ce niveau-là n'est pas encore gagné.
         farm: borner((ferme.get(id)?.niveau ?? 1) - 1),
         // Un record par niveau fini avec au moins un point.
         metal: metal.filter(
           (r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success,
         ).length,
         pop: borner((pop.get(id) ?? 1) - 1),
-      } satisfies Record<JeuChampion, number>,
+        guard: borner((guard.get(id)?.niveau ?? 1) - 1),
+      } satisfies Record<JeuId, number>,
     })),
   };
   return c.json(reponse, 200);

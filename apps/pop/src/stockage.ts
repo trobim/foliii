@@ -1,4 +1,4 @@
-import type { Stockage } from './compte/serveur';
+import type { Stockage } from '@foliii/navigateur/compte';
 
 /** Stockage du navigateur ; en navigation privée stricte, la mémoire de la page. */
 function ouvrir(): Stockage {

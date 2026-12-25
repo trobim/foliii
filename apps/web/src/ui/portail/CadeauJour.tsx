@@ -20,7 +20,7 @@ import paquetFerme from '../images/cadeau/ferme.webp';
 import paquetOuvert from '../images/cadeau/ouvert.webp';
 
 const T = TEXTES_CADEAU_JOUR;
-const IMAGES = import.meta.glob<string>('../images/cadeau/{arme,pop}-*.webp', {
+const IMAGES = import.meta.glob<string>('../images/cadeau/{arme,pop,guard}-*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -32,9 +32,8 @@ const RUBAN_MS = 700;
 
 /** Ce que donne un cadeau, jeu par jeu. */
 function Contenu({ numero }: { numero: number }) {
-  const { farm, metal, pop } = cadeauNumero(numero);
-  // Popcorn Guard n'a pas encore sa part : il n'est pas dans la liste.
-  const parts: Partial<Record<JeuId, { dessins: ReactNode; texte: string }>> = {
+  const { farm, metal, pop, guard } = cadeauNumero(numero);
+  const parts: Record<JeuId, { dessins: ReactNode; texte: string }> = {
     farm: {
       dessins: (
         <>
@@ -55,25 +54,24 @@ function Contenu({ numero }: { numero: number }) {
       dessins: pop.map((s, i) => <img key={i} src={image(`pop-${s}`)} alt="" />),
       texte: pop.map((s, i) => (i ? NOMS_SPECIAUX[s].toLowerCase() : NOMS_SPECIAUX[s])).join(', '),
     },
+    guard: {
+      dessins: <img src={image('guard-popcorn')} alt="" />,
+      texte: remplir(T.popcorns, { n: guard.popcorns }),
+    },
   };
   return (
     <ul className="cadeau-parts">
-      {JEUX.map(({ id, nom }) => {
-        const part = parts[id];
-        return (
-          part && (
-            <li key={id} className="cadeau-part">
-              <span className="cadeau-dessins" aria-hidden="true">
-                {part.dessins}
-              </span>
-              <span>
-                <strong>{nom}</strong>
-                {part.texte}
-              </span>
-            </li>
-          )
-        );
-      })}
+      {JEUX.map(({ id, nom }) => (
+        <li key={id} className="cadeau-part">
+          <span className="cadeau-dessins" aria-hidden="true">
+            {parts[id].dessins}
+          </span>
+          <span>
+            <strong>{nom}</strong>
+            {parts[id].texte}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }

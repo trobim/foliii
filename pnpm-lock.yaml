@@ -69,9 +69,15 @@ importers:
 
   apps/guard:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
+      '@foliii/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@fontsource-variable/nunito':
         specifier: ^5.3.1
         version: 5.3.1
@@ -185,7 +191,11 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
-  packages/navigateur: {}
+  packages/navigateur:
+    dependencies:
+      '@foliii/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/protocol:
     dependencies:

@@ -366,6 +366,10 @@
   background-color: #ef8fb0;
 }
 
+.jeu-couleur-guard {
+  background-color: #d9a520;
+}
+
 .couloir-coureur {
   position: absolute;
   top: 50%;

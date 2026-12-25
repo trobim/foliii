@@ -1,6 +1,10 @@
 import '@fontsource-variable/nunito';
 import { garderAJour } from '@foliii/navigateur';
+import { pointsGuard } from '@foliii/protocol';
 import './style.css';
+import { prendreCadeau } from './cadeau';
+import { Classement } from './classement';
+import { Compte } from './compte';
 import { dessinerCarte, recentrer } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
 import { cadre, defiler } from './jeu/repere';
@@ -9,13 +13,12 @@ import {
   GARDES,
   creerNiveau,
   etoilesDe,
-  noter,
   popcornEnPlus,
   type Defenseur,
   type Niveau,
   type Partie,
 } from './regles';
-import { garder, lireProgression } from './sauvegarde';
+import { stockage } from './stockage';
 import { Sons } from './sons';
 import { MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
 
@@ -26,13 +29,14 @@ const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || nul
 
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const ecrans = ['chargement', 'carte', 'jeu'] as const;
-let progression = lireProgression();
+const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
+const compte = new Compte(stockage, (...a) => fetch(...a));
 let niveau: Niveau | null = null;
 
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
 const version = garderAJour({
   calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  avant: () => compte.synchroniser(),
 });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
@@ -203,6 +207,7 @@ fenetre.addEventListener('cancel', (e) => {
 // --- Écrans ---------------------------------------------------------------------------------------
 
 defiler($('#chemin'));
+defiler($('#suite'), 'y');
 // L'écran tourne, ou passe en plein écran : le niveau en cours reste en vue.
 new ResizeObserver(() => recentrer($('#chemin'))).observe($('#chemin'));
 
@@ -210,11 +215,24 @@ function voirCarte(): void {
   fermer();
   scene.fermer();
   niveau = null;
-  const total = progression.etoiles.reduce((a, b) => a + b, 0);
-  $('#total').innerHTML = `${image('grain')}<b>${total}</b>`;
   montrer('carte');
-  dessinerCarte($('#chemin'), progression, lancer);
+  peindreCarte();
   version.arrivee();
+}
+function peindreCarte(): void {
+  const { progression } = compte;
+  $('#total').innerHTML = `${image('grain')}<b>${pointsGuard(progression)}</b>`;
+  dessinerCarte($('#chemin'), progression, lancer);
+}
+// Un autre appareil est allé plus loin.
+compte.change = () => {
+  if (!$('#carte').hidden) peindreCarte();
+};
+
+const classement = new Classement($('#classement'));
+function voirClassement(): void {
+  montrer('classement');
+  void classement.montrer(() => compte.classement());
 }
 
 function lancer(numero: number): void {
@@ -236,11 +254,16 @@ function lancer(numero: number): void {
   );
   montrer('jeu');
   dire('');
-  scene.ouvrir(niveau, essai ? 0 : popcornEnPlus(progression, numero));
+  // Le premier niveau montre les gestes : le cadeau attend le suivant.
+  const cadeau = essai || numero === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  scene.ouvrir(niveau, essai ? 0 : cadeau + popcornEnPlus(compte.progression, numero));
   const surprise = SURPRISES[niveau.surprise];
   expliquer(
-    numero === progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : [],
-    () => numero > 1 && dire(surprise ? `Niveau ${numero} : ${surprise}` : `Niveau ${numero}`),
+    numero === compte.progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : [],
+    () => {
+      if (cadeau) dire(MOTS.cadeauDuJour(cadeau));
+      else if (numero > 1) dire(surprise ? `Niveau ${numero} : ${surprise}` : `Niveau ${numero}`);
+    },
   );
 }
 function expliquer(reste: Nouveaute[], apres: () => void): void {
@@ -259,10 +282,7 @@ function expliquer(reste: Nouveaute[], apres: () => void): void {
 
 function fini(p: Partie): void {
   const numero = p.niveau.numero;
-  if (!essai) {
-    progression = noter(progression, p);
-    garder(progression);
-  }
+  if (!essai) compte.noter(p);
   const rejouer: Bouton = { mot: MOTS.rejouer, fait: () => lancer(numero) };
   const versCarte: Bouton = { mot: MOTS.carte, fait: voirCarte };
   if (p.fin === 'gagne') {
@@ -278,7 +298,7 @@ function fini(p: Partie): void {
       voirCarte,
     );
   } else {
-    const cadeau = essai ? 0 : popcornEnPlus(progression, numero);
+    const cadeau = essai ? 0 : popcornEnPlus(compte.progression, numero);
     ouvrir(
       `${image('popcorn-assis', 'vedette')}
        <h2>${MOTS.perdu}</h2>
@@ -319,7 +339,9 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   sons.reveiller();
   const { fait } = b.dataset;
-  if (fait === 'jouer') lancer(progression.niveau);
+  if (fait === 'jouer') lancer(compte.progression.niveau);
+  else if (fait === 'classement') voirClassement();
+  else if (fait === 'carte') voirCarte();
   else if (fait === 'vite') {
     scene.vitesse = scene.vitesse === 1 ? 2 : 1;
     b.setAttribute('aria-pressed', String(scene.vitesse === 2));
@@ -348,7 +370,10 @@ async function pleinEcran(e: PointerEvent): Promise<void> {
 window.addEventListener('click', (e) => void pleinEcran(e as PointerEvent), { capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) menu();
+  if (!document.hidden) void compte.synchroniser();
 });
+window.addEventListener('online', () => void compte.synchroniser());
+void compte.synchroniser();
 
 if (essai) lancer(essai);
 else voirCarte();

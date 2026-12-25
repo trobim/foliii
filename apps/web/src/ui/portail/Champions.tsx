@@ -1,10 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import {
-  JEUX_CHAMPIONS,
-  POINTS_CHAMPIONS,
-  TEXTES_CHAMPIONS,
-  type JeuChampion,
-} from '@foliii/content';
+import { JEUX, POINTS_CHAMPIONS, TEXTES_CHAMPIONS, type JeuId } from '@foliii/content';
 import { cleAvatar } from '../amis';
 import type { Api } from '../api';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
@@ -13,20 +8,22 @@ import { remplir } from '../textes';
 import iconeFarm from '../images/jeu-farm-icone.webp';
 import iconeMetal from '../images/jeu-metal-icone.webp';
 import iconePop from '../images/jeu-pop-icone.webp';
+import iconeGuard from '../images/jeu-guard-icone.webp';
 import { courseDesChampions, type Coureur } from './course';
 
 const T = TEXTES_CHAMPIONS;
 
-const ICONES: Readonly<Record<JeuChampion, string>> = {
+const ICONES: Readonly<Record<JeuId, string>> = {
   farm: iconeFarm,
   metal: iconeMetal,
   pop: iconePop,
+  guard: iconeGuard,
 };
 
 /** Part de la piste sous laquelle une couleur est trop courte pour porter l'image de son jeu. */
 const PART_ICONE = 0.12;
 
-function IconeJeu({ jeu }: { jeu: JeuChampion }) {
+function IconeJeu({ jeu }: { jeu: JeuId }) {
   return <img className="champions-icone" src={ICONES[jeu]} alt="" />;
 }
 
@@ -40,10 +37,7 @@ function Couloir({ coureur, cle, trophee }: { coureur: Coureur; cle: string; tro
   const gagnes = points.filter((p) => p.points > 0);
   const detail = points
     .map((p) =>
-      remplir(T.detail, {
-        jeu: JEUX_CHAMPIONS.find((j) => j.id === p.jeu)!.nom,
-        n: String(p.points),
-      }),
+      remplir(T.detail, { jeu: JEUX.find((j) => j.id === p.jeu)!.nom, n: String(p.points) }),
     )
     .join(', ');
   return (
@@ -190,7 +184,7 @@ export function Champions({ api, moi, onFermer }: Props) {
               <div className="champions-regle">
                 <p>{T.regle}</p>
                 <ul>
-                  {JEUX_CHAMPIONS.map(({ id, nom }) => (
+                  {JEUX.map(({ id, nom }) => (
                     <li key={id}>
                       <img className="champions-icone" src={ICONES[id]} alt={nom} />
                       {remplir(T.points, { n: String(POINTS_CHAMPIONS[id]) })}

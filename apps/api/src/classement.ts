@@ -42,3 +42,11 @@ export function jourDe(t: number): string {
   );
   return `${p.year}-${p.month}-${p.day}`;
 }
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+/** Un jour AAAA-MM-JJ, `n` jours plus tôt. */
+export const joursAvant = (jour: string, n: number): string =>
+  new Date(Date.parse(jour) - n * JOUR_MS).toISOString().slice(0, 10);
+/** Le lundi de la semaine de ce jour. */
+export const lundiDe = (jour: string): string =>
+  joursAvant(jour, (new Date(Date.parse(jour)).getUTCDay() + 6) % 7);

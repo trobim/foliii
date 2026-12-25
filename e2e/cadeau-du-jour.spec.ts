@@ -49,7 +49,7 @@ async function fauxServeur(page: Page, numero: number) {
 
 const aOuvrir = (page: Page) => page.getByRole('button', { name: 'Cadeau du jour à ouvrir' });
 
-test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ page }) => {
+test('Cadeau du jour : ouvert une fois, il sert dans tous les jeux', async ({ page }) => {
   const serveur = await fauxServeur(page, 0);
   await page.goto('/');
   await page.screenshot({ path: 'test-results/cadeau-attend.png' });
@@ -59,6 +59,7 @@ test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ p
     /Popcorn Farm.*20 pièces/,
     /Popcorn Metal.*Triple pois/,
     /Popcorn Pop.*Botte de foin/,
+    /Popcorn Guard.*2 popcorns de plus/,
   ]);
   await page.screenshot({ path: 'test-results/cadeau-ouvert.png' });
   await fenetre.getByRole('button', { name: 'OK' }).click();
@@ -95,7 +96,7 @@ test('Cadeau du jour : refermé pendant le ruban, il montre quand même son cont
   const fenetre = page.getByRole('dialog', { name: 'Cadeau du jour' });
   await expect(fenetre).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(fenetre.getByRole('listitem')).toHaveCount(3);
+  await expect(fenetre.getByRole('listitem')).toHaveCount(4);
 });
 
 test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte', async ({

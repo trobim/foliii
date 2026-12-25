@@ -68,7 +68,7 @@ describe('/api/champions', () => {
   it('un nouveau joueur part de zéro partout', async () => {
     const m = await deuxJoueurs();
     expect(await m.lire()).toEqual([
-      { pseudo: 'Zoe', moi: true, niveaux: { farm: 0, metal: 0, pop: 0 } },
+      { pseudo: 'Zoe', moi: true, niveaux: { farm: 0, metal: 0, pop: 0, guard: 0 } },
     ]);
   });
 
@@ -76,14 +76,17 @@ describe('/api/champions', () => {
     const m = await deuxJoueurs();
     await m.progresser(m.zoe, 9, 2, 30);
     await m.progresser(m.tom, 4, 5, 0);
-    const zoe = { pseudo: 'Zoe', moi: true, niveaux: { farm: 8, metal: 2, pop: 30 } };
+    const zoe = { pseudo: 'Zoe', moi: true, niveaux: { farm: 8, metal: 2, pop: 30, guard: 0 } };
     await m.demander();
     expect(await m.lire()).toEqual([zoe]);
     expect((await m.accepter()).statut).toBe(200);
     const brut = await appeler(m.app, 'GET', '/api/champions', { jeton: m.zoe.jeton });
     // Égalité stricte : aucun identifiant ne sort.
     expect(brut.corps).toEqual({
-      lignes: [zoe, { pseudo: 'Tom', moi: false, niveaux: { farm: 3, metal: 5, pop: 0 } }],
+      lignes: [
+        zoe,
+        { pseudo: 'Tom', moi: false, niveaux: { farm: 3, metal: 5, pop: 0, guard: 0 } },
+      ],
     });
   });
 
@@ -96,5 +99,13 @@ describe('/api/champions', () => {
     expect(await lirePop(Number.NaN)).toBe(0);
     expect(await lirePop(0)).toBe(0);
     expect(await lirePop(1e12)).toBe(NIVEAUX_CHAMPIONS_MAX);
+  });
+
+  it('les niveaux gagnés dans Popcorn Guard comptent aussi', async () => {
+    const m = await deuxJoueurs();
+    const progression = { version: 1, niveau: 3, etoiles: [1, 3], echecs: 0 };
+    const { jeton } = m.zoe;
+    await appeler(m.app, 'PUT', '/api/guard/progression', { jeton, corps: { progression } });
+    expect((await m.lire())[0]?.niveaux.guard).toBe(2);
   });
 });

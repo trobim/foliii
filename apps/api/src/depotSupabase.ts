@@ -300,6 +300,50 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       );
     },
 
+    async lireGuard(joueurId) {
+      const { data, error } = await db
+        .from('guard_joueurs')
+        .select('progression, revision')
+        .eq('joueur_id', joueurId)
+        .maybeSingle();
+      if (error) echec('lire guard', error);
+      return {
+        progression: (data?.progression ?? null) as unknown,
+        revision: Number(data?.revision ?? 0),
+      };
+    },
+
+    async enregistrerGuard(joueurId, progression, points, revisionAttendue, lundi) {
+      const { data, error } = await db.rpc('enregistrer_progression_guard', {
+        p_joueur: joueurId,
+        p_progression: progression,
+        p_points: points,
+        p_revision_attendue: revisionAttendue,
+        p_lundi: lundi,
+      });
+      if (error) echec('enregistrer guard', error);
+      return data === true;
+    },
+
+    async rangsGuardDe(ids) {
+      const { data, error } = await db
+        .from('guard_joueurs')
+        .select('joueur_id, niveau:progression->niveau, points, points_semaine, lundi')
+        .in('joueur_id', ids);
+      if (error) echec('rangs guard', error);
+      return new Map(
+        (data ?? []).map((l) => [
+          l.joueur_id as string,
+          {
+            niveau: Number(l.niveau),
+            points: Number(l.points),
+            semaine: Number(l.points_semaine),
+            lundi: l.lundi as string | null,
+          },
+        ]),
+      );
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,

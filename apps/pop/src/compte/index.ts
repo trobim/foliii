@@ -8,7 +8,8 @@ import {
   type LigneClassementPop,
 } from '@foliii/protocol';
 import { DEBUT, noter, relire, type Partie, type Progression } from '../regles';
-import { Serveur, type Stockage } from './serveur';
+import type { Stockage } from '@foliii/navigateur/compte';
+import { Serveur } from './serveur';
 
 const cleProgression = (joueurId: string | null): string =>
   `popcorn-pop.progression.${joueurId ?? 'appareil'}`;

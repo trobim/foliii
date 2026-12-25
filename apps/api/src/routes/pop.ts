@@ -14,7 +14,7 @@ import {
   type EtatPop,
   type LigneClassementPop,
 } from '@foliii/protocol';
-import { jourDe } from '../classement.ts';
+import { jourDe, joursAvant, lundiDe } from '../classement.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 
 /** Popcorn Pop : la progression, les cadeaux du jour et le classement du joueur connecté. */
@@ -25,14 +25,6 @@ pop.use(
   '*',
   bodyLimit({ maxSize: POP_MAX_OCTETS, onError: (c) => erreur(c, 'partieInvalide', 413) }),
 );
-
-const JOUR_MS = 24 * 60 * 60 * 1000;
-/** Un jour AAAA-MM-JJ, `n` jours plus tôt. */
-const joursAvant = (jour: string, n: number): string =>
-  new Date(Date.parse(jour) - n * JOUR_MS).toISOString().slice(0, 10);
-/** Le lundi de la semaine de ce jour. */
-const lundiDe = (jour: string): string =>
-  joursAvant(jour, (new Date(Date.parse(jour)).getUTCDay() + 6) % 7);
 
 /** Une progression abîmée est montrée absente : la prochaine sauvegarde prend sa place. */
 const relire = (donnees: unknown) => ProgressionPopSchema.safeParse(donnees).data ?? null;
