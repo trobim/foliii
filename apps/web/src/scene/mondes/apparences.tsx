@@ -25,11 +25,28 @@ import {
   Palmier,
   Papillons,
 } from '../DecorJungle';
+import {
+  ArbreBoule,
+  Cratere,
+  Cristaux,
+  Etoile,
+  Flotte,
+  Fusee,
+  MarePoussiere,
+  Planete,
+} from '../DecorEspace';
 import { Fige } from '../Fige';
 import type { MondeForet } from '../Foret';
-import { PALETTES, TEINTES_JUNGLE, TEINTES_VOLCAN, type Palette } from '../palettes';
+import {
+  PALETTES,
+  TEINTES_ESPACE,
+  TEINTES_JUNGLE,
+  TEINTES_VOLCAN,
+  type Palette,
+} from '../palettes';
 import {
   ILE_MONDE,
+  PLAN_ESPACE,
   PLAN_JUNGLE,
   PLAN_VOLCAN,
   centreBrique,
@@ -211,6 +228,104 @@ function feuille(ctx: CanvasRenderingContext2D) {
   ctx.stroke();
 }
 
+/** Petits cratères, cristaux et étoiles au bord de la Baie des Comètes. */
+const DETAILS_ESPACE = [
+  ['cratere', -2.6, -0.6, 0.8],
+  ['cristal', -5.3, 2.2, 1],
+  ['etoile', -4.9, -2.4, 0.5],
+  ['cristal', 2.6, -5.2, 0.9],
+  ['cratere', 4.4, -1.9, 1],
+  ['etoile', 6.9, -4, 0.55],
+  ['cristal', 7.1, 3, 1.1],
+  ['etoile', 6.7, 6.4, 0.6],
+  ['cratere', 3.3, 6.2, 0.7],
+  ['cristal', -1.6, 7, 0.9],
+  ['etoile', -3.6, 6.6, 0.5],
+] as const;
+
+/** Planètes et étoiles qui flottent dans la forêt, de chaque côté (la vue tourne). */
+const FLOTTANTS = [
+  [-8.6, 3.2, -5, 0.85, 1],
+  [3.5, 3.6, -10, 1.1, 0],
+  [10.2, 3.1, 4.2, 0.8, 2],
+  [-4.5, 3, 10.4, 0.75, 3],
+  [9.5, 3.8, -7.5, 0.7, 4],
+] as const;
+
+function DecorEspace({ palette, immobile }: { palette: Palette; immobile: boolean }) {
+  const { mare, arbres, rochers } = PLAN_ESPACE;
+  const [mx, mz] = centreBrique(mare);
+  const T = TEINTES_ESPACE;
+  return (
+    <>
+      <LiquideVivant immobile={immobile} />
+      <group position={[mx, 0, mz]}>
+        <MarePoussiere largeur={mare.largeur} profondeur={mare.profondeur} immobile={immobile} />
+      </group>
+      <Fige>
+        <group>
+          {arbres.map((a, k) => {
+            const [x, z] = centreCase(a.i, a.j);
+            return (
+              <group key={`a${k}`} position={[x, 0, z]} rotation={[0, a.tour, 0]}>
+                <ArbreBoule palette={palette} taille={a.taille} variante={k} />
+              </group>
+            );
+          })}
+          {rochers.map((r, k) => {
+            const [x, z] = centreCase(r.i, r.j);
+            return (
+              <group key={`r${k}`} position={[x, 0, z]} rotation={[0, r.tour, 0]}>
+                <Cristaux couleur={T.cristaux[k % T.cristaux.length]!} taille={r.taille} />
+              </group>
+            );
+          })}
+          {DETAILS_ESPACE.map(([genre, x, z, taille], k) => (
+            <group key={`d${k}`} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
+              {genre === 'cratere' ? (
+                <Cratere taille={taille} />
+              ) : genre === 'cristal' ? (
+                <Cristaux couleur={T.cristaux[k % T.cristaux.length]!} taille={taille} />
+              ) : (
+                <group position={[0, taille * 0.75, 0]} rotation={[-0.3, 0, 0.1]}>
+                  <Etoile couleur={T.etoiles[k % T.etoiles.length]!} taille={taille} />
+                </group>
+              )}
+            </group>
+          ))}
+        </group>
+      </Fige>
+      {FLOTTANTS.map(([x, y, z, taille, variante], k) => (
+        <Flotte
+          key={k}
+          p={[ILE_MONDE.centreX + x, y, ILE_MONDE.centreZ + z]}
+          phase={k * 1.7}
+          immobile={immobile}
+        >
+          <Planete variante={variante} taille={taille} incline={-0.35} />
+        </Flotte>
+      ))}
+      <Etincelles couleur={T.etincelle} immobile={immobile} />
+    </>
+  );
+}
+
+/** Une étoile à cinq branches rondes. */
+function etoile(ctx: CanvasRenderingContext2D) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const r = k % 2 ? 0.45 : 0.9;
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 0.25;
+  ctx.strokeStyle = ctx.fillStyle;
+  ctx.stroke();
+  ctx.fill();
+}
+
 const LueurBraise = () => <LueurSol couleur={TEINTES_VOLCAN.lave} taille={2.6} opacite={0.55} />;
 
 export const APPARENCES: Readonly<Record<MondeAventureId, ApparenceMonde>> = {
@@ -233,5 +348,14 @@ export const APPARENCES: Readonly<Record<MondeAventureId, ApparenceMonde>> = {
     Decor: DecorJungle,
     Repaire: GrandArbre,
     jauge: { couleur: '#6bb84a', tracer: feuille },
+  },
+  espace: {
+    plan: PLAN_ESPACE,
+    palette: PALETTES.espace,
+    foret: 'espace',
+    sol: PALETTES.espace.sol.tuiles.herbe,
+    Decor: DecorEspace,
+    Repaire: Fusee,
+    jauge: { couleur: '#f2b632', tracer: etoile },
   },
 };

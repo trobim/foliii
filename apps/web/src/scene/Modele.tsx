@@ -328,6 +328,8 @@ uniform float uCouronne;
 uniform vec3 uFront;
 uniform float uBrillant;
 uniform float uGivre;
+uniform float uEtoiles;
+uniform vec3 uEtoile;
 uniform vec3 uGlace;
 uniform vec3 uGlaceFoncee;
 uniform float uLong;
@@ -370,6 +372,14 @@ vec2 cellules(vec3 p) {
   return vec2(sqrt(d1), sqrt(d2));
 }
 float taches(vec3 p) { return 0.65 * bruit(p) + 0.35 * bruit(p * 2.3 + 7.1); }
+// Une étoile à cinq branches rondes : distance à son bord (négative dedans), taille r.
+float etoile5(vec2 p, float r, float tour) {
+  float a = atan(p.x, p.y) + tour;
+  float part = 1.2566371;
+  a = abs(mod(a + part * 0.5, part) - part * 0.5) / (part * 0.5);
+  // Du bout de la branche (a = 0) au creux (a = 1), en douceur.
+  return length(p) - r * mix(1.0, 0.5, smoothstep(0.0, 1.0, pow(a, 0.75)));
+}
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 robe(vec3 q) {
   // Bords des zones ondulés, jamais des traits droits.
@@ -451,6 +461,20 @@ vec3 robe(vec3 q) {
     g = mix(g, uBlanc, flocon * 0.9);
     c = mix(c, g, glace * 0.94);
   }
+  // Comète : des étoiles brodées sur le dos et les flancs (autour du corps, puis le long).
+  if (uEtoiles > 0.5) {
+    vec2 u = vec2(atan(q.x, q.y + 0.35) * 0.62, q.z);
+    vec2 g = 0.05 * (vec2(bruit(d), bruit(d + 9.0)) - 0.5);
+    float e = etoile5(u - vec2(0.02, -0.12) - g, 0.19, d.x);
+    e = min(e, etoile5(u - vec2(0.36, 0.16) + g, 0.13, d.y));
+    e = min(e, etoile5(u - vec2(-0.4, 0.06) - g, 0.14, d.z));
+    e = min(e, etoile5(u - vec2(0.42, -0.36) - g, 0.14, d.y + 1.0));
+    e = min(e, etoile5(u - vec2(-0.38, -0.46) + g, 0.12, d.x + 1.0));
+    e = min(e, etoile5(u - vec2(-0.04, -0.62) + g, 0.11, d.z + 1.0));
+    e = min(e, etoile5(u - vec2(0.7, -0.08) + g, 0.11, d.x + 2.0));
+    e = min(e, etoile5(u - vec2(-0.74, -0.2) - g, 0.12, d.z + 2.0));
+    c = mix(c, uEtoile, 1.0 - smoothstep(-0.008, 0.012, e));
+  }
   // Légères variations de ton, comme un vrai pelage (jamais tout à fait uni).
   return c * (0.94 + 0.12 * bruit(q * 3.0 + d + 47.0));
 }
@@ -530,6 +554,8 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, boite: Box3) {
     uFront: { value: new Vector3(...FRONT) },
     uBrillant: { value: p.brillant ? 1 : 0 },
     uGivre: { value: p.givre ? 1 : 0 },
+    uEtoiles: { value: p.etoiles ? 1 : 0 },
+    uEtoile: { value: new Color(p.etoiles ?? COULEURS_PELAGE.blanc) },
     uGlace: { value: new Color(p.givre?.[0] ?? COULEURS_PELAGE.blanc) },
     uGlaceFoncee: { value: new Color(p.givre?.[1] ?? COULEURS_PELAGE.blanc) },
     uLong: { value: p.long },

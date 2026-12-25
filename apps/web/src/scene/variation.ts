@@ -111,6 +111,8 @@ export interface Pelage {
   arriere: boolean;
   /** Hybride Neige × Prairie : givre bleu sur le dos (couleurs claire et soutenue), ou rien. */
   givre?: readonly [string, string];
+  /** Comète : étoiles brodées sur le dos, de cette couleur, ou rien. */
+  etoiles?: string;
 }
 
 export interface Variation {
@@ -157,6 +159,7 @@ export function pelageDuType(type?: TypeId): Pelage {
     long: Math.min(1, Math.max(0, (duvet - 0.5) / 0.5)),
     arriere: (forme && FORMES[forme]?.arriere) === true,
     ...(t?.source === 'hybride' ? { givre: TEINTES_GIVRE } : {}),
+    ...(v?.etoiles && v.teintes[1] ? { etoiles: v.teintes[1] } : {}),
   };
 }
 
@@ -245,7 +248,8 @@ function robeDuVisuel(
   const teintes = visuel.teintes.length > 0 ? visuel.teintes : [C.sable];
   const type = tirer(r, visuel.robes);
   // La première teinte est dominante une fois sur deux, sinon une autre teinte de la race.
-  const dominante = r() < 0.5 ? (teintes[0] ?? C.sable) : tirer(r, teintes);
+  // (Une Comète est toujours bleu nuit : l'autre teinte est celle de ses étoiles.)
+  const dominante = r() < 0.5 || visuel.etoiles ? (teintes[0] ?? C.sable) : tirer(r, teintes);
   const autres = teintes.filter((t) => t !== dominante);
   const seconde = autres.length > 0 ? tirer(r, autres) : C.blanc;
   const troisieme =

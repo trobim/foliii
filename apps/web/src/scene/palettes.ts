@@ -23,6 +23,8 @@ export interface Palette {
     horizon: string;
     solLoin: string;
     solLoinFonce: string;
+    /** Ciel de nuit : des étoiles de cette couleur à la place des nuages. */
+    etoiles?: string;
   };
   /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
   sol: {
@@ -992,11 +994,92 @@ const VAL_LIANE: Palette = {
   },
 };
 
+/** Couleurs propres au monde Espace (rendus ESPACE-* validés par Fabio, 25 décembre 2026). */
+export const TEINTES_ESPACE = {
+  /** Poussière d'étoiles du cratère. */
+  poussiere: '#6f6fc4',
+  poussiereClaire: '#a8f0e0',
+  poussiereSombre: '#3f3a86',
+  etincelle: '#ffe9a8',
+  /** Rebord des cratères, cailloux et mousse de lune. */
+  lune: '#8f7fbe',
+  luneClaire: '#cbbcec',
+  luneSombre: '#5f5296',
+  /** Arbres en boules empilées. */
+  arbres: ['#9a70b4', '#e08496', '#f0c274', '#5a8e92', '#b7709f', '#efa88c', '#ab9bd0', '#d98bab'],
+  boules: ['#5fcf9f', '#f08a9c', '#7ec4ea', '#f3a86a', '#b08ae0'],
+  tronc: '#7a4f5c',
+  cristal: '#f6dcf6',
+  cristaux: ['#7fd8e8', '#c79af0', '#f7a8d0'],
+  reflet: '#ffe6f6',
+  etoile: '#ffd766',
+  etoiles: ['#ffd766', '#f49a7c', '#7fd6a8', '#b99bf0'],
+  /** La lune de la Comète, en mousse jaune. */
+  fromage: '#f5dc72',
+  fromageOmbre: '#d9b64e',
+  /** Planètes à bandes : trois teintes, puis l'anneau. */
+  planetes: [
+    ['#f07fa8', '#f8a8c0', '#d9608f', '#f6a0c0'],
+    ['#f2b45e', '#fbd78e', '#e08f56', '#f7d08a'],
+    ['#6fb4e6', '#a6dcf2', '#5b8fd0', '#f4a6cc'],
+    ['#6fd0b0', '#a9ecd0', '#4aa99a', '#f6d27e'],
+    ['#a883e0', '#cdb2f4', '#8a62c8', '#8fd8ea'],
+  ],
+  fusee: '#f7f1f4',
+  fuseeBout: '#f2829c',
+  fuseeAiles: '#f0a24e',
+  hublot: '#5fc4e0',
+  flamme: '#ffb347',
+  or: '#ffc94a',
+  orClair: '#fff0ae',
+  cape: '#e8505c',
+  verre: '#dff2ff',
+  caillou: '#9a86a8',
+  caillouClair: '#d3c2d8',
+  terre: '#6fa85a',
+  terreFoncee: '#8a7a5c',
+} as const;
+
+/** La Baie des Comètes : cases lavande et bleu nuit, brume lilas, ciel étoilé. */
+const BAIE_COMETES: Palette = {
+  ...PRAIRIE,
+  lumiere: {
+    ciel: '#cfc4f8',
+    sol: '#8d6fb8',
+    soleil: '#ffe2ee',
+    ombre: '#1d1646',
+    cielHaut: '#2c2168',
+    cielMilieu: '#5b3b98',
+    cielBas: '#b978c4',
+    horizon: '#c6b3e6',
+    solLoin: '#b9a6de',
+    solLoinFonce: '#a693d2',
+    etoiles: '#fff6dc',
+  },
+  sol: {
+    ...PRAIRIE.sol,
+    terre: '#4b3f78',
+    terreFoncee: '#372d60',
+    joint: '#5b4c94',
+    herbeBord: '#6f5fae',
+    velours: '#dccff8',
+    tuiles: { ...PRAIRIE.sol.tuiles, herbe: ['#b9a2d6', '#6d6aa6'] },
+  },
+  ambiance: {
+    ...PRAIRIE.ambiance,
+    nuage: '#d9c8f0',
+    nuageOmbre: '#a98fd0',
+    caillou: ['#8f7fbe', '#a798d2', '#7a6cae'],
+    brume: '#bfaee2',
+  },
+};
+
 export const PALETTES = {
   prairie: PRAIRIE,
   neige: MONT_GIVRE,
   volcan: MONT_BRAISE,
   jungle: VAL_LIANE,
+  espace: BAIE_COMETES,
 } as const satisfies Record<string, Palette>;
 
 export type MondeScene = keyof typeof PALETTES;

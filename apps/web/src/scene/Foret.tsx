@@ -22,7 +22,7 @@ import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Bloc, melange } from './partage';
 import { geoCouronne, geoFeuille } from './DecorJungle';
-import { TEINTES_JUNGLE, TEINTES_VOLCAN, type Palette } from './palettes';
+import { TEINTES_ESPACE, TEINTES_JUNGLE, TEINTES_VOLCAN, type Palette } from './palettes';
 import type { Ile } from './plan';
 import { arbresDe, bordForet, clairiereDe, type Arbre, type DecorClairiere } from './foretPlan';
 import { GLSL_FONDU, MELANGE_DANS_LA_BRUME, UNIFORMES_FONDU } from './fondu';
@@ -92,10 +92,25 @@ const PALMIERS: readonly BufferGeometry[] = [
 ];
 const TRONC_PALMIER = new CylinderGeometry(0.13, 0.2, 1.45, 10).translate(0, 0.72, 0);
 
+/** Espace : des boules empilées, avec un cristal (ou une petite boule claire) tout en haut. */
+function empile(l: number, haut: number, cristal: number) {
+  const etages = [
+    [0.86 * l, 0.44 * haut, 0.72 * haut],
+    [0.68 * l, 0.38 * haut, 1.2 * haut],
+    [0.48 * l, 0.32 * haut, 1.62 * haut],
+    [0.3 * l, 0.24 * haut, 1.95 * haut],
+  ] as const;
+  return {
+    corps: mergeGeometries(etages.map(([r, h, y]) => etage(r, h, y))),
+    pointe: etage(0.15 * l + cristal * 0.05, 0.12 + cristal * 0.2, 2.16 * haut + cristal * 0.12),
+  };
+}
+const EMPILES = [empile(1, 1, 0), empile(0.86, 1.22, 1), empile(1.12, 0.88, 0)];
+
 /**
  * L'essence de la forêt et les teintes de sa clairière : feuillus ronds à la ferme, sapins
  * enneigés à la Neige, arbres de braise et de charbon au Volcan, palmiers et
- * grandes feuilles à la Jungle. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les
+ * grandes feuilles à la Jungle, boules empilées à l'Espace. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les
  * mondes suivent ce modèle).
  */
 export interface Essence {
@@ -117,7 +132,7 @@ export interface Essence {
 }
 
 /** Les mondes qui ont leur forêt. */
-export type MondeForet = 'prairie' | 'neige' | 'volcan' | 'jungle';
+export type MondeForet = 'prairie' | 'neige' | 'volcan' | 'jungle' | 'espace';
 
 export function essenceDe(palette: Palette, monde: MondeForet): Essence {
   if (monde === 'volcan') {
@@ -157,6 +172,22 @@ export function essenceDe(palette: Palette, monde: MondeForet): Essence {
       coussin: j.feuilles[1],
       cailloux: palette.ambiance.caillou,
       champignons: true,
+    };
+  }
+  if (monde === 'espace') {
+    const e = TEINTES_ESPACE;
+    return {
+      nom: 'boules empilées',
+      houppiers: EMPILES.map((g) => g.corps),
+      verts: e.arbres,
+      neige: EMPILES.map((g) => g.pointe),
+      neigeCouleur: e.cristal,
+      tronc: e.tronc,
+      buissons: [e.lune, e.arbres[6], e.luneClaire, e.arbres[0]],
+      boutons: [e.etoile, e.cristaux[0], e.cristaux[2], '#ffffff'],
+      coussin: e.lune,
+      cailloux: palette.ambiance.caillou,
+      champignons: false,
     };
   }
   if (monde === 'neige') {

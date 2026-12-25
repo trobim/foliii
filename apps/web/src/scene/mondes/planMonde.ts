@@ -125,6 +125,30 @@ export const PLAN_JUNGLE = creerPlan({
   ],
 });
 
+/** La Baie des Comètes (rendu ESPACE-0) : le cratère d'étoiles au milieu, la fusée derrière. */
+export const PLAN_ESPACE = creerPlan({
+  mare: { i: 3, j: 4, largeur: 4, profondeur: 3, angle: 0 },
+  repaire: { i: 1, j: 1, largeur: 2, profondeur: 2, angle: 0 },
+  arbres: [
+    { i: 0, j: 4, taille: 1, tour: 0.3 },
+    { i: 9, j: 0, taille: 1.1, tour: 2.1 },
+    { i: 6, j: 0, taille: 0.8, tour: 4 },
+    { i: 0, j: 9, taille: 1.05, tour: 1.2 },
+  ],
+  rochers: [
+    { i: 8, j: 3, taille: 0.8, tour: 0.6 },
+    { i: 9, j: 6, taille: 0.7, tour: 2.4 },
+    { i: 7, j: 9, taille: 0.75, tour: 4.2 },
+    { i: 1, j: 7, taille: 0.6, tour: 1.4 },
+  ],
+  places: [
+    [-1.6, 4.6],
+    [4.9, 3.6],
+    [1.2, 4.6],
+    [2.4, -1.6],
+  ],
+});
+
 /** Le Mont Braise (rendu VOLCAN-0) : mare de lave au milieu, petit cratère de Mimou devant. */
 export const PLAN_VOLCAN = creerPlan({
   mare: { i: 3, j: 2, largeur: 5, profondeur: 3, angle: 0 },
