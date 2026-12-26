@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#4a9fd8" />
+    <!-- L'icône Foliii de l'écran d'accueil : une seule pour tous les jeux (apps/web/public). -->
+    <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
+    <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
+    <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
+    <title>Popcorn Cannon</title>
+  </head>
+  <body>
+    <section id="chargement" class="ecran">
+      <img class="fond" src="./src/images/pages/titre.webp" alt="" />
+      <img id="logo" src="./src/images/pages/logo.webp" alt="Popcorn Cannon" />
+      <div id="progres" role="progressbar" aria-label="Chargement"><i></i></div>
+      <button id="encore" class="gros" type="button" hidden>Réessayer</button>
+    </section>
+
+    <main id="carte" class="ecran" hidden>
+      <div id="chemin"></div>
+      <header>
+        <a class="rond" href="/" data-partir aria-label="Retour aux jeux"
+          ><svg
+            class="icone"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5" /></svg
+        ></a>
+        <p class="pastille bourse"></p>
+        <button class="rond" type="button" data-fait="classement" aria-label="Classement">
+          <svg class="etoile" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true">
+            <path
+              class="bord"
+              d="M5 0h1v2h1v2h4v1h-1v1h-1v1h-1v1h1v3h-2v-1h-3v1h-2v-3h1v-1h-1v-1h-1v-1h-1v-1h4v-2h1z"
+            />
+            <path d="M5 2h1v2h1v1h2v1h-1v1h-1v2h1v1h-1v-1h-3v1h-1v-1h1v-2h-1v-1h-1v-1h2v-1h1z" />
+          </svg>
+        </button>
+        <button class="rond" type="button" data-fait="base" aria-label="Ma base">
+          <img src="./src/images/blocs/grand-toit-bleu.webp" alt="" />
+        </button>
+        <button class="rond" type="button" data-fait="menu" aria-label="Menu">
+          <svg class="roue" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9.19 4.94L9.81 2.04L14.19 2.04L14.81 4.94L15 5.02L17.49 3.41L20.59 6.51L18.98 9L19.06 9.19L21.96 9.81L21.96 14.19L19.06 14.81L18.98 15L20.59 17.49L17.49 20.59L15 18.98L14.81 19.06L14.19 21.96L9.81 21.96L9.19 19.06L9 18.98L6.51 20.59L3.41 17.49L5.02 15L4.94 14.81L2.04 14.19L2.04 9.81L4.94 9.19L5.02 9L3.41 6.51L6.51 3.41L9 5.02ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"
+            />
+          </svg>
+        </button>
+      </header>
+      <footer><button class="gros" type="button" data-fait="jouer">Jouer</button></footer>
+    </main>
+
+    <main id="classement" class="ecran" hidden>
+      <header>
+        <h1>Classement</h1>
+        <div id="onglets" role="group" aria-label="Classement">
+          <button type="button" data-onglet="semaine">Semaine</button>
+          <button type="button" data-onglet="toujours">Toujours</button>
+        </div>
+        <button class="rond" type="button" data-fait="carte" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="rangs">
+        <ol id="podium"></ol>
+        <ol id="suite" tabindex="0" aria-label="Suite du classement"></ol>
+      </div>
+      <p id="astuce" role="status"></p>
+    </main>
+
+    <main id="base" class="ecran" hidden>
+      <img id="fond-base" class="fond" alt="" />
+      <header>
+        <button class="rond" type="button" data-fait="carte" aria-label="Carte">
+          <svg
+            class="icone"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5" />
+          </svg>
+        </button>
+        <p class="pastille bourse"></p>
+      </header>
+      <div id="gauche">
+        <canvas id="fort" role="img" aria-label="Ma base"></canvas>
+        <button class="gros" type="button" data-fait="jouer">Jouer</button>
+      </div>
+      <div id="droite">
+        <div id="achats" role="group" aria-label="Améliorer"></div>
+        <div id="equipe" role="group" aria-label="Mon équipe"></div>
+        <p id="pouvoir" role="status"></p>
+      </div>
+    </main>
+
+    <main id="jeu" class="ecran" hidden>
+      <canvas
+        id="toile"
+        tabindex="0"
+        role="application"
+        aria-label="Champ de bataille"
+        aria-describedby="consigne"
+      ></canvas>
+      <p id="consigne" class="cache">
+        Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée
+        pour tirer, 1 à 7 pour choisir l’obus.
+      </p>
+      <header>
+        <p id="vent" class="pastille" role="img" aria-label="Vent">
+          <img src="./src/images/canons/manche.webp" alt="" /><span><i></i><i></i><i></i></span>
+        </p>
+        <button class="rond" type="button" data-fait="pause" aria-label="Pause">
+          <span class="pause" aria-hidden="true"></span>
+        </button>
+      </header>
+      <p id="annonce" role="status"></p>
+      <div id="obus" role="group" aria-label="Obus"></div>
+    </main>
+
+    <!-- Téléphone debout : comme Popcorn Metal, on demande de le tourner. -->
+    <div id="tourner">
+      <img src="./src/images/heros/grand-popcorn-calme.webp" alt="" />
+      <p>Tourne ton téléphone, les renards t’attendent.</p>
+      <a class="petit" href="/" data-partir
+        ><svg
+          class="icone"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M7.5 7h9a4.5 4.5 0 0 1 4.3 5.8l-1 3.5a2.3 2.3 0 0 1-4 .8L14 15h-4l-1.8 2.1a2.3 2.3 0 0 1-4-.8l-1-3.5A4.5 4.5 0 0 1 7.5 7zM8 9.7v3M6.5 11.2h3M15.2 11.2h.01M17.5 11.2h.01"
+          /></svg
+        >Changer de jeu</a
+      >
+    </div>
+    <dialog id="fenetre" aria-label="Popcorn Cannon"></dialog>
+    <script type="module" src="./src/depart.ts"></script>
+  </body>
+</html>

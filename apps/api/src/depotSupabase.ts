@@ -41,6 +41,7 @@ const SAUVEGARDES = [
   'tricycle_joueurs',
   'machine_joueurs',
   'steam_joueurs',
+  'cannon_joueurs',
 ] as const;
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
@@ -469,6 +470,51 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         .select('joueur_id, gagnes, points, points_semaine, lundi')
         .in('joueur_id', ids);
       if (error) echec('rangs steam', error);
+      return new Map(
+        (data ?? []).map((l) => [
+          l.joueur_id as string,
+          {
+            gagnes: Number(l.gagnes),
+            points: Number(l.points),
+            semaine: Number(l.points_semaine),
+            lundi: l.lundi as string | null,
+          },
+        ]),
+      );
+    },
+
+    async lireCannon(joueurId) {
+      const { data, error } = await db
+        .from('cannon_joueurs')
+        .select('progression, revision')
+        .eq('joueur_id', joueurId)
+        .maybeSingle();
+      if (error) echec('lire cannon', error);
+      return {
+        progression: (data?.progression ?? null) as unknown,
+        revision: Number(data?.revision ?? 0),
+      };
+    },
+
+    async enregistrerCannon(joueurId, progression, gagnes, points, revisionAttendue, lundi) {
+      const { data, error } = await db.rpc('enregistrer_progression_cannon', {
+        p_joueur: joueurId,
+        p_progression: progression,
+        p_gagnes: gagnes,
+        p_points: points,
+        p_revision_attendue: revisionAttendue,
+        p_lundi: lundi,
+      });
+      if (error) echec('enregistrer cannon', error);
+      return data === true;
+    },
+
+    async rangsCannonDe(ids) {
+      const { data, error } = await db
+        .from('cannon_joueurs')
+        .select('joueur_id, gagnes, points, points_semaine, lundi')
+        .in('joueur_id', ids);
+      if (error) echec('rangs cannon', error);
       return new Map(
         (data ?? []).map((l) => [
           l.joueur_id as string,

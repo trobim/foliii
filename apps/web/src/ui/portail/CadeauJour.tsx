@@ -22,7 +22,7 @@ import paquetOuvert from '../images/cadeau/ouvert.webp';
 
 const T = TEXTES_CADEAU_JOUR;
 const IMAGES = import.meta.glob<string>(
-  '../images/cadeau/{arme,pop,guard,tricycle,machine,steam}-*.webp',
+  '../images/cadeau/{arme,pop,guard,tricycle,machine,steam,cannon}-*.webp',
   {
     eager: true,
     query: '?url',
@@ -36,7 +36,7 @@ const RUBAN_MS = 700;
 
 /** Ce que donne un cadeau, jeu par jeu. */
 function Contenu({ numero }: { numero: number }) {
-  const { farm, metal, pop, guard, tricycle, machine, steam } = cadeauNumero(numero);
+  const { farm, metal, pop, guard, tricycle, machine, steam, cannon } = cadeauNumero(numero);
   const parts: Record<JeuId, { dessins: ReactNode; texte: string }> = {
     farm: {
       dessins: (
@@ -73,6 +73,10 @@ function Contenu({ numero }: { numero: number }) {
     steam: {
       dessins: <img src={image('steam-rouage')} alt="" />,
       texte: remplir(T.rouages, { n: steam.rouages }),
+    },
+    cannon: {
+      dessins: <img src={image('cannon-pieces')} alt="" />,
+      texte: remplir(T.pieces, { n: cannon.pieces }),
     },
   };
   return (

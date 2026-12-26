@@ -320,6 +320,22 @@ export interface Depot {
   /** Qui n'a jamais joué est absent. */
   rangsSteamDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
 
+  /* ---------- Popcorn Cannon (migration 20261226200000_cannon.sql) ---------- */
+
+  /** Révision 0 : jamais joué. */
+  lireCannon(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
+  enregistrerCannon(
+    joueurId: string,
+    progression: unknown,
+    gagnes: number,
+    points: number,
+    revisionAttendue: number,
+    lundi: string,
+  ): Promise<boolean>;
+  /** Qui n'a jamais joué est absent. */
+  rangsCannonDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
+
   /* ---------- Popcorn Machine (migration 20261226100000_machine.sql) ---------- */
 
   /** Garde le plus loin et le rend. `lundi` : AAAA-MM-JJ. */

@@ -13,13 +13,22 @@ describe('classement des champions', () => {
     const [un, deux] = classerChampions([
       ligne(
         'Lulu',
-        { farm: 1, metal: 1, pop: 1, guard: 1, tricycle: 1, machine: 1, steam: 1 },
+        { farm: 1, metal: 1, pop: 1, guard: 1, tricycle: 1, machine: 1, steam: 1, cannon: 1 },
         true,
       ),
-      ligne('Tom', { farm: 2, metal: 2, pop: 2, guard: 2, tricycle: 2, machine: 2, steam: 2 }),
+      ligne('Tom', {
+        farm: 2,
+        metal: 2,
+        pop: 2,
+        guard: 2,
+        tricycle: 2,
+        machine: 2,
+        steam: 2,
+        cannon: 2,
+      }),
     ]);
-    const { farm, metal, pop, guard, tricycle, machine, steam } = POINTS_CHAMPIONS;
-    const somme = farm + metal + pop + guard + tricycle + machine + steam;
+    const { farm, metal, pop, guard, tricycle, machine, steam, cannon } = POINTS_CHAMPIONS;
+    const somme = farm + metal + pop + guard + tricycle + machine + steam + cannon;
     expect(un).toEqual({ pseudo: 'Tom', moi: false, rang: 1, points: 2 * somme });
     expect(deux).toEqual({ pseudo: 'Lulu', moi: true, rang: 2, points: somme });
   });

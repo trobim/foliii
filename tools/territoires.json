@@ -25,6 +25,7 @@
   "tricycle": ["apps/tricycle/", "tools/tricycle/"],
   "machine": ["apps/machine/", "tools/machine/"],
   "steam": ["apps/steam/", "tools/steam/"],
+  "cannon": ["apps/cannon/", "tools/cannon/"],
   "devops": [
     ".github/",
     "vercel.json",

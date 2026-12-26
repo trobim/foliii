@@ -5,7 +5,8 @@ import { traduire } from '@foliii/langues';
  * compte, puis on choisit son jeu. Chaque jeu a sa page et ne charge que ses propres fichiers.
  * Un nouveau jeu = une ligne de plus dans `JEUX` (et ses images dans ui/portail/Portail.tsx).
  */
-export type JeuId = 'farm' | 'metal' | 'pop' | 'guard' | 'tricycle' | 'machine' | 'steam';
+export type JeuId =
+  'farm' | 'metal' | 'pop' | 'guard' | 'tricycle' | 'machine' | 'steam' | 'cannon';
 
 export interface Jeu {
   id: JeuId;
@@ -59,6 +60,12 @@ export const JEUX: readonly Jeu[] = [
     adresse: '/steam/',
     ouvert: true,
     nouveau: 'vue-large',
+  },
+  {
+    id: 'cannon',
+    nom: 'Popcorn Cannon',
+    adresse: '/cannon/',
+    ouvert: true,
   },
 ];
 

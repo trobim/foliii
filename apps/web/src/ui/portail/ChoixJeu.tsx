@@ -21,6 +21,8 @@ import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
 import { useAncre } from '../useAncre';
 import type { JeuFerme, Joueur } from '@foliii/protocol';
+import cannonCarre from '../images/jeu-cannon-carre.webp';
+import cannonLarge from '../images/jeu-cannon-large.webp';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
@@ -64,6 +66,7 @@ const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
   tricycle: { carre: tricycleCarre, large: tricycleLarge },
   machine: { carre: machineCarre, large: machineLarge },
   steam: { carre: steamCarre, large: steamLarge },
+  cannon: { carre: cannonCarre, large: cannonLarge },
 };
 
 /** Même condition que dans portail.css : pas assez de hauteur pour des scènes carrées. */

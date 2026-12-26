@@ -38,6 +38,7 @@ test.describe('sur un téléphone en anglais', () => {
     ['guard', 'Play'],
     ['tricycle', 'Play'],
     ['steam', 'Play'],
+    ['cannon', 'Play'],
   ])
     test(`${jeu} s'ouvre en anglais, sans que le navigateur traduise par-dessus`, async ({
       page,

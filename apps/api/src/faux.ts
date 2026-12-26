@@ -93,6 +93,7 @@ type AppareilFaux = AttenteLigne['appareil'] & {
 type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
 type ArgsTricycle = Parameters<Depot['enregistrerTricycle']>;
 type ArgsSteam = Parameters<Depot['enregistrerSteam']>;
+type ArgsCannon = Parameters<Depot['enregistrerCannon']>;
 
 export class FauxDepot implements Depot {
   joueurs = new Map<string, JoueurLigne & { pseudoCle: string }>();
@@ -154,6 +155,10 @@ export class FauxDepot implements Depot {
   steamJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcritureSteam: (() => Promise<unknown>) | null = null;
+  /* Popcorn Cannon : imite la fonction SQL de 20261226200000_cannon.sql. */
+  cannonJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
+  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
+  avantEcritureCannon: (() => Promise<unknown>) | null = null;
   /* Popcorn Machine : imite la fonction SQL de 20261226100000_machine.sql. */
   machineJoueurs = new Map<string, RangMachineLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
@@ -477,6 +482,35 @@ export class FauxDepot implements Depot {
     return new Map(
       ids.flatMap((id) => {
         const l = this.steamJoueurs.get(id);
+        return l ? [[id, l] as const] : [];
+      }),
+    );
+  }
+  async lireCannon(id: string) {
+    const { progression = null, revision = 0 } = this.cannonJoueurs.get(id) ?? {};
+    return { progression: structuredClone(progression), revision };
+  }
+  async enregistrerCannon(...[id, progression, gagnes, points, attendue, lundi]: ArgsCannon) {
+    const autre = this.avantEcritureCannon;
+    this.avantEcritureCannon = null;
+    await autre?.();
+    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
+    const l = this.cannonJoueurs.get(id) ?? vide;
+    if (l.revision !== attendue) return false;
+    this.cannonJoueurs.set(id, {
+      progression: structuredClone(progression),
+      revision: l.revision + 1,
+      gagnes: Math.max(l.gagnes, gagnes),
+      points: Math.max(l.points, points),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
+      lundi,
+    });
+    return true;
+  }
+  async rangsCannonDe(ids: readonly string[]) {
+    return new Map(
+      ids.flatMap((id) => {
+        const l = this.cannonJoueurs.get(id);
         return l ? [[id, l] as const] : [];
       }),
     );

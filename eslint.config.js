@@ -34,6 +34,7 @@ export default tseslint.config(
       'apps/tricycle/src/regles/**/*.ts',
       'apps/machine/src/regles/**/*.ts',
       'apps/steam/src/regles/**/*.ts',
+      'apps/cannon/src/regles/**/*.ts',
     ],
     ignores: ['**/*.test.ts'],
     rules: {

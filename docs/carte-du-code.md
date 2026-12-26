@@ -97,6 +97,13 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Compte et classement : `apps/steam/src/compte.ts`, `apps/steam/src/classement.ts`, `apps/steam/src/cadeau.ts` (rouages du cadeau du jour), `packages/protocol/src/steam.ts`, `apps/api/src/routes/steam.ts`, `supabase/migrations/20261226130000_steam.sql`. Carte de la page des jeux : `tools/steam/portail.py`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0015-popcorn-steam.md`.
 
+## Popcorn Cannon (`apps/cannon`, un jeu à part)
+
+- Règles pures : `apps/cannon/src/regles/reglages.ts` (tous les chiffres), `apps/cannon/src/regles/partie.ts` (tours, explosions, blocs qui tombent), `apps/cannon/src/regles/vol.ts` (trajectoires), `apps/cannon/src/regles/relief.ts` (montagnes et trous), `apps/cannon/src/regles/tireur.ts` (comment visent les renards), `apps/cannon/src/regles/niveaux.ts` (chaque niveau sort de son numéro), `apps/cannon/src/regles/progression.ts` (pièces, achats).
+- Écran : `apps/cannon/src/main.ts` (écrans, fenêtres), `apps/cannon/src/ecrans.ts` (carte, base), `apps/cannon/src/jeu/scene.ts` (combat, gestes), `apps/cannon/src/jeu/terrain.ts` (relief en couleurs), `apps/cannon/src/textes.ts`. Images : `tools/cannon/decouper.py`, obus : `tools/cannon/obus.py`.
+- Compte et classement : `apps/cannon/src/compte.ts`, `apps/cannon/src/classement.ts`, `apps/cannon/src/cadeau.ts`, `packages/protocol/src/cannon.ts`, `apps/api/src/routes/cannon.ts`, `supabase/migrations/20261226200000_cannon.sql`. Carte de la page des jeux : `tools/cannon/portail.py`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0017-popcorn-cannon.md`.
+
 ## Cadeau du jour (commun à tous les jeux)
 
 - Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.

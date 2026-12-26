@@ -26,6 +26,7 @@ const JEUX = [
   'Popcorn Tricycle',
   'Popcorn Machine',
   'Popcorn Steam',
+  'Popcorn Cannon',
 ];
 
 interface Liste {

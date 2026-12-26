@@ -3,6 +3,7 @@ export * from './ferme';
 export * from './compte';
 export * from './amis';
 export * from './metal';
+export * from './cannon';
 export * from './champions';
 export * from './cadeauJour';
 export * from './lettres';

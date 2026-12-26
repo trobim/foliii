@@ -1,0 +1,78 @@
+import type { Hasard } from './hasard';
+import { BLOC, FORCE_MIN, LARGEUR, SORTES } from './reglages';
+import type { Camp, Obus, Partie, Sorte, Visee } from './types';
+import { creerObus, voler } from './vol';
+
+interface Essai {
+  v: Visee;
+  /** À quelle distance du but il tombe. */
+  loin: number;
+}
+
+/** Où tomberait cet obus. Les trous de la foreuse ne sont pas creusés pour de vrai. */
+function essayer(p: Partie, camp: Camp, v: Visee, but: { x: number; y: number }): number {
+  const o: Obus = creerObus(p, camp, p.canons[camp], v);
+  let ouvert = false;
+  for (let i = 0; i < 700; i++) {
+    const c = voler(p, o);
+    if (!c || c.quoi === 'rebond' || c.quoi === 'champignon' || c.quoi === 'perce') continue;
+    if (c.quoi === 'ouvre') {
+      ouvert = true;
+      o.sorte = 'pois';
+      continue;
+    }
+    if (c.quoi === 'eau' || c.quoi === 'dehors') return 900;
+    const d = Math.hypot(o.x - but.x, o.y - but.y);
+    // Une explosion contre l'autre base vaut mieux qu'un trou tout près dans la terre.
+    return d + (c.quoi === 'roche' ? 25 : 0) + (ouvert ? 6 : 0);
+  }
+  return 900;
+}
+
+function meilleur(p: Partie, camp: Camp, sorte: Sorte, but: { x: number; y: number }): Essai {
+  let m: Essai = { v: { sorte, angle: 0.8, force: 0.8 }, loin: Infinity };
+  const voir = (angle: number, force: number): void => {
+    const v = { sorte, angle, force: Math.min(1, force) };
+    const loin = essayer(p, camp, v, but);
+    if (loin < m.loin) m = { v, loin };
+  };
+  for (let a = 0.05; a <= 1.45; a += 0.1) for (let f = 0.45; f <= 1.001; f += 0.055) voir(a, f);
+  for (const pas of [0.03, 0.01]) {
+    const { angle, force } = m.v;
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) voir(angle + i * pas, force + j * pas * 0.5);
+  }
+  return m;
+}
+
+/** Choisit un obus et une visée. `erreur` 0 : parfait. */
+export function viser(p: Partie, camp: Camp, erreur: number, h: Hasard, auHasard = 0): Visee {
+  const cible = p.blocs.filter((b) => b.camp !== camp);
+  const cloche = cible.find((b) => b.matiere === 'cloche');
+  const b = (h.tirer() < auHasard ? h.parmi(cible) : cloche) ?? cible[0];
+  const but = b
+    ? { x: b.x + BLOC / 2, y: b.y + BLOC / 2 }
+    : { x: camp === 0 ? LARGEUR - 60 : 60, y: 190 };
+  const choix = SORTES.filter(
+    (s) => s !== 'guide' && (s === 'boulet' || (p.munitions[camp][s] ?? 0) > 0),
+  );
+  // Un obus au hasard, et le boulet : le plus sûr des deux.
+  const essais = [...new Set<Sorte>([h.parmi(choix), 'boulet'])].map((s) =>
+    meilleur(p, camp, s, but),
+  );
+  // Tout est bouché : on perce.
+  if (Math.min(...essais.map((e) => e.loin)) > 60 && choix.includes('foreuse'))
+    essais.push(meilleur(p, camp, 'foreuse', but));
+  const premier = essais[0]!;
+  const m = essais.reduce((x, y) => (y.loin < x.loin - 14 ? y : x), premier).v;
+  const bruit = (): number => h.tirer() + h.tirer() - 1;
+  return {
+    sorte: m.sorte,
+    angle: m.angle + bruit() * erreur * 0.16,
+    force: Math.max(FORCE_MIN * 2, Math.min(1, m.force + bruit() * erreur * 0.13)),
+  };
+}
+
+/** Les renards s'approchent à chaque tir manqué. */
+export const erreurDesRenards = (p: Partie): number =>
+  p.niveau.erreur * Math.max(0.45, 1 - p.tirs[1] * 0.07);
