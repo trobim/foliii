@@ -56,7 +56,8 @@ describe('les niveaux', () => {
       for (let i = 0; i < 60; i++) avancer(p);
       expect(p.faits.filter((f) => f.quoi === 'casse')).toHaveLength(0);
     }
-  });
+    // Quarante terrains : 0,6 s ici, plus de 5 s quand la machine de GitHub est chargée.
+  }, 60_000);
   it.each([1, 2, 4, 6, 9, 11, 14, 16, 25])(
     'le niveau %i se gagne, même en débutant',
     (n) => {
