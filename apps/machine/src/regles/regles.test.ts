@@ -5,9 +5,9 @@ import {
   eclairer,
   gagne,
   jouer,
-  libre,
   lire,
   NIVEAUX,
+  posable,
   reste,
   suivre,
   type Piece,
@@ -77,18 +77,91 @@ describe('la glace et les chutes', () => {
   });
 });
 
+describe('les cordes', () => {
+  const p = lire({
+    carte: ['....', '....', '.o..', '....', '...M'],
+    tiroir: ['ciseaux', 'ciseaux'],
+    cordes: [
+      { clou: [0, 0], vers: [1, 2] },
+      { clou: [3, 0], vers: [1, 2] },
+    ],
+  });
+  const gauche = piece('ciseaux', 0, 0);
+  const droite = piece('ciseaux', 3, 0);
+  it('coupée, l’une laisse le grain se balancer sous l’autre clou', () => {
+    expect(suivre(p, [], p.depart)).toBeNull();
+    const coupe = suivre(p, [gauche, droite], p.depart)!;
+    expect(coupe.quoi).toBe('coupe');
+    expect(suivre(p, [gauche, droite], coupe.etat)).toMatchObject({
+      quoi: 'balance',
+      fin: { x: 3, y: 3 },
+    });
+  });
+  it('l’ordre des coups de ciseaux change tout', () => {
+    expect(gagne(p, [gauche, droite], jouer(p, [gauche, droite]))).toBe(true);
+    expect(gagne(p, [droite, gauche], jouer(p, [droite, gauche]))).toBe(false);
+  });
+  it('les ciseaux ne vont que sur une corde, et rien d’autre n’y va', () => {
+    expect(posable(p, 'ciseaux', 0, 0)).toBe(true);
+    expect(posable(p, 'ciseaux', 2, 3)).toBe(false);
+    expect(posable(p, 'miroir', 0, 0)).toBe(false);
+  });
+});
+
+describe('les poulies', () => {
+  const niveau = {
+    tiroir: ['poids1', 'poids2', 'poids3'] as const,
+    poulies: [{ porte: [2, 3], charge: [0, 1], poids: 2 }] as const,
+  };
+  const p = lire({ carte: ['....', '....', '....', '.>.j'], ...niveau });
+  it('la porte ne monte que si l’autre côté est plus lourd', () => {
+    for (const [outil, monte] of [
+      ['poids1', false],
+      ['poids2', false],
+      ['poids3', true],
+    ] as const) {
+      const pieces = [piece(outil, 0, 1)];
+      expect(jouer(p, pieces).levees).toEqual([monte]);
+      expect(gagne(p, pieces, jouer(p, pieces))).toBe(monte);
+    }
+  });
+  it('une caisse tombée sur la nacelle la fait descendre avec elle', () => {
+    const q = lire({
+      carte: ['.....', '.X...', '.....', '.....', '>...j'],
+      tiroir: ['ciseaux'],
+      cordes: [{ clou: [1, 0], vers: [1, 1] }],
+      poulies: [{ porte: [3, 4], charge: [1, 2], poids: 2 }],
+    });
+    // Tant qu'une corde la tient, elle ne pèse pas.
+    expect(jouer(q, []).levees).toEqual([false]);
+    expect(jouer(q, [piece('ciseaux', 1, 0)])).toMatchObject({
+      levees: [true],
+      mobiles: [{ x: 1, y: 3 }],
+    });
+  });
+  it('la glace sous une caisse attachée retient la poulie', () => {
+    const q = lire({
+      carte: ['....', 'X...', 'g..<', '....', '>..j'],
+      tiroir: ['loupe'],
+      poulies: [{ porte: [2, 4], charge: [0, 1], poids: 0 }],
+    });
+    expect(suivre(q, [], q.depart)).toBeNull();
+    expect(jouer(q, [piece('loupe', 1, 2)]).levees).toEqual([true]);
+  });
+});
+
 describe('les niveaux', () => {
   it.each(NIVEAUX.map((n, i) => [i + 1, n] as const))(
     'le niveau %i a une seule solution',
     (_, n) => {
       const p = lire(n);
-      expect(n.carte).toHaveLength(8);
-      expect(n.carte.every((l) => l.length === 6)).toBe(true);
+      expect(p.hauteur).toBeGreaterThanOrEqual(8);
+      expect(n.carte.every((l) => l.length === p.largeur)).toBe(true);
       // Rien ne bouge et rien n'est gagné avant de poser un objet.
       expect(suivre(p, [], p.depart)).toBeNull();
       const toutes = solutions(p);
       expect(toutes).toHaveLength(1);
-      expect(toutes[0]!.every((q) => libre(p, q.x, q.y))).toBe(true);
+      expect(toutes[0]!.every((q) => posable(p, q.outil, q.x, q.y))).toBe(true);
       expect(reste(p, []).length).toBeGreaterThanOrEqual(toutes[0]!.length);
     },
   );
@@ -99,5 +172,26 @@ describe('les niveaux', () => {
         const carte = n.carte.map((l) => l.replace(/1/g, autre));
         expect(solutions(lire({ ...n, carte }), 1)).toHaveLength(0);
       }
+  });
+
+  it('une corde tendue ne traverse aucun obstacle', () => {
+    for (const n of NIVEAUX) {
+      const p = lire(n);
+      const pieces = solutions(p, 1)[0]!;
+      for (let e = suivre(p, pieces, p.depart); e; e = suivre(p, pieces, e.etat)) {
+        if (e.quoi !== 'balance' || e.fin.x !== e.corde.clou.x) continue;
+        const { clou } = e.corde;
+        const { y } = e.fin;
+        expect(p.murs.some((m) => m.x === clou.x && m.y > clou.y && m.y < y)).toBe(false);
+      }
+    }
+  });
+  it('dès qu’il y a une corde ou une poulie, la solution s’en sert', () => {
+    for (const n of NIVEAUX) {
+      const p = lire(n);
+      const fin = jouer(p, solutions(p, 1)[0]!);
+      expect(fin.levees.every(Boolean)).toBe(true);
+      expect(fin.coupes).toBe(p.cordes.length);
+    }
   });
 });

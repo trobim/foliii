@@ -1,12 +1,15 @@
-import { ENCRE, peindreObjet, peindrePlateau, type Vue } from './dessin';
+import { ENCRE, peindreObjet, peindrePlateau, pincer, type Vue } from './dessin';
 import type { Images } from './images';
 import type { Monde } from './mondes';
+import { finie, mouvement } from './mouvements';
 import {
   cause,
   eclairer,
   en,
   gagne,
-  libre,
+  placesDe,
+  poidsDe,
+  posable,
   suivre,
   type Case,
   type Cause,
@@ -37,10 +40,6 @@ interface Retours {
   gagne: () => void;
   rate: (cause: Cause) => void;
 }
-const FONTE = 0.9;
-/** Cases par seconde, au début d'une chute puis par seconde de plus. */
-const CHUTE = 4;
-const PESANTEUR = 14;
 
 /** Un niveau en cours : les doigts, l'essai, le dessin. */
 export class Partie {
@@ -61,6 +60,8 @@ export class Partie {
     sens: Sens;
     rang: number;
     origine: Posee | null;
+    /** Son tour parmi les objets posés. */
+    tour: number;
     depuis: Point;
     ou: Point;
     bouge: boolean;
@@ -212,8 +213,35 @@ export class Partie {
       y: Math.floor((p.y - this.coin.y) / this.c),
     };
   }
-  private posable({ x, y }: Case): boolean {
-    return libre(this.plateau, x, y) && !en(this.pieces, x, y);
+  /** À quelle distance du doigt est une corde ou une nacelle, en cases. */
+  private loin(outil: Outil, k: Case, p: Point): number {
+    const corde = outil === 'ciseaux' && this.plateau.cordes.find((q) => en([q.clou], k.x, k.y));
+    const { x, y } = corde ? pincer(corde, this.plateau.depart.mobiles[corde.mobile]!) : k;
+    return Math.hypot(
+      (p.x - this.coin.x) / this.c - x - 0.5,
+      (p.y - this.coin.y) / this.c - y - 0.5,
+    );
+  }
+  /** Où irait l'objet lâché là : les ciseaux vont à la corde la plus proche, un poids à sa nacelle. */
+  private viseePour(outil: Outil, p: Point): Case {
+    const places = placesDe(this.plateau, outil);
+    if (!places) return this.visee(p);
+    const proche = [...places]
+      .map((k) => ({ k, d: this.loin(outil, k, p) }))
+      .sort((a, b) => a.d - b.d)[0];
+    return proche && proche.d < 1.3 ? proche.k : this.visee(p);
+  }
+  /** Un poids ou des ciseaux prennent la place de ceux qui y sont ; le reste demande une case vide. */
+  private posable(outil: Outil, { x, y }: Case): boolean {
+    const pris = placesDe(this.plateau, outil) === null && en(this.pieces, x, y);
+    return !pris && posable(this.plateau, outil, x, y);
+  }
+  private touchee(p: Point): Posee | undefined {
+    const k = this.visee(p);
+    const ciseaux = this.pieces.find(
+      (q) => q.outil === 'ciseaux' && this.loin(q.outil, q, p) < 0.7,
+    );
+    return ciseaux ?? this.pieces.find((q) => q.outil !== 'ciseaux' && q.x === k.x && q.y === k.y);
   }
   /** L'objet tenu flotte au-dessus du doigt, pour qu'on voie où il va. */
   private flotte(): Point {
@@ -226,12 +254,12 @@ export class Partie {
       if (this.fini) this.revenir();
       return;
     }
-    const k = this.visee(p);
-    const posee = en(this.pieces, k.x, k.y);
+    const posee = this.touchee(p);
     if (posee) {
       this.choisi = null;
+      const tour = this.pieces.indexOf(posee);
       this.pieces = this.pieces.filter((q) => q !== posee);
-      this.tenu = { ...posee, origine: posee, depuis: p, ou: p, bouge: false, id, doigt };
+      this.tenu = { ...posee, origine: posee, tour, depuis: p, ou: p, bouge: false, id, doigt };
       this.sons.prend();
       return;
     }
@@ -253,6 +281,7 @@ export class Partie {
         sens: '/',
         rang,
         origine: null,
+        tour: this.pieces.length,
         depuis: p,
         ou: p,
         bouge: false,
@@ -262,11 +291,12 @@ export class Partie {
       this.sons.prend();
       return;
     }
-    if (this.choisi !== null && this.posable(k)) {
-      const rang = this.choisi;
-      this.poser({ outil: this.plateau.tiroir[rang]!, sens: '/', rang, ...k });
-      this.choisi = null;
-    }
+    if (this.choisi === null) return;
+    const outil = this.plateau.tiroir[this.choisi]!;
+    const k = this.viseePour(outil, p);
+    if (!this.posable(outil, k)) return;
+    this.poser({ outil, sens: '/', rang: this.choisi, ...k });
+    this.choisi = null;
   }
   glisser(p: Point, id: number): void {
     const t = this.tenu;
@@ -280,18 +310,23 @@ export class Partie {
   lacher(id: number, annule = false): void {
     const t = this.tenu;
     if (t?.id !== id) return;
-    const k = this.visee(this.flotte());
+    const { outil, sens, rang, origine, tour } = t;
+    const k = this.viseePour(outil, this.flotte());
     this.tenu = null;
-    const { outil, sens, rang, origine } = t;
     if (!t.bouge || annule) {
       if (!origine) return;
       if (outil === 'miroir' && !annule) {
         this.sons.tourne();
         this.poser({ ...origine, sens: sens === '/' ? '\\' : '/' }, false);
-      } else this.poser(origine, false);
+      } else if (outil === 'ciseaux' && !annule) {
+        // Un toucher change l'ordre : le premier passe dernier, le dernier passe premier.
+        const suivants = this.pieces.slice(tour).some((q) => q.outil === outil);
+        this.sons.tourne();
+        this.poser(origine, false, suivants ? this.pieces.length : 0);
+      } else this.poser(origine, false, tour);
       return;
     }
-    if (this.posable(k)) this.poser({ outil, sens, rang, ...k });
+    if (this.posable(outil, k)) this.poser({ outil, sens, rang, ...k });
     else if (
       origine &&
       k.x >= 0 &&
@@ -299,12 +334,15 @@ export class Partie {
       k.y >= 0 &&
       k.y < this.plateau.hauteur
     )
-      this.poser(origine);
+      this.poser(origine, true, tour);
     else this.retours.change();
   }
-  private poser(piece: Posee, bruit = true): void {
+  private poser(piece: Posee, bruit = true, tour = this.pieces.length): void {
     if (bruit) this.sons.pose();
-    this.pieces = [...this.pieces, piece];
+    const avant = this.pieces.slice(0, tour);
+    this.pieces = [...avant, piece, ...this.pieces.slice(tour)].filter(
+      (q) => q === piece || q.x !== piece.x || q.y !== piece.y,
+    );
     this.rebond = { piece, force: 1 };
     this.retours.change();
   }
@@ -319,7 +357,12 @@ export class Partie {
   /** Tous les grains sont éclairés, ou tout est posé : le bouton brille. */
   get pret(): boolean {
     const { plateau, pieces } = this;
-    if (plateau.chute) return pieces.length === plateau.tiroir.length;
+    if (plateau.chute) {
+      // Un seul poids par nacelle : les autres restent dans le tiroir.
+      const poids = plateau.tiroir.filter((o) => poidsDe(o)).length;
+      const nacelles = plateau.poulies.filter((q) => q.caisse === null).length;
+      return pieces.length === plateau.tiroir.length - poids + Math.min(poids, nacelles);
+    }
     return eclairer(plateau, pieces).allumes.size === plateau.grains.length;
   }
   lancer(): void {
@@ -359,8 +402,7 @@ export class Partie {
     const e = this.etape;
     if (e) {
       e.age += dt;
-      if (e.quoi.quoi === 'fond' ? e.age < FONTE : this.parcouru(e.age) < e.quoi.chemin.length)
-        return;
+      if (!finie(e.quoi, e.age)) return;
       this.etat = e.quoi.etat;
       this.etape = null;
       this.attente = 0.12;
@@ -370,7 +412,7 @@ export class Partie {
           this.pleines = true;
           this.sauter(m.x, m.y - 0.3);
         } else this.sons.pose();
-      }
+      } else if (e.quoi.quoi === 'leve') this.sons.pose();
       return;
     }
     const { allumes } = eclairer(plateau, pieces, this.etat);
@@ -384,8 +426,7 @@ export class Partie {
     const quoi = suivre(plateau, pieces, this.etat);
     if (quoi) {
       this.etape = { quoi, age: 0 };
-      if (quoi.quoi === 'fond') this.sons.fond();
-      else this.sons.tombe();
+      this.sons[quoi.quoi]();
       return;
     }
     this.fini = true;
@@ -396,9 +437,6 @@ export class Partie {
       this.sons.rate();
       this.retours.rate(cause(plateau, pieces, this.etat));
     }
-  }
-  private parcouru(age: number): number {
-    return CHUTE * age + (PESANTEUR * age * age) / 2;
   }
 
   // --- Le dessin -------------------------------------------------------------------------------
@@ -423,32 +461,25 @@ export class Partie {
       rebond: this.rebond,
     };
     const e = this.etape;
-    if (e?.quoi.quoi === 'fond') {
-      vue.etat = e.quoi.etat;
-      vue.fonte = { glaces: e.quoi.glaces, part: Math.min(1, e.age / FONTE) };
-    } else if (e?.quoi.quoi === 'tombe') {
-      const { rang, chemin } = e.quoi;
-      const points = [this.etat.mobiles[rang]!, ...chemin];
-      const d = Math.min(this.parcouru(e.age), chemin.length);
-      const i = Math.min(Math.floor(d), chemin.length - 1);
-      const [a, b] = [points[i]!, points[i + 1]!];
-      vue.vol = { rang, x: a.x + (b.x - a.x) * (d - i), y: a.y + (b.y - a.y) * (d - i) };
-    }
+    if (e) Object.assign(vue, mouvement(e.quoi, this.etat, e.age));
     const t = this.tenu;
     let main: { piece: Piece; ou: Point } | null = null;
+    if (t?.bouge) vue.cherche = t.outil;
+    else if (this.choisi !== null) vue.cherche = plateau.tiroir[this.choisi]!;
     if (t) {
       const ou = this.flotte();
-      const k = this.visee(ou);
-      const bonne = this.posable(k);
+      const k = this.viseePour(t.outil, ou);
+      const bonne = this.posable(t.outil, k);
       const piece = { outil: t.outil, sens: t.sens, rang: t.rang, ...k };
       main = { piece, ou };
       if (!t.bouge) {
-        if (t.origine) vue.pieces = [...this.pieces, t.origine];
+        if (t.origine)
+          vue.pieces = [...this.pieces.slice(0, t.tour), t.origine, ...this.pieces.slice(t.tour)];
         main = null;
       } else if (bonne) {
         // La lumière répond déjà : on voit ce que l'objet ferait là.
-        vue.pieces = [...this.pieces, piece];
-        vue.visee = { ...k, bonne };
+        vue.pieces = [...this.pieces.filter((q) => !en([k], q.x, q.y)), piece];
+        if (!placesDe(plateau, t.outil)) vue.visee = { ...k, bonne };
         main = null;
       }
     }

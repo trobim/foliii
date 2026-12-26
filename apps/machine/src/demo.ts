@@ -1,10 +1,11 @@
 import { ENCRE, peindrePlateau, type Vue } from './dessin';
 import type { Images } from './images';
 import type { Monde } from './mondes';
-import { lire, suivre, type Etape, type Etat, type Niveau, type Piece } from './regles';
+import { finie, mouvement } from './mouvements';
+import { eclairer, lire, suivre, type Niveau, type Piece } from './regles';
 
 /** Ce qu'on découvre : un mini plateau où l'objet arrive et montre son effet, sans un mot. */
-export type Decouverte = 'miroir' | 'verre' | 'prisme' | 'loupe' | 'trous';
+export type Decouverte = 'miroir' | 'verre' | 'prisme' | 'loupe' | 'trous' | 'ciseaux' | 'poids';
 
 const piece = (outil: Piece['outil'], x: number, y: number, sens: Piece['sens'] = '/'): Piece => ({
   outil,
@@ -12,12 +13,25 @@ const piece = (outil: Piece['outil'], x: number, y: number, sens: Piece['sens'] 
   y,
   sens,
 });
-const SCENES: Readonly<Record<Decouverte, { carte: Niveau['carte']; pieces: Piece[] }>> = {
+const SCENES: Readonly<Record<Decouverte, Omit<Niveau, 'tiroir'> & { pieces: Piece[] }>> = {
   miroir: { carte: ['..j.', '>...', '..j.'], pieces: [piece('miroir', 2, 1)] },
   verre: { carte: ['....', '>..r', '....'], pieces: [piece('rouge', 1, 1)] },
   prisme: { carte: ['.r..', '>..j', '.b..'], pieces: [piece('prisme', 1, 1)] },
   loupe: { carte: ['..o.', '>.g.', '..M.'], pieces: [piece('loupe', 1, 1)] },
   trous: { carte: ['>.1.', '....', '1..j'], pieces: [] },
+  ciseaux: {
+    carte: ['....', '....', '.o..', '....', '...M'],
+    cordes: [
+      { clou: [0, 0], vers: [1, 2] },
+      { clou: [3, 0], vers: [1, 2] },
+    ],
+    pieces: [piece('ciseaux', 0, 0), piece('ciseaux', 3, 0)],
+  },
+  poids: {
+    carte: ['....', '....', '....', '....', '.>.j'],
+    poulies: [{ porte: [2, 4], charge: [0, 1], poids: 1 }],
+    pieces: [piece('poids2', 0, 1)],
+  },
 };
 const DUREE = 4.6;
 /** Quand le doigt touche le miroir. */
@@ -59,19 +73,20 @@ export function montrer(
   monde: Monde,
   quoi: Decouverte,
 ): () => void {
-  const { carte, pieces } = SCENES[quoi];
-  const plateau = lire({ carte, tiroir: [] });
+  const { pieces, ...niveau } = SCENES[quoi];
+  const plateau = lire({ ...niveau, tiroir: [] });
   const g = toile.getContext('2d')!;
   const densite = Math.min(2, devicePixelRatio || 1);
   const c = 64;
   const marge = 22;
   toile.width = (plateau.largeur * c + marge * 2) * densite;
   toile.height = (plateau.hauteur * c + marge * 2) * densite;
+  const duree = quoi === 'ciseaux' ? 6 : DUREE;
   const debut = performance.now();
   let cadre = 0;
 
   const peindre = (maintenant: number): void => {
-    const temps = ((maintenant - debut) / 1000) % DUREE;
+    const temps = ((maintenant - debut) / 1000) % duree;
     const pose = temps > 1.1 ? pieces : [];
     const vue: Vue = { monde, plateau, pieces: pose, etat: plateau.depart, temps };
     if (quoi === 'miroir') {
@@ -81,20 +96,22 @@ export function montrer(
       if (temps > 1.9) vue.sautes = new Set(tourne && temps > TOUCHER + 0.6 ? [0, 1] : [0]);
       if (tourne && temps < TOUCHER + 0.3)
         vue.rebond = { piece: pieces[0]!, force: (TOUCHER + 0.3 - temps) / 0.3 };
-    } else if (quoi === 'loupe' && pose.length) {
-      const fonte: Etape | null = suivre(plateau, pose, plateau.depart);
-      const chute = fonte && suivre(plateau, pose, fonte.etat);
-      if (fonte?.quoi === 'fond' && chute?.quoi === 'tombe') {
-        const f = (temps - 1.5) / 0.9;
-        const t = (temps - 2.5) / 0.3;
-        const apres: Etat = t >= 1 ? chute.etat : fonte.etat;
-        if (f > 0) {
-          vue.etat = apres;
-          if (f < 1) vue.fonte = { glaces: fonte.glaces, part: f };
-          if (t > 0 && t < 1) vue.vol = { rang: 0, x: 2, y: t * t * 2 };
-          vue.pleines = t >= 1;
-        }
+    } else if (plateau.chute && pose.length) {
+      // On suit les règles, étape par étape, avec les mêmes mouvements que dans le jeu.
+      let etat = plateau.depart;
+      let age = temps - 1.7;
+      let e = suivre(plateau, pose, etat);
+      for (; e && age > 0; e = suivre(plateau, pose, etat)) {
+        let duree = 0;
+        while (!finie(e, duree)) duree += 0.02;
+        if (age < duree) break;
+        age -= duree + 0.12;
+        etat = e.etat;
       }
+      vue.etat = etat;
+      if (e && age > 0) Object.assign(vue, mouvement(e, etat, age));
+      if (!e && age > 0.2) vue.sautes = eclairer(plateau, pose, etat).allumes;
+      vue.pleines = etat.mobiles.some((m) => m.cuit);
     } else if (temps > (pieces.length ? 1.9 : 1.2)) {
       vue.sautes = new Set(plateau.grains.map((_, i) => i));
     }

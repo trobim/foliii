@@ -1,11 +1,12 @@
-import { debout, en, plein } from './plateau';
+import { barrages, debout, en, plein, surPlace } from './plateau';
 import type { Couleur, Etat, Lumiere, Piece, Plateau } from './types';
 
 /** Le chemin de la lumière, avec les objets posés et ce qui a déjà fondu ou bougé. */
 export function eclairer(p: Plateau, pieces: readonly Piece[], etat: Etat = p.depart): Lumiere {
   const sortie: Lumiere = { rayons: [], allumes: new Set(), fondus: new Set() };
   const vus = new Set<string>();
-  const obstacles = debout(etat);
+  const obstacles = [...debout(etat), ...barrages(p, etat)];
+  const outils = surPlace(pieces);
 
   const aller = (
     x0: number,
@@ -53,7 +54,7 @@ export function eclairer(p: Plateau, pieces: readonly Piece[], etat: Etat = p.de
         if (autre) aller(autre.x, autre.y, dx, dy, couleur, chaud);
         return;
       }
-      const piece = en(pieces, x, y);
+      const piece = en(outils, x, y);
       if (!piece) continue;
       finir(false);
       switch (piece.outil) {
@@ -69,10 +70,13 @@ export function eclairer(p: Plateau, pieces: readonly Piece[], etat: Etat = p.de
           return;
         case 'loupe':
           return aller(x, y, dx, dy, couleur, true);
-        default:
+        case 'rouge':
+        case 'bleu':
           // Un verre ne laisse passer que sa couleur.
           if (couleur === 'blanc' || couleur === piece.outil)
             aller(x, y, dx, dy, piece.outil, chaud);
+          return;
+        default:
           return;
       }
     }

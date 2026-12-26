@@ -18,19 +18,43 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 /** `?robot` : chaque niveau ouvert se résout tout seul. */
 const robot = new URLSearchParams(location.search).has('robot');
 
-/** Le milieu des étapes sur l'image du chemin, en pour cent, de bas en haut. */
-const ETAPES: readonly (readonly [number, number])[] = [
-  [50, 91.5],
-  [40, 80.5],
-  [64, 73.5],
-  [74, 64],
-  [55, 54],
-  [54, 44],
-  [70, 35],
-  [49, 25],
-  [30, 16.5],
-  [46, 8],
+/**
+ * Le chemin est une image qui se répète : d'abord ses saisons, puis une bande où la neige
+ * redevient potager. Mesures en pixels de l'image.
+ */
+const PEINT = { large: 1200, saisons: 2150, tour: 2650 };
+/** Le milieu des étapes de chaque tour : en travers en pour cent, et en pixels depuis le bas. */
+const TOURS: readonly (readonly (readonly [number, number])[])[] = [
+  [
+    [50, 183],
+    [40, 419],
+    [64, 570],
+    [74, 774],
+    [55, 989],
+    [54, 1204],
+    [70, 1398],
+    [49, 1613],
+    [30, 1795],
+    [46, 1978],
+  ],
+  [
+    [66, -400],
+    [35, -130],
+    [50, 183],
+    [40, 419],
+    [70, 667],
+    [66, 892],
+    [54, 1161],
+    [70, 1398],
+    [42, 1688],
+    [46, 1978],
+  ],
 ];
+const HAUT = PEINT.saisons + (TOURS.length - 1) * PEINT.tour;
+/** Les mêmes, en pour cent de tout le chemin. */
+const ETAPES = TOURS.flatMap((tour, t) =>
+  tour.map(([x, y]) => [x, 100 - ((y + t * PEINT.tour) / HAUT) * 100] as const),
+);
 /** Au premier niveau où l'objet sert, une petite scène montre son effet. */
 const NOUVEAUTES: Readonly<Record<number, Decouverte>> = {
   1: 'miroir',
@@ -38,6 +62,8 @@ const NOUVEAUTES: Readonly<Record<number, Decouverte>> = {
   4: 'verre',
   6: 'prisme',
   9: 'trous',
+  11: 'ciseaux',
+  14: 'poids',
 };
 const CLE = 'popcorn-machine.finis';
 
@@ -81,6 +107,7 @@ function montrerCarte(): void {
   $('#jeu').hidden = true;
   const chemin = $('#chemin');
   chemin.style.backgroundImage = `url(${adresse('carte')})`;
+  chemin.style.aspectRatio = `${PEINT.large} / ${HAUT}`;
   chemin.innerHTML = ETAPES.map((_, i) => {
     const etat = i < finis ? 'fait' : i === finis ? 'courant' : 'ferme';
     const popcorn = etat === 'fait' ? `<img src="${adresse('popcorn')}" alt="" />` : '';
@@ -96,7 +123,7 @@ function montrerCarte(): void {
   // neige, un peu plus bas que l'étape pour laisser les boutons des coins libres.
   const [gauche, haut] =
     finis >= ETAPES.length - 1
-      ? ['74%', '18%']
+      ? ['74%', `${(387 / HAUT) * 100}%`]
       : [`calc(${ici[0]}% + ${ici[0] > 50 ? -1 : 1} * 1.32 * var(--rond))`, `${ici[1]}%`];
   const marcheur = new Image();
   marcheur.className = 'marcheur';
@@ -149,7 +176,18 @@ function rafraichir(): void {
   humeur('pense');
   // Les deux premiers niveaux apprennent les deux gestes : poser, puis tourner.
   const aTourner = niveau <= 2 && pieces.length > 0 && pieces.every((q) => q.sens === '/');
-  dire(pret ? '' : aTourner ? MOTS.tourne : niveau === 1 && !pieces.length ? MOTS.glisse : '');
+  const aRanger = niveau === 11 && pret;
+  dire(
+    aRanger
+      ? MOTS.ordre
+      : pret
+        ? ''
+        : aTourner
+          ? MOTS.tourne
+          : niveau === 1 && !pieces.length
+            ? MOTS.glisse
+            : '',
+  );
 }
 function ouvrirNiveau(n: number): void {
   niveau = n;

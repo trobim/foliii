@@ -586,7 +586,7 @@ const glace: Monde = {
   },
 };
 
-/** Les niveaux de chaque monde, dans l'ordre du chemin. */
+/** Les niveaux de chaque monde, dans l'ordre du chemin ; après dix, on recommence. */
 const ORDRE: readonly (readonly [Monde, number])[] = [
   [prairie, 3],
   [cuisine, 2],
@@ -594,7 +594,7 @@ const ORDRE: readonly (readonly [Monde, number])[] = [
   [glace, 3],
 ];
 export function mondeDe(niveau: number): Monde {
-  let reste = niveau;
+  let reste = ((niveau - 1) % 10) + 1;
   for (const [monde, combien] of ORDRE) if ((reste -= combien) <= 0) return monde;
   return glace;
 }

@@ -80,8 +80,7 @@ a {
   position: relative;
   left: calc((100vw - var(--large)) / 2);
   width: var(--large);
-  aspect-ratio: 1200 / 2150;
-  background-size: 100% 100%;
+  background: 0 100% / 100% auto repeat-y;
 }
 .etape {
   position: absolute;

@@ -273,3 +273,151 @@ export function peindreMarmite(g: Toile, x: number, y: number, c: number): void 
   boite(g, x + c * 0.25, y + c * 0.46, c * 0.08, c * 0.3, c * 0.04, '#ff9d92');
   boite(g, x + c * 0.08, y + c * 0.24, c * 0.84, c * 0.13, c * 0.06, '#f0736c', trait);
 }
+
+// --- Les cordes et les poulies ---------------------------------------------------------------------
+
+type Lieu = readonly [number, number];
+function disque(g: Toile, x: number, y: number, r: number, fond: string, trait = 0): void {
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fillStyle = fond;
+  g.fill();
+  if (!trait) return;
+  g.strokeStyle = ENCRE;
+  g.lineWidth = trait;
+  g.stroke();
+}
+/** Une corde torsadée ; `halo` l'entoure de clair quand on peut y poser des ciseaux. */
+export function peindreCorde(g: Toile, points: readonly Lieu[], c: number, halo = 0): void {
+  const tracer = (largeur: number, couleur: string): void => {
+    g.beginPath();
+    for (const [x, y] of points) g.lineTo(x, y);
+    g.lineWidth = largeur * c;
+    g.strokeStyle = couleur;
+    g.stroke();
+  };
+  g.lineJoin = g.lineCap = 'round';
+  if (halo) tracer(0.42, `rgb(255 244 170 / ${halo})`);
+  tracer(0.17, ENCRE);
+  tracer(0.095, '#e9c98b');
+  g.save();
+  g.setLineDash([c * 0.047, c * 0.11]);
+  g.lineCap = 'butt';
+  tracer(0.08, '#b98d4e');
+  g.restore();
+}
+export function peindreClou(g: Toile, x: number, y: number, c: number): void {
+  disque(g, x, y, c * 0.17, '#9aa7b5', c * 0.045);
+  disque(g, x - c * 0.045, y - c * 0.06, c * 0.055, '#dfe6ec');
+}
+export function peindreRoue(g: Toile, x: number, y: number, c: number, tourne: number): void {
+  disque(g, x, y, c * 0.38, '#d99a5c', c * 0.045);
+  disque(g, x, y, c * 0.26, '#f0bd77', c * 0.035);
+  // Trois rayons : on la voit tourner.
+  g.strokeStyle = '#a8682f';
+  g.lineWidth = c * 0.05;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const a = tourne + (i * Math.PI * 2) / 3;
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * c * 0.21, y + Math.sin(a) * c * 0.21);
+  }
+  g.stroke();
+  disque(g, x, y, c * 0.085, '#9aa7b5', c * 0.035);
+}
+/** Le poids se compte en points, sur les poids comme sur les portes. */
+function peindrePoints(g: Toile, x: number, y: number, c: number, combien: number): void {
+  for (let i = 0; i < combien; i++)
+    disque(g, x + (i - (combien - 1) / 2) * c * 0.23, y, c * 0.085, '#ffffff', c * 0.035);
+}
+/** Un poids en fonte ; `y` est le milieu de sa case. */
+export function peindrePoids(g: Toile, x: number, y: number, c: number, combien: number): void {
+  const [l, h] = [c * (0.27 + combien * 0.07), c * (0.2 + combien * 0.05)];
+  g.strokeStyle = ENCRE;
+  g.lineWidth = c * 0.065;
+  g.beginPath();
+  g.arc(x, y - h - c * 0.03, c * 0.11, Math.PI, 0);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(x - l * 0.8, y - h);
+  g.lineTo(x + l * 0.8, y - h);
+  g.lineTo(x + l, y + h);
+  g.lineTo(x - l, y + h);
+  g.closePath();
+  g.fillStyle = '#5e6b7c';
+  g.fill();
+  g.lineJoin = 'round';
+  g.lineWidth = c * 0.047;
+  g.stroke();
+  peindrePoints(g, x, y + c * 0.03, c, combien);
+}
+/** Une balançoire pendue à la poulie : c'est là que se pose un poids. */
+export function peindreNacelle(g: Toile, x: number, y: number, c: number, halo = 0): void {
+  if (halo) disque(g, x, y + c * 0.05, c * 0.52, `rgb(255 244 170 / ${halo})`);
+  const cote = c * 0.42;
+  peindreCorde(
+    g,
+    [
+      [x - cote, y + cote],
+      [x, y - c * 0.52],
+      [x + cote, y + cote],
+    ],
+    c * 0.8,
+  );
+  boite(g, x - c * 0.48, y + c * 0.35, c * 0.96, c * 0.14, c * 0.06, '#b8733d', c * 0.045);
+}
+/** Une porte haute de deux cases ; `y` est le milieu de celle du bas. */
+export function peindrePorte(g: Toile, x: number, y: number, c: number, poids: number): void {
+  const [gauche, haut] = [x - c * 0.47, y - c * 1.44];
+  boite(g, x - c * 0.13, haut - c * 0.1, c * 0.26, c * 0.16, c * 0.05, '#5e6b7c', c * 0.045);
+  boite(g, gauche, haut, c * 0.94, c * 1.9, c * 0.1, '#6d7f94', c * 0.05);
+  boite(g, gauche + c * 0.12, haut + c * 0.12, c * 0.7, c * 1.66, c * 0.07, '#8fa2b7', c * 0.035);
+  peindrePoints(g, x, y - c * 0.49, c, poids);
+}
+/** Des ciseaux ouverts, les lames vers `angle`, le milieu en (x, y). */
+export function peindreCiseaux(g: Toile, x: number, y: number, c: number, angle: number): void {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.scale(c / 64, c / 64);
+  g.lineJoin = 'round';
+  g.strokeStyle = ENCRE;
+  for (const s of [1, -1]) {
+    g.save();
+    g.scale(1, s);
+    g.beginPath();
+    g.moveTo(-10, 4);
+    g.lineTo(22, -13);
+    g.quadraticCurveTo(27, -6, 18, -2);
+    g.lineTo(-8, 10);
+    g.closePath();
+    g.fillStyle = '#dfe6ec';
+    g.fill();
+    g.lineWidth = 3;
+    g.stroke();
+    g.beginPath();
+    g.ellipse(-22, 12, 12, 8.5, -0.5, 0, 7);
+    g.lineWidth = 10;
+    g.stroke();
+    g.lineWidth = 5;
+    g.strokeStyle = '#e2403b';
+    g.stroke();
+    g.restore();
+  }
+  disque(g, -3, 0, 3.5, '#5e6b7c', 2);
+  g.restore();
+}
+/** Le numéro d'un coup de ciseaux. */
+export function peindreNumero(g: Toile, x: number, y: number, c: number, numero: number): void {
+  disque(g, x, y, c * 0.2, '#ffd93d', c * 0.045);
+  g.fillStyle = ENCRE;
+  g.font = `900 ${c * 0.3}px 'Nunito Variable', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(numero), x, y + c * 0.02);
+}
+/** Une petite étagère : elle porte ce qui n'a rien dessous. */
+export function peindreEtagere(g: Toile, x: number, y: number, c: number): void {
+  boite(g, x - c * 0.36, y + c * 0.36, c * 0.72, c * 0.1, c * 0.03, '#c17c45', c * 0.04);
+}

@@ -1,11 +1,20 @@
 import {
   ENCRE,
+  peindreCiseaux,
+  peindreClou,
+  peindreCorde,
   peindreEclat,
   peindreEquerres,
+  peindreEtagere,
   peindreGlace,
   peindreGlacon,
   peindreMarmite,
+  peindreNacelle,
+  peindreNumero,
+  peindrePoids,
+  peindrePorte,
   peindrePrisme,
+  peindreRoue,
   peindreSocle,
   peindreTrou,
   peindreVerre,
@@ -13,10 +22,16 @@ import {
 import type { Images, NomImage } from './images';
 import type { Monde } from './mondes';
 import {
+  cordesDe,
+  COURSE,
   eclairer,
+  en,
+  poidsDe,
   type Case,
+  type Corde,
   type Couleur,
   type Etat,
+  type Outil,
   type Piece,
   type Plateau,
   type Rayon,
@@ -43,6 +58,10 @@ export interface Vue {
   sautes?: ReadonlySet<number>;
   /** Mobile en train de tomber, à la place de sa case. */
   vol?: { rang: number; x: number; y: number };
+  /** Poulie en train de bouger, de 0 à 1, et l'état d'arrivée. */
+  monte?: { rang: number; part: number; apres: Etat };
+  /** Outil tenu ou choisi qui ne va qu'à certaines places : elles s'éclairent. */
+  cherche?: Outil | null;
   /** Glaçons en train de fondre, de 0 à 1. */
   fonte?: { glaces: readonly Case[]; part: number };
   /** Marmites pleines. */
@@ -51,6 +70,14 @@ export interface Vue {
   visee?: (Case & { bonne: boolean }) | null;
   /** Objet posé qu'on vient de toucher : il rebondit, de 1 à 0. */
   rebond?: { piece: Case; force: number } | null;
+}
+
+/** Où tiennent les ciseaux sur une corde, et leur angle : les lames en travers, les anneaux dehors. */
+export function pincer({ clou }: Corde, m: Case): Case & { angle: number } {
+  const [x, y] = [clou.x + (m.x - clou.x) * 0.45, clou.y + (m.y - clou.y) * 0.45];
+  const angle =
+    Math.atan2(m.y - clou.y, m.x - clou.x) + (m.x > clou.x + 0.01 ? -1 : 1) * (Math.PI / 2);
+  return { x, y, angle };
 }
 
 /** Dessine un plateau ; `c` est le côté d'une case, l'origine son coin haut gauche. */
@@ -91,11 +118,46 @@ export function peindrePlateau(
     g.fill();
   }
 
-  const miroirs = pieces.filter((q) => q.outil === 'miroir');
   const elan = (q: Case): number => {
     const b = vue.rebond;
     return b && b.piece.x === q.x && b.piece.y === q.y ? Math.sin(b.force * Math.PI) * 0.18 : 0;
   };
+
+  // --- Les poulies : la porte, la nacelle ou la caisse, et la corde qui les relie ---
+  const eclat = 0.55 + 0.25 * Math.sin(temps * 6);
+  const descente = (rang: number): number =>
+    COURSE * (vue.monte?.rang === rang ? vue.monte.part : etat.levees[rang] ? 1 : 0);
+  p.poulies.forEach(({ porte, charge, poids, caisse }, i) => {
+    const d = descente(i);
+    const [px, cx] = [milieu(porte.x), milieu(charge.x)];
+    const axe = milieu(0);
+    const [bp, bc] = [milieu(porte.y - d) - c * 1.5, milieu(charge.y + d) - c * 0.45];
+    const sens = Math.sign(cx - px);
+    const r = c * 0.36;
+    peindreCorde(
+      g,
+      [
+        [px, Math.max(axe, bp)],
+        [px, axe - r * 0.3],
+        [px + sens * r * 0.4, axe - r],
+        [cx - sens * r * 0.4, axe - r],
+        [cx, axe - r * 0.3],
+        [cx, bc],
+      ],
+      c,
+    );
+    for (const x of [px, cx]) peindreRoue(g, x, axe, c, sens * d * 2.6);
+    peindrePorte(g, px, milieu(porte.y - d), c, poids);
+    if (caisse !== null) return;
+    const pose = en(pieces, charge.x, charge.y);
+    const y = milieu(charge.y + d);
+    peindreNacelle(g, cx, y, c, vue.cherche && poidsDe(vue.cherche) ? eclat : 0);
+    if (!pose) return;
+    const n = poidsDe(pose.outil);
+    peindrePoids(g, cx, y + c * (0.14 - n * 0.05), c * (1 + elan(pose)), n);
+  });
+
+  const miroirs = pieces.filter((q) => q.outil === 'miroir');
   for (const q of miroirs) peindreSocle(g, milieu(q.x), milieu(q.y), c, q.sens);
 
   // --- La lumière ---
@@ -176,6 +238,8 @@ export function peindrePlateau(
       }
       if (vue.sautes?.has(i)) return poser('popcorn', x, y, 1.05, 0.04);
       ombre(x, y, 0.24);
+      if (p.chute && y + 1 < p.hauteur && !en(p.murs, x, y + 1))
+        peindreEtagere(g, milieu(x), milieu(y), c);
       const nom = couleur === 'rouge' ? 'grain-rouge' : couleur === 'bleu' ? 'grain-bleu' : 'jaune';
       // Un grain bien éclairé frétille : il est prêt à sauter.
       poser(nom, x, y, 0.86, 0.02, allume ? Math.sin(temps * 26 + i) * 0.13 : 0);
@@ -201,10 +265,32 @@ export function peindrePlateau(
       peindreGlacon(g, x * c, y * c, c, f * 0.9);
       g.globalAlpha = 1;
     });
+  const place = (i: number): Case => {
+    const m = etat.mobiles[i]!;
+    if (vue.vol?.rang === i) return vue.vol;
+    const y = vue.monte ? m.y + (vue.monte.apres.mobiles[i]!.y - m.y) * vue.monte.part : m.y;
+    return { x: m.x, y };
+  };
+  // Les cordes restent derrière ce qu'elles portent ; coupées, il en pend un bout.
+  const tendues = cordesDe(p, pieces, etat);
+  p.cordes.forEach((q) =>
+    ajouter(-2, () => {
+      const [x, y] = [milieu(q.clou.x), milieu(q.clou.y)];
+      const m = place(q.mobile);
+      const tendue = tendues.includes(q);
+      peindreCorde(
+        g,
+        [[x, y], tendue ? [milieu(m.x), milieu(m.y) - c * 0.1] : [x, y + c * 0.62]],
+        c,
+        tendue && vue.cherche === 'ciseaux' ? eclat : 0,
+      );
+      peindreClou(g, x, y, c);
+    }),
+  );
   etat.mobiles.forEach((m, i) => {
     const vol = vue.vol?.rang === i ? vue.vol : null;
     if (m.cuit && !vol) return;
-    const { x, y } = vol ?? m;
+    const { x, y } = place(i);
     ajouter(y + 0.1, () =>
       m.genre === 'grain'
         ? poser('jaune', x, y, 0.95, -0.13, vol ? Math.sin(temps * 14) * 0.25 : 0)
@@ -212,7 +298,23 @@ export function peindrePlateau(
     );
   });
   for (const piece of pieces) {
-    if (piece.outil === 'miroir') continue;
+    if (piece.outil === 'miroir' || poidsDe(piece.outil)) continue;
+    if (piece.outil === 'ciseaux') {
+      const corde = p.cordes.find((q) => q.clou.x === piece.x && q.clou.y === piece.y);
+      if (!corde || !tendues.includes(corde)) continue;
+      const { x, y, angle } = pincer(corde, place(corde.mobile));
+      const ordre = pieces.filter((q) => q.outil === 'ciseaux').indexOf(piece) + 1;
+      ajouter(90, () => {
+        const k = c * (1 + elan(piece));
+        peindreCiseaux(g, milieu(x), milieu(y), k, angle);
+        if (p.cordes.length < 2) return;
+        // Le numéro se tient au bout des anneaux.
+        const loin = -0.62 * c;
+        const [dx, dy] = [Math.cos(angle) * loin, Math.sin(angle) * loin];
+        peindreNumero(g, milieu(x) + dx, milieu(y) + dy, k, ordre);
+      });
+      continue;
+    }
     ajouter(piece.y, () => {
       if (piece.outil !== 'prisme') ombre(piece.x, piece.y);
       peindreObjet(g, images, piece, milieu(piece.x), milieu(piece.y), c * (1 + elan(piece)));
@@ -235,7 +337,11 @@ export function peindreObjet(
     return peindreGlace(g, x, y, c, piece.sens);
   }
   if (piece.outil === 'prisme') return peindrePrisme(g, x, y, c);
-  if (piece.outil !== 'loupe') return peindreVerre(g, x, y, c, piece.outil);
+  if (piece.outil === 'rouge' || piece.outil === 'bleu')
+    return peindreVerre(g, x, y, c, piece.outil);
+  if (piece.outil === 'ciseaux') return peindreCiseaux(g, x, y, c * 1.05, -0.5);
+  if (piece.outil !== 'loupe')
+    return peindrePoids(g, x, y + c * 0.05, c * 0.92, poidsDe(piece.outil));
   const t = c * COUVRE;
-  g.drawImage(images[piece.outil], x - t / 2, y - t / 2, t, t);
+  g.drawImage(images.loupe, x - t / 2, y - t / 2, t, t);
 }

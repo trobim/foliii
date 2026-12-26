@@ -88,5 +88,3 @@ for nom, (x0, y0, x1, y1), large in (
     jaune = (r > 140) & (v > 110) & (b < 150) & (r - v < 65)  # ombres comprises
     bleu = (abs(r - 143) < 14) & (abs(v - 205) < 14) & (abs(b - 238) < 14)
     ecrire(nom, detourer(bout, jaune | bleu), (large, round(large * (y1 - y0) / (x1 - x0))))
-carte = cv2.imread(str(SOURCES / "PMK-carte-1.png"))
-ecrire("carte", carte, (1200, 2150), 80)

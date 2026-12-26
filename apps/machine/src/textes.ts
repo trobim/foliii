@@ -5,12 +5,13 @@ import type { Cause } from './regles';
 export const MOTS = traduire({
   glisse: 'Glisse le miroir sur le plateau.',
   tourne: 'Touche le miroir pour le tourner.',
+  ordre: 'Touche-les pour changer l’ordre.',
   lancer: 'Lancer',
   revenir: 'Recommencer',
   gagne: 'Pop !',
   suivant: 'Suivant',
   carte: 'Carte',
-  fini: 'Tu as fini les 10 premiers niveaux ! La suite du chemin arrive bientôt.',
+  fini: 'Tu as fini les 20 premiers niveaux ! La suite du chemin arrive bientôt.',
   compris: 'OK',
   menu: 'Menu',
   fermer: 'Fermer',
@@ -34,4 +35,6 @@ export const DECOUVERTES: Readonly<Record<Decouverte, string>> = traduire({
   prisme: 'Le prisme',
   loupe: 'La loupe',
   trous: 'Les trous jumeaux',
+  ciseaux: 'Les cordes',
+  poids: 'La poulie',
 });

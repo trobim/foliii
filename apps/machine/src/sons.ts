@@ -71,6 +71,10 @@ export class Sons {
   rate = (): void => this.note(260, 0.35, 0.14, 130);
   fond = (): void => this.note(1200, 0.5, 0.05, 1900);
   tombe = (): void => this.note(620, 0.28, 0.1, 240);
+  balance = (): void => this.note(300, 0.7, 0.09, 190);
+  leve = (): void =>
+    [0, 0.2, 0.4, 0.6].forEach((r, i) => this.note(180 + i * 25, 0.12, 0.12, 150 + i * 25, r));
+  coupe = (): void => [0, 0.09].forEach((r) => this.note(1900, 0.05, 0.12, 900, r));
   saute = (): void => this.note(340 + Math.random() * 200, 0.08, 0.22, 900);
   pop(): void {
     for (let i = 0; i < 16; i++) this.note(300 + ((i * 97) % 260), 0.06, 0.2, 700, i * 0.05);

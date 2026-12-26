@@ -1,6 +1,6 @@
 import { gagne, jouer, suivre } from './essai';
 import { eclairer } from './lumiere';
-import { en, libre, reste } from './plateau';
+import { en, libre, placesDe, reste } from './plateau';
 import type { Case, Etat, Piece, Plateau } from './types';
 
 /** Les cases où un objet de plus changerait quelque chose : sur la lumière, ou sur une chute. */
@@ -24,6 +24,7 @@ function utiles(p: Plateau, pieces: readonly Piece[]): Case[] {
     etat = e.etat;
     eclairees(etat);
     if (e.quoi === 'tombe') for (const c of e.chemin) noter(c.x, c.y);
+    if (e.quoi === 'balance') noter(e.fin.x, e.fin.y);
   }
   return [...vues.values()];
 }
@@ -34,7 +35,12 @@ export function solutions(p: Plateau, max = 50): Piece[][] {
   const vus = new Set<string>();
   const cle = (l: readonly Piece[]): string =>
     l
-      .map((q) => `${q.outil}${q.x}${q.y}${q.outil === 'miroir' ? q.sens : ''}`)
+      .map((q) =>
+        // L'ordre des coups de ciseaux compte.
+        q.outil === 'ciseaux'
+          ? `ciseaux${q.x}${q.y}n${l.filter((r) => r.outil === 'ciseaux').indexOf(q)}`
+          : `${q.outil}${q.x}${q.y}${q.outil === 'miroir' ? q.sens : ''}`,
+      )
       .sort()
       .join();
   const explorer = (pieces: Piece[]): void => {
@@ -46,7 +52,8 @@ export function solutions(p: Plateau, max = 50): Piece[][] {
       return;
     }
     for (const outil of new Set(reste(p, pieces)))
-      for (const { x, y } of utiles(p, pieces))
+      for (const { x, y } of placesDe(p, outil)?.filter((k) => !en(pieces, k.x, k.y)) ??
+        utiles(p, pieces))
         for (const sens of outil === 'miroir' ? (['/', '\\'] as const) : (['/'] as const))
           explorer([...pieces, { outil, x, y, sens }]);
   };
