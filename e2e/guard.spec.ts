@@ -31,6 +31,14 @@ const caseDe = (page: Page, rang: number, col: number) =>
     [rang, col],
   );
 
+/** Lit les présentations l'une après l'autre : terrain, épreuve, gardes de ce monde. */
+async function lirePresentations(page: Page): Promise<void> {
+  const fenetre = page.getByRole('dialog');
+  await expect(fenetre).toBeVisible();
+  for (let k = 0; k < 5 && (await fenetre.isVisible()); k++) await bouton(page, 'OK').click();
+  await expect(fenetre).toBeHidden();
+}
+
 test.beforeEach(async ({ page }) => {
   // Un téléphone se tient couché, comme pour Popcorn Metal ; debout, le jeu demande de le tourner.
   if (page.viewportSize()!.width <= 600) await page.setViewportSize({ width: 860, height: 400 });
@@ -85,11 +93,40 @@ test('Popcorn Guard : le menu et la pause', async ({ page }) => {
   await bouton(page, 'Fermer').click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.goto('/guard/?niveau=61');
+  await lirePresentations(page);
   await bouton(page, 'Pause').click();
   await expect(page.getByRole('dialog')).toContainText('Niveau 61');
   await page.screenshot({ path: 'test-results/guard-pause.png' });
   await bouton(page, 'Reprendre').click();
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('Popcorn Guard : un monde présente ses propres gardes', async ({ page }) => {
+  await page.goto('/guard/?niveau=43');
+  const ok = bouton(page, 'OK');
+  for (const titre of ['Attention, ça chauffe', 'Sous tes pieds', 'Qui s’y frotte s’y pique']) {
+    await expect(page.getByRole('heading', { name: titre })).toBeVisible();
+    await ok.click();
+  }
+  // Huit cartes, sur une seule ligne et entières à l'écran.
+  const cartes = page.locator('#cartes .carte');
+  await expect(cartes).toHaveCount(8);
+  const places = await cartes.evaluateAll((c) => c.map((x) => x.getBoundingClientRect().toJSON()));
+  const { width } = page.viewportSize()!;
+  for (const p of places) {
+    expect(p.y).toBe(places[0].y);
+    expect(p.width).toBeGreaterThan(44);
+    expect(p.right).toBeLessThanOrEqual(width);
+  }
+  // Piquou est le seul à pouvoir s'asseoir sur un geyser.
+  const [rang, col] = await page.evaluate(() => {
+    const o = (window as unknown as Fenetre).popcornGuard.partie.objets[0]!;
+    return [o.rang, o.col];
+  });
+  await bouton(page, 'Piquou, 4 popcorns').click();
+  await page.mouse.click(...(await caseDe(page, rang!, col!)));
+  expect(await gardes(page)).toEqual([['piquou', rang, col]]);
+  await page.screenshot({ path: 'test-results/guard-piquou.png' });
 });
 
 test('Popcorn Guard : glisser une carte jusqu’au jardin', async ({ page }) => {
@@ -128,6 +165,7 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
 }) => {
   const tourner = page.getByText('Tourne ton téléphone, le foin t’attend.');
   await page.goto('/guard/?niveau=61');
+  await lirePresentations(page);
   await expect(bouton(page, 'Pause')).toBeVisible();
   await expect(tourner).toBeHidden();
   await page.setViewportSize({ width: 412, height: 839 });
@@ -301,8 +339,7 @@ test('Popcorn Guard : les épreuves se jouent au doigt, et le cadeau de Piquou s
   const ouvrir = async (n: number, titre: string) => {
     await page.goto(`/guard/?niveau=${n}`);
     await expect(page.getByRole('heading', { name: titre })).toBeVisible();
-    await bouton(page, 'OK').click();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await lirePresentations(page);
   };
 
   // Le bowling : toucher un rang y envoie la première boule.
@@ -383,8 +420,7 @@ test('Popcorn Guard : chaque monde a son terrain', async ({ page }) => {
     await page.goto(`/guard/?niveau=${n}`);
     await expect(page.getByRole('heading', { name: titre })).toBeVisible();
     await decor;
-    await bouton(page, 'OK').click();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await lirePresentations(page);
     if (n === 23) {
       // Un champignon éteint s'allume au doigt.
       const { rang, col } = (await partie()).objets[1]!;

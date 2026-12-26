@@ -20,12 +20,14 @@ import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
-  PREMIERE_EPREUVE,
+  RENFORTS_DES,
   aPopcorn,
   creerNiveau,
   mondeDe,
   etoilesDe,
   popcornEnPlus,
+  estRenfort,
+  renfortsDe,
   type Defenseur,
   type Niveau,
   type Partie,
@@ -39,6 +41,7 @@ import {
   NEUF,
   NOMS,
   NOUVEAUTES,
+  RENFORTS,
   SURPRISES,
   TERRAINS,
   VICTOIRES,
@@ -313,20 +316,22 @@ function voirCarte(): void {
 function direLesNouveautes(): void {
   const { niveau: ou } = compte.progression;
   if (fenetre.open || !nouveautes.aMontrer(ou > 1)) return;
-  const pret = ou >= PREMIERE_EPREUVE;
+  // Tout droit chez le dernier arrivé parmi ceux qu'il peut déjà croiser.
+  const arrivee = Math.max(0, ...Object.values(RENFORTS_DES).filter((n) => n <= ou));
+  const pret = arrivee > 0;
   const vu = (): void => {
     nouveautes.noter();
     fermer();
   };
   const essayer = (): void => {
     vu();
-    lancer(PREMIERE_EPREUVE);
+    lancer(arrivee);
   };
   ouvrir(
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
       IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
-      ou > PREMIERE_EPREUVE ? NEUF.texte : NEUF.plusTard,
+      pret ? NEUF.texte : NEUF.plusTard,
     ),
     [
       pret
@@ -357,10 +362,13 @@ function voirClassement(): void {
 
 /** Les épreuves et les terrains déjà expliqués sur cet appareil. En essai, on explique toujours. */
 const cleVues = 'popcorn-guard.epreuves-vues';
-function aPresenter({ genre, terrain }: Niveau): Nouveaute[] {
+function aPresenter({ numero, monde, genre, terrain }: Niveau): Nouveaute[] {
   return [
     ...(terrain && jamaisVu(terrain.quoi) ? [TERRAINS[terrain.quoi]] : []),
     ...(genre !== 'garde' && jamaisVu(genre) ? [EPREUVES[genre]] : []),
+    ...renfortsDe(numero, monde, genre)
+      .filter(jamaisVu)
+      .map((q) => RENFORTS[q]),
   ];
 }
 function jamaisVu(quoi: string): boolean {
@@ -386,9 +394,10 @@ function lancer(numero: number): void {
   $('#jeu').classList.toggle('sans-popcorn', !aPopcorn(niveau));
   cartes.className = { quilles: 'file boules', train: 'file train' }[genre as string] ?? '';
   const debut = genre === 'train' ? image('loco', 'loco') : '';
+  $('#barre').style.setProperty('--n', String(Math.max(6, niveau.equipe.length)));
   cartes.innerHTML = `${debut}${niveau.equipe
     .map(
-      (q) => `<button type="button" class="carte" data-carte="${q}"
+      (q) => `<button type="button" class="carte${estRenfort(q) ? ' ici' : ''}" data-carte="${q}"
         aria-label="${NOMS[q]}, ${GARDES[q].prix} popcorns">${image(q)}<b>${GARDES[q].prix}</b></button>`,
     )
     .join('')}`;

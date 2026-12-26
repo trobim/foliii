@@ -530,7 +530,11 @@ header :is(button, a) {
   outline: none;
 }
 #barre {
-  --carte: clamp(56px, calc(var(--h) * 0.13), 92px);
+  /* Six cartes, plus celles du monde : elles tiennent toujours sur une ligne. */
+  --carte: min(
+    clamp(56px, calc(var(--h) * 0.13), 92px),
+    calc((var(--l) - 250px) / var(--n, 6) - 6px)
+  );
   gap: 10px;
   align-items: flex-start;
 }
@@ -578,6 +582,10 @@ header :is(button, a) {
 .carte b {
   font-size: 1.05rem;
   line-height: 1;
+}
+/* Un garde qu'on ne trouve que dans ce monde. */
+.carte.ici {
+  background: linear-gradient(#f2ffd6, #bfe58a);
 }
 /* La carte se remplit par le bas pendant qu'elle se recharge. */
 .carte::after {
@@ -733,7 +741,7 @@ header :is(button, a) {
 /* Tablette debout : les cartes passent en bas, sous le pouce. */
 @media (orientation: portrait) and (min-width: 600.02px) {
   #barre {
-    --carte: min(calc((var(--l) - 60px) / 6), 104px);
+    --carte: min(calc((var(--l) - 60px) / var(--n, 6)), 104px);
   }
   #compteur {
     margin-right: auto;

@@ -10,8 +10,9 @@ import {
   rangVers,
 } from './partie';
 import { COLONNES, ENNEMIS, GARDES, GLACE, GRAIN, PAS, PASTEQUE, RANGS } from './reglages';
+import { estRenfort } from './renforts';
 import { rangFutur, rangsUtiles, surGlace, toucherObjet, utile } from './terrains';
-import type { Defenseur, Niveau, Partie } from './types';
+import type { Defenseur, Niveau, Partie, Renfort } from './types';
 
 /** Façon de jouer du robot : vive (il ne traîne jamais) ou comme un enfant qui découvre. */
 export interface Joueur {
@@ -26,8 +27,12 @@ export interface Joueur {
   /** Secondes entre deux coups au cache-cache, et avant de voir celui qui sort. */
   readonly coup: number;
   readonly oeil: number;
+  /** Il se sert aussi des gardes de ce monde. */
+  readonly renforts?: true;
 }
 export const VIF: Joueur = { rythme: 0.8, retard: 2, oublie: 0, mais: 5, coup: 0.4, oeil: 0.3 };
+/** Pour les démonstrations. Un niveau doit se gagner sans ses gardes : les deux autres les ignorent. */
+export const CURIEUX: Joueur = { ...VIF, renforts: true };
 export const DEBUTANT: Joueur = {
   rythme: 2.4,
   retard: 4,
@@ -36,6 +41,27 @@ export const DEBUTANT: Joueur = {
   coup: 0.9,
   oeil: 0.75,
 };
+
+/** Où chacun sert le mieux, de la meilleure case à la moins bonne. */
+const PLACES: Readonly<Record<Renfort, readonly number[]>> = {
+  patissier: [1, 0, 2],
+  infirmiere: [2, 1, 3],
+  tambour: [2, 1, 3],
+  ninja: [4, 5, 3],
+  jumeaux: [2, 1, 0],
+  poupi: [2, 0, 1],
+  mineur: [5, 6, 4],
+  piquou: [5, 4, 6],
+  astronaute: [0, 1, 2],
+};
+export const colsDe = (qui: Defenseur): readonly number[] =>
+  estRenfort(qui)
+    ? PLACES[qui]
+    : qui === 'geant'
+      ? [5, 4, 3]
+      : qui === 'mimou'
+        ? [3, 2, 1]
+        : [1, 0, 2, 3];
 
 /**
  * Il plante du maïs d'abord, puis renforce le rang le plus menacé. Il ne pose qu'un cochon à la
@@ -65,7 +91,8 @@ export function conseil(
       compte(rang, 'bebe') * 1.2 +
       compte(rang, 'mimou') * 2 +
       compte(rang, 'popcorn') * 1.6 +
-      compte(rang, 'chocolat') * 0.8 +
+      compte(rang, 'chocolat', 'poupi', 'piquou', 'astronaute') * 0.8 +
+      compte(rang, 'patissier', 'jumeaux', 'ninja', 'mineur') * 1.2 +
       compte(rang, 'geant') * 0.5;
     return { rang, menace, manque: menace - force, force, la };
   });
@@ -93,6 +120,12 @@ export function conseil(
     const ou = peutPayer(p, 'geant') ? place('geant', rang, [4, 5, 3]) : null;
     if (ou) return ou;
   }
+  if (joueur.renforts && compte(rang, 'bebe') > 0)
+    for (const qui of p.niveau.equipe) {
+      if (!estRenfort(qui) || !peutPayer(p, qui) || compte(rang, qui) > 0) continue;
+      const ou = place(qui, rang, [...PLACES[qui]]);
+      if (ou) return ou;
+    }
   const envies: Defenseur[] =
     compte(rang, 'bebe') === 0
       ? ['bebe', 'popcorn', 'mimou', 'chocolat']
@@ -158,9 +191,10 @@ function servir(p: Partie): void {
     if (but) poserColis(p, w.id, but.rang, 0);
     return;
   }
-  const cols = w.qui === 'geant' ? [5, 4, 3] : w.qui === 'mimou' ? [3, 2, 1] : [1, 0, 2, 3];
+  const cols = colsDe(w.qui as Defenseur);
   for (const { rang } of presse.sort((a, b) => b.poids - a.poids))
-    for (const col of cols) if (libre(p, rang, col)) return void poserColis(p, w.id, rang, col);
+    for (const col of cols)
+      if (libre(p, rang, col, w.qui as Defenseur)) return void poserColis(p, w.id, rang, col);
 }
 /** Au cache-cache, il tape le plus ancien qu'il a eu le temps de voir. */
 function chercher(p: Partie, joueur: Joueur): void {

@@ -13,6 +13,7 @@ import {
   RECETTE,
   TRAIN,
 } from './reglages';
+import { renfortsDe } from './renforts';
 import { DEBUTANT, VIF, jouerSeul } from './robot';
 import { reserve, terrainDe } from './terrains';
 import type { Arrivee, Defenseur, Ennemi, Genre, Imprevu, Monde, Niveau, Surprise } from './types';
@@ -238,7 +239,7 @@ function essayer(numero: number, essai: number): Niveau {
     monde,
     terrain,
     rochers,
-    equipe: TOUS,
+    equipe: [...TOUS, ...renfortsDe(numero, monde, genre)],
     arrivees: arrivees.sort((x, y) => x.t - y.t),
     vagues,
   };
@@ -255,7 +256,7 @@ function epreuve(numero: number, genre: Exclude<Genre, 'garde'>, essai: number):
     monde: mondeDe(numero),
     terrain: terrainDe(numero, mondeDe(numero), genre, false),
     rochers: [],
-    equipe: genre === 'pasteque' ? TOUS : [],
+    equipe: genre === 'pasteque' ? [...TOUS, ...renfortsDe(numero, mondeDe(numero), genre)] : [],
     imprevus: imprevusDe(numero, genre),
   } as const;
   if (genre === 'cache') return { ...base, arrivees: sorties(numero, h, essai), vagues: [] };

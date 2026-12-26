@@ -1,7 +1,7 @@
-import { blesser, dansRang, semer, tirer } from './base';
+import { blesser, dansRang, enLair, semer, tirer } from './base';
 import { Hasard, graine } from './hasard';
-import { COLONNES, GEYSER, GLACE, NUIT, PORTAIL, RANGS, RIVIERE } from './reglages';
-import type { Garde, Genre, Intrus, Monde, Niveau, Partie, Terrain } from './types';
+import { COLONNES, GEYSER, GLACE, NUIT, PIQUANTS, PORTAIL, RANGS, RIVIERE } from './reglages';
+import type { Defenseur, Garde, Genre, Intrus, Monde, Niveau, Partie, Terrain } from './types';
 
 /** Le terrain de chaque monde : la rivière, le noir, la glace, les geysers, les portails. */
 
@@ -85,13 +85,14 @@ export function reserve(terrain: Terrain | null, i: number): boolean {
 }
 
 /** Peut-on poser un garde sur cette case ? */
-export function sol(n: Niveau, rang: number, col: number): boolean {
+export function sol(n: Niveau, rang: number, col: number, qui?: Defenseur): boolean {
   const { terrain } = n;
   if (!terrain) return true;
   const la = terrain.cases.includes(cle(rang, col));
   if (terrain.quoi === 'riviere') return col !== RIVIERE.col || la || terrain.rangs.includes(rang);
   if (terrain.quoi === 'portails') return col !== PORTAIL.col;
-  return !la;
+  // Un cactus n'a pas peur d'un geyser.
+  return !la || (terrain.quoi === 'geysers' && qui === 'piquou');
 }
 
 // --- Les portails ---------------------------------------------------------------------------------
@@ -173,7 +174,9 @@ export const visible = (p: Partie, e: Pick<Intrus, 'qui' | 'x' | 'rang'>): boole
   p.niveau.terrain?.quoi !== 'nuit' ||
   e.qui === 'boss' ||
   e.x < NUIT.debut ||
-  p.objets.some((o) => o.actif > 0 && eclaire(o, e));
+  p.objets.some((o) => o.actif > 0 && eclaire(o, e)) ||
+  // Les jumeaux éclairent leur rang, devant et derrière.
+  p.gardes.some((g) => g.qui === 'jumeaux' && g.rang === e.rang);
 const eclaire = (o: { rang: number; col: number }, e: { x: number; rang: number }): boolean =>
   Math.hypot(o.col + 0.5 - e.x, o.rang - e.rang) <= NUIT.rayon;
 export const surGlace = (n: Niveau, e: Pick<Intrus, 'qui' | 'rang'>): boolean =>
@@ -219,6 +222,13 @@ function jaillir(p: Partie, o: Partie['objets'][number]): void {
     if (e.pv <= 0 || !dansRang(e, o.rang) || Math.abs(e.x - x) > GEYSER.rayon) continue;
     if (e.qui !== 'boss') e.vole = GEYSER.vol;
     blesser(p, e, GEYSER.degats);
+  }
+  const bouchon = p.gardes.find((g) => g.rang === o.rang && g.col === o.col && g.qui === 'piquou');
+  if (bouchon) {
+    p.evenements.push({ quoi: 'agit', garde: bouchon.id });
+    for (const e of [...p.intrus])
+      if (dansRang(e, o.rang) && !enLair(e) && Math.abs(e.x - x) <= PIQUANTS.portee)
+        blesser(p, e, PIQUANTS.degats);
   }
   if (p.niveau.genre === 'garde') semer(p, x + GEYSER.popcorn.x, o.rang + GEYSER.popcorn.y, null);
 }

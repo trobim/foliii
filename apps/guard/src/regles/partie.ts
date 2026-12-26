@@ -1,4 +1,4 @@
-import { blesser, dansRang, milieu, semer, tirer, arriver, CAROTTES } from './base';
+import { arriver, blesser, CAROTTES, dansRang, enLair, milieu, semer, tirer } from './base';
 import { croquer, fournir, fournirAvecLeTemps, jouerCache, roulerBoules, sortir } from './epreuves';
 import { graine } from './hasard';
 import { passerImprevus, souffler } from './imprevus';
@@ -26,6 +26,16 @@ import {
   VOL,
 } from './reglages';
 import {
+  agirRenfort,
+  devant,
+  discret,
+  eclabousser,
+  empecher,
+  entrain,
+  estRenfort,
+  regard,
+} from './renforts';
+import {
   enLigne,
   longer,
   passerTerrain,
@@ -39,6 +49,7 @@ import {
 import type { Defenseur, Garde, Intrus, Niveau, Partie } from './types';
 
 export { milieu, pvMax } from './base';
+export { discret, estRenfort, regard, renfortsDe, voisins } from './renforts';
 export { pret, rangVers, surGlace, toucherObjet, visible } from './terrains';
 
 export function commencer(niveau: Niveau, enPlus = 0): Partie {
@@ -86,9 +97,6 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
 }
 /** Les niveaux où le popcorn achète les gardes. */
 export const aPopcorn = (n: Niveau): boolean => n.genre === 'garde' || n.genre === 'pasteque';
-/** De quel côté ce garde regarde : ceux de gauche surveillent la gauche de la pastèque. */
-export const regard = (n: Niveau, col: number): 1 | -1 =>
-  n.genre === 'pasteque' && col < PASTEQUE.col ? -1 : 1;
 
 export function peutPoser(p: Partie, qui: Defenseur, rang: number, col: number): boolean {
   return (
@@ -96,16 +104,16 @@ export function peutPoser(p: Partie, qui: Defenseur, rang: number, col: number):
     p.niveau.equipe.includes(qui) &&
     p.popcorn >= GARDES[qui].prix &&
     (p.recharge[qui] ?? 0) <= 0 &&
-    libre(p, rang, col)
+    libre(p, rang, col, qui)
   );
 }
-export const libre = (p: Partie, rang: number, col: number): boolean =>
+export const libre = (p: Partie, rang: number, col: number, qui?: Defenseur): boolean =>
   rang >= 0 &&
   rang < RANGS &&
   col >= 0 &&
   col < COLONNES &&
   !p.niveau.rochers.includes(rang * COLONNES + col) &&
-  sol(p.niveau, rang, col) &&
+  sol(p.niveau, rang, col, qui) &&
   !(
     p.niveau.genre === 'pasteque' &&
     col === PASTEQUE.col &&
@@ -140,7 +148,7 @@ export function poserColis(p: Partie, wagon: number, rang: number, col: number):
     const id = p.id++;
     p.boules.push({ id, qui: w.qui, x: -0.3, y: rang + 0.5, vy: 0, touches: [] });
     p.evenements.push({ quoi: 'lance', boule: id });
-  } else if (libre(p, rang, col)) installer(p, w.qui, rang, col);
+  } else if (libre(p, rang, col, w.qui)) installer(p, w.qui, rang, col);
   else return false;
   p.wagons = p.wagons.filter((x) => x !== w);
   return true;
@@ -165,26 +173,6 @@ export function rappeler(p: Partie, id: number): Garde | null {
   return g;
 }
 
-/** Les ennemis devant ce défenseur, du plus proche au plus loin. Un renard en l'air passe. */
-function devant(p: Partie, g: Garde, portee: number): Intrus[] {
-  const x = milieu(g);
-  const s = regard(p.niveau, g.col);
-  return p.intrus
-    .filter(
-      (e) =>
-        e.pv > 0 &&
-        e.bond <= 0 &&
-        e.vole <= 0 &&
-        enLigne(p, g, e) &&
-        e.sens === -s &&
-        (e.x - x) * s >= -0.4 &&
-        (e.x - x) * s <= portee &&
-        e.x < COLONNES + 0.2 &&
-        e.x > -0.2,
-    )
-    .sort((a, b) => (a.x - b.x) * s);
-}
-
 function agir(p: Partie, g: Garde, dt: number): void {
   const f = GARDES[g.qui];
   if (g.vol > 0) {
@@ -204,8 +192,9 @@ function agir(p: Partie, g: Garde, dt: number): void {
     }
     return;
   }
-  g.attente = Math.max(0, g.attente - dt);
+  g.attente = Math.max(0, g.attente - dt * entrain(p, g));
   if (g.attente > 0 || g.qui === 'geant') return;
+  if (estRenfort(g.qui)) return agirRenfort(p, g);
   if (g.qui === 'mais') {
     semer(p, milieu(g) + tirer(p) * 0.7 - 0.35, g.rang + 0.75, g.id);
     g.attente = f.cadence;
@@ -214,7 +203,7 @@ function agir(p: Partie, g: Garde, dt: number): void {
   const vus = devant(p, g, f.portee);
   if (g.qui === 'bebe' && vus.length > 0) {
     const sens = regard(p.niveau, g.col);
-    p.pepins.push({ id: p.id++, rang: g.rang, sens, x: milieu(g) + 0.3 * sens });
+    p.pepins.push({ id: p.id++, qui: 'pepin', rang: g.rang, sens, x: milieu(g) + 0.3 * sens });
     p.evenements.push({ quoi: 'crache', garde: g.id });
   } else if (g.qui === 'mimou' && vus.length > 0) {
     p.evenements.push({ quoi: 'flamme', garde: g.id });
@@ -254,9 +243,12 @@ function avancerIntrus(p: Partie, e: Intrus, dt: number): void {
   e.pousse = false;
   if (e.vole > 0) {
     e.vole -= dt;
-    e.x = Math.min(COLONNES + 0.6, e.x + (GEYSER.recul / GEYSER.vol) * dt);
+    // Toujours vers là d'où il vient.
+    const x = e.x - e.sens * (GEYSER.recul / GEYSER.vol) * dt;
+    e.x = Math.max(-0.6, Math.min(COLONNES + 0.6, x));
     return;
   }
+  if (empecher(p, e, dt)) return;
   if (e.bond > 0) {
     e.bond -= dt;
     e.x += e.sens * (BOND.distance / BOND.duree) * dt;
@@ -274,6 +266,7 @@ function avancerIntrus(p: Partie, e: Intrus, dt: number): void {
   const avant = e.qui === 'boss' ? 1.2 : 0.55;
   const mur = p.gardes.filter(
     (g) =>
+      !discret(g.qui) &&
       dansRang(e, g.rang) &&
       (milieu(g) - e.x) * e.sens < avant + (g.qui === 'geant' ? 0.2 : 0) &&
       (milieu(g) - e.x) * e.sens > -0.35,
@@ -365,20 +358,20 @@ export function avancer(p: Partie, dt: number): void {
   for (const g of p.gardes) agir(p, g, dt);
   for (const pep of p.pepins) {
     const avant = pep.x;
-    pep.x += pep.sens * PEPIN.vitesse * dt;
+    pep.x += pep.sens * (pep.qui === 'tarte' ? PEPIN.tarte : PEPIN.vitesse) * dt;
     traverser(p, pep, avant);
     const e = p.intrus.find(
       (i) =>
         i.pv > 0 &&
-        i.bond <= 0 &&
-        i.vole <= 0 &&
-        i.sens === -pep.sens &&
+        !enLair(i) &&
+        (pep.qui === 'dos' || i.sens === -pep.sens) &&
         dansRang(i, pep.rang) &&
         Math.abs(i.x - pep.x) < (i.qui === 'boss' ? 0.9 : 0.35),
     );
     if (!e) continue;
-    blesser(p, e, GARDES.bebe.degats);
-    if (surGlace(p.niveau, e)) e.x = Math.min(COLONNES, e.x + GLACE.recul);
+    if (pep.qui === 'tarte') eclabousser(p, e.x, pep.rang);
+    else blesser(p, e, GARDES.bebe.degats);
+    if (surGlace(p.niveau, e) && pep.sens > 0) e.x = Math.min(COLONNES, e.x + GLACE.recul);
     pep.x = Infinity;
   }
   p.pepins = p.pepins.filter(
@@ -386,7 +379,10 @@ export function avancer(p: Partie, dt: number): void {
       s.x < COLONNES + 0.6 &&
       s.x > -0.6 &&
       // La pastèque arrête les pépins perdus.
-      (p.niveau.genre !== 'pasteque' || (s.x - PASTEQUE.col - 0.5) * s.sens > 0),
+      (p.niveau.genre !== 'pasteque' ||
+        (s.qui === 'dos'
+          ? Math.abs(s.x - PASTEQUE.col - 0.5) > 0.4
+          : (s.x - PASTEQUE.col - 0.5) * s.sens > 0)),
   );
 
   for (const e of [...p.intrus]) if (e.pv > 0) marcher(p, e, dt);

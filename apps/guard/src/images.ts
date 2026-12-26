@@ -11,6 +11,12 @@ export type NomImage =
   | Exclude<Ennemi, 'carottine'>
   | Boulet
   | 'taupe-oups'
+  | 'tarte'
+  | 'eclabousse'
+  | 'bulle'
+  | 'glace'
+  | 'glacons'
+  | 'terre'
   | 'loco'
   | 'wagon'
   | 'terrier'

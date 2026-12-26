@@ -61,6 +61,31 @@ Un terrain gêne et donne en même temps un geste de plus à faire : c'est ce qu
 ressembler. Les deux robots savent s'en servir et gagnent tous les niveaux de 1 à 120. Pas de brume là où il y
 a un terrain : elle le cacherait. Le décor d'un monde se charge seulement quand on y arrive.
 
+## Des gardes propres à chaque monde
+
+Demande de Fabio (26 décembre 2026) : de nouveaux personnages, liés à la carte où l'on joue. Il a choisi,
+sur images, « chacun sur sa carte » : les six gardes restent partout, chaque monde ajoute les siens
+(`apps/guard/src/regles/renforts.ts`, chiffres dans `reglages.ts`).
+
+| Monde  | Garde (premier niveau) | Ce qu'il fait                                                                            |
+| ------ | ---------------------- | ---------------------------------------------------------------------------------------- |
+| Jardin | Pâtissier (7)          | sa tarte éclabousse aussi les rangs voisins                                              |
+| Jardin | Infirmière (9)         | soigne les gardes autour d'elle et arrose le maïs                                        |
+| Forêt  | Tambour (13)           | ses voisins vont plus vite ; fait tomber ceux qui sont sur un rondin                     |
+| Minuit | Ninja (21)             | on passe devant sans le voir, il renvoie en arrière                                      |
+| Minuit | Jumeaux (23)           | tirent devant et derrière, éclairent leur rang                                           |
+| Neige  | Poupi (31)             | gèle ; sur la glace, le glaçon glisse et renverse les suivants                           |
+| Volcan | Mineur (41)            | caché sous terre, jaillit sous les pieds avec du popcorn                                 |
+| Volcan | Piquou (43)            | bloque et pique ; seul à tenir sur un geyser, qui lance alors ses piquants dans son rang |
+| Espace | Astronaute (51)        | une bulle ramène un ennemi à la haie                                                     |
+
+- Une fois rencontrés, ils sont toujours là dans leur monde, y compris aux tours suivants. Leur carte est verte.
+- Dans le petit train, ils prennent la place de certains bébés. Rien au bowling ni à cache-cache.
+- Chacun est présenté une fois, la première fois qu'on le croise, même à un joueur déjà plus loin.
+- Le Méga-Aspi ne s'envole pas et n'entre pas dans une bulle ; il ne gèle qu'un instant.
+- Un niveau se gagne toujours **sans** eux : les robots `VIF` et `DEBUTANT` les ignorent. `CURIEUX`, le robot
+  des démonstrations, s'en sert et gagne aussi.
+
 ## La carte des niveaux
 
 Demande de Fabio (25 décembre 2026) : plus colorée, comme celle de Popcorn Pop. Six mondes peints se

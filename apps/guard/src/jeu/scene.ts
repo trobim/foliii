@@ -11,6 +11,7 @@ import {
   VOL,
   avancer,
   commencer,
+  discret,
   geste,
   libre,
   ouvrirCadeau,
@@ -25,8 +26,9 @@ import {
   taper,
   toucherObjet,
   visible,
+  voisins,
   toucherDore,
-  VIF,
+  CURIEUX,
   type Botte,
   type Boule,
   type Defenseur,
@@ -66,6 +68,15 @@ const HAUTEUR: Readonly<Record<Defenseur | Ennemi, number>> = {
   mimou: 0.88,
   chocolat: 0.9,
   popcorn: 0.86,
+  patissier: 1.08,
+  infirmiere: 0.8,
+  tambour: 0.9,
+  ninja: 0.88,
+  jumeaux: 0.72,
+  poupi: 0.92,
+  mineur: 0.86,
+  piquou: 1.12,
+  astronaute: 0.98,
   carotte: 1.2,
   robot: 0.68,
   renard: 1.15,
@@ -595,7 +606,7 @@ export class Scene {
         rang: Math.max(0, Math.min(RANGS - 1, c.rang + f[0])),
         col: Math.max(0, Math.min(COLONNES - 1, c.col + f[1])),
       };
-    } else if (/^[1-6]$/.test(e.key)) {
+    } else if (/^[1-9]$/.test(e.key)) {
       const qui = p.niveau.equipe[Number(e.key) - 1];
       const w = p.wagons[Number(e.key) - 1];
       if (w) this.prendreWagon(w.id);
@@ -635,8 +646,8 @@ export class Scene {
           this.reste -= PAS;
           avancer(p, PAS);
           for (const e of p.evenements) this.montrer(e, p);
-          if (this.robot && this.pas++ % Math.round(rythmeDe(p, VIF) / PAS) === 0)
-            this.faire(() => geste(p));
+          if (this.robot && this.pas++ % Math.round(rythmeDe(p, CURIEUX) / PAS) === 0)
+            this.faire(() => geste(p, CURIEUX));
         }
       }
       this.vieillir(dt);
@@ -701,6 +712,89 @@ export class Scene {
         this.vue(e.garde).agit = 0.22;
         sons.crache();
         break;
+      case 'agit':
+        this.vue(e.garde).agit = 0.45;
+        break;
+      case 'soin': {
+        const g = p.gardes.find((x) => x.id === e.garde);
+        if (!g) break;
+        const [x, y] = versEcran(d, g.col + 0.5, g.rang + 0.7);
+        for (const k of [-1, 0, 1])
+          this.effets.push({
+            ...this.rien(x + k * d.cote * 0.26, y),
+            img: 'bulle',
+            vy: -d.cote * (0.8 + 0.25 * (k & 1)),
+            taille: d.cote * 0.2,
+            duree: 0.8,
+          });
+        sons.soin();
+        break;
+      }
+      case 'tambour':
+        this.vue(e.garde).agit = 0.8;
+        sons.tambour();
+        break;
+      case 'ninja': {
+        const [x, y] = versEcran(d, e.x, e.rang + 0.9);
+        this.nuage(x, y, 0.9);
+        Object.assign(this.vue(e.garde), { retour: RETOUR, loin: e.x, agit: RETOUR });
+        sons.choc();
+        break;
+      }
+      case 'gel':
+        this.vue(e.garde).agit = 0.6;
+        sons.gel();
+        break;
+      case 'fond':
+      case 'plop': {
+        const i = intrus(e.intrus);
+        if (!i) break;
+        const [x, y] = this.pieds(i);
+        if (e.quoi === 'plop') this.nuage(x, y - d.cote * 0.4, 0.8);
+        else
+          this.effets.push({
+            ...this.rien(x, y),
+            img: 'glacons',
+            taille: d.cote * 0.4,
+            duree: 0.6,
+          });
+        sons.plop();
+        break;
+      }
+      case 'jaillit': {
+        const g = p.gardes.find((x) => x.id === e.garde);
+        if (!g) break;
+        const [x, y] = versEcran(d, g.col + 0.5, g.rang + 0.95);
+        this.vue(g.id).agit = 0.9;
+        this.effets.push({
+          ...this.rien(x, y),
+          img: 'terre',
+          vy: -d.cote * 3,
+          g: d.cote * 9,
+          taille: d.cote * 0.5,
+          grossit: 1.5,
+          duree: 0.6,
+        });
+        this.nuage(x, y, 1.2);
+        sons.eclate();
+        break;
+      }
+      case 'bulle':
+        this.vue(e.garde).agit = 0.6;
+        sons.bulle();
+        break;
+      case 'tarte': {
+        const [x, y] = versEcran(d, e.x, e.rang + 0.95);
+        this.effets.push({
+          ...this.rien(x, y),
+          img: 'eclabousse',
+          taille: d.cote * 0.9,
+          grossit: 1.5,
+          duree: 0.4,
+        });
+        sons.splach();
+        break;
+      }
       case 'flamme':
         this.vue(e.garde).agit = 0.5;
         sons.flamme();
@@ -1027,6 +1121,10 @@ export class Scene {
       for (const s of p.pepins) {
         if (s.rang !== r) continue;
         const [x, y] = versEcran(d, s.x, r + 0.5);
+        if (s.qui === 'tarte') {
+          this.dessin(c, 'tarte', x, y + d.cote * 0.2, d.cote * 0.42, Math.sin(s.x * 3) * 0.2);
+          continue;
+        }
         c.fillStyle = '#ffe9a8';
         c.strokeStyle = '#7a4a1c';
         c.lineWidth = 1.5;
@@ -1075,19 +1173,19 @@ export class Scene {
       }
       return;
     }
+    const qui = w ? (w.qui as Defenseur) : this.choix;
     if (this.choix || w) {
       for (let r = 0; r < RANGS; r++)
         for (let k = 0; k < COLONNES; k++)
-          if (libre(p, r, k)) {
+          if (libre(p, r, k, qui ?? undefined)) {
             this.tracer(c, k, r);
             c.fillStyle = 'rgba(255, 255, 220, 0.16)';
             c.fill();
           }
     }
     if (!la || (!this.choix && !w && !this.curseur)) return;
-    const qui = w ? (w.qui as Defenseur) : this.choix;
     const bon = w
-      ? libre(p, la.rang, la.col)
+      ? libre(p, la.rang, la.col, w.qui as Defenseur)
       : this.choix
         ? peutPoser(p, this.choix, la.rang, la.col)
         : true;
@@ -1246,21 +1344,29 @@ export class Scene {
         saut = Math.sin(f * Math.PI * 0.85) * d.cote * 0.95;
         nom = 'popcorn-agit';
       } else if (v.retour > 0) {
-        const f = v.retour / RETOUR;
-        x += (versEcran(d, v.loin, g.rang + 0.9)[0] - x) * f;
-        saut = Math.sin(f * Math.PI) * d.cote * 0.6;
+        [x, saut] = this.revenir(g, v, x);
       } else if (g.attente > 1.2 && v.ne > 1) nom = 'popcorn-assis';
-    }
+    } else if (v.retour > 0) [x, saut] = this.revenir(g, v, x);
+    if (g.qui === 'tambour' && v.agit <= 0 && !this.calme && voisins(p, g).length)
+      nom = this.temps % 0.5 < 0.25 ? 'tambour-agit' : 'tambour';
+    // Le mineur prêt à jaillir : il ne reste qu'un tas de terre.
+    const enfoui = g.qui === 'mineur' && v.agit <= 0 && g.attente <= 0;
     const pousse = p.intrus.some(
       (e) =>
         e.pousse && Math.abs(e.x - g.col - 0.5) < 1.2 && (e.rang === g.rang || e.qui === 'boss'),
     );
-    if (pousse) x += Math.sin(this.temps * 30) * d.cote * 0.025;
+    if (pousse && !discret(g.qui)) x += Math.sin(this.temps * 30) * d.cote * 0.025;
     this.ombre(x, y, h * (g.qui === 'mais' ? 0.6 : 0.95));
     y -= saut;
     if (nom === 'popcorn-assis') sy *= 1.05;
     const sens = regard(p.niveau, g.col);
-    this.dessin(c, nom, x, y, h, angle, (2 - sy) * sens, sy);
+    if (enfoui) this.dessin(c, 'terre', x, y + h * 0.04, h * 0.5, 0, 2 - sy, sy);
+    else {
+      // Un ninja aux aguets, on le devine à peine.
+      if (g.qui === 'ninja' && v.agit <= 0 && v.ne > 1) c.globalAlpha = 0.85;
+      this.dessin(c, nom, x, y, h, angle, (2 - sy) * sens, sy);
+      c.globalAlpha = 1;
+    }
     if (g.qui === 'mimou' && v.agit > 0.08) {
       const f = 1 - v.agit / 0.5;
       const img = this.images.get('flamme')!;
@@ -1276,6 +1382,12 @@ export class Scene {
     }
     const part = g.pv / GARDES[g.qui].pv;
     if (part < 0.99) this.barre(x, y - h - 6, d.cote * 0.62, part);
+  }
+  /** Popcorn et le ninja reviennent d'un saut, là où ils étaient. */
+  private revenir(g: Garde, v: Vue, x: number): [number, number] {
+    const f = v.retour / RETOUR;
+    const loin = versEcran(this.d, v.loin, g.rang + 0.9)[0];
+    return [x + (loin - x) * f, Math.sin(f * Math.PI) * this.d.cote * 0.6];
   }
   private barre(x: number, y: number, l: number, part: number): void {
     const c = this.ctx;
@@ -1299,7 +1411,7 @@ export class Scene {
     let nom: NomImage = e.qui === 'carottine' ? 'carotte' : e.qui;
     if (e.qui === 'pot' && e.casque <= 0) nom = 'carotte';
     const t = this.temps * (e.qui === 'renard' ? 9 : 5) + e.id * 1.3;
-    const bouge = e.tenu <= 0 && !this.calme;
+    const bouge = e.tenu <= 0 && e.gele <= 0 && !this.calme;
     let angle = 0;
     let dx = 0;
     if (bouge) {
@@ -1317,6 +1429,8 @@ export class Scene {
     } else if (e.tenu > 0) dx = Math.sin(this.temps * 24) * 1.5;
     this.ombre(x, sol, Math.min(h * 0.75, d.cote * (e.qui === 'boss' ? 3 : 0.9)));
     y -= envol(e.vole) * d.cote;
+    if (e.bulle > 0)
+      y -= d.cote * (0.35 + (this.calme ? 0 : 0.08 * Math.sin(this.temps * 3 + e.id)));
     if (e.bond > 0) {
       nom = 'renard-bond';
       y -= Math.sin((1 - e.bond / BOND.duree) * Math.PI) * d.cote * 1.05;
@@ -1331,6 +1445,12 @@ export class Scene {
       this.dessin(c, nom, x + dx, y, hauteur, angle, -e.sens);
       c.globalCompositeOperation = 'source-over';
       c.globalAlpha = 1;
+    }
+    if (e.bulle > 0) this.dessin(c, 'bulle', x, y + h * 0.18, h * 1.36);
+    if (e.gele > 0) {
+      // Le glaçon tremble juste avant de fondre.
+      const tremble = e.gele < 0.7 && !this.calme ? Math.sin(this.temps * 40) * 2 : 0;
+      this.dessin(c, 'glace', x + tremble, sol + h * 0.06, h * (e.qui === 'boss' ? 0.9 : 1.14));
     }
     if (e.tenu > 0)
       this.dessin(c, 'lianes', x, sol + d.cote * 0.08, d.cote * (e.qui === 'boss' ? 1.6 : 0.72));
