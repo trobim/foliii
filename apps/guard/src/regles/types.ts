@@ -136,6 +136,8 @@ export interface Grain {
 export interface Botte {
   /** null : elle attend encore. */
   x: number | null;
+  /** Un portail peut la faire changer de rang en route. */
+  rang: number;
   partie: boolean;
 }
 

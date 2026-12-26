@@ -27,7 +27,7 @@ export function terrainDe(
   const rangs = h.melanger([0, 1, 2, 3, 4]);
   switch (quoi) {
     case 'riviere': {
-      const ponts: readonly number[] = boss ? [1, 3] : h.choisir(RIVIERE.ponts);
+      const ponts: readonly number[] = boss ? RIVIERE.pontsBoss : h.choisir(RIVIERE.ponts);
       const eau = rangs.filter((r) => !ponts.includes(r));
       return {
         quoi,
@@ -39,7 +39,7 @@ export function terrainDe(
       return {
         quoi,
         rangs: [],
-        cases: [0, 2, 4].map((r) => cle(r, h.choisir(NUIT.cols))),
+        cases: NUIT.rangs.map((r) => cle(r, h.choisir(NUIT.cols))),
       };
     case 'glace': {
       const glaces: readonly number[] = h.choisir(GLACE.rangs);
@@ -71,6 +71,17 @@ export function preparerTerrain(p: Partie): void {
     attente: terrain.quoi === 'geysers' ? GEYSER.debut + i * GEYSER.decalage : 0,
     actif: 0,
   }));
+}
+
+/** Un rocher ne tombe ni sur un objet du terrain, ni dans l'eau, ni devant un portail. */
+export function reserve(terrain: Terrain | null, i: number): boolean {
+  if (!terrain) return false;
+  const col = i % COLONNES;
+  return (
+    terrain.cases.includes(i) ||
+    (terrain.quoi === 'riviere' && col === RIVIERE.col) ||
+    (terrain.quoi === 'portails' && col === PORTAIL.col)
+  );
 }
 
 /** Peut-on poser un garde sur cette case ? */
@@ -120,15 +131,19 @@ export function rondinDe(p: Partie, e: Intrus): number {
   const loin = (r: number) => Math.abs(r - e.rang) + ((r + e.id) % 2) * 0.1;
   return [...ponts].sort((a, b) => loin(a) - loin(b))[0]!;
 }
-const surLaRive = (p: Partie, e: Intrus): boolean =>
-  p.niveau.terrain?.quoi === 'riviere' && e.qui !== 'boss' && e.x >= RIVE - 0.1;
-/** Au bord de l'eau, il longe la rive jusqu'au rondin. `true` : il est occupé à ça. */
+/** Il n'a pas encore passé l'eau. Le Méga-Aspi, lui, la traverse n'importe où. */
+const avantLeau = (p: Partie, e: Intrus): boolean =>
+  p.niveau.terrain?.quoi === 'riviere' && e.qui !== 'boss' && e.x > RIVIERE.col;
+/** Les rangs où un petit du Méga-Aspi peut sortir : déjà de l'autre côté, il a pris un rondin. */
+export const rangsDe = (p: Partie, x: number): readonly number[] =>
+  x > RIVIERE.col ? [0, 1, 2, 3, 4] : rangsUtiles(p.niveau);
+/** Au bord de l'eau, ou tombé dedans, il longe la rive jusqu'au rondin. `true` : il est occupé à ça. */
 export function longer(p: Partie, e: Intrus, dt: number): boolean {
   if (e.y !== 0) {
     e.y = Math.sign(e.y) * Math.max(0, Math.abs(e.y) - RIVIERE.vitesse * dt);
     if (e.y !== 0) return true;
   }
-  if (!surLaRive(p, e) || e.x > RIVE + 0.15) return false;
+  if (!avantLeau(p, e) || e.x > RIVE + RIVIERE.bord) return false;
   const pas = Math.sign(rondinDe(p, e) - e.rang);
   if (!pas) return false;
   e.rang += pas;
@@ -139,7 +154,7 @@ export function longer(p: Partie, e: Intrus, dt: number): boolean {
 /** Le rang par où cet ennemi arrivera à la grange : c'est celui-là qu'il faut garder. */
 export function rangFutur(p: Partie, e: Intrus): number {
   if (e.qui === 'boss') return e.rang;
-  if (surLaRive(p, e)) return rondinDe(p, e);
+  if (avantLeau(p, e)) return rondinDe(p, e);
   return rangVers(p, e.rang, e.x, 0);
 }
 /** Les rangs par où l'on peut arriver. */
@@ -200,7 +215,7 @@ function jaillir(p: Partie, o: Partie['objets'][number]): void {
     if (e.qui !== 'boss') e.vole = GEYSER.vol;
     blesser(p, e, GEYSER.degats);
   }
-  if (p.niveau.genre === 'garde') semer(p, x - 0.6, o.rang + 0.7, null);
+  if (p.niveau.genre === 'garde') semer(p, x + GEYSER.popcorn.x, o.rang + GEYSER.popcorn.y, null);
 }
 
 export function passerTerrain(p: Partie, dt: number): void {

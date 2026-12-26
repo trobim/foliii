@@ -30,7 +30,7 @@ import {
   longer,
   passerTerrain,
   preparerTerrain,
-  rangVers,
+  rangsDe,
   sol,
   surGlace,
   traverser,
@@ -52,7 +52,7 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
     intrus: [],
     pepins: [],
     grains: [],
-    bottes: Array.from({ length: RANGS }, () => ({ x: null, partie: false })),
+    bottes: Array.from({ length: RANGS }, (_, rang) => ({ x: null, rang, partie: false })),
     boules: [],
     objets: [],
     portails: null,
@@ -244,8 +244,9 @@ function avancerIntrus(p: Partie, e: Intrus, dt: number): void {
     if (e.attente <= 0) {
       e.attente = BOSS.attente;
       const petit = BOSS.petits[Math.floor(tirer(p) * BOSS.petits.length)]!;
-      const rang = Math.floor(tirer(p) * RANGS);
-      arriver(p, { qui: petit, rang }, Math.max(1.5, e.x - 0.9));
+      const x = Math.max(1.5, e.x - 0.9);
+      const rangs = rangsDe(p, x);
+      arriver(p, { qui: petit, rang: rangs[Math.floor(tirer(p) * rangs.length)]! }, x);
     }
   }
   e.pousse = false;
@@ -303,12 +304,14 @@ function aspirer(p: Partie): void {
 }
 
 function rouler(p: Partie, dt: number): void {
-  p.bottes.forEach((b, depart) => {
+  p.bottes.forEach((b) => {
     if (b.x === null) return;
-    b.x += BOTTE.vitesse * dt;
-    const rang = rangVers(p, depart, 0, b.x);
+    const ici = { x: b.x + BOTTE.vitesse * dt, rang: b.rang };
+    traverser(p, ici, b.x);
+    Object.assign(b, ici);
+    const { x, rang } = ici;
     for (const e of [...p.intrus]) {
-      if (!dansRang(e, rang) || Math.abs(e.x - b.x) > 0.6 || e.pv <= 0) continue;
+      if (!dansRang(e, rang) || Math.abs(e.x - x) > 0.6 || e.pv <= 0) continue;
       if (e.qui === 'boss') {
         blesser(p, e, BOSS.botte);
         e.x = Math.min(COLONNES, e.x + BOSS.recul);

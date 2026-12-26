@@ -212,6 +212,10 @@ export const RIVIERE = {
     [1, 4],
     [2, 4],
   ],
+  /** Avec le Méga-Aspi, qui tient les trois rangs du milieu. */
+  pontsBoss: [1, 3],
+  /** On change de rang dès qu'on est à cette distance du bord. */
+  bord: 0.15,
   /** Combien de cases d'eau portent un nénuphar : on peut y poser un garde. */
   nenuphars: 2,
   /** Rangs par seconde, le long de la rive. */
@@ -220,6 +224,7 @@ export const RIVIERE = {
 /** Minuit : à partir de `debut`, on ne voit rien sans un champignon allumé. */
 export const NUIT = {
   debut: 5,
+  rangs: [0, 2, 4],
   cols: [5, 6],
   rayon: 1.95,
   allume: 7,
@@ -253,6 +258,8 @@ export const GEYSER = {
   degats: 8,
   vol: 0.9,
   recul: 1.6,
+  /** Où retombe le popcorn, à côté du geyser. */
+  popcorn: { x: -0.6, y: 0.7 },
 } as const;
 /** L'espace : deux portails reliés, qui changent de rang de temps en temps. */
 export const PORTAIL = { col: 5, bouge: 26, prevenir: 3 } as const;

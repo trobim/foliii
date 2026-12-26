@@ -14,7 +14,7 @@ import {
   TRAIN,
 } from './reglages';
 import { DEBUTANT, VIF, jouerSeul } from './robot';
-import { terrainDe } from './terrains';
+import { reserve, terrainDe } from './terrains';
 import type { Arrivee, Defenseur, Ennemi, Genre, Imprevu, Monde, Niveau, Surprise } from './types';
 
 const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
@@ -195,7 +195,7 @@ function essayer(numero: number, essai: number): Niveau {
             Array.from({ length: RANGS * 5 }, (_, i) => Math.floor(i / 5) * COLONNES + (i % 5) + 2),
           )
           .slice(0, 4 + h.entier(3))
-          .filter((i) => i % COLONNES !== 5 && !terrain?.cases.includes(i))
+          .filter((i) => !reserve(terrain, i))
       : [];
   const bande = (BANDES[surprise] ?? (Object.keys(ENNEMIS) as Ennemi[])).filter(
     (e) => ENNEMIS[e].des <= numero,

@@ -365,8 +365,11 @@ test('Popcorn Guard : chaque monde a son terrain', async ({ page }) => {
     [43, 'Attention, ça chauffe'],
     [53, 'Les portails'],
   ] as const) {
-    const decor = page.waitForResponse((r) =>
-      /(foret|minuit|neige|volcan|espace)[^/]*webp/.test(r.url()),
+    // Le champ de bataille pèse bien plus que la boule de neige, qui porte presque le même nom.
+    const decor = page.waitForResponse(
+      async (r) =>
+        /(foret|minuit|neige|volcan|espace)[^/]*webp/.test(r.url()) &&
+        (await r.body()).length > 50_000,
     );
     await page.goto(`/guard/?niveau=${n}`);
     await expect(page.getByRole('heading', { name: titre })).toBeVisible();

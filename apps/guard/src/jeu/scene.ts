@@ -27,6 +27,7 @@ import {
   visible,
   toucherDore,
   VIF,
+  type Botte,
   type Boule,
   type Defenseur,
   type Ennemi,
@@ -1011,7 +1012,7 @@ export class Scene {
     if (quoi === 'nuit') noircir(pin, p);
     this.viser(p);
     for (let r = 0; r < RANGS; r++) {
-      if (!this.pasteque) this.dessinerBotte(p, r);
+      if (!this.pasteque) for (const b of p.bottes) if (b.rang === r) this.dessinerBotte(b, r);
       dessinerObjets(pin, p, r);
       for (const g of p.gardes) if (g.rang === r) this.dessinerGarde(g, p);
       // Le boss tient trois rangs : il passe devant ceux du fond, derrière celui de devant.
@@ -1105,8 +1106,7 @@ export class Scene {
     }
   }
 
-  private dessinerBotte(p: Partie, r: number): void {
-    const b = p.bottes[r]!;
+  private dessinerBotte(b: Botte, r: number): void {
     if (b.partie && b.x === null) return;
     const [x, y] = versEcran(this.d, b.x ?? (this.d.debout ? -0.22 : -0.5), r + 0.92);
     const h = this.d.cote * (this.d.debout ? 0.66 : 0.78) * taille(r);

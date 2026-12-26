@@ -75,6 +75,36 @@ describe('la rivière', () => {
     expect(p.intrus).toHaveLength(5);
     for (const e of p.intrus) expect([1, 3]).toContain(e.rang);
   });
+  /** Les rangs où quelqu'un, sauf le boss, passe l'eau. */
+  function passages(p: Partie, secondes: number): Set<number> {
+    const rangs = new Set<number>();
+    passer(p, secondes, () => {
+      for (const e of p.intrus) if (e.qui !== 'boss' && e.x < RIVIERE.col) rangs.add(e.rang);
+      return false;
+    });
+    return rangs;
+  }
+  it('même le renard qui a sauté dans l’eau finit sur un rondin', () => {
+    const p = partie(eau, [{ t: 0, qui: 'renard', rang: 2 }]);
+    poser(p, 'geant', 2, 6);
+    expect([1, 3]).toContain([...passages(p, 12)][0]);
+  });
+  it('même les petits de la géante battue au bord de l’eau', () => {
+    const p = partie(eau, [{ t: 0, qui: 'geante', rang: 0 }]);
+    passer(p, 1);
+    const g = p.intrus[0]!;
+    Object.assign(g, { x: 6.3, pv: 1 });
+    p.boules.push({ id: 999, qui: 'touffe', x: 6, y: 0.5, vy: 0, touches: [] });
+    const rangs = passages(p, 8);
+    expect(p.battus).toBeGreaterThan(0);
+    expect([...rangs]).toEqual([1]);
+  });
+  it('même les petits du Méga-Aspi, au niveau 20', () => {
+    const niveau = creerNiveau(20);
+    const rangs = passages(commencer(niveau), 150);
+    expect(rangs.size).toBeGreaterThan(0);
+    for (const r of rangs) expect(niveau.terrain!.rangs).toContain(r);
+  });
   it('on pose un garde sur un rondin ou un nénuphar, pas dans l’eau', () => {
     const p = partie(eau, []);
     expect([0, 1, 2, 3, 4].map((r) => libre(p, r, RIVIERE.col))).toEqual([
@@ -164,6 +194,17 @@ describe('l’espace', () => {
     passer(p, 8, () => (p.intrus[0]?.pv ?? pv) < pv);
     expect(p.intrus[0]!.rang).toBe(0);
     expect(p.intrus[0]!.pv).toBeLessThan(pv);
+  });
+  it('la botte de foin et les boules du train le prennent aussi', () => {
+    const p = partie(portes, [{ t: 0, qui: 'carotte', rang: 3 }]);
+    passer(p, 3);
+    p.bottes[0]!.x = -0.4;
+    passer(p, 3, () => p.intrus.length === 0);
+    expect(p.battus).toBe(1);
+    expect(p.bottes[0]!.rang).toBe(3);
+    p.boules.push({ id: 999, qui: 'touffe', x: 4, y: 0.5, vy: 0, touches: [] });
+    passer(p, 0.7);
+    expect(p.boules[0]!.y).toBe(3.5);
   });
   it('ils changent de place, toujours sur deux rangs différents', () => {
     const p = partie(portes, []);
