@@ -209,6 +209,65 @@ test('créer un compte demande un code d’invitation valable', async ({ page })
   await entrerDansLaFerme(page, 'Zozo-12');
 });
 
+test('le lien d’une invitation : compte sans taper le code, puis Foliii sur le téléphone @fumee', async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const verifier = async (zone: string) => {
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const axe = await new AxeBuilder({ page }).include(zone).analyze();
+    expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+  };
+  await fauxServeur(page);
+  await page.goto(`/#i=${INVITATION}&l=fr`);
+  await expect(page.getByTestId('connexion')).toContainText('Tu as une invitation !');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  const f = page.getByTestId('compte-creer');
+  await expect(f.getByLabel('Code d’invitation')).toHaveCount(0);
+  await verifier('[data-testid=connexion]');
+  await page.screenshot({ path: 'test-results/invitation.png' });
+  await f.getByLabel('Pseudo', { exact: true }).fill('Zozo-12');
+  await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
+  await f.getByLabel('Encore une fois', { exact: true }).fill(SECRET);
+  await f.locator('button[type=submit]').click();
+  const installer = page.getByRole('dialog', { name: /^Mets Foliii sur ton/ });
+  await expect(installer.getByRole('listitem')).toHaveCount(3);
+  await verifier('.fenetre-installer');
+  await page.screenshot({ path: 'test-results/installer.png' });
+  expect(new URL(page.url()).hash).toBe('');
+
+  // Le navigateur propose l'installation : un seul bouton remplace les gestes.
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(e, {
+      prompt: () => Promise.resolve(),
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(e);
+  });
+  await page.screenshot({ path: 'test-results/installer-bouton.png' });
+  await installer.getByRole('button', { name: 'Installer' }).click();
+  await expect(installer).toBeHidden();
+  await expect(choix(page)).toBeVisible();
+});
+
+test('une invitation qui ne marche plus : le champ revient ; « J’ai déjà un compte » mène à Entrer', async ({
+  page,
+}) => {
+  await fauxServeur(page);
+  await page.goto('/#i=VIEUX-CODE');
+  const f = page.getByTestId('compte-creer');
+  await f.getByLabel('Pseudo', { exact: true }).fill('Zozo-12');
+  await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
+  await f.getByLabel('Encore une fois', { exact: true }).fill(SECRET);
+  await f.locator('button[type=submit]').click();
+  await expect(page.getByTestId('connexion')).toContainText('Ce code d’invitation ne marche pas.');
+  await expect(f.getByLabel('Code d’invitation')).toHaveValue('VIEUX-CODE');
+  await page.getByRole('button', { name: 'J’ai déjà un compte' }).click();
+  await expect(page.getByTestId('compte-entrer')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+});
+
 test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène depuis la ferme, « Se déconnecter » de là', async ({
   page,
 }) => {
@@ -458,6 +517,12 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await fauxServeur(page);
   const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
   const cadeaux: unknown[] = [];
+  await page.addInitScript(() => {
+    navigator.share = (d) => {
+      Object.assign(window, { partage: d?.text });
+      return Promise.resolve();
+    };
+  });
   await page.route('**/api/admin/**', (r) => {
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
@@ -542,6 +607,14 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await outils.getByRole('button', { name: 'Inviter' }).click();
   await outils.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
+  // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
+  await outils.getByRole('button', { name: 'Türkçe' }).click();
+  await expect(outils.getByText('Davetini aç')).toContainText('/#i=FOLIII-AB12-CD34-EF56&l=tr');
+  await outils.getByRole('button', { name: 'Partager' }).click();
+  expect(await page.evaluate(() => (window as unknown as { partage: string }).partage)).toContain(
+    'Davetini aç',
+  );
+  await page.screenshot({ path: 'test-results/admin-inviter.png', fullPage: true });
 
   // Les avis.
   await outils.getByRole('button', { name: 'Retour' }).click();

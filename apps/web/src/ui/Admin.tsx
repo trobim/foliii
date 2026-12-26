@@ -4,6 +4,7 @@ import { JEUX, TEXTES } from '@foliii/content';
 import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
 import { Cadeaux, Choix } from './AdminCadeaux';
+import { copier, InvitationNeuve } from './AdminInviter';
 import type { Api } from './api';
 import { dateCourte, depuisQuand, depuisQuandSeul } from './dates';
 import { texteErreur, type ErreurCompte } from './Compte';
@@ -35,16 +36,6 @@ export function etatInvitation(i: Invitation): string {
   if (i.etat === 'libre') return A.etats.libre;
   if (i.etat === 'expiree') return A.etats.expire;
   return remplir(A.etats.utilise, { pseudo: i.utiliseePar ?? '?' });
-}
-
-/** Copie dans le presse-papiers ; rend faux si le navigateur refuse. */
-async function copier(texte: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(texte);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function Erreur({ erreur }: { erreur: ErreurCompte | null }) {
@@ -125,19 +116,20 @@ function Invitations({ api }: { api: ApiAdmin }) {
 
   return (
     <div className="admin-section">
-      <p className="admin-vide">{A.inviterAide}</p>
+      {nouveau ? (
+        <InvitationNeuve key={nouveau} code={nouveau} />
+      ) : (
+        <p className="admin-vide">{A.inviterAide}</p>
+      )}
       <button
         type="button"
-        className="bouton dialogue-bouton principal admin-principal"
+        className={`bouton dialogue-bouton admin-principal ${nouveau ? 'secondaire' : 'principal'}`}
         disabled={envoi}
         aria-busy={envoi}
         onClick={() => void generer()}
       >
         {A.nouveauCode}
       </button>
-      {nouveau && (
-        <CodeNeuf key={nouveau} code={nouveau} aide={A.codeUneFois} testId="admin-code-nouveau" />
-      )}
       <Erreur erreur={erreur} />
       {!liste && !erreur && <Chargement />}
       {liste && liste.length === 0 && <p className="admin-vide">{A.aucuneInvitation}</p>}

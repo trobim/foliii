@@ -272,8 +272,6 @@ export const TEXTES_COMPTE = traduire({
     /** Au-dessus du bouton `nouveauCode`. */
     inviterAide: 'Un code crée un seul compte.',
     nouveauCode: 'Nouveau code',
-    /** Sous le code tout neuf. */
-    codeUneFois: 'Copie-le maintenant : il ne sera plus jamais montré.',
     copie: 'Copié !',
     etats: { libre: 'Libre', utilise: 'Utilisé par {pseudo}', expire: 'Expiré' },
     aucuneInvitation: 'Aucun code pour l’instant.',

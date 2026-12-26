@@ -4454,6 +4454,26 @@ body,
   box-shadow: inset 0 -3px 0 var(--couleur-choisi-bord);
 }
 
+/* Une langue par bouton : deux rangées sur un téléphone. */
+.admin-langues .admin-choix {
+  flex-wrap: wrap;
+}
+
+.admin-langues .bouton {
+  flex: 1 0 28%;
+}
+
+.admin-message {
+  min-height: 12em;
+  margin: 0;
+  text-align: left;
+}
+
+.admin-invitation > .bouton {
+  align-self: stretch;
+  width: 100%;
+}
+
 .admin-objets .admin-choix {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -5597,6 +5617,16 @@ body,
  * Les images gardent une place vide sous le titre et la carte : au milieu en hauteur sur un écran
  * debout (téléphone, puis tablette), au milieu en largeur sur un écran couché.
  */
+/* L'invité : son code est déjà là. */
+.compte-invite {
+  display: flex;
+  gap: var(--espace-2);
+  align-items: center;
+  margin: 0;
+  font-weight: 800;
+  color: var(--couleur-vert-fonce);
+}
+
 .page-connexion {
   z-index: 55;
   background: #9fcdea url('./ui/images/connexion-motif-telephone.webp') center / cover;
@@ -5653,6 +5683,15 @@ body,
   .connexion-logo {
     width: 150px;
   }
+}
+
+.connexion-deja {
+  min-height: 48px;
+  padding-inline: var(--espace-4);
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  border: 0;
 }
 
 /* Petit téléphone : seuls les jouets du bas restent, pour ne pas toucher le titre. */

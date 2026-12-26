@@ -1,0 +1,58 @@
+/**
+ * L'invitation à partager (demande de Fabio, 26 décembre 2026) : le message que l'admin envoie, la
+ * page d'accueil de l'invité, et les gestes pour mettre Foliii sur son téléphone.
+ */
+import { traduire } from '@foliii/langues';
+
+/**
+ * Le message, ligne par ligne, en français : l'admin choisit sa langue, qui n'est pas forcément
+ * celle de sa page. Chaque ligne est donc traduite au moment de l'envoi (ui/AdminInviter.tsx).
+ */
+export const MESSAGE_INVITATION = [
+  'Viens jouer à Foliii avec nous !',
+  '',
+  '1. Ouvre ton invitation :',
+  '{lien}',
+  '2. Choisis un pseudo et un code secret.',
+  '3. Suis les étapes pour mettre Foliii sur ton téléphone.',
+  '',
+  'Elle marche une seule fois, pendant {jours} jours.',
+] as const;
+
+export const TEXTES_INVITATION = traduire({
+  message: MESSAGE_INVITATION,
+  /** Écran de l'admin. */
+  nouvelle: 'Nouvelle invitation',
+  duree: 'Marche une seule fois, pendant {jours} jours.',
+  langue: 'Langue du message',
+  apercu: 'Message',
+  partager: 'Partager',
+  copier: 'Copier',
+  copie: 'Copié !',
+  maintenant: 'Envoie-la maintenant : le code ne sera plus jamais montré.',
+  /** Page de l'invité. */
+  invite: 'Tu as une invitation !',
+  creeTonCompte: 'Crée ton compte pour jouer.',
+  dejaLa: 'Ton invitation est déjà là.',
+  dejaCompte: 'J’ai déjà un compte',
+  /** Mettre Foliii sur l'écran d'accueil. */
+  installer: {
+    iphone: 'Mets Foliii sur ton iPhone',
+    ipad: 'Mets Foliii sur ton iPad',
+    android: 'Mets Foliii sur ton téléphone',
+  },
+  unGeste: 'Un seul geste, et il s’ouvre comme une application.',
+  boutonInstaller: 'Installer',
+  plusTard: 'Plus tard',
+  apple: {
+    partager:
+      'Touche « Partager » dans Safari. Tu ne le vois pas ? Touche d’abord les trois points.',
+    ajouter: 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».',
+    ouvrir: 'Ouvre Foliii depuis ton écran d’accueil et entre avec {pseudo} et ton code secret.',
+  },
+  android: {
+    menu: 'Touche les trois points de ton navigateur.',
+    ajouter: 'Choisis « Ajouter à l’écran d’accueil », puis « Installer ».',
+    ouvrir: 'Ouvre Foliii depuis ton écran d’accueil.',
+  },
+});

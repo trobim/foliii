@@ -18,6 +18,10 @@ export const TRAITS = {
   cadeau:
     '<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7.5 4.8S11 3.5 12 7.5C13 3.5 16 3 16.5 4.8S15 7.5 12 7.5"/>',
   crayon: '<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5"/>',
+  coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  partager: '<path d="M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H5.5V20.5h13V10.5H16"/>',
+  ajouter: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  points: '<path d="M12 5v.01M12 12v.01M12 19v.01"/>',
   cadenas: '<path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   sortir: '<path d="M13.5 4H6v16h7.5M10.5 12h10M16.8 8.2l3.8 3.8-3.8 3.8"/>',
   secousses: '<path d="M8.5 5h7v14h-7zM4.8 8.5v7M19.2 8.5v7"/>',
