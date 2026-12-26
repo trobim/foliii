@@ -87,6 +87,8 @@ async function creerCompte(api: APIRequestContext, j: typeof A, avecBebe: boolea
 async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 'iPad (gen 7)') {
   const contexte = await browser.newContext({
     ...devices[appareil],
+    // Le jeu suit la langue de l'appareil ; le parcours lit les textes français.
+    locale: 'fr-FR',
     baseURL: process.env.E2E_BASE_URL,
     extraHTTPHeaders: CONTOURNEMENT,
   });
@@ -289,8 +291,8 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await a.page.goto('/');
   await a.page.getByRole('button', { name: 'Champions', exact: true }).click();
   const course = carte(a.page, 'Champions');
-  await expect(course.locator('.couloir')).toHaveCount(2);
-  await expect(course.locator('.couloir.moi')).toContainText(A.pseudo);
+  await expect(course.locator('.champions-ligne')).toHaveCount(2);
+  await expect(course.locator('.champions-ligne.moi')).toContainText(A.pseudo);
   await capture(a.page, '11-A-champions');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);

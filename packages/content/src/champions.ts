@@ -1,6 +1,6 @@
 /**
  * Champions Foliii (décision de Fabio, 25 décembre 2026) : un seul classement entre amis pour
- * tous les jeux, ouvert depuis la page des jeux et montré comme une course.
+ * tous les jeux, ouvert depuis la page des jeux : un onglet pour tous les jeux, puis un par jeu.
  */
 import { traduire } from '@foliii/langues';
 import type { JeuId } from './jeux';
@@ -32,12 +32,19 @@ export const TEXTES_CHAMPIONS = traduire({
   titre: 'Champions',
   fermer: 'Fermer',
   moi: 'Toi',
-  chargement: 'Les coureurs se préparent…',
-  seul: 'Ajoute des copains dans Popcorn Farm pour lancer la course !',
-  erreur: 'La course n’arrive pas jusqu’ici.',
+  chargement: 'Le classement arrive…',
+  seul: 'Ajoute des copains dans Popcorn Farm pour te mesurer à eux !',
+  erreur: 'Le classement n’arrive pas jusqu’ici.',
   reessayer: 'Réessayer',
-  regle: 'Un niveau gagné rapporte :',
-  points: '{n} points',
-  /** Détail lu au lecteur d'écran, un par jeu. */
-  detail: '{jeu} : {n} points',
+  /** L'onglet de tous les jeux ensemble, et la phrase au-dessus de sa liste. */
+  tous: 'Tous',
+  regleTous: 'Les points de tous les jeux',
+  /** Au-dessus de la liste d'un jeu : ce qu'il rapporte. */
+  regle: '1 niveau gagné = {n} points',
+  /** Popcorn Metal : la valeur dépend de la difficulté choisie. */
+  regleMetal: '1 niveau gagné = {min} à {max} points, selon la difficulté',
+  /** Après le nombre d'une ligne, lu au lecteur d'écran seulement. */
+  points: 'points',
+  /** Personne n'a encore de points dans ce jeu. */
+  personne: 'Personne n’a encore gagné de niveau ici. À toi de jouer !',
 });
