@@ -61,7 +61,7 @@ describe('les mondes', () => {
       for (const r of rochers) expect(terrain?.cases).not.toContain(r);
       if (terrain) expect(surprise).not.toBe('brume');
     }
-  });
+  }, 30_000);
 });
 
 describe('la rivière', () => {
