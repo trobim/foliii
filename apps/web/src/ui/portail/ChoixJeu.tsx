@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  ANCRES_NOTIFICATIONS,
   JEUX,
   TEXTES,
   TEXTES_CHAMPIONS,
   TEXTES_LETTRES,
+  TEXTES_NOTIFICATIONS,
   TEXTES_PORTAIL,
   type Jeu,
   type JeuId,
@@ -17,6 +19,7 @@ import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
+import { useAncre } from '../useAncre';
 import type { JeuFerme, Joueur } from '@foliii/protocol';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
@@ -36,8 +39,11 @@ import tricycleLarge from '../images/jeu-tricycle-large.webp';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { Installer } from './Installer';
+import { appareilAEquiper } from './installer';
 import { Messages } from './Messages';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
+import { ProposerNotifications, ReglerNotifications } from './Notifications';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useAccueil } from './useAccueil';
@@ -45,6 +51,7 @@ import { useAvisNeufs } from './useAvisNeufs';
 import { useHorsLigne } from './useHorsLigne';
 import { useLettres, type ApiLettres } from './useLettres';
 import { useNiveaux } from './useNiveaux';
+import { useNotifications, type ApiNotifications } from './useNotifications';
 
 const T = TEXTES_PORTAIL;
 
@@ -146,8 +153,11 @@ interface Props {
     'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'accueil' | 'envoyerAvis'
   > &
     ApiAdmin &
-    ApiLettres;
+    ApiLettres &
+    ApiNotifications;
   stockage: Stockage;
+  /** Rien d'autre ne s'ouvre à l'arrivée : on peut proposer les notifications. */
+  proposer: boolean;
   onDeconnecter: () => void;
 }
 
@@ -156,7 +166,7 @@ interface Props {
  * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
-export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
+export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
@@ -186,6 +196,44 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   );
   const avisNeufs = estAdmin ? lus : 0;
   const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
+  const notifications = useNotifications(api, stockage, joueur?.id ?? null);
+  const [aEquiper] = useState(appareilAEquiper);
+  /** Sur iPhone et iPad, elles n'arrivent que dans Foliii posé sur l'écran d'accueil. */
+  const installerDAbord =
+    !notifications.possible && (aEquiper === 'iphone' || aEquiper === 'ipad') ? aEquiper : null;
+  const [reglesNotifications, setReglesNotifications] = useState(false);
+  const fermerNotifications = () => {
+    flushSync(() => setReglesNotifications(false));
+    compte.current?.focus();
+  };
+  const revenirAuMenu = () => {
+    setReglesNotifications(false);
+    setCompteOuvert(true);
+  };
+  /** Ouvert depuis l'icône de l'écran d'accueil, et rien d'autre à l'écran : on propose, une fois. */
+  const [accueilli, setAccueilli] = useState(false);
+  const proposition =
+    proposer &&
+    !accueilli &&
+    aEquiper === null &&
+    notifications.aProposer &&
+    !(course || compteOuvert || messages || admin || enPause || depart || reglesNotifications);
+  const finirProposition = () => {
+    notifications.dejaPropose();
+    setAccueilli(true);
+  };
+  const { messages: versMessages, champions: versChampions } = ANCRES_NOTIFICATIONS;
+  useAncre([versMessages, versChampions], joueur !== null, (ancre) => {
+    setCompteOuvert(false);
+    setReglesNotifications(false);
+    setAdmin(false);
+    setMessages(ancre === versMessages);
+    setCourse(ancre === versChampions);
+  });
+  const partir = () => {
+    setDepart(true);
+    void notifications.quitter().then(onDeconnecter);
+  };
   const fermerAdmin = () => {
     flushSync(() => setAdmin(false));
     compte.current?.focus();
@@ -211,7 +259,15 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
       <main
         className="portail"
         data-testid="choix-jeu"
-        inert={course || compteOuvert || messages || admin || enPause}
+        inert={
+          course ||
+          compteOuvert ||
+          messages ||
+          admin ||
+          enPause ||
+          reglesNotifications ||
+          proposition
+        }
       >
         <Decor />
         <header className="portail-haut">
@@ -302,10 +358,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               type="button"
               className="bouton dialogue-bouton secondaire"
               disabled={depart}
-              onClick={() => {
-                setDepart(true);
-                onDeconnecter();
-              }}
+              onClick={partir}
             >
               {T.deconnecter}
             </button>
@@ -328,6 +381,20 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             </p>
           </section>
           <ChoixLangue inactif={depart} />
+          {(notifications.possible || installerDAbord) && (
+            <button
+              type="button"
+              className="bouton reglage-jeux"
+              disabled={depart}
+              onClick={() => {
+                setCompteOuvert(false);
+                setReglesNotifications(true);
+              }}
+            >
+              <IconeCommune nom="cloche" classe="reglage-icone" />
+              {TEXTES_NOTIFICATIONS.titre}
+            </button>
+          )}
           {joueur.admin && (
             <button
               type="button"
@@ -352,10 +419,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             className="bouton reglage-jeux"
             disabled={depart}
             aria-busy={depart}
-            onClick={() => {
-              setDepart(true);
-              onDeconnecter();
-            }}
+            onClick={partir}
           >
             <IconeCommune nom="sortir" classe="reglage-icone" />
             {T.deconnecter}
@@ -363,6 +427,31 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           <NoteHorsLigne etat={horsLigne.etat} />
         </Dialogue>
       )}
+      {proposition && (
+        <ProposerNotifications
+          etat={notifications}
+          onRate={() => {
+            finirProposition();
+            setReglesNotifications(true);
+          }}
+          onFermer={finirProposition}
+        />
+      )}
+      {reglesNotifications &&
+        joueur !== null &&
+        (installerDAbord ? (
+          <Installer
+            appareil={installerDAbord}
+            pseudo={joueur.pseudo}
+            onFermer={fermerNotifications}
+          />
+        ) : (
+          <ReglerNotifications
+            etat={notifications}
+            onRetour={revenirAuMenu}
+            onFermer={fermerNotifications}
+          />
+        ))}
       {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
       {messages && joueur !== null && (
         <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />

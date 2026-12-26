@@ -10,6 +10,7 @@ Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
          ──► Vercel : Popcorn Steam sous /steam/ (apps/steam, fichiers statiques ; progression et classement via /api/steam)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
+    │       └──► services d'envoi de Google, Apple, Mozilla, Microsoft : notifications (Web Push)
     ├──► Supabase Auth : connexion (pseudo + code d'invitation)            ▲
     └──► Supabase Realtime : notifications entre amis ─────────────────────┘
 ```

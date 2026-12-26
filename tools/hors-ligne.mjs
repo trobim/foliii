@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const DIST = fileURLToPath(new URL('../apps/web/dist/', import.meta.url));
 const SORTIE = 'hors-ligne.json';
 /** Pour le système (icône posée sur l'écran d'accueil), jamais demandés par une page ouverte. */
-const INUTILES = /^\/(sw\.js|hors-ligne\.json|manifest\.webmanifest|icones\/.*-(192|512).*)$/;
+const INUTILES = /^\/(sw\.js|hors-ligne\.json|manifest\.webmanifest|icones\/.*-(96|192|512).*)$/;
 
 const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 16);
 const lire = (adresse) => readFileSync(DIST + adresse.slice(1));

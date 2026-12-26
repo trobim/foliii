@@ -78,6 +78,7 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         joueur={joueur}
         api={api}
         stockage={stockage}
+        proposer={invitation === null || prevenu}
         onDeconnecter={() => {
           // Noté par la page des jeux : vaut aussi depuis le menu, déjà ouvert quand la pause arrive.
           if (joueur && compteEnPause(lireFermes(stockage, joueur.id))) {

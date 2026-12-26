@@ -1,3 +1,5 @@
+import type { GenreNotification } from '@foliii/content';
+import type { Langue } from '@foliii/langues';
 import type {
   Avis,
   DifficulteMetal,
@@ -5,10 +7,12 @@ import type {
   EnvoyerCadeau,
   AccesJeu,
   Humeur,
+  InscrireAppareil,
   Lettre,
   PartieFinie,
   Statistiques,
 } from '@foliii/protocol';
+import type { ClesVapid } from './pousse.ts';
 
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
@@ -96,6 +100,8 @@ export interface Depot {
 
   /** Répond à un avis et le marque lu ; false s'il n'existe pas ou a déjà une autre réponse. */
   repondreAvis(adminId: string, id: number, texte: string): Promise<boolean>;
+  /** Qui a écrit cet avis. */
+  auteurAvis(id: number): Promise<string | null>;
   /** Rend le nombre de joueurs servis par cet envoi, le même si l'envoi est répété. */
   envoyerCadeau(adminId: string, cadeau: EnvoyerCadeau): Promise<number>;
   /** Les lettres de ce joueur, les plus récentes d'abord. */
@@ -104,6 +110,48 @@ export interface Depot {
   marquerLettreLue(joueurId: string, id: number): Promise<boolean>;
   /** Donne à cet appareil les indices pas encore pris ; rend tous les siens, [lettre, nombre]. */
   prendreIndices(joueurId: string, appareil: string): Promise<[number, number][]>;
+
+  /* ---------- Notifications (migration 20261226190000_notifications.sql) ---------- */
+
+  /** Nos clés d'envoi ; `tirer` donne celles à garder la toute première fois. */
+  clesNotifications(tirer: () => ClesVapid): Promise<ClesVapid>;
+  /** Inscrit l'appareil pour ce joueur, ou change ses choix ; `max` appareils par joueur. */
+  inscrireAppareil(joueurId: string, appareil: InscrireAppareil, max: number): Promise<void>;
+  /** Avec `joueurId`, seulement si l'appareil est à lui. */
+  oublierAppareil(endpoint: string, joueurId?: string): Promise<void>;
+  /** Compte mis en pause, ou code redonné : ses appareils se réinscrivent quand il revient. */
+  oublierAppareilsDe(joueurId: string): Promise<void>;
+  /**
+   * Met un message en attente pour les appareils de ces joueurs (null : tous) qui veulent ce genre.
+   * La même étiquette remplace le message d'avant. Rien pour un compte en pause.
+   */
+  deposerNotification(
+    joueurs: string[] | null,
+    genre: GenreNotification,
+    etiquette: string,
+    message: MessageLigne,
+  ): Promise<void>;
+  /** Les plus anciennes d'abord. */
+  notificationsEnAttente(joueurs: string[] | null): Promise<AttenteLigne[]>;
+  /** false : déjà partie. */
+  retirerNotification(id: number): Promise<boolean>;
+  /** Compte un envoi de plus ce jour-là ; false si l'appareil a déjà eu ses `max`. */
+  compterNotification(appareilId: number, jour: string, max: number): Promise<boolean>;
+  /** Les appareils qui veulent ce genre. */
+  appareilsPour(
+    genre: GenreNotification,
+  ): Promise<{ id: number; joueurId: string; fuseau: string; rappelLe: string | null }[]>;
+  /** false : le rappel de ce jour est déjà noté. */
+  noterRappel(appareilId: number, jour: string): Promise<boolean>;
+  /** false si une tournée a commencé après `depuis`. */
+  commencerTournee(maintenant: Date, depuis: Date): Promise<boolean>;
+  /** Retient la nouveauté de ce jeu ; false si elle était déjà annoncée. */
+  annoncerJeu(jeu: string, mot: string): Promise<boolean>;
+  /** Les niveaux de leurs amis au dernier passage (absent : jamais regardé). */
+  lireRecordsVus(joueurs: string[]): Promise<Map<string, RecordsVus>>;
+  ecrireRecordsVus(joueurId: string, niveaux: RecordsVus): Promise<void>;
+  /** Qui a éteint « Records » repart de zéro : pas de vieux dépassement s'il le rallume. */
+  oublierRecordsVus(saufJoueurs: string[]): Promise<void>;
 
   /* ---------- J5 : les copains (migration 20261212180000_amis.sql) ---------- */
 
@@ -286,6 +334,33 @@ export interface Depot {
   /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
   statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 }
+
+/** Ami → jeu → niveaux gagnés. */
+export type RecordsVus = Record<string, Record<string, number>>;
+
+/** Des phrases françaises, traduites à l'envoi dans la langue de l'appareil. */
+export type MessageLigne = {
+  titre: string;
+  texte: string;
+  valeurs: Record<string, string | number>;
+  /** Où mène la notification (« /farm/ »). */
+  adresse: string;
+  jeu?: string;
+};
+
+export type AttenteLigne = {
+  id: number;
+  etiquette: string;
+  message: MessageLigne;
+  appareil: {
+    id: number;
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    langue: Langue;
+    fuseau: string;
+  };
+};
 
 export type RangMachineLigne = {
   /** Niveaux gagnés, et ceux gagnés depuis `lundi`. */

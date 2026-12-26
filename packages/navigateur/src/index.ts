@@ -3,5 +3,6 @@ export * from './derniereVersion';
 export * from './classement';
 export * from './horsLigne';
 export * from './icones';
+export * from './notifications';
 export * from './nouveautes';
 export * from './volumes';

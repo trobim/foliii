@@ -138,10 +138,23 @@
   color: var(--couleur-vert-fonce);
 }
 
-/* Une seule colonne, même sur un téléphone couché. */
+/* Une seule colonne debout. */
 .fenetre-compte {
   display: flex;
   width: min(100%, 420px);
+}
+
+/* Couché : deux colonnes, jusqu'à « Se déconnecter » sans défiler. */
+@media (min-width: 640px) and (max-height: 599.98px) {
+  .fenetre-compte {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(100%, 640px);
+  }
+
+  .fenetre-compte > .portail-hors-ligne {
+    grid-column: 1 / -1;
+  }
 }
 
 /* La langue de tous les jeux : une liste déroulante, le choix s'ouvre dans la liste du téléphone. */
@@ -827,6 +840,71 @@
   color: var(--couleur-blanc);
   background: var(--couleur-nouveau);
   border-radius: var(--rayon-rond);
+}
+
+/* ---------- Notifications ---------- */
+
+.notifications-duo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.notifications-duo img {
+  width: auto;
+  height: clamp(64px, 26dvh - 60px, 104px);
+}
+
+.notifications-cloche {
+  flex: none;
+  align-self: flex-start;
+  width: 58px;
+  height: 58px;
+  margin: 0 -4px;
+  color: var(--couleur-cloche);
+}
+
+.notifications-ligne {
+  flex: none;
+  width: 100%;
+  min-height: 58px;
+}
+
+.notifications-ligne:disabled {
+  cursor: default;
+}
+
+.notifications-ligne .reglage-icone {
+  flex: none;
+}
+
+.notifications-note {
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+  text-align: center;
+}
+
+/* Couché : deux colonnes, sans défiler. */
+@media (min-width: 640px) and (max-height: 599.98px) {
+  .fenetre-notifications {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espace-2) var(--espace-3);
+    width: min(100%, 840px);
+    padding-block: var(--espace-2);
+  }
+
+  .notifications-ligne {
+    gap: var(--espace-2);
+    padding-block: var(--espace-1);
+  }
+
+  .fenetre-notifications > .fenetre-tete,
+  .notifications-note {
+    grid-column: 1 / -1;
+  }
 }
 
 .cadeau-fenetre {
