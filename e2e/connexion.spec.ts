@@ -529,7 +529,13 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
 }) => {
   await fauxServeur(page);
   const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
+  const NOAH = '1c8e6b63-3f1f-4b66-8e1d-4f5c9b2d3e4f';
   const cadeaux: unknown[] = [];
+  const reglages: string[] = [];
+  let annonce: { id: number; texte: string } | null = null;
+  let fermes = {};
+  let amis = false;
+  await page.route('**/api/accueil', (r) => r.fulfill({ json: { annonce, fermes } }));
   let lu = false;
   await page.addInitScript(() => {
     navigator.share = (d) => {
@@ -552,6 +558,26 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       lu = true;
       return r.fulfill({ json: { ok: true } });
     }
+    const methode = r.request().method();
+    if (chemin.endsWith('/annonce')) {
+      const corps = methode === 'POST' ? r.request().postDataJSON() : null;
+      const finitLe = new Date(Date.now() + 864e5).toISOString();
+      if (corps) annonce = { id: 7, texte: corps.texte };
+      return r.fulfill({ json: { annonce: corps && { ...annonce, finitLe } } });
+    }
+    if (chemin.endsWith('/admin/jeux')) return r.fulfill({ json: { acces: {} } });
+    if (methode === 'PUT' || methode === 'DELETE') {
+      reglages.push(
+        `${methode} ${chemin.replace('/api/admin', '')} ${r.request().postData() ?? ''}`,
+      );
+      if (chemin.endsWith('/amis/' + NOAH)) amis = methode === 'PUT';
+      if (chemin.endsWith('/jeux/pop')) fermes = { pop: 'travaux' };
+      return r.fulfill({ json: { ok: true } });
+    }
+    if (chemin.endsWith('/amis'))
+      return r.fulfill({
+        json: { amis: amis ? [{ id: NOAH, pseudo: 'Noah', accepte: true }] : [] },
+      });
     if (chemin.endsWith('/cadeaux')) {
       cadeaux.push(r.request().postDataJSON());
       return r.fulfill({ status: 201, json: { joueurs: 1 } });
@@ -559,13 +585,18 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     if (r.request().method() === 'POST')
       return r.fulfill({ status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } });
     const maintenant = new Date().toISOString();
-    const joueur = { creeLe: maintenant, vuLe: maintenant, niveaux: { machine: 8 } };
+    const joueur = {
+      creeLe: maintenant,
+      vuLe: maintenant,
+      niveaux: { machine: 8 },
+      testeur: false,
+    };
     return r.fulfill({
       json: {
         invitations: [],
         joueurs: [
           { ...joueur, id: LINA, pseudo: 'Lina', admin: false },
-          { ...joueur, id: crypto.randomUUID(), pseudo: 'Noah', admin: false },
+          { ...joueur, id: NOAH, pseudo: 'Noah', admin: false },
         ],
         avis: [
           {
@@ -607,7 +638,9 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   const fiche = outils.getByTestId('admin-fiche');
   await expect(fiche).toContainText('Dernière partie : aujourd’hui');
   await expect(fiche.getByRole('listitem').filter({ hasText: '9' })).toHaveCount(1);
-  await fiche.getByRole('button', { name: 'Nouveau code secret pour Lina' }).click();
+  await fiche.getByRole('button', { name: 'Nouveau code' }).click();
+  // L'ancien code ne marchera plus : on confirme.
+  await fiche.getByRole('button', { name: 'Sûr ?' }).click();
   await expect(outils.getByTestId('admin-code-temporaire')).toContainText('ABCD2345');
   const { default: AxeBuilder } = await import('@axe-core/playwright');
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -615,7 +648,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
 
   // Lui offrir 200 pièces.
-  await fiche.getByRole('button', { name: 'Offrir un cadeau' }).click();
+  await fiche.getByRole('button', { name: 'Cadeau' }).click();
   await outils.getByRole('button', { name: '200' }).click();
   await outils.getByRole('textbox', { name: 'Un petit mot' }).fill('Bon anniversaire !');
   await outils.getByRole('button', { name: 'Envoyer à Lina' }).click();
@@ -627,6 +660,24 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       texte: 'Bon anniversaire !',
       cadeau: { quoi: 'pieces', nombre: 200 },
     },
+  ]);
+  await outils.getByRole('button', { name: 'Retour' }).click();
+
+  // Testeur, puis ami avec Noah, puis plus.
+  await fiche.getByRole('switch', { name: /^Testeur/ }).click();
+  await expect(fiche.getByRole('switch', { name: /^Testeur/ })).toBeChecked();
+  await page.screenshot({ path: 'test-results/admin-fiche.png' });
+  await fiche.getByRole('button', { name: 'Amis' }).click();
+  await outils.getByRole('combobox').selectOption('Noah');
+  await outils.getByRole('button', { name: 'Relier' }).click();
+  await outils.getByRole('button', { name: 'Séparer Noah' }).click();
+  await page.screenshot({ path: 'test-results/admin-amis.png' });
+  await outils.getByRole('button', { name: 'Sûr ? Noah' }).click();
+  await expect(outils.getByText('Pas encore d’ami.')).toBeVisible();
+  expect(reglages).toEqual([
+    `PUT /joueurs/${LINA}/testeur {"testeur":true}`,
+    `PUT /joueurs/${LINA}/amis/${NOAH} `,
+    `DELETE /joueurs/${LINA}/amis/${NOAH} `,
   ]);
   await outils.getByRole('button', { name: 'Retour' }).click();
 
@@ -669,8 +720,43 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await outils.getByRole('button', { name: '30 jours' }).click();
   await expect(outils.getByRole('definition').first()).toHaveText('9');
   await page.screenshot({ path: 'test-results/admin-statistiques.png' });
+
+  // Une nouvelle pour tous, et un jeu fermé un moment.
+  const tuile = async (name: string) => {
+    const t = outils.getByRole('button', { name, exact: true });
+    if (!(await t.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
+    await t.click();
+  };
+  await tuile('Nouvelles');
+  await outils.getByRole('textbox', { name: 'Ton message' }).fill('Six nouveaux casse-têtes !');
+  await page.screenshot({ path: 'test-results/admin-nouvelles.png' });
+  await outils.getByRole('button', { name: 'Publier pour tous' }).click();
+  await expect(outils.getByText(/^En ligne jusqu’au/)).toBeVisible();
+  await tuile('Jeux');
+  await outils
+    .getByRole('group', { name: 'Popcorn Pop' })
+    .getByRole('button', { name: 'Fermé' })
+    .click();
+  await expect.poll(() => reglages.at(-1)).toBe('PUT /jeux/pop {"acces":"ferme"}');
+  await page.screenshot({ path: 'test-results/admin-jeux.png' });
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
+  await expect(page.getByTestId('annonce')).toContainText('Six nouveaux casse-têtes !');
+  await expect(page.getByRole('img', { name: 'Popcorn Pop : En travaux' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/annonce.png' });
+  // Même par son adresse, le jeu fermé renvoie ici ; la nouvelle rangée ne revient pas.
+  await page.getByTestId('annonce').getByRole('button', { name: 'OK' }).click();
+  await page.goto('/pop/');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('img', { name: 'Popcorn Pop : En travaux' })).toBeVisible();
+  await expect(page.getByTestId('annonce')).toHaveCount(0);
+  // Serveur injoignable : fermé la dernière fois, il le reste.
+  await page.route('**/api/accueil', (r) => r.abort());
+  await page.reload();
+  await expect(page.getByRole('img', { name: 'Popcorn Pop : En travaux' })).toBeVisible();
+  await attend.or(menu).click();
+  await page.getByRole('button', { name: 'Admin' }).click();
+  await page.keyboard.press('Escape');
   // Plus rien n'attend : le chiffre est parti.
   await expect(menu).toBeFocused();
 

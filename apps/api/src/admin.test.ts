@@ -146,6 +146,7 @@ describe('administration', () => {
       'id',
       'niveaux',
       'pseudo',
+      'testeur',
       'vuLe',
     ]);
   });

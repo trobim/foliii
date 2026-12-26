@@ -5,6 +5,7 @@
 import {
   DIFFICULTES_METAL,
   ListeLettresSchema,
+  type AccesJeu,
   type DifficulteMetal,
   type EnvoyerCadeau,
   type Lettre,
@@ -18,6 +19,7 @@ import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
 import type {
   AmitieLigne,
+  AnnonceLigne,
   AvisLigne,
   ClassementLigne,
   Depot,
@@ -443,6 +445,47 @@ export class FauxDepot implements Depot {
       }),
     );
   }
+  /* La page des jeux : imite 20261226150000_accueil.sql. */
+  private annonce: AnnonceLigne | null = null;
+  private derniereAnnonce = 0;
+  private acces = new Map<string, Exclude<AccesJeu, 'tous'>>();
+  private testeurs = new Set<string>();
+  async lireAnnonce(maintenant: Date) {
+    const a = this.annonce;
+    return a && Date.parse(a.finitLe) > maintenant.getTime() ? a : null;
+  }
+  async publierAnnonce(texte: string, finitLe: string) {
+    this.annonce = { id: ++this.derniereAnnonce, texte, finitLe };
+    return this.annonce.id;
+  }
+  async retirerAnnonce() {
+    this.annonce = null;
+  }
+  async lireAccesJeux() {
+    return Object.fromEntries(this.acces);
+  }
+  async reglerAccesJeu(jeu: string, acces: AccesJeu) {
+    if (acces === 'tous') this.acces.delete(jeu);
+    else this.acces.set(jeu, acces);
+  }
+  async estTesteur(id: string) {
+    return this.testeurs.has(id);
+  }
+  async reglerTesteur(id: string, testeur: boolean) {
+    if (!this.joueurs.has(id)) return false;
+    if (testeur) this.testeurs.add(id);
+    else this.testeurs.delete(id);
+    return true;
+  }
+  async lierAmis(x: string, y: string, maxAmis: number) {
+    if (x === y || !this.joueurs.has(x) || !this.joueurs.has(y)) return 'joueurInconnu' as const;
+    if (await this.sontAmis(x, y)) return 'amis' as const;
+    if (this.nombreAmis(x) >= maxAmis || this.nombreAmis(y) >= maxAmis) return 'tropDAmis' as const;
+    const [a, b] = x < y ? [x, y] : [y, x];
+    this.amities.set(paire(x, y), { a, b, demandeur: a, etat: 'amis' });
+    return 'amis' as const;
+  }
+
   /* Statistiques : imite les fonctions SQL de 20261226140000_statistiques.sql. */
   parties: (PartieFinie & { joueurId: string })[] = [];
   async noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string) {
@@ -549,6 +592,7 @@ export class FauxDepot implements Depot {
         pseudo,
         admin,
         creeLe: new Date(this.horloge()).toISOString(),
+        testeur: this.testeurs.has(id),
         vuLe: vu === undefined ? null : new Date(vu).toISOString(),
       };
     });

@@ -302,6 +302,9 @@
 
 /* Pas encore jouable : la scène reste belle, le bouton devient une étiquette crème. */
 .jeu-ferme .jeu-bouton {
+  width: auto;
+  min-width: 49%;
+  padding: 0 10px;
   font-size: clamp(1rem, 5.4cqw, 1.5rem);
   white-space: nowrap;
   color: var(--couleur-encre);

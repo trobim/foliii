@@ -252,6 +252,8 @@ export const ListeJoueursSchema = z.object({
   joueurs: z.array(
     JoueurSchema.extend({
       creeLe: Horodatage,
+      /** Voit les jeux réservés aux testeurs (l'admin les voit toujours). */
+      testeur: z.boolean(),
       /** Dernière sauvegarde dans un jeu ; null : aucune. */
       vuLe: Horodatage.nullable(),
       /** Niveaux gagnés par id de jeu, comme dans `LigneChampionsSchema`. */
