@@ -1,85 +1,242 @@
 {
- "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: a BALLISTICS duel between two homemade forts on both sides of a mountain. Guinea pigs against sneaky foxes. Spectacular, joyful, never scary: no blood, nobody hurt, no humans, no army uniforms, no skulls, no flags of countries. No brand names, no logos, no text, no letters, no numbers. Picture fills the frame to the edges, no frame, no phone border. ",
+ "contexte": "Game art for an ORIGINAL cartoon ballistics game for 10 to 13 year-olds: guinea pigs against sneaky foxes, two homemade forts, a mountain between. No text, no letters, no numbers, no logos unless asked. No frame, no border. Style: hand-painted 2D cartoon, clean dark-brown outlines, gouache shading, bright rich colours, crisp and readable. ",
  "rendus": [
   {
-   "id": "PE-neige",
+   "id": "fond-prairie",
    "ratio": "16:9",
    "references": [
     "rendus/PC-B.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: snow and ice at night, green and pink northern lights, fir trees, ice crystals. MOUNTAIN: TWO sharp snowy peaks side by side with a deep narrow valley between them, a frozen shiny lake in front. SHOT: a rusty-orange ribbed iron ball (bouncing shell) bounces on the ice, two bounce arcs drawn by a thin smoke trail."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: sunny flowery valley, blue sky with puffy clouds, distant lilac mountains, waterfall, tiny village with windmills, colourful round trees. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PE-desert",
-   "ratio": "16:9",
+   "id": "mat-prairie",
+   "ratio": "1:1",
    "references": [
     "rendus/PC-B.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: warm desert, orange sand dunes, cactus, big sun, light turquoise sky. OBSTACLE: a wide flat-topped red rock with layered stripes and a big natural ARCH, a round hole right through its middle where we see the sky. SHOT: a slim white steel rocket with green fins flies nearly straight through the hole, long smoke trail."
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: grey-brown mountain rock with vertical cracks and facets. Medium-size details, evenly spread, seamless look."
   },
   {
-   "id": "PE-lune",
+   "id": "fond-desert",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png"
+    "rendus/PE-desert.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: on a pale purple moon with craters, black-blue starry sky, a big ringed planet, small glowing plants. OBSTACLE: several big rocks FLOATING in the air at different heights in the middle, no mountain on the ground. SHOT: a dark iron cannonball makes a very long, very high, slow curve between the floating rocks (weak gravity)."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: warm desert, turquoise sky, big pale sun, distant orange dunes and red rock towers. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PE-jungle",
+   "id": "mat-desert",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-desert.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: red-orange sandstone in wavy horizontal layers. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-jungle",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png"
+    "rendus/PE-jungle.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: deep green jungle, giant leaves, hanging vines, orange flowers, light rays. OBSTACLE: FOUR tall thin stone needles of different heights covered with moss, and giant red springy mushrooms between them. SHOT: an iron cannonball bounces off the top of one giant mushroom, back up in the air, smoke trail showing the bounce."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: deep green jungle, giant trees, hanging vines, light rays. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PE-mer",
+   "id": "mat-jungle",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-jungle.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: dark mossy green-grey stone with moss patches and small roots. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-mer",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png"
+    "rendus/PE-mer.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: sunny tropical sea; both forts stand on their own small sandy island with palm trees, turquoise water and foam between. OBSTACLE: a tall rocky island with a waterfall, FLOATING in the air above the sea in the middle, open space between its underside and the water. SHOT: a slim curved glossy red steel shell with a glowing red nose and green fins (guided) flies UNDER the floating island, smoke trail with one clear bend."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: tropical sea horizon, bright turquoise water, tiny far islands with palms, blue sky, stripes of clouds. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PE-grotte",
+   "id": "mat-mer",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-mer.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: warm golden-brown beach rock with shells and small holes. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-neige",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png"
+    "rendus/PE-neige.png"
    ],
-   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: a giant cave with glowing purple and blue crystals, soft lights, glowing mushrooms. OBSTACLE: a rocky CEILING with big hanging stalactites across the whole top of the picture and a low wide mound of crystals in the middle, leaving only a narrow gap between them. SHOT: an orange steel drill shell with spiral tip has hit one big stalactite, which breaks off and falls towards the foxes' fort."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: night, green and pink northern lights, distant snowy peaks and fir forest, stars. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PE-degats",
+   "id": "mat-neige",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-neige.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: pale blue ice and frozen rock with facets and cracks. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-grotte",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png"
+    "rendus/PE-grotte.png"
    ],
-   "texte": "Same art style as the reference picture. One wide picture, THREE stages side by side of the SAME foxes' junk fort on a meadow, seen from the side, as big as possible, no guinea pigs, no buttons, no mountain. The fort is clearly built from square BLOCKS: wood crates at the top, grey stone blocks in the middle, riveted metal blocks at the bottom, two towers with purple roofs, one small cannon on top; in its heart behind a small window glows a golden round bell. LEFT: intact, two proud foxes. MIDDLE: hit by a dark iron cannonball: a hole in the upper right corner, wood blocks flying, cracked stone blocks, one tower tilting and the cannon sliding off. RIGHT: nearly destroyed: only the cracked metal and a few stone blocks left, the golden bell now visible in the open and ringing, both foxes float away smiling under open umbrellas."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: inside of a giant cave, far dark blue rock walls, soft glowing purple and blue crystals, glowing mist. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PF-base",
+   "id": "mat-grotte",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-grotte.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: dark slate-blue cave rock with a few small violet crystals. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-volcan",
    "ratio": "16:9",
    "references": [
-    "rendus/PD-base.png"
+    "rendus/PC-volcan.png"
    ],
-   "texte": "EDIT the picture: remove the small second Popcorn (white and blue-grey guinea pig with spyglass) standing partly hidden behind the front row beside the middle fort; paint the hay there. Everything else stays identical."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: dusk, purple and orange sky, smoke, distant dark mountains with thin lava streams. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PF-tunnel",
+   "id": "mat-volcan",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PC-volcan.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: dark burnt basalt with thin glowing orange lava cracks. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "fond-lune",
    "ratio": "16:9",
    "references": [
-    "rendus/PD-tunnel.png"
+    "rendus/PE-lune.png"
    ],
-   "texte": "EDIT the picture: the scattered white dots near the cannon become exactly FIVE white dots in one neat straight line from the cannon mouth, pointing slightly up right. The third round button shows a dark green steel pod shell with brass bands. Everything else stays identical."
+   "texte": "The reference shows a game screen. Paint ONLY its far background as a clean empty backdrop, filling the whole picture: black-blue starry space, big ringed planet, blue galaxies, far pale purple crater hills at the bottom. REMOVE both forts, all animals, cannon, shells, smoke trails, dots, buttons, windsock, the big obstacle in the middle and all foreground ground, flowers and mushrooms. The distant scenery sits in the lower half, the upper half is calm sky. Softer and lighter than foreground objects. No characters."
   },
   {
-   "id": "PF-carte",
+   "id": "mat-lune",
+   "ratio": "1:1",
+   "references": [
+    "rendus/PE-lune.png"
+   ],
+   "texte": "A flat square TEXTURE that fills the entire picture evenly from edge to edge, seen straight on, no object, no silhouette, no horizon, no sky, even light: pale lilac moon rock with small round craters. Medium-size details, evenly spread, seamless look."
+  },
+  {
+   "id": "decor-1",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png",
+    "rendus/PE-desert.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of 8 small scenery objects, seen exactly from the side, in 2 rows of 4, equal cell sizes. Top row: round green tree, small pink blossom tree, bush with blue flowers, tuft of grass with red and yellow flowers. Bottom row: tall green cactus with a flower, small round cactus, dry bush, small red rock pile."
+  },
+  {
+   "id": "decor-2",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PE-jungle.png",
+    "rendus/PE-mer.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of 8 small scenery objects, seen exactly from the side, in 2 rows of 4, equal cell sizes. Top row: giant-leaf jungle plant, orange bird-of-paradise flower, mossy stump with vines, fern. Bottom row: tall palm tree, small palm tree, beach grass with shell, small coral bush."
+  },
+  {
+   "id": "decor-3",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PE-neige.png",
+    "rendus/PC-volcan.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of 8 small scenery objects, seen exactly from the side, in 2 rows of 4, equal cell sizes. Top row: snowy fir tree, small snowy fir tree, ice crystals, snowy bush. Bottom row: burnt black tree with glowing cracks, strange red curly plant, small dark rock with lava cracks, orange fire flower."
+  },
+  {
+   "id": "decor-4",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PE-grotte.png",
+    "rendus/PE-lune.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure green background (#00FF00), no shadow on the background, no green inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of 8 small scenery objects, seen exactly from the side, in 2 rows of 4, equal cell sizes. Top row: big purple crystal cluster, small blue crystal cluster, tall glowing blue mushroom, group of small glowing white mushrooms. Bottom row: round pale lilac moon rock, turquoise glowing space plant, small lilac crystal, curly blue alien fern."
+  },
+  {
+   "id": "blocs",
+   "ratio": "4:3",
+   "references": [
+    "rendus/PE-degats.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of 12 SQUARE building blocks for forts, seen exactly from the front, perfectly flat squares, all exactly the same size, 3 rows of 4, thick dark outline, very simple bold drawing that stays readable when tiny. Row 1: hay bale; wooden crate with X planks; grey stone block; riveted steel plate block. Row 2: brown suitcase filling the square; white washing machine front; wooden barrel filling the square; dark red-brown brick block. Row 3: a triangular bright BLUE pointed roof as wide as a block; a triangular PURPLE patched pointed roof as wide as a block; a golden round BELL hanging in a dark wooden window frame filling the square; a grey stone block with big cracks."
+  },
+  {
+   "id": "renards",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PE-degats.png",
+    "rendus/PC-volcan.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of the sneaky orange FOX of the reference, same character style, 6 poses in 2 rows of 3, full body, equal size. Top row: standing proud on two legs with arms crossed facing LEFT; pointing LEFT and shouting an order, facing left; worried, hands on the head, facing left. Bottom row: smiling and floating down hanging from an open purple umbrella; laughing, holding the belly; the fox CHIEF, a bit bigger, with a battered top hat and a patched purple cape, facing left."
+  },
+  {
+   "id": "heros2",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-heros.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of the four guinea pig heroes of the reference in 2 rows of 4, exactly the same characters, clothes and colours, full body, standing on two legs, equal size, all looking to the RIGHT. Top row: Popcorn, Chocolat, Mimou, Poupi standing calm and ready. Bottom row: the same four, same order, jumping for joy with both arms up. Popcorn is white with blue-grey patches, no orange."
+  },
+  {
+   "id": "canons",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-base.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. Sheet of machine parts seen exactly from the side, 2 rows of 3. Top row, three cannon BARRELS alone, perfectly horizontal, mouth to the RIGHT, same length, without wheels: (1) simple copper barrel; (2) bigger copper barrel with brass rings and rivets; (3) splendid huge dark steel barrel with gold rings. Bottom row: (4) a wooden cannon carriage with two wheels and an empty cradle, no barrel; (5) a small striped red and white windsock on a pole, blowing right; (6) a purple-black iron cannon barrel, horizontal, mouth to the LEFT, patched with odd plates, for the foxes."
+  },
+  {
+   "id": "carte-1",
    "ratio": "16:9",
    "references": [
     "rendus/PD-carte.png"
    ],
-   "texte": "EDIT the picture: remove the big foxes' fort at the bottom right; paint there the continuation of the green meadow with colourful trees, a small lake and a palm-tree beach. Put three small gold stars above the golden spot at the very bottom. Everything else stays identical."
+   "texte": "One wide painted landscape for a level map, seen from high above at an angle, land fills the whole picture, no sky band except far haze at the very top. The LEFT half is sunny flowery green meadow with waterfall and windmills; it melts softly, without any border, into the RIGHT half: orange desert with dunes, cactus and red rocks. The middle band of the picture is calm open ground where a path will be drawn later. NO path, NO road, NO stones spots, NO characters, NO forts, NO buttons."
+  },
+  {
+   "id": "carte-2",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-carte.png"
+   ],
+   "texte": "One wide painted landscape for a level map, seen from high above at an angle, land fills the whole picture, no sky band except far haze at the very top. The LEFT half is deep green jungle with giant leaves; it melts softly, without any border, into the RIGHT half: tropical turquoise sea with beaches and palm islands. The middle band of the picture is calm open ground where a path will be drawn later. NO path, NO road, NO stones spots, NO characters, NO forts, NO buttons."
+  },
+  {
+   "id": "carte-3",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-carte.png"
+   ],
+   "texte": "One wide painted landscape for a level map, seen from high above at an angle, land fills the whole picture, no sky band except far haze at the very top. The LEFT half is snowy mountains with fir trees and ice; it melts softly, without any border, into the RIGHT half: blue and purple crystal cave land with glowing mushrooms. The middle band of the picture is calm open ground where a path will be drawn later. NO path, NO road, NO stones spots, NO characters, NO forts, NO buttons."
+  },
+  {
+   "id": "carte-4",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-carte.png"
+   ],
+   "texte": "One wide painted landscape for a level map, seen from high above at an angle, land fills the whole picture, no sky band except far haze at the very top. The LEFT half is dark volcano land with lava rivers; it melts softly, without any border, into the RIGHT half: pale lilac moon land with craters under a starry sky. The middle band of the picture is calm open ground where a path will be drawn later. NO path, NO road, NO stones spots, NO characters, NO forts, NO buttons."
+  },
+  {
+   "id": "logo",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-menu.png"
+   ],
+   "texte": "Everything stands on one perfectly flat pure magenta background (#FF00FF), no shadow on the background, no magenta inside the objects, generous empty space between objects, no object touches another or the edges. The game logo, big, centred: the two words POPCORN CANNON on two lines, exactly these letters, chunky cream letters with thick dark-brown outline and a warm orange edge, slightly curved, a small copper cannon under the last letters firing a puff of white smoke, one round iron ball flying. Nothing else."
   }
  ]
 }
