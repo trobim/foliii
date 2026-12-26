@@ -16,7 +16,10 @@ import { CAUSES, DECOUVERTES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** `?robot` : chaque niveau ouvert se résout tout seul. */
-const robot = new URLSearchParams(location.search).has('robot');
+const demande = new URLSearchParams(location.search);
+const robot = demande.has('robot');
+/** `?niveau=11` : pour essayer un niveau sans avoir fini ceux d'avant. */
+const essai = Number(demande.get('niveau')) || 0;
 
 /**
  * Le chemin est une image qui se répète : d'abord ses saisons, puis une bande où la neige
@@ -82,7 +85,10 @@ async function chargerOuReessayer(): Promise<Images> {
 
 let partie: Partie | null = null;
 let niveau = 0;
-let finis = Math.min(NIVEAUX.length, Math.max(0, Number(localStorage.getItem(CLE)) || 0));
+let finis = Math.min(
+  NIVEAUX.length,
+  Math.max(0, essai - 1, Number(localStorage.getItem(CLE)) || 0),
+);
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const version = garderAJour({ calme: () => !partie && !fenetre.open });
 
