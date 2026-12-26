@@ -4,6 +4,7 @@ import iconeGuard from '../images/jeu-guard-icone.webp';
 import iconeMachine from '../images/jeu-machine-icone.webp';
 import iconeMetal from '../images/jeu-metal-icone.webp';
 import iconePop from '../images/jeu-pop-icone.webp';
+import iconeSteam from '../images/jeu-steam-icone.webp';
 import iconeTricycle from '../images/jeu-tricycle-icone.webp';
 
 const ICONES: Readonly<Record<JeuId, string>> = {
@@ -13,6 +14,7 @@ const ICONES: Readonly<Record<JeuId, string>> = {
   guard: iconeGuard,
   tricycle: iconeTricycle,
   machine: iconeMachine,
+  steam: iconeSteam,
 };
 
 /** La petite image ronde d'un jeu (champions, avis). Son nom est écrit ou dit à côté. */

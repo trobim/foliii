@@ -71,8 +71,8 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 ## Popcorn Guard (`apps/guard`, un jeu à part)
 
-- Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
-- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/defiler.ts` (glisser la carte et le classement), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/stockage.ts`.
+- Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/epreuves.ts` (bowling, petit train, pastèque géante, cache-cache), `apps/guard/src/regles/imprevus.ts` (vent, cadeau de Piquou, renard doré), `apps/guard/src/regles/terrains.ts` (rivière, noir, glace, geysers, portails), `apps/guard/src/regles/base.ts` (ce que tous partagent), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
+- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/terrain.ts` (dessin des terrains des mondes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/defiler.ts` (glisser la carte et le classement), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/stockage.ts`.
 - Compte et classement : `apps/guard/src/compte.ts`, `apps/guard/src/classement.ts`, `apps/guard/src/cadeau.ts` (cadeau du jour), `packages/protocol/src/guard.ts`, `apps/api/src/routes/guard.ts`, `supabase/migrations/20261225200000_guard.sql`. Session partagée avec Popcorn Pop : `packages/navigateur/src/compte.ts`.
 
 ## Popcorn Tricycle (`apps/tricycle`, un jeu à part)
@@ -88,6 +88,13 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Écran : `apps/machine/src/main.ts` (carte, fenêtres), `apps/machine/src/partie.ts` (les doigts, l'essai), `apps/machine/src/dessin.ts`, `apps/machine/src/formes.ts` (les objets), `apps/machine/src/mondes.ts` (les décors), `apps/machine/src/textes.ts`, `apps/machine/src/sons.ts`.
 - Compte et classement : `apps/machine/src/compte.ts`, `apps/machine/src/classement.ts`, `apps/machine/src/cadeau.ts` (indices du cadeau du jour), `packages/protocol/src/machine.ts`, `apps/api/src/routes/machine.ts`, `supabase/migrations/20261226100000_machine.sql`. Carte de la page des jeux : `tools/machine/portail.py`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0014-popcorn-machine.md`.
+
+## Popcorn Steam (`apps/steam`, un jeu à part)
+
+- Règles pures : `apps/steam/src/regles/reglages.ts` (tous les chiffres), `apps/steam/src/regles/partie.ts` (zombies, tirs, machines, bonus), `apps/steam/src/regles/niveaux.ts` (chaque niveau sort de son numéro), `apps/steam/src/regles/terrains.ts` (les neuf dessins : routes et carrés à bâtir), `apps/steam/src/regles/route.ts`, `apps/steam/src/regles/progression.ts`.
+- Écran : `apps/steam/src/main.ts` (écrans, fenêtres), `apps/steam/src/carte.ts` (paysages : `tools/steam/carte.py`), `apps/steam/src/textes.ts`, `apps/steam/src/images.ts` (planches : `tools/steam/decouper.py`).
+- Compte et classement : `apps/steam/src/compte.ts`, `apps/steam/src/classement.ts`, `apps/steam/src/cadeau.ts` (rouages du cadeau du jour), `packages/protocol/src/steam.ts`, `apps/api/src/routes/steam.ts`, `supabase/migrations/20261226130000_steam.sql`. Carte de la page des jeux : `tools/steam/portail.py`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0015-popcorn-steam.md`.
 
 ## Cadeau du jour (commun à tous les jeux)
 

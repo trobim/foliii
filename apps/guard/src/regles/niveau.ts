@@ -1,13 +1,30 @@
 import { Hasard, graine } from './hasard';
-import { COLONNES, ENNEMIS, RANGS, RECETTE } from './reglages';
+import { ecartSorties } from './epreuves';
+import {
+  CACHE,
+  COLONNES,
+  ENNEMIS,
+  EPREUVE_MAX,
+  IMPREVUS,
+  IMPREVUS_DES,
+  PASTEQUE,
+  QUILLES,
+  RANGS,
+  RECETTE,
+  TRAIN,
+} from './reglages';
 import { DEBUTANT, VIF, jouerSeul } from './robot';
-import type { Ambiance, Arrivee, Defenseur, Ennemi, Niveau, Surprise } from './types';
+import { reserve, terrainDe } from './terrains';
+import type { Arrivee, Defenseur, Ennemi, Genre, Imprevu, Monde, Niveau, Surprise } from './types';
 
 const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const a = (t: number, qui: Ennemi, rang: number): Arrivee => ({ t, qui, rang });
 
 /** Les cinq premiers niveaux, faits à la main : un nouveau cochon et un nouvel ennemi à la fois. */
-const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'rochers' | 'surprise'>[] = [
+const A_LA_MAIN: readonly Omit<
+  Niveau,
+  'numero' | 'genre' | 'monde' | 'terrain' | 'rochers' | 'surprise' | 'imprevus'
+>[] = [
   {
     ambiance: 'jour',
     equipe: ['mais', 'bebe'],
@@ -99,18 +116,17 @@ export const FAITS_MAIN = A_LA_MAIN.length;
 export const aBoss = (numero: number): boolean => numero === 5 || numero % 10 === 0;
 export const respire = (numero: number): boolean => numero > 5 && numero % 10 === 5;
 
-/** Dix niveaux par monde ; après le dernier, on refait le tour. Chacun a sa lumière au jardin. */
+/** Les épreuves tournent, une par niveau pair ; tous les deux mondes, elles changent de place. */
+const EPREUVES: readonly Exclude<Genre, 'garde'>[] = ['cache', 'pasteque', 'quilles', 'train'];
+export function genreDe(numero: number): Genre {
+  if (numero <= FAITS_MAIN || numero % 2 || numero % 10 === 0) return 'garde';
+  const tour = Math.floor(numero / 20);
+  return EPREUVES[((numero % 10) / 2 - 1 + tour) % EPREUVES.length]!;
+}
+
+/** Dix niveaux par monde ; après le dernier, on refait le tour. */
 export const NIVEAUX_PAR_MONDE = 10;
-const LUMIERES = {
-  jardin: 'jour',
-  foret: 'soir',
-  minuit: 'nuit',
-  neige: 'neige',
-  volcan: 'soir',
-  espace: 'nuit',
-} as const satisfies Record<string, Ambiance>;
-export type Monde = keyof typeof LUMIERES;
-const ORDRE = Object.keys(LUMIERES) as Monde[];
+const ORDRE: readonly Monde[] = ['jardin', 'foret', 'minuit', 'neige', 'volcan', 'espace'];
 /** Combien de mondes traversés avant ce niveau. */
 export const tourDe = (numero: number): number => Math.floor((numero - 1) / NIVEAUX_PAR_MONDE);
 export const mondeDe = (numero: number): Monde => ORDRE[tourDe(numero) % ORDRE.length]!;
@@ -130,7 +146,28 @@ const BANDES: Partial<Record<Surprise, readonly Ennemi[]>> = {
 };
 
 /** L'ennemi présenté à ce niveau (voir NOUVEAUTES) : il vient à coup sûr. */
-const PRESENTES: Readonly<Record<number, Ennemi>> = { 6: 'pot', 7: 'traineau', 11: 'geante' };
+const PRESENTES: Readonly<Record<number, Ennemi>> = { 7: 'pot', 9: 'traineau', 11: 'geante' };
+
+/** Un ou deux imprévus par niveau, jamais au tout début ni pendant la dernière vague. */
+function imprevusDe(numero: number, genre: Genre): Niveau['imprevus'] {
+  if (genre === 'quilles' || genre === 'cache') return [];
+  const h = new Hasard(graine(numero, 23));
+  const possibles = (Object.keys(IMPREVUS_DES) as Imprevu[]).filter(
+    (q) =>
+      IMPREVUS_DES[q] <= numero &&
+      // Le vent pousserait vers la pastèque, et le train ne se paie pas en popcorn.
+      (genre === 'garde' || q === 'cadeau') &&
+      (!aBoss(numero) || q !== 'vent'),
+  );
+  // Le premier niveau de chacun le montre à coup sûr.
+  const premier = possibles.find((q) => IMPREVUS_DES[q] === numero);
+  const choix = h.melanger(possibles.filter((q) => q !== premier));
+  const liste = (premier ? [premier, ...choix] : choix).slice(0, numero < 10 ? 1 : 2);
+  return liste.map((quoi, i) => ({
+    t: IMPREVUS.debut + i * IMPREVUS.ecart + h.entier(IMPREVUS.hasard),
+    quoi,
+  }));
+}
 
 function budgetDe(n: number): number {
   const doux = Math.min(n, RECETTE.douceur);
@@ -139,13 +176,18 @@ function budgetDe(n: number): number {
 }
 
 function essayer(numero: number, essai: number): Niveau {
+  const genre = genreDe(numero);
+  if (genre !== 'garde') return epreuve(numero, genre, essai);
   const h = new Hasard(graine(numero, 11));
+  const monde = mondeDe(numero);
+  const terrain = terrainDe(numero, monde, genre, aBoss(numero));
   const nouveau = PRESENTES[numero];
   const surprise = respire(numero)
     ? 'pluie'
     : aBoss(numero) || nouveau
       ? 'aucune'
-      : h.choisir(SURPRISES);
+      : // La brume cacherait ce que le terrain a de particulier.
+        h.choisir(SURPRISES.filter((s) => s !== 'brume' || !terrain));
   const rochers =
     surprise === 'rochers'
       ? h
@@ -153,6 +195,7 @@ function essayer(numero: number, essai: number): Niveau {
             Array.from({ length: RANGS * 5 }, (_, i) => Math.floor(i / 5) * COLONNES + (i % 5) + 2),
           )
           .slice(0, 4 + h.entier(3))
+          .filter((i) => !reserve(terrain, i))
       : [];
   const bande = (BANDES[surprise] ?? (Object.keys(ENNEMIS) as Ennemi[])).filter(
     (e) => ENNEMIS[e].des <= numero,
@@ -188,13 +231,79 @@ function essayer(numero: number, essai: number): Niveau {
   if (aBoss(numero)) arrivees.push(a(vagues[0]! + 2, 'boss', 2));
   return {
     numero,
+    genre,
+    imprevus: imprevusDe(numero, genre),
     surprise,
-    ambiance: LUMIERES[mondeDe(numero)],
+    ambiance: 'jour',
+    monde,
+    terrain,
     rochers,
     equipe: TOUS,
     arrivees: arrivees.sort((x, y) => x.t - y.t),
     vagues,
   };
+}
+
+/** Des ennemis répartis sur toute la durée, de plus en plus serrés, avec un bouquet final. */
+function epreuve(numero: number, genre: Exclude<Genre, 'garde'>, essai: number): Niveau {
+  const h = new Hasard(graine(numero, 31));
+  const base = {
+    numero,
+    genre,
+    surprise: 'aucune',
+    ambiance: 'jour',
+    monde: mondeDe(numero),
+    terrain: terrainDe(numero, mondeDe(numero), genre, false),
+    rochers: [],
+    equipe: genre === 'pasteque' ? TOUS : [],
+    imprevus: imprevusDe(numero, genre),
+  } as const;
+  if (genre === 'cache') return { ...base, arrivees: sorties(numero, h, essai), vagues: [] };
+  const { budget, parNiveau, duree } = { quilles: QUILLES, train: TRAIN, pasteque: PASTEQUE }[
+    genre
+  ];
+  const total = (budget + Math.min(numero, EPREUVE_MAX) * parNiveau) * RECETTE.rabot ** essai;
+  const bande = (Object.keys(ENNEMIS) as Ennemi[]).filter((e) => ENNEMIS[e].des <= numero);
+  const debut = genre === 'quilles' ? 3 : genre === 'train' ? 12 : 18;
+  const arrivees: Arrivee[] = [];
+  let dernier = -1;
+  for (let mis = 0; mis < total;) {
+    const part = mis / total;
+    const qui = h.choisir(bande.filter((e) => ENNEMIS[e].prix <= 1 + part * 8));
+    mis += ENNEMIS[qui].prix;
+    // Le temps file plus vite que le budget : ils arrivent de plus en plus serrés.
+    const t = debut + duree * Math.sqrt(part) + h.tirer();
+    let rang = genre === 'pasteque' ? h.choisir<number>(PASTEQUE.rangs) : h.entier(RANGS);
+    if (rang === dernier && genre !== 'pasteque') rang = (rang + 1 + h.entier(RANGS - 1)) % RANGS;
+    dernier = rang;
+    arrivees.push(
+      genre === 'pasteque' && arrivees.length % 2
+        ? { ...a(t, qui, rang), gauche: true }
+        : a(t, qui, rang),
+    );
+  }
+  arrivees.sort((x, y) => x.t - y.t);
+  return { ...base, arrivees, vagues: [debut + duree * 0.8] };
+}
+/** Le cache-cache : qui sort, de quel terrier, à quel moment. Jamais deux fois de suite du même. */
+function sorties(numero: number, h: Hasard, essai: number): Arrivee[] {
+  const ecart = ecartSorties(numero) * (1 + essai * 0.12);
+  const { court, hasard, pause } = CACHE.rythme;
+  const arrivees: Arrivee[] = [];
+  let recents: number[] = [];
+  for (let k = 0, t = 2.5; k < CACHE.nombre; k++) {
+    const trou = h.choisir([...CACHE.trous.keys()].filter((i) => !recents.includes(i)));
+    recents = [trou, ...recents].slice(0, 4);
+    const [rang, col] = CACHE.trous[trou]!;
+    const qui: Ennemi =
+      k > 3 && k % 9 === 5
+        ? 'taupe'
+        : h.choisir<Ennemi>(k < 4 ? ['carotte'] : ['carotte', 'carotte', 'robot', 'renard', 'pot']);
+    arrivees.push({ ...a(t, qui, rang), col });
+    // Des petits groupes, puis une respiration.
+    t += k % 6 === 5 ? ecart * pause : ecart * (court + h.tirer() * hasard);
+  }
+  return arrivees;
 }
 
 const gagnable = (niveau: Niveau): boolean =>
@@ -206,7 +315,17 @@ const gagnable = (niveau: Niveau): boolean =>
  */
 export function creerNiveau(numero: number): Niveau {
   const main = A_LA_MAIN[numero - 1];
-  if (main) return { numero, surprise: 'aucune', rochers: [], ...main };
+  if (main)
+    return {
+      numero,
+      genre: 'garde',
+      monde: 'jardin',
+      terrain: null,
+      surprise: 'aucune',
+      rochers: [],
+      imprevus: imprevusDe(numero, 'garde'),
+      ...main,
+    };
   let niveau = essayer(numero, 0);
   for (let e = 1; e <= RECETTE.essais && !gagnable(niveau); e++) niveau = essayer(numero, e);
   return niveau;

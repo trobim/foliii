@@ -161,6 +161,31 @@ export class Sons {
     this.vent(180, 1.3, 0.5, 420);
     this.note(90, 0.8, 0.2, 140);
   }
+  lance(): void {
+    this.vent(220, 0.6, 0.3, 520);
+    this.note(130, 0.3, 0.16, 210);
+  }
+  eclate(): void {
+    this.note(170, 0.3, 0.3, 60);
+    [0, 5, 9, 14].forEach((n, k) => this.note(520 * 2 ** (n / 12), 0.08, 0.1, undefined, k * 0.05));
+  }
+  toc(): void {
+    this.note(520, 0.09, 0.2, 210);
+    this.note(880, 0.08, 0.06, 1200, 0.04);
+  }
+  rafale(): void {
+    this.vent(300, 3.2, 0.24, 900);
+  }
+  /** Quelque chose d'inattendu arrive. */
+  dore(): void {
+    [0, 4, 7, 12].forEach((n, k) =>
+      this.note(660 * 2 ** (n / 12), 0.12, 0.09, undefined, k * 0.07),
+    );
+  }
+  cadeau(): void {
+    this.bruit('bravo', 0.35);
+    this.note(420, 0.25, 0.14, 1100);
+  }
   vague(): void {
     [0, 0, 7].forEach((n, k) => this.note(196 * 2 ** (n / 12), 0.32, 0.2, undefined, k * 0.2));
   }

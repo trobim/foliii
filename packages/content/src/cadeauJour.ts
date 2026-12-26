@@ -7,7 +7,8 @@
  * - Le serveur ne garde que ce nombre (`numero`). Chaque jeu en tire sa part et retient le dernier
  *   numéro reçu : un nouveau jeu ajoute sa colonne ici et lit `GET /api/cadeau-jour`.
  *
- * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop, Popcorn Guard, Popcorn Tricycle et Popcorn Machine : chaque jeu ne charge
+ * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop, Popcorn Guard, Popcorn Tricycle,
+ * Popcorn Machine et Popcorn Steam : chaque jeu ne charge
  * que ses fichiers.
  */
 import { traduire } from '@foliii/langues';
@@ -52,12 +53,14 @@ export interface CadeauJour {
   tricycle: { popcorns: number };
   /** Popcorn Machine : un seul indice par jour (Fabio : « pas trop d'indices »), il pose un objet. */
   machine: { indices: number };
+  /** Popcorn Steam : des rouages en poche au départ du prochain niveau. */
+  steam: { rouages: number };
 }
 
 /**
  * Repères : les trois quêtes du jour rapportent 75 à 115 pièces, une arme ramassée dure 9 s,
  * un niveau de Popcorn Guard commence avec 4 popcorns, un niveau de Popcorn Tricycle avec 6 (la
- * carriole en porte 24, un cornet en prend 2).
+ * carriole en porte 24, un cornet en prend 2), la première tour de Popcorn Steam coûte 6 rouages.
  */
 export const CADEAUX_JOUR: readonly CadeauJour[] = [
   {
@@ -67,6 +70,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 2 },
     tricycle: { popcorns: 4 },
     machine: { indices: 1 },
+    steam: { rouages: 5 },
   },
   {
     farm: { pieces: 25 },
@@ -75,6 +79,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 3 },
     tricycle: { popcorns: 5 },
     machine: { indices: 1 },
+    steam: { rouages: 6 },
   },
   {
     farm: { pieces: 30 },
@@ -83,6 +88,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 4 },
     tricycle: { popcorns: 6 },
     machine: { indices: 1 },
+    steam: { rouages: 7 },
   },
   {
     farm: { pieces: 35 },
@@ -91,6 +97,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 5 },
     tricycle: { popcorns: 8 },
     machine: { indices: 1 },
+    steam: { rouages: 8 },
   },
   {
     farm: { pieces: 45 },
@@ -99,6 +106,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 6 },
     tricycle: { popcorns: 10 },
     machine: { indices: 1 },
+    steam: { rouages: 10 },
   },
   {
     farm: { pieces: 60 },
@@ -107,6 +115,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 8 },
     tricycle: { popcorns: 12 },
     machine: { indices: 1 },
+    steam: { rouages: 12 },
   },
   {
     farm: { pieces: 100, champignons: 1 },
@@ -115,6 +124,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     guard: { popcorns: 10 },
     tricycle: { popcorns: 18 },
     machine: { indices: 1 },
+    steam: { rouages: 20 },
   },
 ];
 
@@ -153,6 +163,8 @@ export const TEXTES_CADEAU_JOUR = traduire({
   popcorns: '{n} popcorns de plus',
   /** Popcorn Machine. */
   indices: '{n} {n|indice|indices} de plus',
+  /** Popcorn Steam. */
+  rouages: '{n} rouages en poche',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',
   recommence: 'Demain, une nouvelle série commence.',
