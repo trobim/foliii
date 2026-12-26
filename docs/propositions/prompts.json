@@ -2,89 +2,14 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST-village",
+   "id": "ST-tours",
    "ratio": "16:9",
    "references": [
-    "guide-route.png",
-    "rendus/SP-A-village.png"
-   ],
-   "texte": "Empty GAME BACKGROUND, wide landscape picture, camera high above looking down at about 50 degrees, ground fills everything, no horizon. The FIRST image is the exact layout plan: the brown and beige band is a cobbled road; keep its shape, width and position EXACTLY, to the pixel, including the round paved place at its end at the bottom centre. The road enters at the top edge and ends at the round place. Paint it in the style of the SECOND image: clockwork village in a green valley at golden hour, cobblestones edged by two thin copper rails. The middle part of the picture around the road (everything inside its curves and next to it) is only smooth flat plain GRASS, calm, nearly empty, a few tiny flowers: things will be placed there by the game. All the houses with gear wheels, windmills with brass blades, lamps, copper pipes, trees, fences, small ponds stand only in the LEFT third and in the RIGHT third of the picture, richly detailed, far from the road. Nothing covers the road. NO characters, NO vegetables, NO factory, NO building spots, NO numbers, NO interface, NO text."
-  },
-  {
-   "id": "ST-popcorn",
-   "ratio": "4:3",
-   "references": [
-    "rendus/SP-A-village.png",
-    "vrai-popcorn.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. The hero POPCORN: same guinea pig, clothes and popcorn blower as in image 1, fur exactly as image 2 (white, BLUE-GREY patches on head and around the eyes, NO orange, NO brown fur). Same size in every drawing, camera slightly from above. Exactly 6 drawings, 2 rows of 3. TOP ROW, he walks on two legs, left foot forward, holding the blower in both paws pointing where he looks: 1) seen from the front three-quarter, looking down-left; 2) exact side view looking LEFT; 3) seen from behind three-quarter, looking up-left, we see his back and the back of the hat. BOTTOM ROW: the same three views in the same order, right foot forward. No popcorn flying."
-  },
-  {
-   "id": "ST-zombies",
-   "ratio": "4:3",
-   "references": [
-    "rendus/SP-zombies.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. The zombie vegetables of image 1, same design, camera slightly from above, all seen from the front three-quarter walking towards the lower LEFT, arms stretched forward, brass wind-up key in the back clearly visible. Exactly 6 drawings, 2 rows of 3: TOP ROW 1) tomato, 2) tiny green pea running, 3) carrot with a dented brass saucepan on its head. BOTTOM ROW 4) crying onion WITHOUT any smell cloud, 5) aubergine behind the big brass pot-lid shield, 6) potato on one wheel."
-  },
-  {
-   "id": "ST-boss",
-   "ratio": "1:1",
-   "references": [
-    "rendus/SP-zombies.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. One single big drawing: the giant zombie PUMPKIN boss of image 1, same design, seen from slightly above, front three-quarter, walking heavily towards the lower LEFT, one brass arm raised, wind-up key and two chimneys on its back. No steam, no smoke."
-  },
-  {
-   "id": "ST-machines",
-   "ratio": "4:3",
-   "references": [
-    "rendus/SP2-batiments.png",
+    "rendus/ST-machines.png",
+    "rendus/SP3-victoire.png",
     "vrai-chocolat.png"
    ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. Redraw the twelve machines of image 1 in the same grid, 4 columns and 3 rows, same designs and sizes, each on its round stone base. Changes: in column 1 there is NO catapult beside the tower, and CHOCOLAT (dark brown and red swirly guinea pig, leather aviator cap) stands visibly on top of all THREE towers holding a small brass popcorn blower. NO steam, NO smoke, NO lightning, NO sparks anywhere: the glass balls are calm, softly lit blue."
-  },
-  {
-   "id": "ST-objets",
-   "ratio": "4:3",
-   "references": [
-    "rendus/SP-A-village.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. Exactly 12 small objects, 3 rows of 4, same style as image 1, each big and clear, about the same size. ROW 1: a shiny golden brass cog seen from the front; the same cog tilted; a big brass wind-up key; one fluffy white popcorn. ROW 2: another popcorn, different shape; a third popcorn with a caramel edge; a splash of ORANGE vegetable soup, flat, seen from above; a splash of bright GREEN vegetable soup, flat, seen from above. ROW 3: a big shiny golden prize cog with a small popcorn in its middle; the same prize cog but dull grey and empty; a round brass button frame, empty dark brown centre; a glass tube with brass ends, horizontal, empty."
-  },
-  {
-   "id": "ST-usine",
-   "ratio": "1:1",
-   "references": [
-    "rendus/SP-A-village.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. One single big drawing: the steam popcorn factory of image 1, more magnificent: big glass dome full of popcorn on a copper body, one copper chimney, turning gears on the sides, a small wooden door in front, seen from the front and slightly from above, symmetrical. No steam, no smoke, no guinea pig."
-  },
-  {
-   "id": "ST-accueil",
-   "ratio": "9:16",
-   "references": [
-    "rendus/SP3-chargement.png"
-   ],
-   "texte": "Edit image 1: remove completely the glass tube with popcorn at the bottom, the zombie vegetables continue there. Change nothing else at all."
-  },
-  {
-   "id": "ST-accueil-large",
-   "ratio": "16:9",
-   "references": [
-    "rendus/SP3-chargement.png",
-    "vrai-popcorn.png"
-   ],
-   "texte": "The same loading picture as image 1, repainted as a WIDE landscape picture: Popcorn (white with blue-grey patches, no orange) on the glass dome of the factory in the centre right, sea of zombie vegetables along the bottom over the full width, sunset sky with balloons and airship, the same title POPCORN STEAM in the same riveted brass letters at the upper left. No glass tube, no other text."
-  },
-  {
-   "id": "ST-fin",
-   "ratio": "1:1",
-   "references": [
-    "rendus/SP3-victoire.png",
-    "vrai-popcorn.png"
-   ],
-   "texte": " SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no magenta or pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. One single group: POPCORN (white with blue-grey patches, top hat) and CHOCOLAT (leather cap) of image 1 jumping for joy eating from the red and white striped popcorn bucket, with the sleeping smiling pumpkin beside them, exactly as in image 1. Nothing else: no big cogs, no plate, no button, no landscape."
+   "texte": "SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow, no floor, no glow, no pink light, drawings well apart, nothing cut off, no text. Exactly 3 drawings side by side, same style and camera as image 1: Chocolat's watchtower in its THREE sizes, each clearly different at first glance, even very small. Each on a small round stone base. CHOCOLAT (image 3: dark brown and rusty red swirly guinea pig, caramel face, brown leather aviator cap with goggles) stands on top of each, big and clearly visible, holding a brass popcorn blower. 1) SMALL: a low simple tower of light raw wooden planks, as high as Chocolat is tall twice. 2) MEDIUM: taller, wooden frame covered with shiny COPPER plates and rivets, one big gear on the front, a small red pennant. 3) HUGE: magnificent stone and GOLDEN brass castle tower with battlements, several turning gears, three brass popcorn cannons pointing out, two red flags, as in the bottom left of image 1. No popcorn flying."
   }
  ]
 }
