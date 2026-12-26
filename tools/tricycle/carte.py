@@ -42,5 +42,4 @@ def paysages(tuile, passage, largeur, hauteur, suffixe, qualite):
 
 
 paysages("T-M", "T-J", 960, 1720, "", 78)
-if (SOURCE / "T-LJ-fete-village.png").exists():
-    paysages("T-L", "T-LJ", 2400, 1792, "-large", 74)
+paysages("T-L", "T-LJ", 2400, 1792, "-large", 74)

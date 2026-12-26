@@ -351,6 +351,13 @@ header :is(button, a) {
   font-size: 1.5rem;
   pointer-events: auto;
 }
+/* Téléphone couché : la route est au milieu, le bouton lui laisse la place. */
+@media (max-height: 500px) and (min-width: 600px) {
+  #carte footer {
+    right: max(16px, env(safe-area-inset-right));
+    place-items: end;
+  }
+}
 
 /* ---------- Jeu ---------- */
 #jeu {
