@@ -884,7 +884,8 @@ header .rond .etoile {
   opacity: 0.6;
 }
 /* En duel, le nom de chacun au-dessus de sa tour. */
-.nom {
+#nom-moi,
+#nom-lui {
   position: absolute;
   max-width: 30%;
   padding: 1px 14px;

@@ -14,12 +14,6 @@ import type {
 } from '@foliii/protocol';
 import type { ClesVapid } from './pousse.ts';
 
-/**
- * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
- * par supabase-js avec la clé secrète ; les tests utilisent un faux dépôt en mémoire.
- * Les opérations qui doivent être atomiques sont faites d'un seul coup par la base
- * (fonctions SQL de la migration 20261212150000_comptes.sql).
- */
 /** Le duel de deux amis dans Popcorn Cannon (a < b), et leur score. */
 export interface DuelCannonLigne {
   a: string;
@@ -40,6 +34,12 @@ export interface DuelCannonLigne {
   revision: number;
 }
 
+/**
+ * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
+ * par supabase-js avec la clé secrète ; les tests utilisent un faux dépôt en mémoire.
+ * Les opérations qui doivent être atomiques sont faites d'un seul coup par la base
+ * (fonctions SQL de la migration 20261212150000_comptes.sql).
+ */
 export interface Depot {
   /** Joueur et instant (ms) avant lequel ses jetons d'accès sont refusés. */
   joueurParId(id: string): Promise<JoueurSession | null>;

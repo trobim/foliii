@@ -273,6 +273,7 @@ const bourse = (): void => {
 
 function quitterCombat(): void {
   duel = null;
+  demande++;
   clearTimeout(veille);
   placerNoms();
   scene.fermer();
@@ -446,11 +447,13 @@ let veille = 0;
 let depuis = 0;
 /** Une seule demande à la fois : un double toucher ne lance pas deux duels. */
 let occupe = false;
+/** Change dès qu'on part ailleurs : une réponse trop lente n'ouvre plus rien. */
+let demande = 0;
 const facteur = new Facteur(compte, stockage, (ami, d) => {
   if (duel?.d.id !== ami) return;
   if (d) duel.d = d;
   // Refusé : le duel a bougé ailleurs (un autre appareil, trois jours passés).
-  else voirDuels();
+  else voirDuels(DUELS.arrete);
 });
 const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) => void ouvrirDuel(l));
 defiler($('#amis'), 'y');
@@ -463,18 +466,24 @@ function compterATour(lignes: readonly LigneDuelCannon[] | null): void {
   b.textContent = String(n);
 }
 async function compterDuels(): Promise<void> {
-  if (compte.joueurId && !essai && !tout) compterATour(await compte.duels());
+  if (!compte.joueurId || essai || tout) return;
+  // Un tir fait sans Internet part d'où qu'on soit.
+  await facteur.envoyer();
+  compterATour(await compte.duels());
 }
-function voirDuels(): void {
+/** `avis` : pourquoi on se retrouve ici. */
+function voirDuels(avis = ''): void {
   quitterCombat();
   montrer('duels');
-  listeDuels.dire(DUELS.attente);
-  void rafraichirDuels();
+  listeDuels.dire(avis || DUELS.attente);
+  void rafraichirDuels(avis);
 }
-async function rafraichirDuels(): Promise<void> {
+async function rafraichirDuels(avis = ''): Promise<void> {
   const lignes = (await facteur.envoyer()) ? await compte.duels() : null;
   compterATour(lignes);
-  if (!$('#duels').hidden && !occupe) listeDuels.montrer(lignes);
+  if ($('#duels').hidden || occupe) return;
+  listeDuels.montrer(lignes);
+  if (lignes && avis) listeDuels.dire(avis);
 }
 window.setInterval(() => {
   if (!$('#duels').hidden && !document.hidden) void rafraichirDuels();
@@ -483,17 +492,16 @@ window.setInterval(() => {
 async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void> {
   if (occupe) return;
   occupe = true;
+  const ici = ++demande;
   const parti = await facteur.envoyer();
   const d = parti ? await compte.duel(l.id, l.etat === 'libre' ? 'defier' : 'lire') : null;
   occupe = false;
-  // Fermé pendant la question.
-  if ($('#duels').hidden && !fenetre.open) return;
+  if (ici !== demande) return;
   if (d && d.duel && d.version === VERSION_DUEL && d.etat !== 'libre') {
     commencerDuel(d);
     return;
   }
-  if ($('#duels').hidden) voirDuels();
-  listeDuels.dire(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
+  voirDuels(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
 }
 function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
@@ -505,7 +513,9 @@ function commencerDuel(d: DuelCannon): void {
   fermer();
   if (absents) dire(DUELS.absence, 0);
   else if (d.etat === 'lui') dire(DUELS.aLui(d.pseudo), 0);
-  else dire(progression.niveau === 1 ? MOTS.geste : DUELS.debut, 0);
+  else if (progression.niveau === 1) dire(MOTS.geste, 0);
+  else dire(vu.tirs.length ? DUELS.rejoue : DUELS.debut, 0);
+  coupe = false;
   depuis = Date.now();
   veiller();
 }
@@ -525,7 +535,8 @@ let coupe = false;
 function signaler(parti: boolean): void {
   if (!duel || (parti && !coupe)) return;
   coupe = !parti;
-  dire(parti ? '' : DUELS.reessaie, 0);
+  if (!parti) dire(DUELS.reessaie, 0);
+  else dire(scene.attend ? DUELS.aLui(duel.d.pseudo) : '', 0);
 }
 /** Pendant que l'ami joue, on demande des nouvelles : son tir arrive tout seul. */
 function veiller(dans = Date.now() - depuis > 180_000 ? 10_000 : 4000): void {
@@ -552,7 +563,7 @@ function nouvelles(ici: NonNullable<typeof duel>, d: DuelCannon): void {
   const vu = d.numero === ici.d.numero ? d.duel : d.fin;
   const neufs = vu?.tirs.slice(ici.connus) ?? [];
   if (!neufs.length && (d.numero !== ici.d.numero || d.etat === 'libre')) {
-    voirDuels();
+    voirDuels(DUELS.arrete);
     return;
   }
   ici.d = d;
@@ -578,20 +589,20 @@ async function finDuel(p: Partie): Promise<void> {
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
     [
       { mot: DUELS.revanche, gros: true, fait: () => void revanche(id) },
-      { mot: DUELS.duels, icone: 'joueurs', fait: voirDuels },
+      { mot: DUELS.duels, icone: 'joueurs', fait: () => voirDuels() },
     ],
-    voirDuels,
+    () => voirDuels(),
   );
   // Un pseudo est écrit par un joueur : jamais de HTML.
   fenetre.querySelector('h2')!.textContent = gagne ? DUELS.gagne(pseudo) : DUELS.perdu(pseudo);
 }
 async function revanche(id: string): Promise<void> {
   // La fin d'abord bien vue : sinon elle se remontrerait.
-  if (!occupe && (await compte.duel(id, 'vu'))) await ouvrirDuel({ id, etat: 'libre' });
-  else if (!occupe) {
-    voirDuels();
-    listeDuels.dire(DUELS.panne);
-  }
+  const ici = demande;
+  const vu = await compte.duel(id, 'vu');
+  if (ici !== demande) return;
+  if (vu) await ouvrirDuel({ id, etat: 'libre' });
+  else voirDuels(DUELS.panne);
 }
 function pauseDuel(pseudo: string): void {
   ouvrir(
@@ -600,7 +611,7 @@ function pauseDuel(pseudo: string): void {
      ${reglages()}`,
     [
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
-      { mot: DUELS.duels, icone: 'joueurs', fait: voirDuels },
+      { mot: DUELS.duels, icone: 'joueurs', fait: () => voirDuels() },
       versJeux,
     ],
   );
@@ -751,6 +762,7 @@ async function relire(): Promise<void> {
   if (!(await compte.synchroniser())) return;
   relu = true;
   offrir();
+  void compterDuels();
 }
 
 if (!essai && !tout) {

@@ -4,10 +4,10 @@ import {
   HEROS,
   TIRS_DUEL_MAX,
   VERSION_DUEL,
-  blocsDe,
   jouerTir,
   rejouerDuel,
   type Camp,
+  type Fait,
   type Heros,
 } from '@foliii/cannon/regles';
 import {
@@ -23,22 +23,22 @@ import {
   type DuelRangeCannon,
   type LigneDuelCannon,
 } from '@foliii/protocol';
-import { erreur, exigerJoueur, lireJson, type Deps, type Env } from '../contexte.ts';
+import { erreur, lireJson, type Deps, type Env } from '../contexte.ts';
 import type { DuelCannonLigne } from '../depot.ts';
 import { prevenir } from '../notifications.ts';
 
 /**
  * Les duels de Popcorn Cannon, entre amis seulement. Le serveur rejoue chaque duel avec les règles
- * du jeu : c'est lui qui dit à qui c'est, si le tir est permis et qui a gagné.
+ * du jeu : c'est lui qui dit à qui c'est, si le tir est permis et qui a gagné. Monté sous routes/cannon.ts,
+ * qui exige un joueur connecté.
  */
 export const duelsCannon = new Hono<Env>();
-duelsCannon.use('*', exigerJoueur);
 
 const DUREE_MS = DUEL_CANNON_JOURS * 24 * 60 * 60 * 1000;
 /** Vu il y a moins longtemps que ça : il a le duel sous les yeux. */
-const PRESENT_MS = 20_000;
+const PRESENT_MS = 12_000;
 /** On ne note pas sa présence à chaque question. */
-const NOTER_MS = 8_000;
+const NOTER_MS = 3_000;
 
 interface Ami {
   id: string;
@@ -186,56 +186,60 @@ duelsCannon.post('/:ami/tirs', async (c) => {
   const moi = joueur.id;
   const ami = await amiDe(deps, moi, c.req.param('ami'));
   if (!ami) return erreur(c, 'pasAmis', 403);
-  const l = await deps.depot.lireDuelCannon(moi, ami.id);
-  const range = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
-  const t = deps.maintenant();
-  if (!l || !range || l.numero !== numero) return erreur(c, 'conflit', 409);
-  // La réponse s'était perdue en route : ce tir est déjà rangé.
-  if (JSON.stringify(range.tirs[rang]) === JSON.stringify(tir))
-    return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
-  if (!enCours(l, t) || l.tour !== moi || range.tirs.length !== rang)
-    return erreur(c, 'conflit', 409);
+  // L'autre peut écrire au même instant (il vient de voir une fin) : on relit et on revérifie tout.
+  for (let essai = 0; essai < 3; essai++) {
+    const l = await deps.depot.lireDuelCannon(moi, ami.id);
+    const range = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
+    const t = deps.maintenant();
+    if (!l || !range || l.numero !== numero) return erreur(c, 'conflit', 409);
+    // La réponse s'était perdue en route : ce tir est déjà rangé.
+    if (JSON.stringify(range.tirs[rang]) === JSON.stringify(tir))
+      return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
+    if (!enCours(l, t) || l.tour !== moi || range.tirs.length !== rang)
+      return erreur(c, 'conflit', 409);
 
-  const p = rejouerDuel(range.graine, range.equipes, range.tirs);
-  if (!p) return erreur(c, 'interne', 500);
-  const camp: Camp = range.premier === moi ? 0 : 1;
-  const lui: Camp = camp === 0 ? 1 : 0;
-  const debout = blocsDe(p, lui);
-  if (p.tour !== camp || !jouerTir(p, tir)) return erreur(c, 'partieInvalide', 400);
+    const p = rejouerDuel(range.graine, range.equipes, range.tirs);
+    if (!p) return erreur(c, 'interne', 500);
+    const camp: Camp = range.premier === moi ? 0 : 1;
+    const lui: Camp = camp === 0 ? 1 : 0;
+    const faits: Fait[] = [];
+    if (p.tour !== camp || !jouerTir(p, tir, faits)) return erreur(c, 'partieInvalide', 400);
 
-  const tirs = [...range.tirs, tir];
-  const { gagnant } = p;
-  const fini = gagnant !== null || tirs.length >= TIRS_DUEL_MAX;
-  const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
-  // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
-  const aVoir = gagnant !== null || l.aVoir === ami.id ? ami.id : null;
-  const neuf: DuelCannonLigne = {
-    ...l,
-    victoiresA: l.victoiresA + (vainqueur === l.a ? 1 : 0),
-    victoiresB: l.victoiresB + (vainqueur === l.b ? 1 : 0),
-    donnees: { ...range, tirs, fin: gagnant === null && aVoir ? range.fin : undefined },
-    tour: fini ? null : p.tour === camp ? moi : ami.id,
-    aVoir,
-    dernier:
-      p.tour === camp
-        ? 'rejoue'
-        : p.tirs[lui] === 0
-          ? 'defi'
-          : blocsDe(p, lui) < debout
-            ? 'touche'
-            : 'rate',
-    changeLe: t,
-  };
-  if (!(await deps.depot.ecrireDuelCannon(neuf))) return erreur(c, 'conflit', 409);
-  const present = t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS;
-  if (!present && (gagnant !== null || neuf.tour === ami.id))
-    await prevenir(deps, ami.id, {
-      message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',
-      de: moi,
-      valeurs: { pseudo: joueur.pseudo },
-      jeu: 'cannon',
-    });
-  return c.json(vueDe(neuf, moi, ami, t) satisfies DuelCannon, 200);
+    const tirs = [...range.tirs, tir];
+    const { gagnant } = p;
+    const fini = gagnant !== null || tirs.length >= TIRS_DUEL_MAX;
+    const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
+    // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
+    const aVoir = gagnant !== null || l.aVoir === ami.id ? ami.id : null;
+    const neuf: DuelCannonLigne = {
+      ...l,
+      victoiresA: l.victoiresA + (vainqueur === l.a ? 1 : 0),
+      victoiresB: l.victoiresB + (vainqueur === l.b ? 1 : 0),
+      donnees: { ...range, tirs, fin: gagnant === null && aVoir ? range.fin : undefined },
+      tour: fini ? null : p.tour === camp ? moi : ami.id,
+      aVoir,
+      dernier:
+        p.tour === camp
+          ? 'rejoue'
+          : p.tirs[lui] === 0
+            ? 'defi'
+            : faits.some((f) => (f.quoi === 'casse' || f.quoi === 'fele') && f.bloc.camp === lui)
+              ? 'touche'
+              : 'rate',
+      changeLe: t,
+    };
+    if (!(await deps.depot.ecrireDuelCannon(neuf))) continue;
+    const present = t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS;
+    if (!present && (gagnant !== null || neuf.tour === ami.id))
+      await prevenir(deps, ami.id, {
+        message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',
+        de: moi,
+        valeurs: { pseudo: joueur.pseudo },
+        jeu: 'cannon',
+      });
+    return c.json(vueDe(neuf, moi, ami, t) satisfies DuelCannon, 200);
+  }
+  return erreur(c, 'interne', 503);
 });
 
 /** Il a vu la fin. */

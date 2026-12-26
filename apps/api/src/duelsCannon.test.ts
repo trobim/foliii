@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Hasard, jouerTir, rejouerDuel, viser, type TirDuel } from '@foliii/cannon/regles';
+import {
+  Hasard,
+  jouerTir,
+  rejouerDuel,
+  viser,
+  type Fait,
+  type TirDuel,
+} from '@foliii/cannon/regles';
 import { creerFerme } from '@foliii/game-core';
 import {
   CreerCompteReponseSchema,
@@ -142,6 +149,12 @@ describe('/api/cannon/duels', () => {
     expect(chezAutre.fin!.tirs).toEqual(chezLui.duel!.tirs);
 
     const revanche = await m.defier(lui, autre);
+    // Même si l'autre redit au même instant ce qu'il a vu, le tir n'est pas perdu.
+    const avant = structuredClone(m.depot.duelsCannon);
+    m.depot.avantEcritureDuel = () => m.demander(autre, 'POST', `/${lui.id}/vu`);
+    expect((await m.tirer(lui, autre, revanche)).statut).toBe(200);
+    expect(await m.lire(autre, lui)).toMatchObject({ etat: 'moi', duel: { tirs: [TIR] } });
+    m.depot.duelsCannon = avant;
     await m.tirer(lui, autre, revanche);
     const apres = await m.lire(autre, lui);
     expect(apres).toMatchObject({ etat: 'fini', numero: 2, duel: { tirs: [TIR] } });
@@ -149,6 +162,31 @@ describe('/api/cannon/duels', () => {
     expect((await m.demander(autre, 'POST', `/${lui.id}/vu`)).corps).toMatchObject({
       ...{ etat: 'moi', dernier: 'defi', fin: null },
     });
+  });
+
+  it('un mur seulement fêlé, ou réparé aussitôt, compte comme touché', async () => {
+    const m = await troisJoueurs();
+    const h = new Hasard(3);
+    await m.defier(m.zoe, m.tom);
+    let abimes = 0;
+    for (let i = 0; i < 12 && abimes < 3; i++) {
+      const d = await m.lire(m.zoe, m.tom);
+      if (!d.duel || !['moi', 'lui'].includes(d.etat)) break;
+      const [qui, lui] = d.etat === 'moi' ? [m.zoe, m.tom] : [m.tom, m.zoe];
+      const p = rejouerDuel(d.duel.graine, d.duel.equipes, d.duel.tirs)!;
+      const camp = p.tour;
+      const tir = viser(p, camp, 0.4, h);
+      const faits: Fait[] = [];
+      jouerTir(p, tir, faits);
+      await m.tirer(qui, lui, d, tir);
+      const touche = faits.some(
+        (f) => (f.quoi === 'casse' || f.quoi === 'fele') && f.bloc.camp !== camp,
+      );
+      if (p.gagnant !== null || p.tour === camp || p.tirs[p.tour] === 0) continue;
+      if (touche) abimes++;
+      expect((await m.lire(lui, qui)).dernier).toBe(touche ? 'touche' : 'rate');
+    }
+    expect(abimes).toBeGreaterThan(0);
   });
 
   it('trois jours sans réponse : le duel s’arrête, personne ne perd', async () => {

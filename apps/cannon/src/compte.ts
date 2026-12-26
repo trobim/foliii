@@ -2,6 +2,7 @@ import {
   ClassementCannonSchema,
   DuelCannonSchema,
   DuelsCannonSchema,
+  ErreurSchema,
   EtatCannonSchema,
   ProgressionCannonSchema,
   fusionnerCannon,
@@ -148,7 +149,9 @@ export class Compte {
   async envoyerTir({ ami, ...corps }: TirEnRoute): Promise<DuelCannon | 'refuse' | null> {
     const r = await this.serveur.appel('POST', `duels/${ami}/tirs`, corps);
     if (r?.statut === 200) return DuelCannonSchema.safeParse(r.json).data ?? null;
-    return r && [400, 403, 409].includes(r.statut) ? 'refuse' : null;
+    // Un compte en pause attend : le tir partira après.
+    const erreur = ErreurSchema.safeParse(r?.json).data?.erreur ?? '';
+    return ['partieInvalide', 'conflit', 'pasAmis'].includes(erreur) ? 'refuse' : null;
   }
 
   private recevoir(r: Reponse): boolean {

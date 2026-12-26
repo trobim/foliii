@@ -103,6 +103,8 @@ test('Popcorn Cannon : tout vient du compte, le cadeau, et le classement des cop
     }),
   );
   await page.goto('/cannon/');
+  // Les nouveautés d'abord, le cadeau derrière.
+  await bouton(page, 'Fermer').click();
   // 200 pièces gagnées, un mur à 60 déjà acheté, 20 offertes.
   await expect(page.getByRole('heading', { name: 'Cadeau du jour' })).toBeVisible();
   await page.screenshot({ path: 'test-results/cannon-cadeau.png' });

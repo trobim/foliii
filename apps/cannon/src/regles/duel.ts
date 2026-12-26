@@ -1,7 +1,7 @@
 import { Hasard } from './hasard';
 import { creerPartie, avancer, guider, tirer } from './partie';
 import { ANGLE_MAX, ANGLE_MIN, OBSTACLES, PAS, SORTES, TOUR_DU_MONDE } from './reglages';
-import type { Camp, Heros, Munitions, Niveau, Partie, PlanBase, Visee } from './types';
+import type { Fait, Heros, Munitions, Niveau, Partie, PlanBase, Visee } from './types';
 
 /**
  * Un duel ne garde que sa graine, les deux équipes et la liste des tirs : chaque appareil, et le
@@ -39,8 +39,11 @@ export function niveauDuel(graine: number): Niveau {
   };
 }
 
-/** Joue ce tir jusqu'au bout, pour celui dont c'est le tour. false : il n'est pas permis. */
-export function jouerTir(p: Partie, t: TirDuel): boolean {
+/**
+ * Joue ce tir jusqu'au bout, pour celui dont c'est le tour. false : il n'est pas permis.
+ * `faits` reçoit tout ce qui s'est passé.
+ */
+export function jouerTir(p: Partie, t: TirDuel, faits?: Fait[]): boolean {
   if (!(t.angle >= ANGLE_MIN && t.angle <= ANGLE_MAX && t.force <= 1)) return false;
   if (t.touche && t.sorte !== 'guide') return false;
   if (!tirer(p, p.tour, t)) return false;
@@ -50,7 +53,8 @@ export function jouerTir(p: Partie, t: TirDuel): boolean {
     if (pas * PAS > 60) return false;
     if (t.touche?.pas === pas) guide = guider(p, t.touche.x, t.touche.y);
     avancer(p);
-    p.faits.length = 0;
+    const vus = p.faits.splice(0);
+    faits?.push(...vus);
   }
   return guide;
 }
@@ -64,6 +68,3 @@ export function rejouerDuel(
   const p = creerPartie(niveauDuel(graine), [[...equipes[0]], [...equipes[1]]]);
   return tirs.every((t) => jouerTir(p, t)) ? p : null;
 }
-
-export const blocsDe = (p: Partie, camp: Camp): number =>
-  p.blocs.filter((b) => b.camp === camp).length;
