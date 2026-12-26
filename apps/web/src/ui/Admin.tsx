@@ -639,12 +639,14 @@ export function Admin({ api, onFermer }: Props) {
             {ecran === 'inviter' && <Invitations api={api} />}
             {ecran === 'joueur' && choisi && (
               <FicheJoueur
+                key={choisi.id}
                 api={api}
                 joueur={choisi}
                 onOffrir={() => setEcran('offrir')}
                 onAmis={() => setEcran('amis')}
                 onTesteur={(testeur) => {
-                  setChoisi({ ...choisi, testeur });
+                  // Réponse lente : une autre fiche est peut-être ouverte.
+                  setChoisi((c) => (c?.id === choisi.id ? { ...c, testeur } : c));
                   setJoueurs(
                     (l) => l?.map((j) => (j.id === choisi.id ? { ...j, testeur } : j)) ?? null,
                   );

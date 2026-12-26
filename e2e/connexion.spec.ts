@@ -737,7 +737,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     .getByRole('group', { name: 'Popcorn Pop' })
     .getByRole('button', { name: 'Fermé' })
     .click();
-  expect(reglages.at(-1)).toBe('PUT /jeux/pop {"acces":"ferme"}');
+  await expect.poll(() => reglages.at(-1)).toBe('PUT /jeux/pop {"acces":"ferme"}');
   await page.screenshot({ path: 'test-results/admin-jeux.png' });
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
@@ -750,6 +750,10 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('img', { name: 'Popcorn Pop : En travaux' })).toBeVisible();
   await expect(page.getByTestId('annonce')).toHaveCount(0);
+  // Serveur injoignable : fermé la dernière fois, il le reste.
+  await page.route('**/api/accueil', (r) => r.abort());
+  await page.reload();
+  await expect(page.getByRole('img', { name: 'Popcorn Pop : En travaux' })).toBeVisible();
   await attend.or(menu).click();
   await page.getByRole('button', { name: 'Admin' }).click();
   await page.keyboard.press('Escape');

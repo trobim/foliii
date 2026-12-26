@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AMIS } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
 import {
   AccueilSchema,
@@ -107,7 +108,17 @@ describe('la page des jeux réglée par l’admin', () => {
     expect(await amis()).toEqual([{ id: m.lina.id, pseudo: 'Lina', accepte: true }]);
     expect((await m.admin('DELETE', `${chemin}/${m.lina.id}`)).statut).toBe(200);
     expect(await amis()).toEqual([]);
+    const encore = await m.admin('DELETE', `${chemin}/${m.lina.id}`);
+    expect([encore.statut, encore.corps]).toEqual([404, { erreur: 'pasAmis' }]);
     expect((await m.admin('PUT', `${chemin}/${m.tom.id}`)).statut).toBe(404);
     expect((await m.admin('PUT', `${chemin}/${crypto.randomUUID()}`)).statut).toBe(404);
+    // Lina a déjà tous les amis permis.
+    for (let i = 0; i < AMIS.maxAmis; i += 1) {
+      const id = crypto.randomUUID();
+      m.depot.joueurs.set(id, { ...m.depot.joueurs.get(m.tom.id)!, id });
+      await m.admin('PUT', `/joueurs/${m.lina.id}/amis/${id}`);
+    }
+    const plein = await m.admin('PUT', `${chemin}/${m.lina.id}`);
+    expect([plein.statut, plein.corps]).toEqual([400, { erreur: 'tropDAmis' }]);
   });
 });
