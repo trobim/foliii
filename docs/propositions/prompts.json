@@ -2,20 +2,22 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST-LJ-ciel-serre2",
-   "ratio": "4:3",
+   "id": "ST-C-carre",
+   "ratio": "1:1",
    "references": [
-    "rendus/ST-LJ-ciel-serre.png"
+    "rendus/ST-accueil.png",
+    "vrai-popcorn.png"
    ],
-   "texte": "EDIT of the reference picture. In the very middle a dark plant and curled copper pipes hide the railway: remove them completely. The railway goes on there in ONE unbroken gentle curve, same width, fully visible, joining the piece that arrives from below (wooden bridge with copper rails) to the piece that leaves above (greenhouse railway), its wood turning gradually green. Around it, the clouds turn gradually from lilac to misty teal and dissolve softly among big dark leaves, over a tall irregular zone, without any straight horizontal line. KEEP everything else exactly as it is, to the pixel, above all the top quarter and the bottom quarter. Everything seen from above, no characters, no buttons, no text."
+   "texte": "Small square picture that presents the game in a menu. Scene: in front of the glass dome popcorn factory of brass and copper at sunset in the clockwork village, POPCORN (white guinea pig with BLUE-GREY patches, no orange, exactly as image 2, brown top hat with goggles, leather vest) fires a brass popcorn blower towards the right, popcorn flying; on the right THREE funny green-faced zombie vegetables run in with arms forward and a brass wind-up key in the back: a tomato, a carrot with a saucepan on its head, an onion. Few, big, clearly readable shapes: the picture is shown very small. Title POPCORN on a first line and STEAM on a second line, in the riveted brass letters of image 1, big, centred, in the upper part, leaving free margins at the left and right and the top left corner empty. The bottom fifth in the middle is calm plain cobblestones, empty: a button goes there. No other text, no button, no interface, no frame."
   },
   {
-   "id": "ST-LJ-serre-village2",
-   "ratio": "4:3",
+   "id": "ST-C-large",
+   "ratio": "3:2",
    "references": [
-    "rendus/ST-LJ-serre-village.png"
+    "rendus/ST-accueil-large.png",
+    "vrai-popcorn.png"
    ],
-   "texte": "EDIT of the reference picture. Across the middle there is still a visible straight horizontal line between the golden meadow above and the dark greenhouse garden below: make it disappear. Remove the dark glass walls at the left and right edges. The ground goes softly from dark emerald night garden to golden meadow over a tall irregular zone: bushes, ferns and grass of in-between colours, irregular patches, lanterns, fireflies, soft mist. The two ponds that are cut in the middle become whole ponds with a natural round shore. The railway stays exactly where it is. KEEP everything else exactly as it is, to the pixel, above all the top quarter and the bottom quarter. Everything seen from above, no characters, no buttons, no text."
+   "texte": "Small wide picture that presents the game in a menu, title at the top, characters in the lower two thirds, at the left and right. Scene: in front of the glass dome popcorn factory of brass and copper at sunset in the clockwork village, POPCORN (white guinea pig with BLUE-GREY patches, no orange, exactly as image 2, brown top hat with goggles, leather vest) fires a brass popcorn blower towards the right, popcorn flying; on the right THREE funny green-faced zombie vegetables run in with arms forward and a brass wind-up key in the back: a tomato, a carrot with a saucepan on its head, an onion. Few, big, clearly readable shapes: the picture is shown very small. Title POPCORN on a first line and STEAM on a second line, in the riveted brass letters of image 1, big, centred, in the upper part, leaving free margins at the left and right and the top left corner empty. The bottom fifth in the middle is calm plain cobblestones, empty: a button goes there. No other text, no button, no interface, no frame."
   }
  ]
 }
