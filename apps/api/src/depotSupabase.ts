@@ -7,15 +7,28 @@ import type {
   Depot,
   InvitationLigne,
   JoueurLigne,
+  JoueurVuLigne,
   ResultatDemande,
   Tentative,
 } from './depot.ts';
 
 /** Nombre maximal de lignes rendues par les listes de l'administration. */
 const LISTE_MAX = 200;
+/** Joueurs lus à la fois dans les records de Popcorn Metal (moins de 50 niveaux chacun). */
+const LOT_METAL = 20;
 /** Cadeaux et émojis rendus au plus par la boîte aux lettres (les plus anciens cadeaux, les
  * émojis les plus récents). */
 const BOITE_MAX = 50;
+
+/** Les tables où une sauvegarde laisse sa date (`maj_le`), une par jeu. */
+const SAUVEGARDES = [
+  'fermes',
+  'metal_parties',
+  'pop_joueurs',
+  'guard_joueurs',
+  'tricycle_joueurs',
+  'machine_joueurs',
+] as const;
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
 const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
@@ -172,12 +185,23 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async recordsMetalDe(ids) {
-      const { data, error } = await db
-        .from('metal_records')
-        .select('joueur_id, niveau, score, heros, difficulte')
-        .in('joueur_id', ids);
-      if (error) echec('records metal', error);
-      return (data ?? []).map((l) => ({
+      // Une ligne par niveau fini : par petits lots, pour rester sous les 1000 lignes d'une réponse.
+      const lots = Array.from({ length: Math.ceil(ids.length / LOT_METAL) }, (_, i) =>
+        ids.slice(i * LOT_METAL, (i + 1) * LOT_METAL),
+      );
+      const lectures = await Promise.all(
+        lots.map((lot) =>
+          db
+            .from('metal_records')
+            .select('joueur_id, niveau, score, heros, difficulte')
+            .in('joueur_id', lot),
+        ),
+      );
+      const lignes = lectures.flatMap(({ data, error }) => {
+        if (error) echec('records metal', error);
+        return data ?? [];
+      });
+      return lignes.map((l) => ({
         joueurId: l.joueur_id as string,
         niveau: l.niveau as string,
         score: Number(l.score),
@@ -462,6 +486,38 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       });
       if (error) echec('avis', error);
       return data === true;
+    },
+
+    async listerJoueurs() {
+      const { data, error } = await db
+        .from('joueurs')
+        .select('id, pseudo, admin, cree_le')
+        .order('cree_le', { ascending: false })
+        .limit(LISTE_MAX);
+      if (error) echec('joueurs', error);
+      const joueurs = data ?? [];
+      const ids = joueurs.map((j) => j.id as string);
+      const vus = new Map<string, number>();
+      const lectures = await Promise.all(
+        SAUVEGARDES.map((table) => db.from(table).select('joueur_id, maj_le').in('joueur_id', ids)),
+      );
+      for (const lecture of lectures) {
+        if (lecture.error) echec('dernières sauvegardes', lecture.error);
+        for (const l of lecture.data ?? []) {
+          const id = l.joueur_id as string;
+          vus.set(id, Math.max(vus.get(id) ?? 0, Date.parse(l.maj_le as string)));
+        }
+      }
+      return joueurs.map((j): JoueurVuLigne => {
+        const vu = vus.get(j.id as string);
+        return {
+          id: j.id as string,
+          pseudo: j.pseudo as string,
+          admin: j.admin === true,
+          creeLe: iso(j.cree_le as string),
+          vuLe: vu === undefined ? null : new Date(vu).toISOString(),
+        };
+      });
     },
 
     async creerInvitation(inv) {

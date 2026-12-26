@@ -6,6 +6,7 @@ import {
   InvitationCreeeSchema,
   ListeAvisSchema,
   ListeInvitationsSchema,
+  ListeJoueursSchema,
 } from '@foliii/protocol';
 import { AuthIndisponible } from './auth.ts';
 import { empreinte } from './codes.ts';
@@ -70,6 +71,7 @@ describe('administration', () => {
     ['POST', '/api/admin/invitations'],
     ['GET', '/api/admin/invitations'],
     ['GET', '/api/admin/avis'],
+    ['GET', '/api/admin/joueurs'],
     ['POST', '/api/admin/avis/1/lu'],
     ['POST', '/api/admin/joueurs/Papa/code-secret'],
   ])('%s %s : 403 pasAdmin pour un joueur simple, 401 sans jeton', async (methode, chemin) => {
@@ -119,6 +121,28 @@ describe('administration', () => {
       ['expiree', null],
     ]);
     expect(invitations[0]!.expireLe).toBeNull();
+  });
+
+  it('liste les joueurs : dernière partie et niveaux gagnés, rien de plus', async () => {
+    const m = await monde();
+    m.depot.vus.set(m.zoe.joueur.id, m.horloge());
+    m.depot.machineJoueurs.set(m.zoe.joueur.id, { finis: 9, semaine: 9, lundi: null });
+    const r = await appeler(m.app, 'GET', '/api/admin/joueurs', { jeton: m.jetonAdmin });
+    expect(r.statut).toBe(200);
+    const { joueurs } = ListeJoueursSchema.parse(r.corps);
+    expect(joueurs.map((j) => [j.pseudo, j.admin, j.vuLe])).toEqual([
+      ['Papa', true, null],
+      ['Zoe', false, new Date(m.horloge()).toISOString()],
+    ]);
+    expect(joueurs[1]!.niveaux).toMatchObject({ farm: 0, metal: 0, machine: 9 });
+    expect(Object.keys((r.corps as { joueurs: object[] }).joueurs[0]!).sort()).toEqual([
+      'admin',
+      'creeLe',
+      'id',
+      'niveaux',
+      'pseudo',
+      'vuLe',
+    ]);
   });
 
   it('lit les avis et les marque lus', async () => {

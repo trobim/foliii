@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TEXTES } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
-import { sujetAvis } from './Admin';
+import { depuisQuand, sujetAvis } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme, resumeFerme } from './ChoixFerme';
 import { Compte, verifierCreer, verifierEntrer } from './Compte';
@@ -132,5 +132,22 @@ describe('pastille de sauvegarde', () => {
     const html = renderToStaticMarkup(<PastilleSauvegarde etat="refuse" />);
     expect(html).toContain(`aria-label="${T.sauvegarde.titre} : ${T.erreurs.fermeInvalide}"`);
     expect(html).toContain('data-etat="refuse"');
+  });
+});
+
+describe('dernière partie, dans l’espace admin', () => {
+  const maintenant = new Date(2026, 11, 26, 0, 10);
+  const quand = (...date: [number, number, number, number]) =>
+    depuisQuand(new Date(...date).toISOString(), maintenant);
+
+  it('compte les jours du calendrier, pas les heures', () => {
+    expect(quand(2026, 11, 26, 0)).toBe('aujourd’hui');
+    expect(quand(2026, 11, 25, 23)).toBe('hier');
+    expect(quand(2026, 11, 20, 12)).toBe('il y a 6 jours');
+  });
+
+  it('ne tombe jamais dans le futur, et passe le changement d’heure', () => {
+    expect(quand(2026, 11, 27, 9)).toBe('aujourd’hui');
+    expect(quand(2026, 9, 24, 12)).toBe('il y a 63 jours');
   });
 });

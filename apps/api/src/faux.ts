@@ -483,6 +483,20 @@ export class FauxDepot implements Depot {
       creeLe: this.horloge(),
     });
   }
+  /** Joueur → sa dernière sauvegarde (la vraie base la lit dans les tables des jeux). */
+  vus = new Map<string, number>();
+  async listerJoueurs() {
+    return [...this.joueurs.values()].map(({ id, pseudo, admin }) => {
+      const vu = this.vus.get(id);
+      return {
+        id,
+        pseudo,
+        admin,
+        creeLe: new Date(this.horloge()).toISOString(),
+        vuLe: vu === undefined ? null : new Date(vu).toISOString(),
+      };
+    });
+  }
   async listerInvitations() {
     const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
     return this.invitations.map((i) => ({
