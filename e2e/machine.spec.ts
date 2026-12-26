@@ -22,9 +22,14 @@ test('Popcorn Machine : la carte, poser un miroir, lancer, gagner @fumee', async
   // Le robot pose la solution, puis lance.
   await page.goto('/machine/?robot');
   await bouton(page, 'Niveau 1').click();
+  // Un appui de trop juste après la victoire ne vole pas la fête.
+  await expect(page.locator('#cochon')).toHaveClass('joie');
+  await bouton(page, 'Recommencer').click();
+  await expect(page.getByRole('heading', { name: 'Pop !' })).toBeVisible();
+  await bouton(page, 'Suivant').click();
   await expect(page.getByRole('heading', { name: 'Pop !' })).toBeVisible();
   await bouton(page, 'Carte').click();
-  await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+  await expect(bouton(page, 'Niveau 3')).toBeEnabled();
   // Le lien du robot n'enregistre rien.
   await page.goto('/machine/');
   await expect(bouton(page, 'Niveau 2')).toBeDisabled();

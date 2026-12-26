@@ -95,7 +95,8 @@ const horsCompte = robot || essai > 0;
 let finisEssai = Math.max(0, essai - 1, compte.finis);
 let indicesEssai = 3;
 /** Un seul indice par niveau, pour que le casse-tête reste un casse-tête. */
-const aides = new Set<number>();
+const aidesEssai = new Set<number>();
+const dejaAide = (n: number): boolean => (horsCompte ? aidesEssai.has(n) : indices.aDonne(n));
 const lesFinis = (): number => (horsCompte ? finisEssai : compte.finis);
 const lesIndices = (): number => (horsCompte ? indicesEssai : indices.nombre);
 const fenetre = $<HTMLDialogElement>('#fenetre');
@@ -218,7 +219,7 @@ function humeur(nom: 'pense' | 'joie' | 'triste'): void {
 /** L'ampoule n'est là que s'il reste un indice, une fois les deux premiers niveaux passés. */
 function montrerIndices(): void {
   const n = lesIndices();
-  indice.hidden = !partie || partie.lance || niveau <= 2 || n < 1 || aides.has(niveau);
+  indice.hidden = !partie || partie.lance || niveau <= 2 || n < 1 || dejaAide(niveau);
   $('#jeu').classList.toggle('aide', !indice.hidden);
   indice.innerHTML = `${AMPOULE}<b>${n}</b>`;
   indice.setAttribute('aria-label', `${MOTS.indice} (${n})`);
@@ -226,9 +227,10 @@ function montrerIndices(): void {
 function aider(): void {
   if (!partie || partie.lance) return;
   if (!partie.aider()) return dire(MOTS.bienPose);
-  if (horsCompte) indicesEssai--;
-  else indices.utiliser();
-  aides.add(niveau);
+  if (horsCompte) {
+    indicesEssai--;
+    aidesEssai.add(niveau);
+  } else indices.utiliser(niveau);
   montrerIndices();
 }
 function rafraichir(): void {
@@ -257,6 +259,7 @@ function rafraichir(): void {
   );
 }
 function ouvrirNiveau(n: number): void {
+  fete = false;
   niveau = n;
   $('#carte').hidden = true;
   $('#jeu').hidden = false;
@@ -285,7 +288,7 @@ function ouvrirNiveau(n: number): void {
   } else if (nouveau && lesFinis() < n) decouvrir(nouveau);
 }
 function actionner(): void {
-  if (!partie) return;
+  if (!partie || partie.reussi) return;
   if (partie.lance) return partie.revenir();
   dire('');
   partie.lancer();
@@ -387,7 +390,10 @@ function decouvrir(quoi: Decouverte): void {
   );
   arreterDemo = montrer(fenetre.querySelector('canvas')!, images, mondeDe(niveau), quoi);
 }
+/** La fenêtre ouverte est celle de la victoire. */
+let fete = false;
 function gagner(): void {
+  fete = true;
   ouvrir(
     `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" /><div class="boutons">${large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte)}</div>`,
     false,
@@ -410,7 +416,8 @@ fenetre.addEventListener('close', () => {
   arreterDemo?.();
   arreterDemo = null;
   // Fermée au clavier après une victoire : on revient au montage.
-  if (partie?.lance) partie.revenir();
+  if (fete) partie?.revenir();
+  fete = false;
 });
 brancherVolumes(fenetre, sons.volumes, () => sons.suivre());
 

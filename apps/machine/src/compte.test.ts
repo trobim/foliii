@@ -89,8 +89,9 @@ describe('les indices du cadeau du jour', () => {
       return i.recevoir();
     });
     expect(recu).toEqual([1, 1, 0]);
-    i.utiliser();
-    expect(new Indices(s, ID).nombre).toBe(2);
+    i.utiliser(8);
+    const relu = new Indices(s, ID);
+    expect([relu.nombre, relu.aDonne(8), relu.aDonne(9)]).toEqual([2, true, false]);
   });
   it('le cadeau d’un autre joueur n’est pas pour moi', () => {
     const { s } = memoire(ouvert(1, 'autre'));

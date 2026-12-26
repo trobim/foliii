@@ -47,6 +47,8 @@ export class Partie {
   pieces: Posee[] = [];
   /** Un essai tourne, ou montre son résultat. */
   lance = false;
+  /** L'essai est gagné : on n'y touche plus, la fête arrive. */
+  reussi = false;
   private etat: Etat;
   private fini = false;
   private readonly sautes = new Set<number>();
@@ -271,7 +273,7 @@ export class Partie {
   appuyer(p: Point, id: number, doigt: boolean): void {
     if (this.tenu) return;
     if (this.lance) {
-      if (this.fini) this.revenir();
+      if (this.fini && !this.reussi) this.revenir();
       return;
     }
     const posee = this.touchee(p);
@@ -394,7 +396,7 @@ export class Partie {
     this.sons.lance();
   }
   revenir(): void {
-    this.lance = this.fini = this.pleines = false;
+    this.lance = this.fini = this.reussi = this.pleines = false;
     this.etat = this.plateau.depart;
     this.etape = null;
     this.sautes.clear();
@@ -451,6 +453,7 @@ export class Partie {
     }
     this.fini = true;
     if (gagne(plateau, pieces, this.etat)) {
+      this.reussi = true;
       this.sons.pop();
       this.retours.gagne();
     } else {
