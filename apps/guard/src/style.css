@@ -246,6 +246,9 @@ header :is(button, a) {
   filter: drop-shadow(0 3px 3px rgba(40, 30, 10, 0.35));
   transform: translateX(-50%);
 }
+.tete.epreuve {
+  width: 74%;
+}
 /* Le chiffre reste devant le Méga-Aspi. */
 .rondin b {
   position: relative;
@@ -603,6 +606,85 @@ header :is(button, a) {
     outline: 7px solid #fff27a;
   }
 }
+/* Le petit train, et la file du bowling : chacun à sa place, le reste avance quand un part. */
+#cartes.file {
+  position: relative;
+  width: calc((var(--carte) + 6px) * 5);
+  height: calc(var(--carte) * 1.12);
+}
+#cartes.train {
+  width: calc((var(--carte) * 1.12) * 6);
+}
+.sans-popcorn #compteur {
+  visibility: hidden;
+}
+.loco,
+.wagon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--carte);
+  height: 100%;
+  transition: transform 0.45s ease-out;
+}
+.loco {
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 3px 2px rgba(40, 30, 10, 0.4));
+}
+.wagon {
+  padding: 0;
+  touch-action: none;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+}
+.wagon:active {
+  transform: none;
+}
+.wagon img {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.train .wagon {
+  width: calc(var(--carte) * 1.12);
+}
+.train .passager {
+  bottom: 34%;
+  max-width: 74%;
+  max-height: 66%;
+}
+.train .caisse {
+  bottom: 0;
+  width: 98%;
+  filter: drop-shadow(0 3px 2px rgba(40, 30, 10, 0.4));
+}
+.boules .wagon {
+  background: linear-gradient(#fff8e4, #f3dfb3);
+  border: 3px solid #5b371b;
+  box-shadow: 0 3px 0 #5b371b;
+}
+.boules .passager {
+  top: 50%;
+  max-width: 86%;
+  max-height: 80%;
+  transform: translate(-50%, -50%);
+}
+/* La prochaine à partir. */
+.boules .wagon.premier {
+  background: #fff3b0;
+}
+.wagon[aria-pressed='true'] {
+  outline: 4px solid #ffd24a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loco,
+  .wagon {
+    transition: none;
+  }
+}
 #avancee {
   position: absolute;
   right: max(14px, var(--bord-droit));
@@ -662,6 +744,12 @@ header :is(button, a) {
     bottom: calc(max(12px, var(--bord-bas)) + 22px);
     left: 0;
     justify-content: center;
+  }
+  #cartes.file {
+    position: fixed;
+  }
+  .sans-popcorn #barre {
+    --carte: min(calc((var(--l) - 60px) / 6.8), 104px);
   }
   #annonce {
     top: calc(max(8px, var(--bord-haut)) + 68px);
