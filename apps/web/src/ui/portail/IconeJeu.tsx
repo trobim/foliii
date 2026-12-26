@@ -3,12 +3,14 @@ import iconeFarm from '../images/jeu-farm-icone.webp';
 import iconeGuard from '../images/jeu-guard-icone.webp';
 import iconeMetal from '../images/jeu-metal-icone.webp';
 import iconePop from '../images/jeu-pop-icone.webp';
+import iconeTricycle from '../images/jeu-tricycle-icone.webp';
 
 const ICONES: Readonly<Record<JeuId, string>> = {
   farm: iconeFarm,
   metal: iconeMetal,
   pop: iconePop,
   guard: iconeGuard,
+  tricycle: iconeTricycle,
 };
 
 /** La petite image ronde d'un jeu (champions, avis). Son nom est écrit ou dit à côté. */

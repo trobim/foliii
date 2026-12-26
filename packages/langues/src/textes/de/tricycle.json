@@ -43,5 +43,16 @@
   "Popcorn a mal au ventre… de rire. On recommence ?": "Popcorn hat Bauchweh… vor Lachen. Noch mal?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Herzen: {coeurs}. Turbo: {serie} von {total}",
   "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Wirf eine Tüte, wenn der Kreis grün wird. Mit der Tastatur: Pfeile zum Fahren, Leertaste zum Werfen.",
-  "Étoiles : {n}": "Sterne: {n}"
+  "Étoiles : {n}": "Sterne: {n}",
+  "Les scores arrivent…": "Die Punkte kommen…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Die Punkte kommen nicht an. Prüfe deine Verbindung und komm wieder.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Füge in Popcorn Farm Freunde hinzu, um sie hier herauszufordern.",
+  "Gagne un niveau pour entrer dans le classement.": "Gewinne ein Level, um in die Rangliste zu kommen.",
+  "Personne devant toi. Garde ta place !": "Niemand vor dir. Halte deinen Platz!",
+  "Classement": "Rangliste",
+  "Semaine": "Woche",
+  "Toujours": "Immer",
+  "Suite du classement": "Rest der Rangliste",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "Noch {n} {n|Stern|Sterne}, um {pseudo} zu überholen.",
+  "{n} popcorns de plus dans la carriole !": "{n} Popcorn mehr im Wagen!"
 }

@@ -86,3 +86,50 @@ test('Popcorn Tricycle : la carte continue sans fin', async ({ page }) => {
   // Seuls les mondes autour de l'écran sont dans la page.
   expect(await page.locator('#etages .terre').count()).toBeLessThan(5);
 });
+
+test('Popcorn Tricycle : la progression vient du compte, et le classement des copains', async ({
+  page,
+}) => {
+  const joueurId = '11111111-1111-4111-8111-111111111111';
+  await page.addInitScript((id) => {
+    const session = { accessToken: 'a', refreshToken: 'r', expireLe: 0 };
+    const joueur = { id, pseudo: 'Zoe', admin: false };
+    localStorage.setItem('foliii.compte.v1', JSON.stringify({ session, joueur }));
+    localStorage.setItem('foliii.cadeau-jour.v1', JSON.stringify({ joueurId: id, numero: 1 }));
+  }, joueurId);
+  const ligne = (pseudo: string, semaine: number, moi = false) => ({
+    ...{ pseudo, moi, semaine },
+    toujours: semaine * 3,
+  });
+  const lignes = [
+    ligne('Zoe', 17, true),
+    ligne('Tom', 21),
+    ligne('Lina', 30),
+    ligne('Max', 8),
+    ligne('Samuel-le-Grand', 2),
+    ligne('Capucine', 1),
+  ];
+  const progression = { version: 1, etoiles: [3, 3, 2, 3, 1, 2, 3, 3] };
+  await page.route('**/api/tricycle/**', (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith('classement') ? { lignes } : { progression },
+    }),
+  );
+  await page.goto('/tricycle/');
+  await expect(bouton(page, 'Niveau 9')).toBeInViewport();
+  await expect(page.locator('#points')).toHaveText('20');
+
+  await bouton(page, 'Classement').click();
+  await expect(page.getByText('Encore 5 étoiles pour doubler Tom.')).toBeVisible();
+  await expect(page.locator('#podium .pseudo')).toHaveText(['Lina', 'Tom', 'Zoe']);
+  await expect(page.locator('#suite .pseudo')).toHaveText(['Max', 'Samuel-le-Grand', 'Capucine']);
+  await page.screenshot({ path: 'test-results/tricycle-classement.png' });
+  await bouton(page, 'Toujours').click();
+  await expect(page.locator('#podium .total')).toHaveText(['90', '63', '51']);
+  await bouton(page, 'Fermer').click();
+
+  // Le cadeau du jour sert au premier niveau lancé, une seule fois.
+  await bouton(page, 'Jouer').click();
+  await expect(page.getByRole('heading', { name: 'Cadeau du jour' })).toBeVisible();
+  await expect(page.getByText('4 popcorns de plus dans la carriole !')).toBeVisible();
+});

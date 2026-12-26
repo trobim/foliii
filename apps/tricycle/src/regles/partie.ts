@@ -14,7 +14,8 @@ import {
 import { milieu } from './route';
 import type { Chose, Client, Niveau, Partie } from './types';
 
-export function commencer(niveau: Niveau): Partie {
+/** `cadeau` : des popcorns en plus au départ, tant que la carriole a de la place. */
+export function commencer(niveau: Niveau, cadeau = 0): Partie {
   return {
     niveau,
     etat: 'roule',
@@ -26,7 +27,7 @@ export function commencer(niveau: Niveau): Partie {
     allure: 1,
     penche: 0,
     cible: 0,
-    popcorn: niveau.popcorn,
+    popcorn: Math.min(POPCORN.plein, niveau.popcorn + cadeau),
     clients: niveau.clients.map(() => 'attend'),
     touchees: niveau.choses.map(() => false),
     pas: niveau.choses.map(() => 0),

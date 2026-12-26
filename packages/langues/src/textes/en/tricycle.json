@@ -43,5 +43,16 @@
   "Popcorn a mal au ventre… de rire. On recommence ?": "Popcorn’s tummy hurts… from laughing. Try again?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Hearts: {coeurs}. Turbo: {serie} of {total}",
   "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Throw a cone when the circle turns green. On a keyboard: arrows to ride, Space to throw.",
-  "Étoiles : {n}": "Stars: {n}"
+  "Étoiles : {n}": "Stars: {n}",
+  "Les scores arrivent…": "Scores on their way…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "The scores won’t load. Check your connection and come back.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Add friends in Popcorn Farm to challenge them here.",
+  "Gagne un niveau pour entrer dans le classement.": "Win a level to join the ranking.",
+  "Personne devant toi. Garde ta place !": "Nobody ahead of you. Hold your place!",
+  "Classement": "Ranking",
+  "Semaine": "Week",
+  "Toujours": "All time",
+  "Suite du classement": "Rest of the ranking",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "{n} {n|more star|more stars} to overtake {pseudo}.",
+  "{n} popcorns de plus dans la carriole !": "{n} extra popcorn in the cart!"
 }

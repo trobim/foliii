@@ -22,6 +22,10 @@ Popcorn livre du popcorn en tricycle dans un village. Il avance toujours et suit
 - La carte (Fabio : « pas très jolie », puis « oui, sans couture et sans fin » sur les nouveaux dessins) : un paysage peint par monde, qui se fond dans le suivant et boucle (`tools/tricycle/carte.py`). Dès 600 px de large, le même paysage avec ses côtés peints. Les niveaux et le tricycle sont posés à la main sur la route de chaque paysage (`PLACES` dans `carte.ts`). Seuls les mondes autour de l'écran sont dans la page.
 - Essayer : `/tricycle/?niveau=4` (n'enregistre rien), `&robot` pour le regarder jouer, `/tricycle/?carte=5` pour la carte.
 
-## Pas encore fait
+## Le compte, les copains, le cadeau
 
-Avant de mettre le jeu sur la page des jeux, il lui faut la sauvegarde dans le compte, le classement entre copains, les Champions, le cadeau du jour, et sa scène sur la page des jeux.
+- Comme Popcorn Guard : la progression (les étoiles de chaque niveau) se garde sur l'appareil, puis dans le compte dès qu'il y a Internet. Le serveur garde le meilleur des deux (`fusionnerTricycle`), donc on ne perd jamais une étoile.
+- Le classement compte les étoiles, de la semaine ou depuis toujours, entre copains seulement. Le podium est fait de boîtes de popcorn, les clients du jeu servent de portraits.
+- Champions : 2 points par niveau gagné, comme Popcorn Guard.
+- Cadeau du jour : 4 à 18 popcorns de plus dans la carriole, au premier niveau lancé après l'ouverture.
+- Page des jeux à cinq : deux, deux et un sur un écran debout ; trois et deux sur un écran couché ; cinq sur une rangée quand l'écran est large et peu haut. Le jeu y entre en même temps que sa mise en ligne.

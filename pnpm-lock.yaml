@@ -135,12 +135,18 @@ importers:
 
   apps/tricycle:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@foliii/langues':
         specifier: workspace:*
         version: link:../../packages/langues
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
+      '@foliii/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@fontsource-variable/nunito':
         specifier: ^5.3.1
         version: 5.3.1

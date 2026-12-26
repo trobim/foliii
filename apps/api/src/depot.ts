@@ -187,7 +187,28 @@ export interface Depot {
   ): Promise<boolean>;
   /** Qui n'a jamais joué est absent. */
   rangsGuardDe(ids: readonly string[]): Promise<Map<string, RangGuardLigne>>;
+
+  /* ---------- Popcorn Tricycle (migration 20261226090000_tricycle.sql) ---------- */
+
+  /** Révision 0 : jamais joué. */
+  lireTricycle(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
+  enregistrerTricycle(
+    joueurId: string,
+    progression: unknown,
+    gagnes: number,
+    points: number,
+    revisionAttendue: number,
+    lundi: string,
+  ): Promise<boolean>;
+  /** Qui n'a jamais joué est absent. */
+  rangsTricycleDe(ids: readonly string[]): Promise<Map<string, RangTricycleLigne>>;
 }
+
+export type RangTricycleLigne = Omit<RangGuardLigne, 'niveau'> & {
+  /** Niveaux gagnés. */
+  gagnes: number;
+};
 
 export type RangGuardLigne = {
   /** Le prochain niveau à gagner. */

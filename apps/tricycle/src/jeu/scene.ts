@@ -140,9 +140,10 @@ export class Scene {
     this.ecouter();
   }
 
-  ouvrir(niveau: Niveau): void {
+  /** `cadeau` : des popcorns en plus au départ. */
+  ouvrir(niveau: Niveau, cadeau = 0): void {
     this.fermer();
-    this.partie = commencer(niveau);
+    this.partie = commencer(niveau, cadeau);
     this.decor = new Decor(
       niveau,
       this.images,

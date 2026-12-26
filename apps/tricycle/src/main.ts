@@ -6,14 +6,15 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import { Carte, preparerCarte } from './carte';
+import { prendreCadeau } from './cadeau';
+import { Classement } from './classement';
+import { Compte } from './compte';
 import { adresse, charger, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
 import {
   creerNiveau,
   etoiles,
-  lire,
   niveauEnCours,
-  noter,
   POPCORN,
   TRICYCLE,
   TURBO,
@@ -34,21 +35,23 @@ const nombreEssai = (nom: string): number =>
 const essai = nombreEssai('niveau');
 const carteEssai = nombreEssai('carte');
 
-const CLE = 'popcorn-tricycle.progression';
-let progression: Progression = carteEssai
+const compte = new Compte(stockage, (...a) => fetch(...a));
+const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
-  : lire(stockage.getItem(CLE));
+  : null;
+const progression = (): Progression => carteDEssai ?? compte.progression;
 
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const ecrans = ['chargement', 'carte', 'jeu'] as const;
+const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
 /** Le niveau en cours ; 0 sur la carte. */
 let numero = 0;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
 const version = garderAJour({
-  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: () => !fenetre.open && $('#jeu').hidden === true,
+  avant: () => compte.synchroniser(),
 });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
@@ -68,7 +71,7 @@ async function chargerOuReessayer(): Promise<Planche> {
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
-  essai ? undefined : preparerCarte(niveauEnCours(progression)),
+  essai ? undefined : preparerCarte(niveauEnCours(progression())),
   document.fonts.load("900 20px 'Nunito Variable'", 'Aşğ').catch(() => undefined),
 ]);
 
@@ -110,9 +113,7 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, s
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
   },
   conclu(p) {
-    if (essai || carteEssai) return;
-    progression = noter(progression, p.niveau.numero, etoiles(p));
-    stockage.setItem(CLE, JSON.stringify(progression));
+    if (!essai && !carteEssai) compte.noter(p.niveau.numero, etoiles(p));
   },
   fini,
 });
@@ -179,20 +180,41 @@ function voirCarte(): void {
   fermer();
   scene.fermer();
   montrer('carte');
-  carte.montrer(progression);
-  const total = progression.etoiles.reduce((a, b) => a + b, 0);
-  compter('#points', 'etoile', String(total), MOTS.etoiles(total));
+  peindreCarte();
   version.arrivee();
+}
+function peindreCarte(): void {
+  carte.montrer(progression());
+  const total = progression().etoiles.reduce((a, b) => a + b, 0);
+  compter('#points', 'etoile', String(total), MOTS.etoiles(total));
+}
+// Un autre appareil est allé plus loin.
+compte.change = () => {
+  if (!$('#carte').hidden) peindreCarte();
+};
+
+const classement = new Classement($('#classement'));
+function voirClassement(): void {
+  fermer();
+  montrer('classement');
+  void classement.montrer(() => compte.classement());
 }
 
 function lancer(n: number): void {
   numero = n;
   sons.reveiller();
   montrer('jeu');
-  scene.ouvrir(creerNiveau(n));
+  // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
+  const cadeau = essai || carteEssai || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  scene.ouvrir(creerNiveau(n), cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
-  const neuf = essai || n > progression.etoiles.length;
-  expliquer(neuf ? [...(NOUVEAUTES[n] ?? [])] : []);
+  const neuf = essai || n > progression().etoiles.length;
+  expliquer([
+    ...(cadeau
+      ? [{ image: 'popcorn-1', titre: MOTS.cadeau, texte: MOTS.cadeauTexte(cadeau) } as const]
+      : []),
+    ...(neuf ? (NOUVEAUTES[n] ?? []) : []),
+  ]);
 }
 function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): void {
   const n = reste.shift();
@@ -277,7 +299,11 @@ function pause(n: number): void {
 function menu(): void {
   ouvrir(
     `<h2>${MOTS.menu}</h2>${reglages()}`,
-    [{ mot: MOTS.aide, icone: 'aide', fait: () => aide(0) }, changer],
+    [
+      { mot: MOTS.classement, icone: 'copains', fait: voirClassement },
+      { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
+      changer,
+    ],
     fermer,
     true,
   );
@@ -303,13 +329,18 @@ document.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
   if (!fait) return;
   sons.reveiller();
-  if (fait === 'jouer') lancer(niveauEnCours(progression));
+  if (fait === 'jouer') lancer(niveauEnCours(progression()));
+  else if (fait === 'classement') voirClassement();
+  else if (fait === 'carte') voirCarte();
   else if (fait === 'pause') pause(numero);
   else menu();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && numero && !fenetre.open) pause(numero);
+  if (!document.hidden) void compte.synchroniser();
 });
+window.addEventListener('online', () => void compte.synchroniser());
+void compte.synchroniser();
 
 if (essai) lancer(essai);
 else voirCarte();

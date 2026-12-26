@@ -43,5 +43,16 @@
   "Popcorn a mal au ventre… de rire. On recommence ?": "O Popcorn tem dores de barriga… de tanto rir. Outra vez?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Corações: {coeurs}. Turbo: {serie} de {total}",
   "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Lança um cone quando o círculo ficar verde. No teclado: setas para andar, Espaço para lançar.",
-  "Étoiles : {n}": "Estrelas: {n}"
+  "Étoiles : {n}": "Estrelas: {n}",
+  "Les scores arrivent…": "Os pontos estão a chegar…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Os pontos não chegam. Verifica a ligação e volta.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Junta amigos no Popcorn Farm para os desafiar aqui.",
+  "Gagne un niveau pour entrer dans le classement.": "Ganha um nível para entrar na classificação.",
+  "Personne devant toi. Garde ta place !": "Ninguém à tua frente. Guarda o teu lugar!",
+  "Classement": "Classificação",
+  "Semaine": "Semana",
+  "Toujours": "Sempre",
+  "Suite du classement": "Resto da classificação",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "Mais {n} {n|estrela|estrelas} para passar {pseudo}.",
+  "{n} popcorns de plus dans la carriole !": "Mais {n} pipocas na carroça!"
 }

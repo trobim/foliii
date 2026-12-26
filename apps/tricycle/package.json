@@ -10,8 +10,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@foliii/content": "workspace:*",
     "@foliii/langues": "workspace:*",
     "@foliii/navigateur": "workspace:*",
+    "@foliii/protocol": "workspace:*",
     "@fontsource-variable/nunito": "^5.3.1"
   },
   "devDependencies": {

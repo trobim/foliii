@@ -67,7 +67,20 @@ export const VICTOIRES: readonly string[] = traduire([
   'Champion du guidon !',
 ]);
 
+export const RANGS = traduire({
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: 'Gagne un niveau pour entrer dans le classement.',
+  doubler: (n: number, pseudo: string): string =>
+    t('Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.', { n, pseudo }),
+  premier: 'Personne devant toi. Garde ta place !',
+});
+
 export const MOTS = traduire({
+  classement: 'Classement',
+  cadeau: 'Cadeau du jour',
+  cadeauTexte: (n: number): string => t('{n} popcorns de plus dans la carriole !', { n }),
   menu: 'Menu',
   aide: 'Aide',
   fermer: 'Fermer',

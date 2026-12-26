@@ -4,7 +4,7 @@ Lis ce fichier en entier avant toute tâche.
 
 ## Le jeu en 5 lignes
 
-**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`. **Popcorn Tricycle** (livrer du popcorn) se construit sur `/tricycle/`, sans être encore sur la page des jeux. Chaque jeu ne charge que ses fichiers.
+**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`. **Popcorn Tricycle** (livrer du popcorn) sur `/tricycle/`. Chaque jeu ne charge que ses fichiers.
 Popcorn Farm : jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.

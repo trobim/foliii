@@ -1,4 +1,4 @@
-/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes », quatre jeux) ---------- */
+/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes », cinq jeux) ---------- */
 
 .portail {
   --espace-portail: clamp(12px, 2vw, 24px);
@@ -40,8 +40,8 @@
 }
 
 .portail {
-  /* Debout : quatre scènes carrées, deux par deux, tout tient à l'écran. */
-  --largeur-portail: min(720px, max(260px, calc(100dvh - 290px)));
+  /* Debout : les scènes carrées deux par deux, la cinquième au milieu, tout tient à l'écran. */
+  --largeur-portail: min(640px, max(260px, calc((100dvh - 230px) * 0.66)));
 }
 
 .portail-haut {
@@ -173,8 +173,17 @@
 
 .portail-jeux {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espace-portail);
+}
+
+.portail-jeux > * {
+  grid-column: span 2;
+}
+
+/* Une rangée pas pleine reste au milieu. */
+.portail-jeux > :last-child:nth-child(odd) {
+  grid-column: 2 / span 2;
 }
 
 /* La carte et ce qui est posé dessus bougent ensemble. */
@@ -231,7 +240,8 @@
 
 .jeu-farm .jeu-bouton,
 .jeu-pop .jeu-bouton,
-.jeu-guard .jeu-bouton {
+.jeu-guard .jeu-bouton,
+.jeu-tricycle .jeu-bouton {
   background: linear-gradient(180deg, #5f9228, var(--couleur-principal));
   box-shadow:
     inset 0 -5px 0 var(--couleur-principal-bord),
@@ -542,6 +552,10 @@
   background-color: #d9a520;
 }
 
+.jeu-couleur-tricycle {
+  background-color: #35a9b0;
+}
+
 .couloir-coureur {
   position: absolute;
   top: 50%;
@@ -599,7 +613,7 @@
 
 .avis-jeux-ligne {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--espace-2);
 }
 
@@ -816,18 +830,39 @@
   }
 }
 
-/* Téléphone couché : quatre scènes larges côte à côte. */
+/* Téléphone couché : trois scènes larges, puis deux au milieu. */
 @media (min-aspect-ratio: 1/1) {
   .portail {
-    --largeur-portail: min(1200px, max(600px, calc((100dvh - 110px) * 4.6)));
+    --largeur-portail: min(1100px, max(480px, calc((100dvh - 100px) * 2.2)));
   }
 
   .portail-jeux {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .portail-jeux > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .portail-jeux > :last-child:nth-child(odd) {
+    grid-column: span 2;
   }
 }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
+  .portail {
+    grid-template-rows: min-content auto minmax(0, 1fr);
+  }
+
+  /* Popcorn et Chocolat se promènent dans le coin libre, à gauche de la deuxième rangée. */
+  .portail > .prairie {
+    position: absolute;
+    bottom: var(--bas-ecran);
+    left: var(--gauche-ecran);
+    width: calc((100vw - min(var(--largeur-portail), 100vw) * 0.67) / 2 - 36px);
+    height: 84px;
+  }
+
   .jeu {
     aspect-ratio: 686 / 416;
   }
@@ -839,14 +874,29 @@
   }
 }
 
-/* Tablette couchée et ordinateur : quatre grandes scènes carrées. */
+/* Tablette couchée et ordinateur : les mêmes rangées, en grandes scènes carrées. */
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   .portail {
-    --largeur-portail: min(1500px, calc((100dvh - 296px) * 4.1));
+    --largeur-portail: min(1100px, calc((100dvh - 230px) * 1.5));
   }
 
   .portail-logo {
     height: 76px;
+  }
+}
+
+/* Écran large et peu haut : les cinq scènes sur une rangée sont plus grandes. */
+@media (min-aspect-ratio: 16/9) and (min-height: 600px) {
+  .portail {
+    --largeur-portail: min(1500px, calc((100dvh - 296px) * 5.1));
+  }
+
+  .portail-jeux {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .portail-jeux > :nth-child(n):nth-child(n):nth-child(n) {
+    grid-column: auto;
   }
 }
 

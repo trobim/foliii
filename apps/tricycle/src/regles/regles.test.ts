@@ -231,3 +231,8 @@ describe('la progression', () => {
       expect(lire(s)).toBe(VIDE);
   });
 });
+
+it('le cadeau du jour remplit la carriole, sans déborder', () => {
+  expect(commencer(NIVEAUX[1]!, 4).popcorn).toBe(NIVEAUX[1]!.popcorn + 4);
+  expect(commencer(NIVEAUX[1]!, 99).popcorn).toBe(POPCORN.plein);
+});

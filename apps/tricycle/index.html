@@ -40,6 +40,9 @@
             <path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5" /></svg
         ></a>
         <p class="pastille" id="points"></p>
+        <button class="rond" type="button" data-fait="classement" aria-label="Classement">
+          <img src="./src/images/pages/podium.webp" alt="" />
+        </button>
         <button class="rond" type="button" data-fait="menu" aria-label="Menu">
           <svg class="roue" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -51,6 +54,24 @@
       <footer>
         <button class="gros" type="button" data-fait="jouer">Jouer</button>
       </footer>
+    </main>
+
+    <main id="classement" class="ecran" hidden>
+      <header>
+        <h1>Classement</h1>
+        <button class="rond" type="button" data-fait="carte" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="onglets" role="group" aria-label="Classement">
+        <button type="button" data-onglet="semaine">Semaine</button>
+        <button type="button" data-onglet="toujours">Toujours</button>
+      </div>
+      <div id="rangs">
+        <ol id="podium"></ol>
+        <ol id="suite" tabindex="0" aria-label="Suite du classement"></ol>
+      </div>
+      <p id="astuce" role="status"></p>
     </main>
 
     <main id="jeu" class="ecran" hidden>
