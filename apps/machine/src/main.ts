@@ -9,7 +9,7 @@ import { montrer, type Decouverte } from './demo';
 import { adresse, charger, type Images } from './images';
 import { mondeDe } from './mondes';
 import { Partie } from './partie';
-import { lire, NIVEAUX } from './regles';
+import { lire, niveauDe } from './regles';
 import { solutions } from './regles/chercher';
 import { Sons } from './sons';
 import { CAUSES, DECOUVERTES, MOTS } from './textes';
@@ -19,45 +19,45 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const demande = new URLSearchParams(location.search);
 const robot = demande.has('robot');
 /** `?niveau=11` : pour essayer un niveau sans avoir fini ceux d'avant. */
-const essai = Number(demande.get('niveau')) || 0;
+const essai = Math.min(9999, Number(demande.get('niveau')) || 0);
 
 /**
- * Le chemin est une image qui se répète : d'abord ses saisons, puis une bande où la neige
- * redevient potager. Mesures en pixels de l'image.
+ * Le chemin est une image qui se répète sans fin : d'abord ses saisons, puis une bande où la
+ * neige redevient potager. Mesures en pixels de l'image.
  */
 const PEINT = { large: 1200, saisons: 2150, tour: 2650 };
-/** Le milieu des étapes de chaque tour : en travers en pour cent, et en pixels depuis le bas. */
-const TOURS: readonly (readonly (readonly [number, number])[])[] = [
-  [
-    [50, 183],
-    [40, 419],
-    [64, 570],
-    [74, 774],
-    [55, 989],
-    [54, 1204],
-    [70, 1398],
-    [49, 1613],
-    [30, 1795],
-    [46, 1978],
-  ],
-  [
-    [66, -400],
-    [35, -130],
-    [50, 183],
-    [40, 419],
-    [70, 667],
-    [66, 892],
-    [54, 1161],
-    [70, 1398],
-    [42, 1688],
-    [46, 1978],
-  ],
+/** Le milieu des étapes : en travers en pour cent, et en pixels depuis le bas. */
+const PREMIER_TOUR: readonly (readonly [number, number])[] = [
+  [50, 183],
+  [40, 419],
+  [64, 570],
+  [74, 774],
+  [55, 989],
+  [54, 1204],
+  [70, 1398],
+  [49, 1613],
+  [30, 1795],
+  [46, 1978],
 ];
-const HAUT = PEINT.saisons + (TOURS.length - 1) * PEINT.tour;
-/** Les mêmes, en pour cent de tout le chemin. */
-const ETAPES = TOURS.flatMap((tour, t) =>
-  tour.map(([x, y]) => [x, 100 - ((y + t * PEINT.tour) / HAUT) * 100] as const),
-);
+/** Les tours suivants commencent dans la bande, sous le potager. */
+const AUTRES_TOURS: readonly (readonly [number, number])[] = [
+  [66, -400],
+  [35, -130],
+  [50, 183],
+  [40, 419],
+  [70, 667],
+  [66, 892],
+  [54, 1161],
+  [70, 1398],
+  [42, 1688],
+  [46, 1978],
+];
+const PAR_TOUR = 10;
+function etapeDe(n: number): readonly [number, number] {
+  const tour = Math.floor((n - 1) / PAR_TOUR);
+  const [x, y] = (tour ? AUTRES_TOURS : PREMIER_TOUR)[(n - 1) % PAR_TOUR]!;
+  return [x, y + tour * PEINT.tour];
+}
 /** Au premier niveau où l'objet sert, une petite scène montre son effet. */
 const NOUVEAUTES: Readonly<Record<number, Decouverte>> = {
   1: 'miroir',
@@ -85,10 +85,7 @@ async function chargerOuReessayer(): Promise<Images> {
 
 let partie: Partie | null = null;
 let niveau = 0;
-let finis = Math.min(
-  NIVEAUX.length,
-  Math.max(0, essai - 1, Number(localStorage.getItem(CLE)) || 0),
-);
+let finis = Math.max(0, essai - 1, Number(localStorage.getItem(CLE)) || 0);
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const version = garderAJour({ calme: () => !partie && !fenetre.open });
 
@@ -108,39 +105,67 @@ $<HTMLImageElement>('.champignons').src = adresse('champignons');
 
 // --- La carte --------------------------------------------------------------------------------------
 
+/** Combien de tours le chemin montre : toujours un de plus que celui où on est. */
+let tours = 0;
+const peints = new Set<number>();
+/** Peint les étapes des tours qui approchent de l'écran : le chemin peut être très long. */
+function peindreTours(): void {
+  const carte = $('#carte');
+  const chemin = $('#chemin');
+  const pixel = chemin.offsetWidth / PEINT.large;
+  const bas = chemin.offsetHeight - carte.scrollTop - carte.clientHeight;
+  const de = Math.floor((bas / pixel - PEINT.saisons) / PEINT.tour);
+  const a = Math.ceil((bas + carte.clientHeight * 2) / pixel / PEINT.tour);
+  for (let tour = Math.max(0, de); tour <= Math.min(tours - 1, a); tour++) {
+    if (peints.has(tour)) continue;
+    peints.add(tour);
+    for (let n = tour * PAR_TOUR + 1; n <= (tour + 1) * PAR_TOUR; n++) {
+      const etat = n <= finis ? 'fait' : n === finis + 1 ? 'courant' : 'ferme';
+      const e = document.createElement('button');
+      e.type = 'button';
+      e.className = `etape ${etat}${n > 99 ? ' long' : ''}`;
+      e.dataset.niveau = String(n);
+      e.disabled = etat === 'ferme';
+      e.setAttribute('aria-label', `${MOTS.niveau} ${n}`);
+      const popcorn = etat === 'fait' ? `<img src="${adresse('popcorn')}" alt="" />` : '';
+      e.innerHTML = `${popcorn}<span>${n}</span>`;
+      // Le site interdit les styles écrits dans le HTML : les places se donnent d'ici.
+      const [x, y] = etapeDe(n);
+      Object.assign(e.style, { left: `${x}%`, top: `${100 - (y / hauteur()) * 100}%` });
+      chemin.append(e);
+    }
+  }
+}
+const hauteur = (): number => PEINT.saisons + (tours - 1) * PEINT.tour;
 function montrerCarte(): void {
   partie = null;
   $('#jeu').hidden = true;
+  tours = Math.floor(finis / PAR_TOUR) + 2;
+  peints.clear();
   const chemin = $('#chemin');
+  chemin.replaceChildren();
   chemin.style.backgroundImage = `url(${adresse('carte')})`;
-  chemin.style.aspectRatio = `${PEINT.large} / ${HAUT}`;
-  chemin.innerHTML = ETAPES.map((_, i) => {
-    const etat = i < finis ? 'fait' : i === finis ? 'courant' : 'ferme';
-    const popcorn = etat === 'fait' ? `<img src="${adresse('popcorn')}" alt="" />` : '';
-    return `<button type="button" class="etape ${etat}" data-niveau="${i + 1}" aria-label="${MOTS.niveau} ${i + 1}"${etat === 'ferme' ? ' disabled' : ''}>${popcorn}<span>${i + 1}</span></button>`;
-  }).join('');
-  // Le site interdit les styles écrits dans le HTML : les places se donnent d'ici.
-  chemin.querySelectorAll<HTMLElement>('.etape').forEach((e, i) => {
-    const [x, y] = ETAPES[i]!;
-    Object.assign(e.style, { left: `${x}%`, top: `${y}%` });
-  });
-  const ici = ETAPES[Math.min(finis, ETAPES.length - 1)]!;
-  // Le cochon attend sur l'herbe, du côté où il y a de la place ; tout en haut, dans la
-  // neige, un peu plus bas que l'étape pour laisser les boutons des coins libres.
-  const [gauche, haut] =
-    finis >= ETAPES.length - 1
-      ? ['74%', `${(387 / HAUT) * 100}%`]
-      : [`calc(${ici[0]}% + ${ici[0] > 50 ? -1 : 1} * 1.32 * var(--rond))`, `${ici[1]}%`];
+  chemin.style.aspectRatio = `${PEINT.large} / ${hauteur()}`;
+  const [x, y] = etapeDe(finis + 1);
+  const haut = 100 - (y / hauteur()) * 100;
+  // Le cochon attend sur l'herbe, du côté où il y a de la place.
   const marcheur = new Image();
   marcheur.className = 'marcheur';
   marcheur.src = adresse('joie');
-  Object.assign(marcheur.style, { left: gauche, top: haut });
-  chemin.append(marcheur);
+  const cote = x > 50 ? -1 : 1;
+  Object.assign(marcheur.style, {
+    left: `calc(${x}% + ${cote} * 1.32 * var(--rond))`,
+    top: `${haut}%`,
+  });
   const carte = $('#carte');
   carte.hidden = false;
-  carte.scrollTop = (chemin.offsetHeight * ici[1]) / 100 - carte.clientHeight / 2;
+  carte.scrollTop = (chemin.offsetHeight * haut) / 100 - carte.clientHeight / 2;
+  peindreTours();
+  chemin.append(marcheur);
   version.arrivee();
 }
+$('#carte').addEventListener('scroll', peindreTours, { passive: true });
+window.addEventListener('resize', () => partie || peindreTours());
 $('#chemin').addEventListener('click', (e) => {
   const n = (e.target as Element).closest<HTMLElement>('[data-niveau]')?.dataset.niveau;
   if (!n) return;
@@ -201,7 +226,7 @@ function ouvrirNiveau(n: number): void {
   $('#jeu').hidden = false;
   $('#numero').textContent = String(n);
   $('#jeu').dataset.monde = mondeDe(n).nom;
-  const plateau = lire(NIVEAUX[n - 1]!);
+  const plateau = lire(niveauDe(n));
   const celle = (partie = new Partie(toile, images, sons, plateau, mondeDe(n), {
     change: rafraichir,
     rate: (c) => {
@@ -305,9 +330,8 @@ function decouvrir(quoi: Decouverte): void {
   arreterDemo = montrer(fenetre.querySelector('canvas')!, images, mondeDe(niveau), quoi);
 }
 function gagner(): void {
-  const dernier = niveau === NIVEAUX.length;
   ouvrir(
-    `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" />${dernier ? `<p>${MOTS.fini}</p>` : ''}<div class="boutons">${dernier ? '' : large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte, dernier)}</div>`,
+    `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" /><div class="boutons">${large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte)}</div>`,
     false,
   );
 }

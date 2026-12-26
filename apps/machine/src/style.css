@@ -99,6 +99,9 @@ a {
     0 6px 0 4px var(--encre);
   transform: translate(-50%, -50%);
 }
+.etape.long {
+  font-size: calc(var(--rond) * 0.32);
+}
 .etape img {
   position: absolute;
   top: -44%;

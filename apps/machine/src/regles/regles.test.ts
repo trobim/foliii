@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { solutions } from './chercher';
+import { STOCK } from './infinis';
+import { decoder, encoder } from './stock';
 import {
   cause,
   eclairer,
   gagne,
   jouer,
   lire,
+  niveauDe,
   NIVEAUX,
   posable,
   reste,
@@ -194,4 +197,30 @@ describe('les niveaux', () => {
       expect(fin.coupes).toBe(p.cordes.length);
     }
   });
+});
+
+describe('les niveaux sans fin', () => {
+  const premier = NIVEAUX.length + 1;
+  it('le stock se lit et se réécrit pareil, sans doublon', () => {
+    expect(STOCK.length).toBeGreaterThanOrEqual(480);
+    expect(new Set(STOCK).size).toBe(STOCK.length);
+    for (const ligne of STOCK) expect(encoder(decoder(ligne))).toBe(ligne);
+  });
+  it('après le stock viennent ses reflets, puis il recommence', () => {
+    expect(encoder(niveauDe(premier))).toBe(STOCK[0]);
+    expect(encoder(niveauDe(premier + STOCK.length))).not.toBe(STOCK[0]);
+    expect(encoder(niveauDe(premier + STOCK.length * 2))).toBe(STOCK[0]);
+  });
+  // Tout le stock est vérifié par `tools/machine/generer.ts` ; ici, un échantillon et son reflet.
+  it.each(Array.from({ length: 12 }, (_, i) => i * 41))(
+    'le niveau %i du stock a une seule solution, dans les deux sens',
+    (i) => {
+      for (const n of [premier + i, premier + i + STOCK.length]) {
+        const p = lire(niveauDe(n));
+        expect(suivre(p, [], p.depart)).toBeNull();
+        expect(solutions(p, 3)).toHaveLength(1);
+      }
+    },
+    20_000,
+  );
 });

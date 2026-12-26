@@ -11,7 +11,6 @@ export const MOTS = traduire({
   gagne: 'Pop !',
   suivant: 'Suivant',
   carte: 'Carte',
-  fini: 'Tu as fini les 20 premiers niveaux ! La suite du chemin arrive bientôt.',
   compris: 'OK',
   menu: 'Menu',
   fermer: 'Fermer',
