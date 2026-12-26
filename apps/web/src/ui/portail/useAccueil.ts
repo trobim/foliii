@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { JEUX } from '@foliii/content';
-import { garderFermes, lireFermes, type JeuxFermes } from '@foliii/navigateur/acces';
+import { compteEnPause, garderFermes, lireFermes, type JeuxFermes } from '@foliii/navigateur/acces';
 import type { Accueil } from '@foliii/protocol';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
@@ -37,8 +37,11 @@ export function useAccueil(
     void api.accueil().then((r) => {
       if (parti) return;
       if (!r.ok) {
-        if (r.erreur !== 'enPause') return;
-        const fermes: JeuxFermes = Object.fromEntries(JEUX.map((j) => [j.id, 'pause']));
+        // Session refusée : on ne sait plus rien de ce compte, la note « en pause » s'en va (le jeu
+        // ouvert ensuite ramènera à la connexion).
+        if (r.erreur !== 'enPause' && r.erreur !== 'nonConnecte') return;
+        const fermes: JeuxFermes =
+          r.erreur === 'enPause' ? Object.fromEntries(JEUX.map((j) => [j.id, 'pause'])) : {};
         garderFermes(stockage, joueurId, fermes);
         setLu({ de: joueurId, annonce: null, fermes });
         return;
@@ -67,7 +70,7 @@ export function useAccueil(
   return {
     annonce: cle === vue ? null : annonce,
     fermes,
-    enPause: Object.values(fermes).includes('pause'),
+    enPause: compteEnPause(fermes),
     fermerAnnonce,
   };
 }

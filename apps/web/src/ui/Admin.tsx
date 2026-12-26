@@ -729,8 +729,11 @@ export function Admin({ api, onFermer }: Props) {
                 onAnnuler={() => setEcran('joueur')}
                 onEfface={() => {
                   setJoueurs((l) => l?.filter((j) => j.id !== choisi.id) ?? null);
+                  // Ses avis sont partis avec lui.
+                  setAvis((l) => l?.filter((a) => a.pseudo !== choisi.pseudo) ?? null);
                   setCherche('');
-                  setEcran('joueurs');
+                  // Réponse lente : l'admin est peut-être déjà ailleurs.
+                  setEcran((e) => (e === 'effacer' ? 'joueurs' : e));
                 }}
               />
             )}

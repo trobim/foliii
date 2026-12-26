@@ -13,6 +13,8 @@ type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
 /** `pause` : tout le compte est en pause. */
 export type JeuxFermes = Readonly<Record<string, JeuFerme | 'pause'>>;
 
+export const compteEnPause = (fermes: JeuxFermes) => Object.values(fermes).includes('pause');
+
 export function garderFermes(stockage: Stockage, joueurId: string, fermes: JeuxFermes): void {
   try {
     stockage.setItem(CLE_FERMES, JSON.stringify({ joueurId, fermes }));
