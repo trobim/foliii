@@ -10,7 +10,8 @@ const CLE_FERMES = 'foliii.jeux-fermes.v1';
 const CLE_COMPTE = 'foliii.compte.v1';
 
 type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
-export type JeuxFermes = Readonly<Record<string, JeuFerme>>;
+/** `pause` : tout le compte est en pause. */
+export type JeuxFermes = Readonly<Record<string, JeuFerme | 'pause'>>;
 
 export function garderFermes(stockage: Stockage, joueurId: string, fermes: JeuxFermes): void {
   try {

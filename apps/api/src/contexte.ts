@@ -61,6 +61,8 @@ export const exigerJoueur: MiddlewareHandler<Env> = async (c, suite) => {
   if (joueur.sessionsDepuis !== null && verifie.emisLe < joueur.sessionsDepuis) {
     return erreur(c, 'nonConnecte', 401);
   }
+  // En pause : rien ne se lit ni ne s'écrit ; les jeux gardent tout sur l'appareil.
+  if (joueur.pause) return erreur(c, 'enPause', 403);
   c.set('joueur', { id: joueur.id, pseudo: joueur.pseudo, admin: joueur.admin });
   await suite();
 };
