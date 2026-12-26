@@ -6,6 +6,7 @@ import {
   DORE,
   PAS,
   PASTEQUE,
+  PREMIERE_EPREUVE,
   QUILLES,
   TRAIN,
   avancer,
@@ -269,4 +270,9 @@ describe('les imprévus', () => {
     expect(vus(7)).toContain('dore');
     expect(vus(1)).toEqual([]);
   });
+});
+
+it('« Essayer » ouvre la première épreuve', () => {
+  const genres = Array.from({ length: PREMIERE_EPREUVE }, (_, i) => genreDe(i + 1));
+  expect(genres.findIndex((g) => g !== 'garde') + 1).toBe(PREMIERE_EPREUVE);
 });

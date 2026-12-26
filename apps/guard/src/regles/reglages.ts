@@ -180,6 +180,8 @@ export const CACHE = {
   /** Tant de ratés coûtent une botte de foin. */
   rates: 3,
 } as const;
+/** Le premier niveau qui en est une. */
+export const PREMIERE_EPREUVE = 6;
 /** Par échec de suite, la file du bowling et le train se remplissent d'autant plus vite. */
 export const AIDE = { vite: 0.15 } as const;
 /** La difficulté des épreuves ne monte plus après ce niveau. */

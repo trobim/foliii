@@ -119,6 +119,8 @@ test('Popcorn Guard : gagner ouvre le niveau suivant', async ({ page }) => {
   await page.screenshot({ path: 'test-results/guard-victoire.png' });
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+  // Il vient de commencer : rien n'est nouveau pour lui.
+  await expect(page.locator('#fenetre')).toBeHidden();
 });
 
 test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau attend', async ({
@@ -226,6 +228,13 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 9')).toBeEnabled();
   await expect(page.locator('#total')).toHaveText('20');
+  // Il jouait déjà : la mise à jour se raconte une fois, puis plus jamais.
+  await expect(page.getByRole('heading', { name: 'Du nouveau !' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/guard-nouveautes.png' });
+  await bouton(page, 'Fermer').click();
+  await page.reload();
+  await expect(page.locator('#total')).toHaveText('20');
+  await expect(page.locator('#fenetre')).toBeHidden();
   await page.screenshot({ path: 'test-results/guard-carte-compte.png' });
 
   await bouton(page, 'Classement').click();
