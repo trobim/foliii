@@ -2,28 +2,20 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST-LJ-village-ciel",
+   "id": "ST-LJ-ciel-serre2",
    "ratio": "4:3",
    "references": [
-    "joint-village-ciel.png"
+    "rendus/ST-LJ-ciel-serre.png"
    ],
-   "texte": "EDIT of the reference picture, part of a level map: two worlds are stacked with a hard horizontal cut across the middle. Repaint only the middle half of the picture so that they melt into each other softly, over a tall and irregular zone, with no straight line anywhere. Bottom: green valley with the clockwork village. Top: sea of lilac and pink clouds in the blue sky with floating islands. In between, the grass ends in cliffs and tufts at the edge, and clouds roll over it. The winding path must be ONE continuous path without any gap or step: cobblestones and rails at the bottom turning gradually into wooden railway bridge at the top, always the same width. Everything seen from above: if there are hills, a horizon or a sky line, replace them. No object may be cut in half. KEEP the top quarter and the bottom quarter of the picture EXACTLY as they are, to the pixel. No characters, no buttons, no text."
+   "texte": "EDIT of the reference picture. In the very middle a dark plant and curled copper pipes hide the railway: remove them completely. The railway goes on there in ONE unbroken gentle curve, same width, fully visible, joining the piece that arrives from below (wooden bridge with copper rails) to the piece that leaves above (greenhouse railway), its wood turning gradually green. Around it, the clouds turn gradually from lilac to misty teal and dissolve softly among big dark leaves, over a tall irregular zone, without any straight horizontal line. KEEP everything else exactly as it is, to the pixel, above all the top quarter and the bottom quarter. Everything seen from above, no characters, no buttons, no text."
   },
   {
-   "id": "ST-LJ-ciel-serre",
+   "id": "ST-LJ-serre-village2",
    "ratio": "4:3",
    "references": [
-    "joint-ciel-serre.png"
+    "rendus/ST-LJ-serre-village.png"
    ],
-   "texte": "EDIT of the reference picture, part of a level map: two worlds are stacked with a hard horizontal cut across the middle. Repaint only the middle half of the picture so that they melt into each other softly, over a tall and irregular zone, with no straight line anywhere. Bottom: sea of lilac and pink clouds in the blue sky with floating islands. Top: dark emerald greenhouse garden at night with glowing bottles. In between, the clouds grow teal and thin, and big dark leaves, copper pipes and glowing flowers grow out of them; the light falls gradually from day to night. The winding path must be ONE continuous path without any gap or step: wooden railway bridge at the bottom turning gradually into green railway on the ground at the top, always the same width. Everything seen from above: if there are hills, a horizon or a sky line, replace them. No object may be cut in half. KEEP the top quarter and the bottom quarter of the picture EXACTLY as they are, to the pixel. No characters, no buttons, no text."
-  },
-  {
-   "id": "ST-LJ-serre-village",
-   "ratio": "4:3",
-   "references": [
-    "joint-serre-village.png"
-   ],
-   "texte": "EDIT of the reference picture, part of a level map: two worlds are stacked with a hard horizontal cut across the middle. Repaint only the middle half of the picture so that they melt into each other softly, over a tall and irregular zone, with no straight line anywhere. Bottom: dark emerald greenhouse garden at night with glowing bottles. Top: green valley with the clockwork village. In between, the plants thin out into a meadow with bushes and lanterns; the light goes gradually from night to golden morning. The winding path must be ONE continuous path without any gap or step: green railway on the ground at the bottom turning gradually into cobblestones and rails at the top, always the same width. Everything seen from above: if there are hills, a horizon or a sky line, replace them. No object may be cut in half. KEEP the top quarter and the bottom quarter of the picture EXACTLY as they are, to the pixel. No characters, no buttons, no text."
+   "texte": "EDIT of the reference picture. Across the middle there is still a visible straight horizontal line between the golden meadow above and the dark greenhouse garden below: make it disappear. Remove the dark glass walls at the left and right edges. The ground goes softly from dark emerald night garden to golden meadow over a tall irregular zone: bushes, ferns and grass of in-between colours, irregular patches, lanterns, fireflies, soft mist. The two ponds that are cut in the middle become whole ponds with a natural round shore. The railway stays exactly where it is. KEEP everything else exactly as it is, to the pixel, above all the top quarter and the bottom quarter. Everything seen from above, no characters, no buttons, no text."
   }
  ]
 }
