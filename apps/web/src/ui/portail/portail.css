@@ -1,23 +1,40 @@
-/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes », six jeux) ---------- */
+/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes ») ---------- */
 
+/* La ligne du haut ne bouge pas ; les jeux défilent dessous, et leur nombre est libre. */
 .portail {
   --espace-portail: clamp(12px, 2vw, 24px);
+  /* Hauteur de la ligne du haut : le logo ou les boutons, le plus grand des deux. */
+  --ligne-haut: 56px;
+  --bord-haut: calc(var(--haut-ecran) + var(--ligne-haut));
   position: fixed;
   inset: 0;
-  /* Les jeux au milieu de l'écran : autant de place au-dessus (la ligne du haut) qu'en dessous. */
-  display: grid;
-  grid-template-rows: minmax(min-content, 1fr) auto minmax(72px, 1fr);
-  justify-items: center;
-  gap: var(--espace-portail);
-  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
-  overflow-y: auto;
+  overflow: hidden;
   background: linear-gradient(180deg, #a9ddeb 0%, #cfe3ea 55%, #f7ecd8 100%);
 }
 
-/* Hors de la grille : il ne prend pas de rangée. */
-.portail > picture {
+/*
+ * Ce qui défile, sans barre visible. Les cartes se fondent dans le ciel avant d'atteindre le logo
+ * (« A: Fade », Fabio, 26 décembre 2026). 1 px de plus que l'écran : sinon Chrome sur Android en
+ * fait la page elle-même, et ses barres bougent avec.
+ */
+.portail-defile {
   position: absolute;
-  width: 0;
+  inset: 0 0 -1px;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scroll-padding-block: calc(var(--bord-haut) + 48px) var(--espace-4);
+  mask-image: linear-gradient(transparent var(--bord-haut), #000 calc(var(--bord-haut) + 30px));
+}
+
+/* Au moins tout l'écran : les cartes au milieu s'il reste de la place, les cochons d'Inde en bas. */
+.portail-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-portail);
+  min-height: 100%;
+  padding: calc(var(--bord-haut) + 40px) var(--droite-ecran) calc(var(--bas-ecran) + 7px)
+    var(--gauche-ecran);
 }
 
 /* Le décor peint, bord à bord : il ne défile pas, et son sol reste en bas. */
@@ -34,22 +51,25 @@
   pointer-events: none;
 }
 
-.portail > * {
-  width: 100%;
-  max-width: var(--largeur-portail);
-}
-
-.portail {
-  /* Debout : les scènes carrées deux par deux, la cinquième au milieu, tout tient à l'écran. */
-  --largeur-portail: min(640px, max(260px, calc((100dvh - 230px) * 0.66)));
-}
-
 .portail-haut {
-  align-self: start;
+  position: absolute;
+  top: var(--haut-ecran);
+  right: var(--droite-ecran);
+  left: var(--gauche-ecran);
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-2);
+}
+
+/* Une carte effacée sous la ligne ne se touche plus, même au bord de l'écran. */
+.portail-haut::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--bord-haut);
 }
 
 .portail-titre {
@@ -171,19 +191,28 @@
   right: 14px;
 }
 
+/* Des rangées centrées, la dernière aussi : un jeu de plus trouve sa place tout seul. */
 .portail-jeux {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --par-rangee: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--espace-portail);
+  width: 100%;
+  max-width: 1000px;
+  margin-block: auto;
 }
 
-.portail-jeux > * {
-  grid-column: span 2;
+.jeu-place {
+  /* Un rien de moins : un arrondi ne fait jamais passer une carte à la ligne. */
+  flex: 0 0
+    calc((100% - (var(--par-rangee) - 1) * var(--espace-portail)) / var(--par-rangee) - 0.1px);
 }
 
-/* Une rangée pas pleine reste au milieu. */
-.portail-jeux > :last-child:nth-child(odd) {
-  grid-column: 2 / span 2;
+@media (min-width: 600px) {
+  .portail-jeux {
+    --par-rangee: 3;
+  }
 }
 
 /* La carte et ce qui est posé dessus bougent ensemble. */
@@ -318,14 +347,20 @@
 
 /* ---------- La prairie : Popcorn et Chocolat ---------- */
 
-/* Toute la place sous les jeux ; ils marchent tout en bas. */
-.portail > .prairie {
-  max-width: 720px;
+/*
+ * Tout en bas de la page, en grand. Peu de vide au-dessus : leur tête dépasse déjà quand on arrive,
+ * quitte à ce qu'un saut cache un instant le bas d'une carte.
+ */
+.prairie {
+  --cochon: min(46vw, 310px, 52dvh);
+  flex: none;
+  width: 100%;
+  max-width: min(760px, 150dvh);
+  height: calc(var(--cochon) * 1.02);
   container-type: size;
 }
 
 .prairie-scene {
-  --cochon: min(37cqw, 200px, 84cqh);
   position: relative;
   height: 100%;
 }
@@ -339,17 +374,17 @@
   cursor: pointer;
   background: none;
   border: 0;
-  transform: translateX(calc(var(--ou) * 5cqw));
+  transform: translateX(calc(var(--ou) * 3cqw));
   transition: transform 2.4s ease-in-out;
   touch-action: manipulation;
 }
 
 .cochon-popcorn {
-  left: calc(48cqw - var(--cochon));
+  left: calc(49cqw - var(--cochon));
 }
 
 .cochon-chocolat {
-  left: 52cqw;
+  left: 51cqw;
 }
 
 /* Son ombre, posée au sol, ne bouge pas quand il saute. */
@@ -426,13 +461,6 @@
   }
   50% {
     transform: translateY(-20%) scale(0.98, 1.04);
-  }
-}
-
-/* Téléphone debout très court : ils sont plus petits. */
-@container (max-height: 159px) and (max-width: 500px) {
-  .prairie-scene {
-    --cochon: 64cqh;
   }
 }
 
@@ -839,44 +867,8 @@
   }
 }
 
-/* Téléphone couché : trois scènes larges, puis deux au milieu. */
-@media (min-aspect-ratio: 1/1) {
-  .portail {
-    --largeur-portail: min(1100px, max(480px, calc((100dvh - 100px) * 2.2)));
-  }
-
-  .portail-jeux {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .portail-jeux > :nth-child(4):nth-last-child(2) {
-    grid-column: 2 / span 2;
-  }
-
-  .portail-jeux > :last-child:nth-child(odd) {
-    grid-column: span 2;
-  }
-}
-
+/* Téléphone couché : des scènes larges. */
 @media (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
-  .portail {
-    grid-template-rows: min-content auto minmax(0, 1fr);
-  }
-
-  /* Popcorn et Chocolat se promènent dans le coin libre, à gauche de la deuxième rangée. */
-  .portail > .prairie {
-    position: absolute;
-    bottom: var(--bas-ecran);
-    left: var(--gauche-ecran);
-    width: calc((100vw - min(var(--largeur-portail), 100vw) * 0.67) / 2 - 36px);
-    height: 84px;
-  }
-
-  /* Six jeux : plus de coin libre. */
-  .portail:has(.portail-jeux > :nth-child(6)) > .prairie {
-    display: none;
-  }
-
   .jeu {
     aspect-ratio: 686 / 416;
   }
@@ -888,29 +880,19 @@
   }
 }
 
-/* Tablette couchée et ordinateur : les mêmes rangées, en grandes scènes carrées. */
+/* Tablette couchée et ordinateur : un logo plus grand. */
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   .portail {
-    --largeur-portail: min(1100px, calc((100dvh - 230px) * 1.5));
+    --ligne-haut: 76px;
+  }
+
+  /* Deux rangées, et la tête des cochons d'Inde qui dépasse : on voit que la page continue. */
+  .portail-jeux {
+    max-width: min(1000px, max(560px, calc((100dvh - 300px) * 1.52 + 48px)));
   }
 
   .portail-logo {
     height: 76px;
-  }
-}
-
-/* Écran large et peu haut : les cinq scènes sur une rangée sont plus grandes. */
-@media (min-aspect-ratio: 16/9) and (min-height: 600px) {
-  .portail:not(:has(.portail-jeux > :nth-child(6))) {
-    --largeur-portail: min(1500px, calc((100dvh - 296px) * 5.1));
-  }
-
-  .portail-jeux:not(:has(> :nth-child(6))) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .portail-jeux:not(:has(> :nth-child(6))) > :nth-child(n) {
-    grid-column: auto;
   }
 }
 
