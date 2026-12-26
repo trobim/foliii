@@ -1,0 +1,68 @@
+{
+ "contexte": "Artwork for an original children's game. Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light from the top left, no outlines, not paper. No words, no letters, no numbers unless asked.",
+ "rendus": [
+  {
+   "id": "T-M-A-village",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "carte.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: rich needle-felt diorama, big charming landmarks nestled in the curves of the road, soft depth, warm light. The road is completely empty: no numbers, no stones, no discs, no vehicle, no buttons, no arrows, no animals on it, no text anywhere. The scenery is full and beautiful from edge to edge, with varied sizes: a few BIG landmarks, then small details around them, and some calm space. Nothing covers the road. World: green village. A large cottage with golden thatched roof and garden in the first curve, a pink mushroom house and a wooden water mill with a little stream and a stone bridge in the second curve, cabbages and carrots garden, white fences, flowers, round trees. Sand-coloured felt road. The whole picture is one single world, no other season. "
+  },
+  {
+   "id": "T-M-A-port",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "carte.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: rich needle-felt diorama, big charming landmarks nestled in the curves of the road, soft depth, warm light. The road is completely empty: no numbers, no stones, no discs, no vehicle, no buttons, no arrows, no animals on it, no text anywhere. The scenery is full and beautiful from edge to edge, with varied sizes: a few BIG landmarks, then small details around them, and some calm space. Nothing covers the road. World: seaside harbour. The road is a warm wooden pier over turquoise felt water with layered waves; a big red and white lighthouse on a rock, colourful fisherman huts on a sandy beach with palm trees, sailing boats, a tug boat, crates, a sandcastle. The whole picture is one single world, no other season. "
+  },
+  {
+   "id": "T-M-A-neige",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "carte.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: rich needle-felt diorama, big charming landmarks nestled in the curves of the road, soft depth, warm light. The road is completely empty: no numbers, no stones, no discs, no vehicle, no buttons, no arrows, no animals on it, no text anywhere. The scenery is full and beautiful from edge to edge, with varied sizes: a few BIG landmarks, then small details around them, and some calm space. Nothing covers the road. World: snow. Pale icy blue felt road, white hills, a big chalet with a snowy roof and glowing windows, fir trees with snow, a frozen pond with a small bridge, a snowman with a scarf, felt mountains, a sledge. The whole picture is one single world, no other season. "
+  },
+  {
+   "id": "T-M-A-nuit",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "carte.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: rich needle-felt diorama, big charming landmarks nestled in the curves of the road, soft depth, warm light. The road is completely empty: no numbers, no stones, no discs, no vehicle, no buttons, no arrows, no animals on it, no text anywhere. The scenery is full and beautiful from edge to edge, with varied sizes: a few BIG landmarks, then small details around them, and some calm space. Nothing covers the road. World: a cosy village at night. Lilac cobbled felt road, deep blue meadows, houses with warm glowing windows, a tall clock tower, street lamps making pools of golden light, fireflies, a pond reflecting a crescent moon, dark blue round trees. The whole picture is one single world, no other season. "
+  },
+  {
+   "id": "T-M-A-fete",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "carte.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: rich needle-felt diorama, big charming landmarks nestled in the curves of the road, soft depth, warm light. The road is completely empty: no numbers, no stones, no discs, no vehicle, no buttons, no arrows, no animals on it, no text anywhere. The scenery is full and beautiful from edge to edge, with varied sizes: a few BIG landmarks, then small details around them, and some calm space. Nothing covers the road. World: funfair. Golden yellow felt road, pink and mint felt ground, a huge Ferris wheel, a carousel with horses, a red and white striped circus tent, teacups ride, popcorn stand, balloons, garlands of small flags. The whole picture is one single world, no other season. "
+  },
+  {
+   "id": "T-M-B-village",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "village.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: soft needle felt, seen from high above, same angle for every object. Compose a rich village plan as seen from a balloon: small houses grouped around little squares, everything much smaller than in the reference so that a whole little town fits. The road is completely empty: no numbers, no stones, no vehicle, no buttons, no yellow circles, no animals on it, no text anywhere. Full from edge to edge. World: green village with a stream, a stone bridge, a market square, gardens, an orchard, a windmill."
+  },
+  {
+   "id": "T-M-B-port",
+   "ratio": "9:16",
+   "references": [
+    "plan.png",
+    "port.png"
+   ],
+   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the road must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: soft needle felt, seen from high above, same angle for every object. Compose a rich village plan as seen from a balloon: small houses grouped around little squares, everything much smaller than in the reference so that a whole little town fits. The road is completely empty: no numbers, no stones, no vehicle, no buttons, no yellow circles, no animals on it, no text anywhere. Full from edge to edge. World: harbour: the road is a wooden pier; turquoise water with small boats, sandy beach, fisherman huts, lighthouse, palm trees."
+  }
+ ]
+}
