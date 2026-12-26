@@ -238,14 +238,27 @@ test('@fumee le service worker affiche ce que le serveur envoie, puis y mène', 
       registrationId: await inscription,
       data,
     });
+  // Le navigateur sans écran de la CI n'affiche rien : on note ce que sw.js lui demande de montrer.
+  await sw.evaluate(() => {
+    const portee = self as unknown as {
+      registration: ServiceWorkerRegistration;
+      vues: { titre: string; options: NotificationOptions }[];
+    };
+    portee.vues = [];
+    portee.registration.showNotification = async (titre, options) => {
+      portee.vues.push({ titre, options: options! });
+    };
+  });
   const affichees = () =>
-    page.evaluate(async () =>
-      (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({
-        titre: n.title,
-        texte: n.body,
-        icone: new URL(n.icon).pathname,
-        adresse: n.data as string,
-      })),
+    sw.evaluate(() =>
+      (self as unknown as { vues: { titre: string; options: NotificationOptions }[] }).vues.map(
+        ({ titre, options }) => ({
+          titre,
+          texte: options.body,
+          icone: options.icon,
+          adresse: options.data as string,
+        }),
+      ),
     );
   await envoyer(
     JSON.stringify({
@@ -270,18 +283,18 @@ test('@fumee le service worker affiche ce que le serveur envoie, puis y mène', 
     },
   ]);
   // Touchée : la page déjà ouverte y va. (Le navigateur n'accorde le premier plan qu'à un vrai doigt.)
-  await sw.evaluate(async () => {
+  await sw.evaluate(() => {
     const portee = self as unknown as {
-      registration: ServiceWorkerRegistration;
       WindowClient: { prototype: { focus(): Promise<unknown> } };
-      NotificationEvent: new (type: string, init: { notification: Notification }) => Event;
+      ExtendableEvent: new (type: string) => Event;
+      vues: { options: NotificationOptions }[];
     };
     portee.WindowClient.prototype.focus = function () {
       return Promise.resolve(this);
     };
-    const [notification] = await portee.registration.getNotifications();
+    const notification = { close: () => undefined, data: portee.vues[0]!.options.data as string };
     self.dispatchEvent(
-      new portee.NotificationEvent('notificationclick', { notification: notification! }),
+      Object.assign(new portee.ExtendableEvent('notificationclick'), { notification }),
     );
   });
   await expect(page).toHaveURL(/\/pop\/$/);
