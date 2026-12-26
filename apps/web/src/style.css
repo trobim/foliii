@@ -4189,6 +4189,21 @@ body,
   height: 32px;
 }
 
+.admin-actions .admin-danger {
+  color: var(--couleur-nouveau);
+}
+
+.admin-effacer {
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  box-shadow: inset 0 -5px 0 #8a2f1e;
+}
+
+.admin-pause {
+  display: block;
+  color: var(--couleur-nouveau);
+}
+
 .admin-testeur {
   display: flex;
   gap: var(--espace-3);

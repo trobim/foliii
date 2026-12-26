@@ -6,7 +6,9 @@ import {
   AmisDuJoueurSchema,
   AnnonceAdminSchema,
   CreerCompteReponseSchema,
+  FermeServeurSchema,
   ListeJoueursSchema,
+  SauvegardesSchema,
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 
@@ -46,6 +48,10 @@ describe('la page des jeux réglée par l’admin', () => {
       ['GET', `/joueurs/${m.tom.id}/amis`],
       ['PUT', `/joueurs/${m.tom.id}/amis/${m.lina.id}`],
       ['DELETE', `/joueurs/${m.tom.id}/amis/${m.lina.id}`],
+      ['PUT', `/joueurs/${m.tom.id}/pause`],
+      ['DELETE', `/joueurs/${m.lina.id}`],
+      ['GET', `/joueurs/${m.lina.id}/sauvegardes`],
+      ['POST', `/joueurs/${m.lina.id}/sauvegardes/1`],
     ] as const;
     for (const [methode, chemin] of routes) {
       const r = await appeler(m.app, methode, `/api/admin${chemin}`, {
@@ -120,5 +126,91 @@ describe('la page des jeux réglée par l’admin', () => {
     }
     const plein = await m.admin('PUT', `${chemin}/${m.lina.id}`);
     expect([plein.statut, plein.corps]).toEqual([400, { erreur: 'tropDAmis' }]);
+  });
+});
+
+describe('un compte : pause, effacement, retour en arrière', () => {
+  it('en pause, tout est refusé sans fermer la session ; puis tout reprend', async () => {
+    const m = await monde();
+    const ferme = () => appeler(m.app, 'GET', '/api/ferme', { jeton: m.tom.jeton });
+    expect((await m.admin('PUT', `/joueurs/${m.tom.id}/pause`, { pause: true })).statut).toBe(200);
+    const r = await ferme();
+    expect([r.statut, r.corps]).toEqual([403, { erreur: 'enPause' }]);
+    await m.admin('PUT', `/joueurs/${m.tom.id}/pause`, { pause: false });
+    expect((await ferme()).statut).toBe(200);
+    // Jamais un compte admin : il ne pourrait plus se rouvrir.
+    const soi = await m.admin('PUT', `/joueurs/${m.zoe.id}/pause`, { pause: true });
+    expect(soi.statut).toBe(403);
+  });
+
+  it('efface un compte seulement avec son pseudo, jamais un admin', async () => {
+    const m = await monde();
+    const effacer = (id: string, pseudo: string) => m.admin('DELETE', `/joueurs/${id}`, { pseudo });
+    expect((await effacer(m.tom.id, 'Lina')).statut).toBe(400);
+    expect((await effacer(m.zoe.id, 'Zoe')).statut).toBe(403);
+    expect(m.depot.joueurs.size).toBe(3);
+    expect((await effacer(m.tom.id, ' tom ')).statut).toBe(200);
+    expect(m.depot.joueurs.has(m.tom.id)).toBe(false);
+    expect(m.depot.joueurs.size).toBe(2);
+    expect((await appeler(m.app, 'GET', '/api/ferme', { jeton: m.tom.jeton })).statut).toBe(401);
+    expect((await effacer(m.tom.id, 'Tom')).statut).toBe(404);
+  });
+
+  it('la ferme revient à un autre jour, celle d’aujourd’hui reste gardée', async () => {
+    const m = await monde();
+    const chemin = `/joueurs/${m.tom.id}/sauvegardes`;
+    const lire = async () => SauvegardesSchema.parse((await m.admin('GET', chemin)).corps);
+    const actuelle = m.depot.fermes.get(m.tom.id)!;
+    const donnees = actuelle.donnees as { xp: number };
+    m.depot.garderSauvegarde(m.tom.id, 'farm', { ...donnees, xp: 500 });
+    m.depot.garderSauvegarde(m.tom.id, 'farm', { abimee: true });
+    const { ferme } = await lire();
+    expect(ferme.jours).toHaveLength(1);
+    expect(ferme.jours[0]!.niveau).toBeGreaterThan(ferme.niveau!);
+    const copie = ferme.jours[0]!.id;
+    // La copie d'un autre joueur ne se prend pas.
+    expect((await m.admin('POST', `/joueurs/${m.lina.id}/sauvegardes/${copie}`)).statut).toBe(404);
+    m.avancer(1000);
+    expect((await m.admin('POST', `${chemin}/${copie}`)).statut).toBe(200);
+    const jeton = m.tom.jeton;
+    const lue = FermeServeurSchema.parse(
+      (await appeler(m.app, 'GET', '/api/ferme', { jeton })).corps,
+    );
+    // Une nouvelle révision : l'appareil de Tom l'adoptera.
+    expect([lue.ferme?.xp, lue.revision]).toEqual([500, 2]);
+    expect((await lire()).ferme.jours.map((j) => j.niveau)).toContain(ferme.niveau);
+  });
+
+  it('rend une partie de Popcorn Metal effacée, s’il reste une place', async () => {
+    const m = await monde();
+    const jeton = m.tom.jeton;
+    const partie = (id = crypto.randomUUID()) => ({
+      id,
+      heros: 'popcorn',
+      joue: 60,
+      niveaux: { potager: { medailles: [], score: 10 } },
+      enCours: null,
+    });
+    const ranger = (place: number, p: object) =>
+      appeler(m.app, 'PUT', `/api/metal/parties/${place}`, {
+        jeton,
+        corps: { partie: p, revision: 0 },
+      });
+    const perdue = partie();
+    const { revision } = (await ranger(1, perdue)).corps as { revision: number };
+    await appeler(m.app, 'DELETE', `/api/metal/parties/1?revision=${revision}`, { jeton });
+    const chemin = `/joueurs/${m.tom.id}/sauvegardes`;
+    const { metal } = SauvegardesSchema.parse((await m.admin('GET', chemin)).corps);
+    expect(metal.map((p) => p.finis)).toEqual([1]);
+    for (const place of [1, 2, 3]) expect((await ranger(place, partie())).statut).toBe(200);
+    const plein = await m.admin('POST', `${chemin}/${metal[0]!.id}`);
+    expect([plein.statut, plein.corps]).toEqual([400, { erreur: 'placesPrises' }]);
+    m.depot.partiesMetal.delete(`${m.tom.id}|2`);
+    expect((await m.admin('POST', `${chemin}/${metal[0]!.id}`)).statut).toBe(200);
+    const ids = (await m.depot.lirePartiesMetal(m.tom.id)).map(
+      (p) => (p.donnees as { id: string }).id,
+    );
+    expect(ids).toContain(perdue.id);
+    expect((await m.admin('POST', `${chemin}/${metal[0]!.id}`)).statut).toBe(404);
   });
 });
