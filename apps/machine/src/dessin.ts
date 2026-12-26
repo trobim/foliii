@@ -1,19 +1,17 @@
 import {
   ENCRE,
-  peindreBloc,
-  peindreCouvercle,
   peindreEclat,
   peindreEquerres,
   peindreGlace,
   peindreGlacon,
   peindreMarmite,
-  peindreMeuble,
   peindrePrisme,
   peindreSocle,
   peindreTrou,
   peindreVerre,
 } from './formes';
 import type { Images, NomImage } from './images';
+import type { Monde } from './mondes';
 import {
   eclairer,
   type Case,
@@ -36,6 +34,7 @@ const TEINTES: Readonly<Record<Couleur, readonly [string, string]>> = {
 
 /** Ce que la scène ajoute aux règles : où en est chaque mouvement. */
 export interface Vue {
+  monde: Monde;
   plateau: Plateau;
   pieces: readonly Piece[];
   etat: Etat;
@@ -62,6 +61,7 @@ export function peindrePlateau(
   c: number,
 ): void {
   const { plateau: p, pieces, etat, temps } = vue;
+  const decor = p.chute ? vue.monde.face : vue.monde.dessus;
   const milieu = (v: number): number => (v + 0.5) * c;
   const poser = (nom: NomImage, x: number, y: number, k = 1, haut = 0, penche = 0): void => {
     const t = c * COUVRE * k;
@@ -83,26 +83,7 @@ export function peindrePlateau(
 
   // --- Le sol, ou le mur du fond quand on regarde de face ---
   g.lineJoin = g.lineCap = 'round';
-  if (p.chute) {
-    peindreMeuble(g, p.largeur, p.hauteur, c);
-  } else {
-    for (let y = 0; y < p.hauteur; y++)
-      for (let x = 0; x < p.largeur; x++) {
-        g.beginPath();
-        g.roundRect(x * c + c * 0.03, y * c + c * 0.03, c * 0.94, c * 0.94, c * 0.15);
-        g.fillStyle = '#5fa9dd';
-        g.fill();
-        g.beginPath();
-        g.roundRect(x * c + c * 0.03, y * c + c * 0.03, c * 0.94, c * 0.88, c * 0.15);
-        g.fillStyle = '#74b9ea';
-        g.fill();
-        g.beginPath();
-        g.roundRect(x * c + c * 0.03, y * c + c * 0.03, c * 0.94, c * 0.94, c * 0.15);
-        g.strokeStyle = ENCRE;
-        g.lineWidth = Math.max(1.5, c * 0.035);
-        g.stroke();
-      }
-  }
+  decor.plateau(g, p.largeur, p.hauteur, c);
   if (vue.visee) {
     g.fillStyle = vue.visee.bonne ? 'rgb(255 255 255 / 0.55)' : 'rgb(230 70 50 / 0.45)';
     g.beginPath();
@@ -162,10 +143,14 @@ export function peindrePlateau(
   const ajouter = (y: number, peindre: () => void): void => void objets.push({ y, peindre });
   for (const { x, y, paire } of p.trous)
     ajouter(y - 1, () => peindreTrou(g, milieu(x), milieu(y), c, paire));
-  for (const { x, y } of p.murs)
-    ajouter(y, () =>
-      p.chute ? peindreBloc(g, x * c, y * c, c) : peindreCouvercle(g, x * c, y * c, c),
-    );
+  p.murs.forEach(({ x, y }, i) =>
+    ajouter(y, () => {
+      g.save();
+      g.translate(x * c, y * c);
+      decor.obstacle(g, c, i, images);
+      g.restore();
+    }),
+  );
   for (const { x, y, dx, dy } of p.torches)
     ajouter(y, () => {
       ombre(x, y, 0.26);

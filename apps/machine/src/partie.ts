@@ -1,5 +1,6 @@
 import { ENCRE, peindreObjet, peindrePlateau, type Vue } from './dessin';
 import type { Images } from './images';
+import type { Monde } from './mondes';
 import {
   cause,
   eclairer,
@@ -73,12 +74,14 @@ export class Partie {
   private coin: Point = { x: 0, y: 0 };
   private bac = { x: 0, y: 0, l: 0, h: 0, debout: false, pas: 0 };
   private densite = 1;
+  private readonly fond = document.createElement('canvas');
 
   constructor(
     private readonly toile: HTMLCanvasElement,
     private readonly images: Images,
     private readonly sons: Sons,
     readonly plateau: Plateau,
+    private readonly monde: Monde,
     private readonly retours: Retours,
   ) {
     this.g = toile.getContext('2d')!;
@@ -87,6 +90,22 @@ export class Partie {
 
   // --- La mise en page -------------------------------------------------------------------------
 
+  /** Le décor ne bouge pas : il se peint une fois par taille d'écran. */
+  private peindreFond(): void {
+    this.fond.width = this.toile.width;
+    this.fond.height = this.toile.height;
+    const g = this.fond.getContext('2d')!;
+    g.scale(this.densite, this.densite);
+    const { largeur, hauteur, chute } = this.plateau;
+    this.monde[chute ? 'face' : 'dessus'].fond(g, {
+      l: this.toile.clientWidth,
+      h: this.toile.clientHeight,
+      ...this.coin,
+      c: this.c,
+      largeur,
+      hauteur,
+    });
+  }
   /** Rend la place du bouton de lancement et celle du cochon, en pixels de page. */
   mesurer(): {
     bouton: Point;
@@ -115,6 +134,7 @@ export class Partie {
       const y = Math.max(10, (h - long - 96) / 2);
       this.bac = { x, y, l: large, h: long, debout: true, pas };
       const droite = x + large;
+      this.peindreFond();
       return {
         bouton: { x: x + large / 2, y: y + long + 50 },
         cochon: { x: this.coin.x / 2 - 4, y: h - 12, l: Math.min(this.coin.x - 24, h * 0.36, 210) },
@@ -145,6 +165,7 @@ export class Partie {
       pas: (large - 14) / Math.max(4, tiroir.length),
     };
     const bas = by + c * 1.25;
+    this.peindreFond();
     return {
       bouton: { x: l / 2, y: bas + (h - bas) * 0.46 },
       cochon: { x: Math.max(62, l * 0.17), y: h - 14, l: Math.min(h - bas - 22, l * 0.28, 210) },
@@ -388,10 +409,11 @@ export class Partie {
     if (this.rebond && (this.rebond.force -= dt * 4) <= 0) this.rebond = null;
     const { g, c, plateau } = this;
     g.setTransform(this.densite, 0, 0, this.densite, 0, 0);
-    g.clearRect(0, 0, this.toile.clientWidth, this.toile.clientHeight);
+    g.drawImage(this.fond, 0, 0, this.toile.clientWidth, this.toile.clientHeight);
     this.peindreBac();
 
     const vue: Vue = {
+      monde: this.monde,
       plateau,
       pieces: this.pieces,
       etat: this.etat,

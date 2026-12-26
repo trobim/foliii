@@ -136,36 +136,27 @@ a {
   transform: translate(-50%, -62%);
 }
 
-/* Le plateau : ciel jaune, colline bleue, et le jeu par-dessus. */
+/* Le plateau : la toile peint le monde et le jeu, le cochon et les boutons sont par-dessus. */
 #jeu {
   position: fixed;
   inset: 0;
   overflow: hidden;
   background: #ffdf6b;
 }
-.colline {
-  position: absolute;
-  inset: 58% -30% -60%;
-  background: #93d0f4;
-  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
-}
-.nuage {
-  position: absolute;
-  width: clamp(110px, 24vmin, 230px);
-}
-.nuage.un {
-  top: 1%;
-  left: 17%;
-}
-.nuage.deux {
-  right: -7%;
-  bottom: 13%;
+.champignons,
+#cochon {
+  pointer-events: none;
 }
 .champignons {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));
   bottom: 8px;
   width: clamp(84px, 21vmin, 170px);
+}
+[data-monde='cuisine'] .champignons,
+[data-monde='machine'] .champignons,
+[data-monde='glace'] .champignons {
+  display: none;
 }
 #cochon {
   position: absolute;
@@ -188,6 +179,8 @@ a {
   touch-action: none;
 }
 #numero {
+  paint-order: stroke;
+  -webkit-text-stroke: 7px #fff8e4;
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: 50%;
@@ -201,10 +194,6 @@ a {
   #numero {
     left: max(84px, calc(env(safe-area-inset-left) + 72px));
     transform: none;
-  }
-  .nuage.un {
-    top: 22%;
-    left: 4%;
   }
 }
 .rond {

@@ -1,5 +1,6 @@
 import { ENCRE, peindrePlateau, type Vue } from './dessin';
 import type { Images } from './images';
+import type { Monde } from './mondes';
 import { lire, suivre, type Etape, type Etat, type Niveau, type Piece } from './regles';
 
 /** Ce qu'on découvre : un mini plateau où l'objet arrive et montre son effet, sans un mot. */
@@ -52,7 +53,12 @@ function peindreDoigt(g: CanvasRenderingContext2D, x: number, y: number, t: numb
 }
 
 /** Joue la démonstration en boucle ; rend de quoi l'arrêter. */
-export function montrer(toile: HTMLCanvasElement, images: Images, quoi: Decouverte): () => void {
+export function montrer(
+  toile: HTMLCanvasElement,
+  images: Images,
+  monde: Monde,
+  quoi: Decouverte,
+): () => void {
   const { carte, pieces } = SCENES[quoi];
   const plateau = lire({ carte, tiroir: [] });
   const g = toile.getContext('2d')!;
@@ -67,7 +73,7 @@ export function montrer(toile: HTMLCanvasElement, images: Images, quoi: Decouver
   const peindre = (maintenant: number): void => {
     const temps = ((maintenant - debut) / 1000) % DUREE;
     const pose = temps > 1.1 ? pieces : [];
-    const vue: Vue = { plateau, pieces: pose, etat: plateau.depart, temps };
+    const vue: Vue = { monde, plateau, pieces: pose, etat: plateau.depart, temps };
     if (quoi === 'miroir') {
       // Un toucher le tourne : la lumière part de l'autre côté.
       const tourne = temps > TOUCHER;

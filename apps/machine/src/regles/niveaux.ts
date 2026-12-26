@@ -12,35 +12,35 @@ export const NIVEAUX: readonly Niveau[] = [
     carte: ['......', '>.#...', '...#..', '..#...', '......', '....#.', '..#.#.', '..j.#.'],
     tiroir: ['miroir', 'miroir'],
   },
-  // Trois miroirs.
+  // La loupe fait fondre la glace, le miroir sert aussi de toboggan.
   {
-    carte: ['...#..', '#..##.', 'j#...#', '......', '...##.', '......', '...#.#', '..#..<'],
-    tiroir: ['miroir', 'miroir', 'miroir'],
+    carte: ['##o...', '#.g.##', '.#...#', '......', '#....#', '.....#', '.....<', '#.#M..'],
+    tiroir: ['miroir', 'loupe'],
   },
   // Le bon verre.
   {
     carte: ['..#..#', '>..#..', '.r...#', '..#...', '.....#', '....#.', '......', '.#...#'],
     tiroir: ['miroir', 'miroir', 'rouge', 'bleu'],
   },
+  // Le miroir sert aussi de toboggan, deux fois.
+  {
+    carte: ['...##.', '...#..', '..#...', '#.....', '..#o..', '.##g..', '>...#.', '#M..##'],
+    tiroir: ['miroir', 'miroir', 'loupe'],
+  },
   // Le prisme sépare les couleurs.
   {
     carte: ['##....', '......', '>.#...', 'b..r..', '#.j..#', '#.....', '#.....', '......'],
     tiroir: ['prisme', 'miroir', 'miroir'],
   },
-  // La loupe fait fondre la glace, le miroir sert aussi de toboggan.
+  // Une caisse tombe aussi.
   {
-    carte: ['##o...', '#.g.##', '.#...#', '......', '#....#', '.....#', '.....<', '#.#M..'],
-    tiroir: ['miroir', 'loupe'],
+    carte: ['.#...#', '#o..#.', '#g....', '....#X', '.....g', '...#.<', '#...#.', '#.M.##'],
+    tiroir: ['miroir', 'miroir', 'miroir', 'loupe'],
   },
   // Prisme et trois miroirs.
   {
     carte: ['j....#', '..##..', '.....b', '.....<', '..#.#.', '##...r', '...#..', '.#....'],
     tiroir: ['prisme', 'miroir', 'miroir', 'miroir'],
-  },
-  // Une caisse tombe aussi.
-  {
-    carte: ['.#...#', '#o..#.', '#g....', '....#X', '.....g', '...#.<', '#...#.', '#.M.##'],
-    tiroir: ['miroir', 'miroir', 'miroir', 'loupe'],
   },
   // Les trous jumeaux.
   {

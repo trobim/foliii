@@ -4,7 +4,7 @@ import type { Sens } from './regles';
 export const ENCRE = '#3a2012';
 type Toile = CanvasRenderingContext2D;
 
-function boite(
+export function boite(
   g: Toile,
   x: number,
   y: number,
@@ -112,15 +112,15 @@ export function peindreEclat(g: Toile, x: number, y: number, r: number, tourne: 
   g.restore();
 }
 
-/** Le meuble ouvert, vu de face : un toit, deux côtés, un plancher où tout finit par tomber. */
-export function peindreMeuble(g: Toile, largeur: number, hauteur: number, c: number): void {
-  const [l, h, e] = [largeur * c, hauteur * c, c * 0.17];
-  const trait = c * 0.05;
-  boite(g, -e, -e, l + 2 * e, h + 2 * e, c * 0.12, '#c17c45', trait);
-  g.fillStyle = '#c9ebfb';
-  g.fillRect(0, 0, l, h);
-  // Les cases : de simples croix, pour poser les objets sans dessiner un sol.
-  g.strokeStyle = '#8fcbe9';
+/** Les cases vues de face : de simples croix, pour poser les objets sans dessiner un sol. */
+export function peindreCroix(
+  g: Toile,
+  largeur: number,
+  hauteur: number,
+  c: number,
+  couleur: string,
+): void {
+  g.strokeStyle = couleur;
   g.lineWidth = c * 0.04;
   g.lineCap = 'round';
   g.beginPath();
@@ -132,40 +132,6 @@ export function peindreMeuble(g: Toile, largeur: number, hauteur: number, c: num
       g.lineTo(x * c, (y + 0.07) * c);
     }
   g.stroke();
-  // L'ombre du toit et du côté : le mur est au fond.
-  g.fillStyle = 'rgb(40 90 130 / 0.2)';
-  g.fillRect(0, 0, l, c * 0.13);
-  g.fillRect(0, c * 0.13, c * 0.1, h - c * 0.13);
-  g.strokeStyle = ENCRE;
-  g.lineWidth = trait;
-  g.lineJoin = 'round';
-  g.strokeRect(0, 0, l, h);
-  // Le plancher, plus épais que le reste, déborde de chaque côté.
-  boite(g, -e * 1.7, h, l + e * 3.4, c * 0.27, c * 0.07, '#a8682f', trait);
-  boite(g, -e * 1.7 + trait, h + trait / 2, l + e * 3.4 - 2 * trait, c * 0.09, c * 0.03, '#d99a5c');
-}
-
-/** Une planche fixée au mur du fond : elle ne tombe pas, et on peut tomber dessus. */
-export function peindreBloc(g: Toile, x: number, y: number, c: number): void {
-  const m = c * 0.025;
-  boite(g, x + m, y + m, c - 2 * m, c - 2 * m, c * 0.07, '#b8733d', c * 0.05);
-  g.fillStyle = '#d99a5c';
-  g.fillRect(x + c * 0.06, y + c * 0.06, c * 0.88, c * 0.14);
-  g.strokeStyle = '#8a5227';
-  g.lineWidth = c * 0.03;
-  g.beginPath();
-  for (const k of [0.41, 0.68]) {
-    g.moveTo(x + c * 0.07, y + c * k);
-    g.lineTo(x + c * 0.93, y + c * k);
-  }
-  g.stroke();
-  for (const i of [0.17, 0.83])
-    for (const j of [0.31, 0.82]) {
-      g.beginPath();
-      g.arc(x + c * i, y + c * j, c * 0.045, 0, 7);
-      g.fillStyle = '#6b3d1c';
-      g.fill();
-    }
 }
 
 /** Deux équerres au mur tiennent le glaçon : une fois fondu, il ne reste rien sous le grain. */
@@ -198,31 +164,6 @@ export function peindreGlacon(g: Toile, x: number, y: number, c: number, part = 
 }
 
 // --- Vu d'en haut, dans les niveaux de lumière ---
-
-/** Une caisse vue d'en haut : son couvercle, bien plat. */
-export function peindreCouvercle(g: Toile, x: number, y: number, c: number): void {
-  const m = c * 0.09;
-  const l = c - 2 * m;
-  boite(g, x + m + c * 0.03, y + m + c * 0.05, l, l, c * 0.08, 'rgb(30 50 90 / 0.28)');
-  boite(g, x + m, y + m, l, l, c * 0.08, '#d99a5c', c * 0.05);
-  g.strokeStyle = '#a8682f';
-  g.lineWidth = c * 0.035;
-  g.beginPath();
-  for (const k of [0.38, 0.5, 0.62]) {
-    g.moveTo(x + c * 0.24, y + c * k);
-    g.lineTo(x + c * 0.76, y + c * k);
-  }
-  g.stroke();
-  for (const k of [0.115, 0.735]) {
-    boite(g, x + c * k, y + m + c * 0.03, c * 0.15, l - c * 0.06, c * 0.03, '#b8733d', c * 0.035);
-    for (const j of [0.2, 0.8]) {
-      g.beginPath();
-      g.arc(x + c * (k + 0.075), y + c * j, c * 0.03, 0, 7);
-      g.fillStyle = ENCRE;
-      g.fill();
-    }
-  }
-}
 
 /** Un trou vu d'en haut : tout rond. */
 export function peindreTrou(g: Toile, x: number, y: number, c: number, paire: string): void {

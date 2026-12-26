@@ -78,10 +78,9 @@ for planche, noms in PLANCHES.items():
         b, v, r = (bout[..., k].astype(int) for k in range(3))
         ecrire(nom, detourer(bout, (v - r > 28) & (v - b > 14)), (288, 288))
 
-# Le décor du plateau : nuage et champignons, posés sur un fond uni.
+# Le décor du plateau : les champignons, posés sur un fond uni.
 ciel = cv2.imread(str(SOURCES / "PMK-ciel-large.png"))
 for nom, (x0, y0, x1, y1), large in (
-    ("nuage", (625, 1300, 1080, 1480), 360),
     ("champignons", (2285, 1196, 2700, 1515), 360),
 ):
     bout = ciel[y0:y1, x0:x1]
