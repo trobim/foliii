@@ -229,8 +229,6 @@ export class Carte {
     e.style.top = `${this.dessus(t)}px`;
     e.style.height = `${this.haut}px`;
     const large = estLarge();
-    const lieu = ([x, y]: Point): string =>
-      `left:${(x / CADRE.l) * 100}%;top:${(y / CADRE.h) * 100}%`;
     const niveaux = t < 0 ? [] : PLACES[m]!;
     e.innerHTML =
       `<img class="paysage${large ? ' large' : ''}" src="${paysage(m, large)}" alt="" decoding="async" />` +
@@ -243,17 +241,23 @@ export class Carte {
             .join('');
           return (
             `<button type="button" class="pierre${n === ici ? ' ici' : ''}" data-niveau="${n}"` +
-            ` style="${lieu(pierre)}"${n > ici ? ' disabled' : ''}` +
+            ` data-lieu="${pierre}"${n > ici ? ' disabled' : ''}` +
             ` aria-label="${MOTS.niveau(n)}${q ? `, ${MOTS.sur(q, 3)}` : ''}">${n}` +
             `${q ? `<span class="etoiles">${rang}</span>` : ''}</button>` +
             (n === ici
-              ? `<div class="attend" style="${lieu(tricycle)}"><img src="${adresse('avant')}" alt="" />` +
+              ? `<div class="attend" data-lieu="${tricycle}"><img src="${adresse('avant')}" alt="" />` +
                 `<img src="${adresse('carriole')}" alt="" />` +
                 `<i>${`<img src="${adresse('popcorn-1')}" alt="" />`.repeat(5)}</i></div>`
               : '')
           );
         })
         .join('');
+    // Placés par le code : la sécurité du site (CSP) refuse les `style="…"` écrits dans le HTML.
+    for (const o of e.querySelectorAll<HTMLElement>('[data-lieu]')) {
+      const [x, y] = o.dataset.lieu!.split(',').map(Number) as [number, number];
+      o.style.left = `${(x / CADRE.l) * 100}%`;
+      o.style.top = `${(y / CADRE.h) * 100}%`;
+    }
     return e;
   }
 }

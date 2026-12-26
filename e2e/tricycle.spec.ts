@@ -117,6 +117,8 @@ test('Popcorn Tricycle : la progression vient du compte, et le classement des co
   );
   await page.goto('/tricycle/');
   await expect(bouton(page, 'Niveau 9')).toBeInViewport();
+  // Le vrai site refuse les styles écrits dans le HTML : chaque niveau doit quand même être à sa place.
+  await expect(page.locator('.attend')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#points')).toHaveText('20');
 
   await bouton(page, 'Classement').click();
