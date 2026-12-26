@@ -19,6 +19,7 @@ import {
   ListeLettresSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
+  SauvegardesSchema,
   StatistiquesSchema,
   MoiSchema,
   OkSchema,
@@ -49,6 +50,7 @@ import {
   type ListeLettres,
   type ListeInvitations,
   type ListeJoueurs,
+  type Sauvegardes,
   type Statistiques,
   type Moi,
   type Ok,
@@ -285,6 +287,26 @@ export function creerApi(options: OptionsApi) {
     delierAmis: (id: string, autre: string): Promise<Reponse<Ok>> =>
       appel(
         { methode: 'DELETE', chemin: `/admin/joueurs/${id}/amis/${autre}`, auth: true },
+        OkSchema,
+      ),
+    reglerPause: (id: string, pause: boolean): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'PUT', chemin: `/admin/joueurs/${id}/pause`, corps: { pause }, auth: true },
+        OkSchema,
+      ),
+    effacerJoueur: (id: string, pseudo: string): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'DELETE', chemin: `/admin/joueurs/${id}`, corps: { pseudo }, auth: true },
+        OkSchema,
+      ),
+    listerSauvegardes: (id: string): Promise<Reponse<Sauvegardes>> =>
+      appel(
+        { methode: 'GET', chemin: `/admin/joueurs/${id}/sauvegardes`, auth: true },
+        SauvegardesSchema,
+      ),
+    rendreSauvegarde: (id: string, sauvegarde: number): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'POST', chemin: `/admin/joueurs/${id}/sauvegardes/${sauvegarde}`, auth: true },
         OkSchema,
       ),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>

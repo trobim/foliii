@@ -369,9 +369,12 @@ describe('synchro : hors ligne', () => {
     expect(m.locale().pieces).toBe(62);
   });
 
-  it('panne du serveur (interne) : hors ligne, le compte n’est jamais effacé', async () => {
+  it.each([
+    ['panne du serveur', 'interne'],
+    ['compte en pause', 'enPause'],
+  ] as const)('%s : hors ligne, le compte n’est jamais effacé', async (_, erreur) => {
     const m = monter();
-    m.reponsesPut.push({ ok: false, erreur: 'interne' });
+    m.reponsesPut.push({ ok: false, erreur });
     m.jouer({ ...m.locale(), pieces: 63 });
     await m.sonner();
     expect(m.synchro.etat).toBe('horsLigne');

@@ -20,6 +20,8 @@ export interface Authentification {
   ): Promise<'ok' | 'motDePasseFaible' | 'echec'>;
   /** Annule une création (le joueur n'a pas pu être enregistré). */
   supprimerUtilisateur(id: string): Promise<void>;
+  /** Efface le compte et, par cascade, tout ce que la base garde de ce joueur. false : refusé. */
+  effacerUtilisateur(id: string): Promise<boolean>;
   /**
    * null : identifiants faux (vrai refus d'Auth). Une panne (réseau, 5xx, 429) lève
    * `AuthIndisponible` : ce n'est pas un échec de connexion.
@@ -119,6 +121,11 @@ export function creerAuthSupabase(
     async supprimerUtilisateur(id) {
       const { error } = await admin.auth.admin.deleteUser(id);
       if (error) console.error('[api] suppression Auth refusée :', error.code ?? error.status);
+    },
+    async effacerUtilisateur(id) {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) console.error('[api] effacement refusé :', error.code ?? error.status);
+      return !error;
     },
     async seConnecter(email, motDePasse) {
       let resultat;

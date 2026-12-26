@@ -145,6 +145,7 @@ describe('administration', () => {
       'creeLe',
       'id',
       'niveaux',
+      'pause',
       'pseudo',
       'testeur',
       'vuLe',
