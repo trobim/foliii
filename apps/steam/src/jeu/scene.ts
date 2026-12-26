@@ -1,4 +1,3 @@
-import type { NomImage, Planche } from '../images';
 import {
   aChoisir,
   allerVers,
@@ -6,6 +5,7 @@ import {
   CHANTIER,
   commencer,
   dessus,
+  enChemin,
   gros,
   EXPERT,
   MONDE,
@@ -23,15 +23,14 @@ import {
   type Partie,
   type Zombie,
 } from '../regles';
+import { COUCHE, DEBOUT, type NomImage, type Paysage, type Planche } from '../images';
 import type { Sons } from '../sons';
 import { Effets } from './effets';
 import { compterPas, PAS } from './pas';
 import { Pinceau } from './pinceau';
 
-/** La bande du dessin où l'on joue : sur un téléphone étroit, la vue y reste. */
-const BANDE = { gauche: 944, droite: 1808 } as const;
-/** Téléphone couché : on ne montre pas toute la hauteur, sinon tout serait minuscule. */
-const COUCHE = { hauteur: 500, vue: 1080 } as const;
+/** Le champ de bataille : l'écran le montre en entier. S'il ne tient pas, la vue suit Popcorn. */
+const CHAMP = { gauche: 876, droite: 1876, haut: 0, bas: 1500 } as const;
 /** Le doigt a bougé d'autant de pixels : il ne touche plus, il guide. */
 const GLISSE = 14;
 /** La fête d'une machine qui grandit, en secondes. */
@@ -92,13 +91,17 @@ export class Scene {
   private readonly p: Pinceau;
   private readonly effets: Effets;
   private joueur = new Robot(EXPERT);
-  private paysage!: HTMLImageElement;
+  private paysage!: Paysage;
   /** Le clavier mène Popcorn, pas le doigt. */
   private clavier = false;
   private fige = true;
   private dpr = 1;
+  /** Ce que les boutons du haut cachent, en pas du village. */
+  private bandeau = 0;
+  /** Écran debout : le paysage continue en haut et en bas ; couché, sur les côtés. */
+  private debout = true;
   private k = 1;
-  private vue = { x: BANDE.gauche, y: 0, large: 0, haut: 0 };
+  private vue = { x: CHAMP.gauche, y: 0, large: 0, haut: 0 };
   private temps = 0;
   private avant = 0;
   private boucle = 0;
@@ -120,6 +123,8 @@ export class Scene {
     images: Planche,
     private readonly sons: Sons,
     private readonly suivi: Suivi,
+    /** Les boutons du haut : le champ se montre en dessous. */
+    private readonly barre: HTMLElement,
   ) {
     this.ctx = toile.getContext('2d', { alpha: false })!;
     this.p = new Pinceau(this.ctx, images);
@@ -129,7 +134,7 @@ export class Scene {
   }
 
   /** `rouages` : pour les essais, une poche déjà pleine. */
-  ouvrir(niveau: Niveau, paysage: HTMLImageElement, rouages = 0): void {
+  ouvrir(niveau: Niveau, paysage: Paysage, rouages = 0): void {
     this.paysage = paysage;
     this.partie = commencer(niveau);
     this.partie.poche += rouages;
@@ -240,25 +245,42 @@ export class Scene {
     this.dpr = Math.min(devicePixelRatio || 1, 3, Math.sqrt(PIXELS / (l * h)));
     this.toile.width = Math.round(l * this.dpr);
     this.toile.height = Math.round(h * this.dpr);
-    const vue = h < COUCHE.hauteur && l > h ? COUCHE.vue : MONDE.hauteur;
-    this.k = Math.max((h * this.dpr) / vue, (l * this.dpr) / MONDE.largeur);
+    // Tout le champ, sous les boutons ; sans jamais dépasser ce qui est peint.
+    const debout = h > l;
+    const boutons = debout ? this.barre.offsetTop + this.barre.offsetHeight : 0;
+    const peint = debout
+      ? { large: DEBOUT.large, haut: DEBOUT.haut + MONDE.hauteur + DEBOUT.bas }
+      : { large: MONDE.largeur + 2 * COUCHE.cote, haut: MONDE.hauteur };
+    const k = Math.max(
+      Math.min(l / (CHAMP.droite - CHAMP.gauche), (h - boutons) / (CHAMP.bas - CHAMP.haut)),
+      l / peint.large,
+      h / peint.haut,
+    );
+    this.k = k * this.dpr;
+    this.bandeau = boutons / k;
+    this.debout = debout;
     this.vue.large = this.toile.width / this.k;
     this.vue.haut = this.toile.height / this.k;
     this.p.echelle(this.k);
     this.cadrer(1);
     if (this.fige) this.peindre();
   }
-  /** La vue glisse vers Popcorn quand le village ne tient pas en entier. */
+  /** Le champ au milieu de l'écran ; la vue glisse vers Popcorn quand il ne tient pas en entier. */
   private cadrer(part: number): void {
     if (!this.partie) return;
-    const { heros: h } = this.partie;
-    const { vue } = this;
-    const milieu = (BANDE.gauche + BANDE.droite) / 2;
-    const jeu = Math.max(0, (BANDE.droite - BANDE.gauche - vue.large) / 2);
-    const x = milieu + Math.max(-jeu, Math.min(jeu, h.x - milieu)) - vue.large / 2;
-    const y = Math.max(0, Math.min(MONDE.hauteur - vue.haut, h.y - vue.haut * 0.55));
-    vue.x += (Math.max(0, Math.min(MONDE.largeur - vue.large, x)) - vue.x) * part;
-    vue.y += (y - vue.y) * part;
+    const { heros } = this.partie;
+    const { vue, bandeau, debout } = this;
+    const viser = (de: number, a: number, voit: number, suivi: number): number => {
+      const jeu = Math.max(0, (a - de - voit) / 2);
+      const milieu = (de + a) / 2;
+      return milieu + Math.max(-jeu, Math.min(jeu, suivi - milieu)) - voit / 2;
+    };
+    const dans = (v: number, de: number, a: number): number => Math.max(de, Math.min(a, v));
+    const [haut, bas, cote] = debout ? [DEBOUT.haut, DEBOUT.bas, 0] : [0, 0, COUCHE.cote];
+    const x = viser(CHAMP.gauche, CHAMP.droite, vue.large, heros.x);
+    const y = viser(CHAMP.haut, CHAMP.bas, vue.haut - bandeau, heros.y) - bandeau;
+    vue.x += (dans(x, -cote, MONDE.largeur + cote - vue.large) - vue.x) * part;
+    vue.y += (dans(y, -haut, MONDE.hauteur + bas - vue.haut) - vue.y) * part;
   }
 
   // --- Une image ----------------------------------------------------------------------------------
@@ -375,7 +397,7 @@ export class Scene {
     const { ctx, vue, k, effets } = this;
     const [sx, sy] = effets.secousse();
     this.p.placer(-vue.x * k + sx * k, -vue.y * k + sy * k);
-    this.p.fond(this.paysage, MONDE.largeur, MONDE.hauteur, vue);
+    this.p.fond(this.paysage, this.debout, vue);
     effets.auSol();
     for (const f of p.flaques) this.p.flaque(f.x, f.y, f.rayon, Math.min(1, f.vie));
     for (const m of p.machines) if (m.ouvert) this.carre(p, m);
@@ -394,7 +416,9 @@ export class Scene {
     ];
     for (const m of p.machines)
       if (m.taille) debout.push({ y: m.y + 40, peindre: () => this.machine(m) });
-    for (const z of p.zombies) debout.push({ y: z.y, peindre: () => this.zombie(z) });
+    // Au-dessus du départ de la route, on voit déjà arriver les suivants.
+    for (const z of [...enChemin(p, DEBOUT.haut), ...p.zombies])
+      debout.push({ y: z.y, peindre: () => this.zombie(z) });
     for (const c of p.copains)
       debout.push({
         y: c.y,
@@ -426,7 +450,12 @@ export class Scene {
     for (const m of p.machines) if (m.ouvert) this.prix(p, m);
     for (const z of p.zombies)
       if (gros(z))
-        this.p.jauge(z.x, Math.max(this.vue.y + 34, z.y - hauteur(z) - 26), 190, z.pv / z.fiche.pv);
+        this.p.jauge(
+          z.x,
+          Math.max(this.vue.y + this.bandeau + 34, z.y - hauteur(z) - 26),
+          190,
+          z.pv / z.fiche.pv,
+        );
     this.p.jauge(USINE.x + 18, USINE.y + 128, 190, p.popcorn / USINE.popcorn, 'mais-1');
     this.fleche(p);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

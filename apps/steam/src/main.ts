@@ -86,23 +86,29 @@ const nombre = poche.querySelector('b')!;
 poche.addEventListener('animationend', () => poche.classList.remove('gagne'));
 let avant = -1;
 
-const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
-  compteur(n) {
-    if (n === avant) return;
-    if (n > avant) poche.classList.add('gagne');
-    avant = n;
-    nombre.textContent = String(n);
-    poche.setAttribute('aria-label', MOTS.poche(n));
+const scene = new Scene(
+  $<HTMLCanvasElement>('#toile'),
+  images,
+  sons,
+  {
+    compteur(n) {
+      if (n === avant) return;
+      if (n > avant) poche.classList.add('gagne');
+      avant = n;
+      nombre.textContent = String(n);
+      poche.setAttribute('aria-label', MOTS.poche(n));
+    },
+    choisir,
+    bonus,
+    gagne(p) {
+      if (niveauEssai || carteEssai) return;
+      compte.noter(numero, prix(p));
+      carnet.noter(numero, true);
+    },
+    fini,
   },
-  choisir,
-  bonus,
-  gagne(p) {
-    if (niveauEssai || carteEssai) return;
-    compte.noter(numero, prix(p));
-    carnet.noter(numero, true);
-  },
-  fini,
-});
+  $('#jeu header'),
+);
 scene.robot = essai.has('robot');
 const carte = new Carte($('#chemin'), $('#etages'), (n) => void lancer(n));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');

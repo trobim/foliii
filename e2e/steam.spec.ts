@@ -73,6 +73,31 @@ test('Popcorn Steam : la carte, courir, bâtir, agrandir, la pause @fumee', asyn
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Steam : tout le champ de bataille se voit, debout et couché', async ({ page }) => {
+  for (const [width, height] of [
+    [360, 643],
+    [360, 780],
+    [643, 360],
+    [844, 390],
+    [820, 1180],
+  ]) {
+    await page.setViewportSize({ width: width!, height: height! });
+    await page.goto('/steam/?niveau=3&robot');
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const { vue, partie } = (window as unknown as Fenetre).popcornSteam;
+          // Les deux routes, les carrés et la jauge de l'usine.
+          const lieux = [...partie.machines, { x: 960, y: 10 }, { x: 1792, y: 1490 }];
+          return lieux.every(
+            ({ x, y }) => x > vue.x && x < vue.x + vue.large && y > vue.y && y < vue.y + vue.haut,
+          );
+        }),
+      )
+      .toBe(true);
+  }
+});
+
 test('Popcorn Steam : choisir une machine, puis un bonus', async ({ page }) => {
   await page.goto('/steam/?niveau=8&rouages=10');
   await expect(bouton(page, 'Pause')).toBeVisible();

@@ -18,7 +18,7 @@ const paysages = import.meta.glob<string>('./images/carte/*.webp', {
   query: '?url',
   import: 'default',
 });
-/** Les neuf dessins de niveau. */
+/** Les neuf dessins de niveau, et ce qui les prolonge. */
 const terrains = import.meta.glob<string>('./images/terrains/*.webp', {
   eager: true,
   query: '?url',
@@ -56,11 +56,24 @@ async function prendre(url: string): Promise<HTMLImageElement> {
   return img;
 }
 
-let terrain: { nom: NomTerrain; image: Promise<HTMLImageElement> } | null = null;
+/** Ce qui prolonge un paysage (tools/steam/bords.py). `fondu` : ce qui recouvre le dessin du niveau. */
+export const DEBOUT = { large: 1536, haut: 440, bas: 400, fondu: 60 } as const;
+export const COUCHE = { cote: 416, large: 1276 } as const;
+/** Un dessin de niveau, et ses deux prolongements : écran debout (haut, bas), couché (gauche, droite). */
+export interface Paysage {
+  readonly base: HTMLImageElement;
+  readonly debout: HTMLImageElement;
+  readonly couche: HTMLImageElement;
+}
+let terrain: { nom: NomTerrain; image: Promise<Paysage> } | null = null;
 /** Le paysage d'un niveau. Un seul à la fois : les neuf rempliraient la mémoire du téléphone ; raté, il se redemande. */
-export function chargerTerrain(nom: NomTerrain): Promise<HTMLImageElement> {
+export function chargerTerrain(nom: NomTerrain): Promise<Paysage> {
   if (terrain?.nom === nom) return terrain.image;
-  const image = prendre(terrains[`./images/terrains/${nom}.webp`]!);
+  const image = Promise.all(
+    ['', '-debout', '-couche'].map((bord) =>
+      prendre(terrains[`./images/terrains/${nom}${bord}.webp`]!),
+    ),
+  ).then(([base, debout, couche]) => ({ base: base!, debout: debout!, couche: couche! }));
   const celui = (terrain = { nom, image });
   image.catch(() => {
     if (terrain === celui) terrain = null;

@@ -158,6 +158,7 @@ export interface Partie {
   suivant: number;
   /** Les zombies encore à venir, du plus proche au plus lointain. */
   readonly file: {
+    readonly id: number;
     readonly genre: GenreZombie;
     readonly geant: boolean;
     readonly voie: number;

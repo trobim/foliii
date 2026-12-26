@@ -8,6 +8,7 @@ import {
   commencer,
   creerNiveau,
   DEBUTANT,
+  enChemin,
   EXPERT,
   permis,
   PETITS_CHOUX,
@@ -40,12 +41,37 @@ function jouer(numero: number, c: Caractere | null): Partie {
 const bilan = (p: Partie): string =>
   `${p.etat} ${Math.round(p.temps)}s popcorn ${p.popcorn} poche ${p.poche} machines ${p.machines.map((m) => m.taille).join('')}`;
 
+describe('les zombies en chemin', () => {
+  it('se montrent au-dessus du départ, puis entrent sans sauter', () => {
+    const p = commencer(creerNiveau(1));
+    const premier = p.file[0]!;
+    while (p.file[0] === premier) {
+      const vu = enChemin(p, 440).find((z) => z.id === premier.id);
+      avancer(p, { x: 0, y: 0 }, DT);
+      if (p.file[0] === premier) continue;
+      const entre = p.zombies.find((z) => z.id === premier.id)!;
+      expect(vu!.y).toBeLessThan(entre.y);
+      expect(entre.y - vu!.y).toBeLessThan(12);
+    }
+    expect(enChemin(p, 440).every((z) => z.y < -80)).toBe(true);
+  });
+});
+
 describe('la route', () => {
   it.each(TERRAINS)('$nom : va du haut de l’image à la porte de l’usine', ({ routes }) => {
     for (const route of routes) {
       expect(route.sur(0, 0).y).toBeLessThan(0);
       const fin = route.sur(route.longueur, 0);
       expect(Math.hypot(fin.x - USINE.x, fin.y - USINE.y)).toBeLessThan(180);
+    }
+  });
+  it.each(TERRAINS)('$nom : vient d’au-dessus de l’écran, sans saut', ({ routes }) => {
+    for (const route of routes) {
+      expect(route.sur(-600, 0).y).toBeLessThan(-400);
+      for (let d = -600; d < 100; d += 8) {
+        const [a, b] = [route.sur(d, 0), route.sur(d + 8, 0)];
+        expect(Math.hypot(a.x - b.x, a.y - b.y), `à ${d}`).toBeLessThan(20);
+      }
     }
   });
   it.each(TERRAINS)('$nom : ne passe sur aucun carré', ({ routes, places }) => {
