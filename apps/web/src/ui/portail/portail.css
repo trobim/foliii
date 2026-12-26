@@ -747,7 +747,7 @@
   }
 }
 
-/* « Messages » : le nombre de lettres pas encore lues, sur le bouton. */
+/* Un chiffre rouge sur un bouton : lettres pas encore lues, avis qui attendent l'admin. */
 .portail-messages {
   position: relative;
 }

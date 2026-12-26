@@ -530,6 +530,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await fauxServeur(page);
   const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
   const cadeaux: unknown[] = [];
+  let lu = false;
   await page.addInitScript(() => {
     navigator.share = (d) => {
       Object.assign(window, { partage: d?.text });
@@ -540,7 +541,10 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
-    if (chemin.includes('/avis/')) return r.fulfill({ json: { ok: true } });
+    if (chemin.includes('/avis/')) {
+      lu = true;
+      return r.fulfill({ json: { ok: true } });
+    }
     if (chemin.endsWith('/cadeaux')) {
       cadeaux.push(r.request().postDataJSON());
       return r.fulfill({ status: 201, json: { joueurs: 1 } });
@@ -564,8 +568,8 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
             texte: 'Trop bien',
             ecran: 'machine',
             version: null,
-            lu: false,
-            fait: false,
+            lu,
+            fait: lu,
             reponse: null,
             creeLe: maintenant,
           },
@@ -576,8 +580,12 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await dejaConnecte(page, true);
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Compte de Trobim', exact: true });
-  await menu.click();
-  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  // Un avis attend : le chiffre se voit sur l'engrenage, puis sur la ligne « Admin ».
+  const attend = page.getByRole('button', { name: 'Compte de Trobim, Avis : 1' });
+  await expect(attend).toHaveText('1');
+  await attend.click();
+  await page.screenshot({ path: 'test-results/admin-chiffre.png' });
+  await page.getByRole('button', { name: /^Admin.*1$/ }).click();
   const outils = page.getByTestId('admin');
   // Tablette : la liste des joueurs est déjà là, à droite des tuiles.
   await expect(outils.getByTestId('admin-joueurs')).toBeVisible({
@@ -645,6 +653,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await expect(outils.getByText('Aucun avis ici.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
+  // Plus rien n'attend : le chiffre est parti.
   await expect(menu).toBeFocused();
 
   // Ils ont quitté le menu de la ferme.

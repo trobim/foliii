@@ -37,6 +37,7 @@ import { Messages } from './Messages';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
+import { useAvisNeufs } from './useAvisNeufs';
 import { useHorsLigne } from './useHorsLigne';
 import { useLettres, type ApiLettres } from './useLettres';
 import { useNiveaux } from './useNiveaux';
@@ -158,6 +159,10 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   };
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState(false);
+  const estAdmin = joueur?.admin === true;
+  const lus = useAvisNeufs(api, estAdmin && !admin);
+  const avisNeufs = estAdmin ? lus : 0;
+  const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
   const fermerAdmin = () => {
     flushSync(() => setAdmin(false));
     compte.current?.focus();
@@ -227,13 +232,21 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               <button
                 ref={compte}
                 type="button"
-                className="bouton rond"
-                aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
+                className="bouton rond portail-messages"
+                aria-label={[
+                  remplir(T.compte, { pseudo: joueur.pseudo }),
+                  ...(avisNeufs > 0 ? [nomAvis] : []),
+                ].join(', ')}
                 aria-haspopup="dialog"
                 aria-expanded={compteOuvert}
                 onClick={() => setCompteOuvert(true)}
               >
                 <IconeReglages classe="portail-roue" />
+                {avisNeufs > 0 && (
+                  <span className="portail-pastille" aria-hidden="true">
+                    {avisNeufs}
+                  </span>
+                )}
               </button>
             </div>
           )}
@@ -283,6 +296,11 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             >
               <IconeCommune nom="cadenas" classe="reglage-icone" />
               {TEXTES.compte.boutons.admin}
+              {avisNeufs > 0 && (
+                <span className="admin-nouveau" role="img" aria-label={nomAvis}>
+                  {avisNeufs}
+                </span>
+              )}
             </button>
           )}
           <button
