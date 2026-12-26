@@ -1,6 +1,7 @@
 /**
- * Mettre Foliii sur l'écran d'accueil, après un compte créé depuis une invitation. Android laisse
- * la page proposer l'installation (`beforeinstallprompt`) ; un iPhone, non : on montre les gestes.
+ * Mettre Foliii sur son téléphone, sa tablette ou son ordinateur, après un compte créé depuis une
+ * invitation. Chrome et Edge laissent la page proposer l'installation (`beforeinstallprompt`) ;
+ * Safari, non : on montre les gestes.
  */
 interface Proposition extends Event {
   prompt(): Promise<unknown>;
@@ -37,16 +38,20 @@ export async function installerFoliii(): Promise<boolean> {
   return (await p.userChoice).outcome === 'accepted';
 }
 
-export type Appareil = 'iphone' | 'ipad' | 'android';
+/** `mac` : Safari sur un Mac ; `ordinateur` : Chrome, Edge ; `favori` : un navigateur qui n'installe pas. */
+export type Appareil = 'iphone' | 'ipad' | 'android' | 'tablette' | 'mac' | 'ordinateur' | 'favori';
 
-/** Un iPad se présente comme un Mac, mais un Mac n'a pas d'écran tactile. null : un ordinateur. */
-export function appareilDe(agent: string, doigts: number): Appareil | null {
+/** Un iPad se présente comme un Mac, et une tablette Android comme un ordinateur Linux : les doigts les trahissent. */
+export function appareilDe(agent: string, doigts: number): Appareil {
   if (/iPhone|iPod/.test(agent)) return 'iphone';
   if (/iPad/.test(agent) || (/Macintosh/.test(agent) && doigts > 1)) return 'ipad';
-  return /Android/.test(agent) ? 'android' : null;
+  if (/Android/.test(agent)) return /Mobile/.test(agent) ? 'android' : 'tablette';
+  if (/X11; Linux/.test(agent) && doigts > 1) return 'tablette';
+  if (/Chrome/.test(agent)) return 'ordinateur';
+  return /Macintosh.*Safari/.test(agent) ? 'mac' : 'favori';
 }
 
-/** L'appareil à équiper ; null sur un ordinateur, ou si Foliii est déjà sur l'écran d'accueil. */
+/** L'appareil à équiper ; null si Foliii y est déjà installé. */
 export function appareilAEquiper(): Appareil | null {
   if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return null;
   return appareilDe(navigator.userAgent, navigator.maxTouchPoints);

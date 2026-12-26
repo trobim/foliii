@@ -38,7 +38,7 @@ export function Portail({ stockage }: { stockage: Stockage }) {
     return () => window.removeEventListener('pageshow', rafraichir);
   }, []);
   const [invitation, setInvitation] = useState(() => codeInvite(location.hash));
-  /** Un invité vient de créer son compte sur ce téléphone. */
+  /** Un invité vient de créer son compte sur cet appareil. */
   const [aEquiper, setAEquiper] = useState<Appareil | null>(null);
   /** Un joueur connecté a ouvert le lien, et sait maintenant comment s'en servir. */
   const [prevenu, setPrevenu] = useState(false);

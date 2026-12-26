@@ -21,6 +21,8 @@ export const TRAITS = {
   coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   partager: '<path d="M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H5.5V20.5h13V10.5H16"/>',
   ajouter: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  installer:
+    '<path d="M12 4v9M8.2 9.4 12 13.2l3.8-3.8M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
   points: '<path d="M12 5v.01M12 12v.01M12 19v.01"/>',
   cadenas: '<path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   sortir: '<path d="M13.5 4H6v16h7.5M10.5 12h10M16.8 8.2l3.8 3.8-3.8 3.8"/>',

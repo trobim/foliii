@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { TEXTES_CADEAU_JOUR, TEXTES_INVITATION } from '@foliii/content';
+import type { Icone } from '@foliii/navigateur';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune } from '../Icones';
 import { remplir } from '../textes';
@@ -40,7 +41,43 @@ export function InvitationPourUnAutre({
   );
 }
 
-/** « Mets Foliii sur ton téléphone » : un bouton quand le navigateur le permet, sinon les gestes. */
+/** Les gestes, un par un ; aucun si le navigateur n'installe rien. */
+function etapesPour(appareil: Appareil, pseudo: string): [string, ReactNode][] {
+  const dessin = (nom: Icone) => <IconeCommune nom={nom} classe="installer-dessin" />;
+  const foliii = <img className="installer-dessin" src={ICONE} alt="" />;
+  switch (appareil) {
+    case 'iphone':
+    case 'ipad':
+      return [
+        [T.apple.partager, dessin('partager')],
+        [T.apple.ajouter, dessin('ajouter')],
+        // L'icône a sa propre mémoire : il faut entrer une fois de plus.
+        [remplir(T.apple.ouvrir, { pseudo }), foliii],
+      ];
+    case 'android':
+    case 'tablette':
+      return [
+        [T.android.menu, dessin('points')],
+        [T.android.ajouter, dessin('ajouter')],
+        [T.android.ouvrir, foliii],
+      ];
+    case 'mac':
+      return [
+        [T.mac.partager, dessin('partager')],
+        [T.mac.ajouter, dessin('ajouter')],
+        [remplir(T.mac.ouvrir, { pseudo }), foliii],
+      ];
+    case 'ordinateur':
+      return [
+        [T.ordinateur.icone, dessin('installer')],
+        [T.ordinateur.ouvrir, foliii],
+      ];
+    case 'favori':
+      return [];
+  }
+}
+
+/** « Mets Foliii sur ton téléphone » (ou ta tablette, ton ordinateur) : un bouton quand le navigateur le permet, sinon les gestes. */
 export function Installer({
   appareil,
   pseudo,
@@ -53,27 +90,14 @@ export function Installer({
   const direct = useSyncExternalStore(suivreInstallation, peutInstaller);
   useEchap(onFermer);
   const [occupe, setOccupe] = useState(false);
-  const etapes: [string, ReactNode][] =
-    appareil === 'android'
-      ? [
-          [T.android.menu, <IconeCommune key="i" nom="points" classe="installer-dessin" />],
-          [T.android.ajouter, <IconeCommune key="i" nom="ajouter" classe="installer-dessin" />],
-          [T.android.ouvrir, <img key="i" className="installer-dessin" src={ICONE} alt="" />],
-        ]
-      : [
-          [T.apple.partager, <IconeCommune key="i" nom="partager" classe="installer-dessin" />],
-          [T.apple.ajouter, <IconeCommune key="i" nom="ajouter" classe="installer-dessin" />],
-          [
-            // Sur un iPhone, l'icône a sa propre mémoire : il faut entrer une fois de plus.
-            remplir(T.apple.ouvrir, { pseudo }),
-            <img key="i" className="installer-dessin" src={ICONE} alt="" />,
-          ],
-        ];
+  const etapes = etapesPour(appareil, pseudo);
   return (
     <Dialogue titre={T.installer[appareil]} classe="fenetre-installer" onAnnuler={onFermer}>
       <img className="installer-icone" src={ICONE} alt="" />
       {direct || occupe ? (
         <p className="dialogue-texte">{T.unGeste}</p>
+      ) : etapes.length === 0 ? (
+        <p className="dialogue-texte">{T.favori}</p>
       ) : (
         <ol className="installer-etapes">
           {etapes.map(([texte, dessin], i) => (
@@ -106,7 +130,7 @@ export function Installer({
           </button>
         )}
         <button type="button" className="bouton dialogue-bouton secondaire" onClick={onFermer}>
-          {T.plusTard}
+          {appareil === 'favori' ? TEXTES_CADEAU_JOUR.ok : T.plusTard}
         </button>
       </div>
     </Dialogue>

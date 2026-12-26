@@ -39,9 +39,16 @@ describe('lien d’une invitation', () => {
 });
 
 it('reconnaît l’appareil à équiper', () => {
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605 Version/26.0';
   expect(appareilDe('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0)', 5)).toBe('iphone');
-  expect(appareilDe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe('ipad');
-  expect(appareilDe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBeNull();
-  expect(appareilDe('Mozilla/5.0 (Linux; Android 16; Pixel 9)', 5)).toBe('android');
-  expect(appareilDe('Mozilla/5.0 (Windows NT 10.0)', 10)).toBeNull();
+  expect(appareilDe(`${mac} Safari/605`, 5)).toBe('ipad');
+  expect(appareilDe(`${mac} Safari/605`, 0)).toBe('mac');
+  expect(appareilDe(`${mac} Chrome/150 Safari/537`, 0)).toBe('ordinateur');
+  expect(appareilDe('Mozilla/5.0 (Linux; Android 16) Chrome/150 Mobile Safari/537', 5)).toBe(
+    'android',
+  );
+  expect(appareilDe('Mozilla/5.0 (Linux; Android 16) Chrome/150 Safari/537', 5)).toBe('tablette');
+  expect(appareilDe('Mozilla/5.0 (X11; Linux x86_64) Chrome/150 Safari/537', 10)).toBe('tablette');
+  expect(appareilDe('Mozilla/5.0 (Windows NT 10.0) Chrome/150 Edg/150', 10)).toBe('ordinateur');
+  expect(appareilDe('Mozilla/5.0 (Windows NT 10.0; rv:150.0) Firefox/150', 0)).toBe('favori');
 });

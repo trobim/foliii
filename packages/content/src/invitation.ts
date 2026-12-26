@@ -1,6 +1,6 @@
 /**
  * L'invitation à partager (demande de Fabio, 26 décembre 2026) : le message que l'admin envoie, la
- * page d'accueil de l'invité, et les gestes pour mettre Foliii sur son téléphone.
+ * page d'accueil de l'invité, et les gestes pour mettre Foliii sur son téléphone, sa tablette ou son ordinateur.
  */
 import { traduire } from '@foliii/langues';
 
@@ -9,14 +9,14 @@ import { traduire } from '@foliii/langues';
  * celle de sa page. Chaque ligne est donc traduite au moment de l'envoi (ui/AdminInviter.tsx).
  */
 export const MESSAGE_INVITATION = [
-  'Viens jouer à Foliii avec nous !',
+  'Viens jouer à Foliii avec nous, sur téléphone, tablette ou ordinateur !',
   '',
   '1. Ouvre ton invitation :',
   '{lien}',
   '2. Choisis un pseudo et un code secret.',
-  '3. Suis les étapes pour mettre Foliii sur ton téléphone.',
+  '3. Suis les étapes pour mettre Foliii sur ton appareil.',
   '',
-  'Elle marche une seule fois, pendant {jours} jours.',
+  'Ton invitation marche une seule fois, pendant {jours} jours.',
 ] as const;
 
 export const TEXTES_INVITATION = traduire({
@@ -43,6 +43,10 @@ export const TEXTES_INVITATION = traduire({
     iphone: 'Mets Foliii sur ton iPhone',
     ipad: 'Mets Foliii sur ton iPad',
     android: 'Mets Foliii sur ton téléphone',
+    tablette: 'Mets Foliii sur ta tablette',
+    mac: 'Mets Foliii sur ton Mac',
+    ordinateur: 'Mets Foliii sur ton ordinateur',
+    favori: 'Garde Foliii sous la main',
   },
   unGeste: 'Un seul geste, et il s’ouvre comme une application.',
   boutonInstaller: 'Installer',
@@ -58,4 +62,15 @@ export const TEXTES_INVITATION = traduire({
     ajouter: 'Choisis « Ajouter à l’écran d’accueil », puis « Installer ».',
     ouvrir: 'Ouvre Foliii depuis ton écran d’accueil.',
   },
+  mac: {
+    partager: 'Clique sur « Partager » dans Safari.',
+    ajouter: 'Choisis « Ajouter au Dock », puis « Ajouter ».',
+    ouvrir: 'Ouvre Foliii depuis le Dock et entre avec {pseudo} et ton code secret.',
+  },
+  ordinateur: {
+    icone: 'Clique sur ce dessin, au bout de la barre d’adresse, puis sur « Installer ».',
+    ouvrir: 'Ouvre Foliii comme tes autres applications.',
+  },
+  /** Firefox et les autres : rien à installer. */
+  favori: 'Ajoute cette page à tes favoris pour la retrouver d’un clic.',
 });
