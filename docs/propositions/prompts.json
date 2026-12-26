@@ -2,90 +2,58 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST2-village-boucle",
+   "id": "ST3-village-boucle",
    "ratio": "16:9",
    "references": [
-    "plan-boucle.png",
-    "niveau-village.png",
-    "plan-boucle.png"
+    "calque-village-boucle.png",
+    "matiere-village.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. ONE single road, no fork. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: clockwork village in a green valley: flat grass, cobblestone road with copper edges, at the sides steam mill with a water wheel, market stalls, copper greenhouse, bridge, trees, lamps."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes cobblestones with a copper rail on each edge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes soft green meadow with a few tiny flowers, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   },
   {
-   "id": "ST2-village-deux",
+   "id": "ST3-village-deux",
    "ratio": "16:9",
    "references": [
-    "plan-haut.png",
-    "niveau-village.png",
-    "plan-haut.png"
+    "calque-village-deux.png",
+    "matiere-village.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. TWO separate roads come from the top edge, one on the left and one on the right, and join into ONE road, exactly as in the plan. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: clockwork village in a green valley: flat grass, cobblestone road with copper edges, at the sides steam mill with a water wheel, market stalls, copper greenhouse, bridge, trees, lamps."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes cobblestones with a copper rail on each edge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes soft green meadow with a few tiny flowers, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   },
   {
-   "id": "ST2-ciel-boucle",
+   "id": "ST3-ciel-boucle",
    "ratio": "16:9",
    "references": [
-    "plan-boucle-ciel.png",
-    "niveau-ciel.png",
-    "plan-boucle-ciel.png"
+    "calque-ciel-boucle.png",
+    "matiere-ciel.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. ONE single road, no fork. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: sky islands at pink dusk: the road is a wooden and brass rail bridge over flat, dense lilac and pink clouds, at the sides floating islands with a lighthouse, airships, balloons, propellers."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes wooden planks between two brass rails, like a toy railway bridge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes dense, almost flat lilac and pink clouds, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   },
   {
-   "id": "ST2-ciel-deux",
+   "id": "ST3-ciel-deux",
    "ratio": "16:9",
    "references": [
-    "plan-bas-ciel.png",
-    "niveau-ciel.png",
-    "plan-bas-ciel.png"
+    "calque-ciel-deux.png",
+    "matiere-ciel.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. TWO separate roads come from the top edge, one on the left and one on the right, and join into ONE road, exactly as in the plan. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: sky islands at pink dusk: the road is a wooden and brass rail bridge over flat, dense lilac and pink clouds, at the sides floating islands with a lighthouse, airships, balloons, propellers."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes wooden planks between two brass rails, like a toy railway bridge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes dense, almost flat lilac and pink clouds, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   },
   {
-   "id": "ST2-serre-boucle",
+   "id": "ST3-serre-boucle",
    "ratio": "16:9",
    "references": [
-    "plan-boucle-serre.png",
-    "niveau-serre.png",
-    "plan-boucle-serre.png"
+    "calque-serre-boucle.png",
+    "matiere-serre.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. ONE single road, no fork. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: inside a giant greenhouse at night: dark green mossy tiles, grey stone road with copper edges, at the sides huge glowing flowers, luminous mushrooms, copper pipes, alembics, glass domes."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes big grey stone slabs with a thin copper edge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes dark green mossy square tiles, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   },
   {
-   "id": "ST2-serre-deux",
+   "id": "ST3-serre-deux",
    "ratio": "16:9",
    "references": [
-    "plan-haut-serre.png",
-    "niveau-serre.png",
-    "plan-haut-serre.png"
+    "calque-serre-deux.png",
+    "matiere-serre.png"
    ],
-   "texte": "Empty game board seen from above at the same camera as image 2. The ROAD follows EXACTLY the plan of image 1 (and 3): same curves, same width, same position in the picture, ending on the round platform at the bottom centre. TWO separate roads come from the top edge, one on the left and one on the right, and join into ONE road, exactly as in the plan. Do NOT copy the road of image 2, only its materials, colours, light and style. All the ground in the middle around and between the roads, as wide as the middle third of the picture, stays plain, flat and EMPTY (machines are built there later). The scenery stands only on the far left third and the far right third, different from image 2. No characters, no factory, no buttons, no text. World: inside a giant greenhouse at night: dark green mossy tiles, grey stone road with copper edges, at the sides huge glowing flowers, luminous mushrooms, copper pipes, alembics, glass domes."
-  },
-  {
-   "id": "ST2-machines",
-   "ratio": "4:3",
-   "references": [
-    "rendus/ST-machines.png",
-    "rendus/ST-tours.png"
-   ],
-   "texte": "SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. Same style, same camera, same round stone bases as images 1 and 2. Exactly 9 NEW machines, 3 columns and 3 rows; from the top row to the bottom row each machine grows from SMALL and simple (wood) to MEDIUM (copper) to HUGE and magnificent (golden brass), very different at first glance. COLUMN 1: a POPCORN CATAPULT, wooden arm with a big spoon holding one giant popcorn ball, bigger and with more gears each time. COLUMN 2: a CARAMEL MACHINE, a copper cauldron full of shiny golden caramel with a curved brass spout pointing down to the left, caramel dripping from the spout; bigger, with more pipes and spouts each time. COLUMN 3: a GIANT FAN, big brass propeller in a round cage on a stand, facing the viewer; one propeller, then a bigger one with a horn, then a huge triple propeller. No steam, no wind lines, no characters."
-  },
-  {
-   "id": "ST2-bonus",
-   "ratio": "3:2",
-   "references": [
-    "rendus/ST-objets.png",
-    "vrai-popcorn.png"
-   ],
-   "texte": "SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. Exactly 6 big icons, 2 rows of 3, about the same size, each one simple, chunky and readable when very small, same style as image 1. ROW 1: 1) THREE fluffy popcorns flying side by side like a fan; 2) one GIANT popcorn ball with a caramel edge and a brass ring around it; 3) a brown leather BOOT with small brass wings and a copper pipe on the heel. ROW 2: 4) a red and brass horseshoe MAGNET with two golden cogs stuck to it; 5) a glass DOME full of popcorn with a green leaf bandage on it (repairs the factory); 6) an alarm CLOCK of brass with an ice blue face and frost on it (freezes the enemies)."
-  },
-  {
-   "id": "ST2-zombies",
-   "ratio": "16:9",
-   "references": [
-    "rendus/ST-zombies.png"
-   ],
-   "texte": "SPRITE SHEET on a perfectly flat, uniform pure MAGENTA background (#FF00FF) that touches the drawings directly: no shadow on the ground, no floor, no glow, no pink light on the objects, drawings well apart, never touching, nothing cut off. No text, no numbers, no grid lines. Same style as image 1. Exactly 3 NEW funny zombie vegetables side by side, full body, walking towards the lower left, each with a brass wind-up key in the back, silly green zombie eyes. 1) a GOLDEN RADISH: shiny golden body, leaves on top, running very fast, carrying on its back a big bag overflowing with brass cogs, cheeky smile; 2) a big fat green CABBAGE with a brass pot as a hat and thick leaf armour; 3) a tiny green BRUSSELS SPROUT with short legs, furious and cute, half the size of the cabbage."
+   "texte": "EDIT image 1. Keep everything at its exact place: same scenery on both sides, same camera, and above all the SAME ROAD SHAPE as image 1, which is painted there as a flat plain band: do not move, bend, add or remove any road. Only turn the flat coloured areas into finished painting: the flat road band becomes big grey stone slabs with a thin copper edge, with the materials and light of the close-up in image 2 (materials only, not its curve); the round end becomes a round platform of the same material; the flat plain ground becomes dark green mossy square tiles, calm and empty, blending softly with the scenery without any visible seam. No new objects in the middle, no characters, no text."
   }
  ]
 }
