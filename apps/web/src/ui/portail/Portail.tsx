@@ -77,7 +77,11 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         joueur={joueur}
         api={api}
         stockage={stockage}
-        onDeconnecter={() => {
+        onDeconnecter={(enPause) => {
+          if (enPause) {
+            void synchro.sortirEnPause();
+            return;
+          }
           // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore
           // (ferme quittée sans réseau) part d'abord ; sinon elle reste en copie de secours.
           void apres(synchro.finir(), () => {

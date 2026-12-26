@@ -79,6 +79,8 @@ describe('textes du compte (J4)', () => {
         'conflit',
         'tropDAvis',
         'pasAdmin',
+        'enPause',
+        'placesPrises',
         'reseau',
         'interne',
       ].sort(),

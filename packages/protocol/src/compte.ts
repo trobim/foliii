@@ -33,6 +33,10 @@ export const CODES_ERREUR = [
   'conflit',
   'tropDAvis',
   'pasAdmin',
+  /** L'admin a mis ce compte en pause : tout attend sur l'appareil. */
+  'enPause',
+  /** Plus de place libre pour rendre une partie de Popcorn Metal. */
+  'placesPrises',
   'reseau',
   'interne',
   /* J5 : les copains (voir amis.ts). */
@@ -254,6 +258,7 @@ export const ListeJoueursSchema = z.object({
       creeLe: Horodatage,
       /** Voit les jeux réservés aux testeurs (l'admin les voit toujours). */
       testeur: z.boolean(),
+      pause: z.boolean(),
       /** Dernière sauvegarde dans un jeu ; null : aucune. */
       vuLe: Horodatage.nullable(),
       /** Niveaux gagnés par id de jeu, comme dans `LigneChampionsSchema`. */

@@ -5,6 +5,7 @@
 import {
   DIFFICULTES_METAL,
   ListeLettresSchema,
+  EMPLACEMENTS_METAL,
   type AccesJeu,
   type DifficulteMetal,
   type EnvoyerCadeau,
@@ -29,6 +30,7 @@ import type {
   JoueurLigne,
   OffrirLigne,
   OuvrirLigne,
+  SauvegardeLigne,
 } from './depot.ts';
 
 type Amitie = { a: string; b: string; demandeur: string; etat: 'demande' | 'amis' };
@@ -166,6 +168,7 @@ export class FauxDepot implements Depot {
           pseudo: j.pseudo,
           admin: j.admin,
           sessionsDepuis: this.sessionsDepuis.get(id) ?? null,
+          pause: this.pauses.has(id),
         }
       : null;
   }
@@ -289,7 +292,10 @@ export class FauxDepot implements Depot {
   }
   async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
     const cle = `${joueurId}|${emplacement}`;
-    return this.partiesMetal.get(cle)?.revision === revision && this.partiesMetal.delete(cle);
+    const partie = this.partiesMetal.get(cle);
+    if (partie?.revision !== revision) return false;
+    this.garderSauvegarde(joueurId, 'metal', partie.donnees);
+    return this.partiesMetal.delete(cle);
   }
   private popDe(id: string) {
     const vide = { progression: null, revision: 0, niveaux: 0, bonus: 0, gouters: 0, fleurs: 0 };
@@ -486,6 +492,45 @@ export class FauxDepot implements Depot {
     return 'amis' as const;
   }
 
+  /* Revenir en arrière, pause : imite 20261226170000_sauvegardes.sql (sans les déclencheurs de la
+     ferme : un test pose lui-même la copie de la veille). */
+  private pauses = new Set<string>();
+  sauvegardes: (SauvegardeLigne & { joueurId: string })[] = [];
+  garderSauvegarde(joueurId: string, jeu: 'farm' | 'metal', donnees: unknown) {
+    const id = Math.max(0, ...this.sauvegardes.map((s) => s.id)) + 1;
+    const faiteLe = new Date(this.horloge()).toISOString();
+    this.sauvegardes.unshift({ id, joueurId, jeu, faiteLe, donnees: structuredClone(donnees) });
+    return id;
+  }
+  async reglerPause(id: string, pause: boolean) {
+    if (!this.joueurs.has(id)) return false;
+    if (pause) this.pauses.add(id);
+    else this.pauses.delete(id);
+    return true;
+  }
+  async listerSauvegardes(joueurId: string) {
+    return this.sauvegardes
+      .filter((s) => s.joueurId === joueurId)
+      .map(({ id, jeu, faiteLe, donnees }) => ({ id, jeu, faiteLe, donnees }));
+  }
+  async revenirFerme(id: string, donnees: unknown, version: number) {
+    const f = this.fermes.get(id);
+    if (f) this.garderSauvegarde(id, 'farm', f.donnees);
+    const revision = (f?.revision ?? 0) + 1;
+    this.fermes.set(id, { donnees: structuredClone(donnees), version, revision });
+  }
+  async rendrePartieMetal(joueurId: string, id: number) {
+    const s = this.sauvegardes.find((x) => x.id === id && x.joueurId === joueurId);
+    if (s?.jeu !== 'metal') return 'inconnue' as const;
+    for (let place = 1; place <= EMPLACEMENTS_METAL; place += 1) {
+      if (this.partiesMetal.has(`${joueurId}|${place}`)) continue;
+      await this.enregistrerPartieMetal(joueurId, place, s.donnees, 0);
+      this.sauvegardes = this.sauvegardes.filter((x) => x !== s);
+      return 'ok' as const;
+    }
+    return 'plein' as const;
+  }
+
   /* Statistiques : imite les fonctions SQL de 20261226140000_statistiques.sql. */
   parties: (PartieFinie & { joueurId: string })[] = [];
   async noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string) {
@@ -593,6 +638,7 @@ export class FauxDepot implements Depot {
         admin,
         creeLe: new Date(this.horloge()).toISOString(),
         testeur: this.testeurs.has(id),
+        pause: this.pauses.has(id),
         vuLe: vu === undefined ? null : new Date(vu).toISOString(),
       };
     });
@@ -899,6 +945,12 @@ export class FausseAuth implements Authentification {
     this.utilisateurs.set(id, { email, motDePasse });
     return 'ok' as const;
   }
+  /** Relié au dépôt par `mondeDeTest` (cascade de la vraie base). */
+  cascade: (id: string) => void = () => undefined;
+  async effacerUtilisateur(id: string) {
+    this.cascade(id);
+    return this.utilisateurs.delete(id);
+  }
   async supprimerUtilisateur(id: string) {
     this.utilisateurs.delete(id);
   }
@@ -949,6 +1001,10 @@ export function mondeDeTest() {
   const horloge = () => t;
   const depot = new FauxDepot(horloge);
   const auth = new FausseAuth(horloge);
+  auth.cascade = (id) => {
+    depot.joueurs.delete(id);
+    depot.fermes.delete(id);
+  };
   const deps: Deps = { depot, auth, maintenant: horloge };
   const app = creerApp(deps);
   const avancer = (ms: number) => {

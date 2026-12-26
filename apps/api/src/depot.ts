@@ -81,6 +81,17 @@ export interface Depot {
   /** Relie deux joueurs sans demande (l'admin seulement). Déjà amis : `amis`. */
   lierAmis(a: string, b: string, maxAmis: number): Promise<'amis' | 'joueurInconnu' | 'tropDAmis'>;
 
+  /* ---------- Revenir en arrière, pause (migration 20261226170000_sauvegardes.sql) ---------- */
+
+  /** false si le joueur n'existe pas. */
+  reglerPause(joueurId: string, pause: boolean): Promise<boolean>;
+  /** Les copies gardées de ses parties, les plus récentes d'abord. */
+  listerSauvegardes(joueurId: string): Promise<SauvegardeLigne[]>;
+  /** Remplace la ferme, après avoir gardé celle d'aujourd'hui ; les appareils l'adoptent. */
+  revenirFerme(joueurId: string, donnees: unknown, version: number): Promise<void>;
+  /** Rend une partie effacée à la première place libre. */
+  rendrePartieMetal(joueurId: string, id: number): Promise<'ok' | 'inconnue' | 'plein'>;
+
   /* ---------- Lettres de l'admin (migration 20261226120000_lettres.sql) ---------- */
 
   /** Répond à un avis et le marque lu ; false s'il n'existe pas ou a déjà une autre réponse. */
@@ -386,12 +397,20 @@ export type JoueurVuLigne = JoueurLigne & {
   creeLe: string;
   vuLe: string | null;
   testeur: boolean;
+  pause: boolean;
 };
 
 export type AnnonceLigne = { id: number; texte: string; finitLe: string };
 
 /** `sessionsDepuis` (ms) : jetons d'accès émis avant refusés ; null : aucun refus. */
-export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null };
+export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null; pause: boolean };
+
+export type SauvegardeLigne = {
+  id: number;
+  jeu: 'farm' | 'metal';
+  faiteLe: string;
+  donnees: unknown;
+};
 
 export type Tentative = { id: number; echecsPseudo: number; echecsIp: number };
 

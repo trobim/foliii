@@ -68,6 +68,12 @@ export const TEXTES_PORTAIL = traduire({
   travaux: 'En travaux',
   /** Titre de la nouvelle de l'admin, au-dessus des jeux. */
   annonce: 'Nouvelles',
+  /** L'admin a mis le compte en pause : une carte par-dessus les jeux. */
+  pause: {
+    titre: 'Petite pause',
+    texte: 'Ton compte fait une pause. Tout est bien gardé !',
+    aide: 'Pour rejouer, parle à l’adulte qui t’a invité.',
+  },
   /** Bandeau d'une carte dont le jeu a du neuf. */
   nouveau: 'Nouveau !',
   /** Lu au lecteur d'écran pour la pastille ronde d'une carte. */

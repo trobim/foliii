@@ -566,7 +566,11 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       return r.fulfill({ json: { annonce: corps && { ...annonce, finitLe } } });
     }
     if (chemin.endsWith('/admin/jeux')) return r.fulfill({ json: { acces: {} } });
-    if (methode === 'PUT' || methode === 'DELETE') {
+    if (chemin.endsWith('/sauvegardes')) {
+      const jours = [{ id: 3, faiteLe: new Date(Date.now() - 864e5).toISOString(), niveau: 13 }];
+      return r.fulfill({ json: { ferme: { niveau: 12, jours }, metal: [] } });
+    }
+    if (methode === 'PUT' || methode === 'DELETE' || chemin.includes('/sauvegardes/')) {
       reglages.push(
         `${methode} ${chemin.replace('/api/admin', '')} ${r.request().postData() ?? ''}`,
       );
@@ -590,6 +594,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       vuLe: maintenant,
       niveaux: { machine: 8 },
       testeur: false,
+      pause: false,
     };
     return r.fulfill({
       json: {
@@ -681,8 +686,36 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   ]);
   await outils.getByRole('button', { name: 'Retour' }).click();
 
-  // Inviter : un code tout neuf.
+  // Sa ferme d'hier, une pause, puis effacer Noah en recopiant son pseudo.
+  await fiche.getByRole('button', { name: 'Revenir' }).click();
+  await expect(outils.getByText('Maintenant : niveau 12')).toBeVisible();
+  await outils.getByRole('button', { name: 'Rendre' }).click();
+  await page.screenshot({ path: 'test-results/admin-revenir.png' });
+  await outils.getByRole('button', { name: 'Sûr ?' }).click();
+  await expect(outils.getByText('C’est fait !')).toBeVisible();
   await outils.getByRole('button', { name: 'Retour' }).click();
+  await fiche.getByRole('button', { name: 'Pause' }).click();
+  await fiche.getByRole('button', { name: 'Sûr ?' }).click();
+  await expect(fiche.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+  await outils.getByRole('button', { name: 'Retour' }).click();
+  await outils.getByRole('searchbox', { name: 'Chercher' }).fill('noah');
+  await outils.getByRole('button', { name: /^Noah/ }).click();
+  await fiche.getByRole('button', { name: 'Effacer' }).click();
+  const pourDeBon = outils.getByRole('button', { name: 'Effacer pour de bon' });
+  await outils.getByRole('textbox').fill('Lina');
+  await expect(pourDeBon).toBeDisabled();
+  await outils.getByRole('textbox').fill('noah');
+  await page.screenshot({ path: 'test-results/admin-effacer.png' });
+  await pourDeBon.click();
+  await expect(outils.getByRole('button', { name: /^Lina/ })).toBeVisible();
+  await expect(outils.getByRole('button', { name: /^Noah/ })).toHaveCount(0);
+  expect(reglages.slice(3)).toEqual([
+    `POST /joueurs/${LINA}/sauvegardes/3 `,
+    `PUT /joueurs/${LINA}/pause {"pause":true}`,
+    `DELETE /joueurs/${NOAH} {"pseudo":"noah"}`,
+  ]);
+
+  // Inviter : un code tout neuf (effacer a ramené à la liste).
   await outils.getByRole('button', { name: 'Inviter' }).click();
   await outils.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
@@ -765,6 +798,30 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByTestId('pseudo-connecte')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
+});
+
+test('compte en pause : un mot gentil, et les jeux attendent', async ({ page }) => {
+  await fauxServeur(page);
+  let pause = true;
+  await page.route('**/api/accueil', (r) =>
+    pause
+      ? r.fulfill({ status: 403, json: { erreur: 'enPause' } })
+      : r.fulfill({ json: { annonce: null, fermes: {} } }),
+  );
+  await dejaConnecte(page);
+  await page.goto('/');
+  const mot = page.getByRole('dialog', { name: 'Petite pause' });
+  await expect(mot).toContainText('Tout est bien gardé');
+  await page.keyboard.press('Escape');
+  await expect(mot).toBeVisible();
+  await page.screenshot({ path: 'test-results/pause.png' });
+  await page.goto('/pop/');
+  await expect(page).toHaveURL('/');
+  // La pause est finie : tout se rouvre.
+  pause = false;
+  await page.reload();
+  await expect(page.getByTestId('choix-jeu')).toBeVisible();
+  await expect(mot).toHaveCount(0);
 });
 
 test('un joueur qui n’est pas admin ne voit pas les outils', async ({ page }) => {

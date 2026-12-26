@@ -65,7 +65,7 @@ interface SceneProps {
   /** Le niveau où en est le joueur : il remplit le coin de la carte et en suit l'arrondi (Fabio, 25 décembre 2026). */
   niveau: number | undefined;
   /** L'admin l'a fermé à ce joueur. */
-  ferme: JeuFerme | undefined;
+  ferme: JeuFerme | 'pause' | undefined;
   stockage: Stockage;
 }
 
@@ -74,7 +74,11 @@ function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
   const neuf =
     !ferme && jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
   const jouable = jeu.ouvert && joignable && !ferme;
-  const attente = ferme ? T[ferme] : jeu.ouvert ? T.internet : T.bientot;
+  const attente = ferme
+    ? T[ferme === 'pause' ? 'travaux' : ferme]
+    : jeu.ouvert
+      ? T.internet
+      : T.bientot;
   const image = (
     <>
       <picture>
@@ -139,7 +143,8 @@ interface Props {
     ApiAdmin &
     ApiLettres;
   stockage: Stockage;
-  onDeconnecter: () => void;
+  /** `enPause` : l'admin a mis le compte en pause. */
+  onDeconnecter: (enPause?: boolean) => void;
 }
 
 /**
@@ -169,7 +174,12 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [admin, setAdmin] = useState(false);
   const estAdmin = joueur?.admin === true;
   const lus = useAvisNeufs(api, estAdmin && !admin);
-  const { annonce, fermes, fermerAnnonce } = useAccueil(api, stockage, joueur?.id ?? null, !admin);
+  const { annonce, fermes, enPause, fermerAnnonce } = useAccueil(
+    api,
+    stockage,
+    joueur?.id ?? null,
+    !admin,
+  );
   const avisNeufs = estAdmin ? lus : 0;
   const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
   const fermerAdmin = () => {
@@ -197,7 +207,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
       <main
         className="portail"
         data-testid="choix-jeu"
-        inert={course || compteOuvert || messages || admin}
+        inert={course || compteOuvert || messages || admin || enPause}
       >
         <Decor />
         <header className="portail-haut">
@@ -279,6 +289,25 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           </div>
         </div>
       </main>
+      {enPause && (
+        <Dialogue titre={T.pause.titre} onAnnuler={() => undefined}>
+          <p className="dialogue-texte">{T.pause.texte}</p>
+          <p className="dialogue-texte">{T.pause.aide}</p>
+          <div className="dialogue-boutons">
+            <button
+              type="button"
+              className="bouton dialogue-bouton secondaire"
+              disabled={depart}
+              onClick={() => {
+                setDepart(true);
+                onDeconnecter(true);
+              }}
+            >
+              {T.deconnecter}
+            </button>
+          </div>
+        </Dialogue>
+      )}
       {compteOuvert && joueur !== null && (
         <Dialogue
           titre={T.menu}

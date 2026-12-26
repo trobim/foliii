@@ -5,6 +5,7 @@ import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
+import { EffacerJoueur, RevenirEnArriere } from './AdminJoueur';
 import { AccesDesJeux, Nouvelles } from './AdminPage';
 import { VoirStatistiques } from './AdminStatistiques';
 import { copier, InvitationNeuve } from './AdminInviter';
@@ -41,6 +42,10 @@ export type ApiAdmin = Pick<
   | 'amisDuJoueur'
   | 'lierAmis'
   | 'delierAmis'
+  | 'reglerPause'
+  | 'effacerJoueur'
+  | 'listerSauvegardes'
+  | 'rendreSauvegarde'
 >;
 
 type Invitation = ListeInvitations['invitations'][number];
@@ -364,7 +369,7 @@ function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: Pr
                   <AvatarCochon cle={j.id} />
                   <span className="admin-joueur-infos">
                     <span className="admin-joueur-pseudo">{j.pseudo}</span>
-                    <span className="admin-date">{quandVu(j)}</span>
+                    <span className="admin-date">{j.pause ? A.pause.enPause : quandVu(j)}</span>
                     <span className="admin-jeux">
                       {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
                         <IconeJeu key={id} jeu={id} classe="" nom={nom} />
@@ -387,23 +392,26 @@ function FicheJoueur({
   joueur,
   onOffrir,
   onAmis,
-  onTesteur,
+  onRevenir,
+  onEffacer,
+  onChange,
 }: {
   api: ApiAdmin;
   joueur: JoueurVu;
   onOffrir: () => void;
   onAmis: () => void;
-  onTesteur: (testeur: boolean) => void;
+  onRevenir: () => void;
+  onEffacer: () => void;
+  onChange: (suite: Partial<JoueurVu>) => void;
 }) {
   const [code, setCode] = useState<string | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const niveaux = niveauxDe(joueur.niveaux);
-  /** L'ancien code ne marchera plus : un deuxième appui confirme. */
-  const [sur, setSur] = useState(false);
+  const [sur, setSur] = useState<'code' | 'pause' | null>(null);
 
   const redonner = async () => {
-    setSur(false);
+    setSur(null);
     setEnvoi(true);
     setErreur(null);
     const r = await api.redonnerCode(joueur.pseudo);
@@ -417,8 +425,22 @@ function FicheJoueur({
     setErreur(null);
     const r = await api.reglerTesteur(joueur.id, !joueur.testeur);
     setEnvoi(false);
-    if (r.ok) onTesteur(!joueur.testeur);
+    if (r.ok) onChange({ testeur: !joueur.testeur });
     else setErreur(r.erreur);
+  };
+  const changerPause = async () => {
+    setSur(null);
+    setEnvoi(true);
+    setErreur(null);
+    const r = await api.reglerPause(joueur.id, !joueur.pause);
+    setEnvoi(false);
+    if (r.ok) onChange({ pause: !joueur.pause });
+    else setErreur(r.erreur);
+  };
+  /** Un premier appui demande « Sûr ? », un deuxième (pas un double-clic) le fait. */
+  const demander = (quoi: 'code' | 'pause', fait: () => Promise<void>) => (e: React.MouseEvent) => {
+    if (sur !== quoi) setSur(quoi);
+    else if (e.detail < 2) void fait();
   };
 
   return (
@@ -426,6 +448,7 @@ function FicheJoueur({
       <div className="admin-joueur">
         <AvatarCochon cle={joueur.id} />
         <span className="admin-joueur-nom">
+          {joueur.pause && <strong className="admin-pause">{A.pause.enPause}</strong>}
           {joueur.vuLe === null ? A.jamaisVu : remplir(A.vu, { quand: depuisQuand(joueur.vuLe) })}
           <span className="admin-date">
             {remplir(A.depuis, { date: dateCourte(joueur.creeLe, 'numeric') })}
@@ -469,14 +492,10 @@ function FicheJoueur({
             type="button"
             className="bouton reglage-jeux admin-tuile"
             disabled={envoi || code !== null}
-            onClick={(e) => {
-              if (!sur) setSur(true);
-              // Le deuxième clic d'un double-clic ne confirme rien.
-              else if (e.detail < 2) void redonner();
-            }}
+            onClick={demander('code', redonner)}
           >
             <IconeCommune nom="cadenas" />
-            {sur ? A.amis.sur : A.nouveauCode}
+            {sur === 'code' ? A.amis.sur : A.nouveauCode}
           </button>
         )}
         <button type="button" className="bouton reglage-jeux admin-tuile" onClick={onOffrir}>
@@ -487,6 +506,31 @@ function FicheJoueur({
           <IconeCommune nom="joueurs" />
           {A.amis.bouton}
         </button>
+        <button type="button" className="bouton reglage-jeux admin-tuile" onClick={onRevenir}>
+          <IconeCommune nom="remonter" />
+          {A.retourArriere.bouton}
+        </button>
+        {!joueur.admin && (
+          <>
+            <button
+              type="button"
+              className="bouton reglage-jeux admin-tuile"
+              disabled={envoi}
+              onClick={joueur.pause ? () => void changerPause() : demander('pause', changerPause)}
+            >
+              <IconeCommune nom={joueur.pause ? 'jouer' : 'pause'} />
+              {joueur.pause ? A.pause.reprendre : sur === 'pause' ? A.amis.sur : A.pause.bouton}
+            </button>
+            <button
+              type="button"
+              className="bouton reglage-jeux admin-tuile admin-danger"
+              onClick={onEffacer}
+            >
+              <IconeCommune nom="corbeille" />
+              {A.effacer.bouton}
+            </button>
+          </>
+        )}
       </div>
       <Erreur erreur={erreur} />
       {code && (
@@ -516,7 +560,8 @@ const TUILES = [
   { ecran: 'jeux', icone: 'jeux', nom: A.jeux.titre },
 ] as const;
 type Tuile = (typeof TUILES)[number]['ecran'];
-type EcranAdmin = 'accueil' | Tuile | 'inviter' | 'joueur' | 'offrir' | 'amis';
+type EcranAdmin =
+  'accueil' | Tuile | 'inviter' | 'joueur' | 'offrir' | 'amis' | 'revenir' | 'effacer';
 
 /**
  * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
@@ -566,6 +611,8 @@ export function Admin({ api, onFermer }: Props) {
     statistiques: A.statistiques.titre,
     nouvelles: A.nouvelles.titre,
     jeux: A.jeux.titre,
+    revenir: A.retourArriere.titre,
+    effacer: remplir(A.effacer.titre, { pseudo: choisi?.pseudo ?? '' }),
     amis: remplir(A.amis.titre, { pseudo: choisi?.pseudo ?? '' }),
   };
   /** L'écran d'avant, et la tuile dont on vient. */
@@ -581,6 +628,8 @@ export function Admin({ api, onFermer }: Props) {
     nouvelles: 'accueil',
     jeux: 'accueil',
     amis: 'joueur',
+    revenir: 'joueur',
+    effacer: 'joueur',
   };
   const retour = avant[ecran];
   const tuile = TUILES.find((t) => t.ecran === ecran)?.ecran ?? 'joueurs';
@@ -644,11 +693,13 @@ export function Admin({ api, onFermer }: Props) {
                 joueur={choisi}
                 onOffrir={() => setEcran('offrir')}
                 onAmis={() => setEcran('amis')}
-                onTesteur={(testeur) => {
+                onRevenir={() => setEcran('revenir')}
+                onEffacer={() => setEcran('effacer')}
+                onChange={(suite) => {
                   // Réponse lente : une autre fiche est peut-être ouverte.
-                  setChoisi((c) => (c?.id === choisi.id ? { ...c, testeur } : c));
+                  setChoisi((c) => (c?.id === choisi.id ? { ...c, ...suite } : c));
                   setJoueurs(
-                    (l) => l?.map((j) => (j.id === choisi.id ? { ...j, testeur } : j)) ?? null,
+                    (l) => l?.map((j) => (j.id === choisi.id ? { ...j, ...suite } : j)) ?? null,
                   );
                 }}
               />
@@ -667,6 +718,21 @@ export function Admin({ api, onFermer }: Props) {
             )}
             {ecran === 'amis' && choisi && (
               <AmisDe api={api} joueur={choisi} joueurs={joueurs} attente={<Chargement />} />
+            )}
+            {ecran === 'revenir' && choisi && (
+              <RevenirEnArriere api={api} joueur={choisi} attente={<Chargement />} />
+            )}
+            {ecran === 'effacer' && choisi && (
+              <EffacerJoueur
+                api={api}
+                joueur={choisi}
+                onAnnuler={() => setEcran('joueur')}
+                onEfface={() => {
+                  setJoueurs((l) => l?.filter((j) => j.id !== choisi.id) ?? null);
+                  setCherche('');
+                  setEcran('joueurs');
+                }}
+              />
             )}
             {ecran === 'nouvelles' && <Nouvelles api={api} />}
             {ecran === 'jeux' && <AccesDesJeux api={api} attente={<Chargement />} />}

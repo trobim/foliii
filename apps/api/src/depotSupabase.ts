@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
 import {
   DIFFICULTES_METAL,
+  EMPLACEMENTS_METAL,
   AccesJeuSchema,
   HumeurSchema,
   JeuANiveauxSchema,
@@ -91,14 +92,19 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async joueurParId(id) {
       const { data, error } = await db
         .from('joueurs')
-        .select('id, pseudo, admin, sessions_depuis')
+        // Toutes les colonnes : une nouvelle peut manquer le temps d'une mise en ligne.
+        .select('*')
         .eq('id', id)
         .maybeSingle();
       if (error) echec('joueur', error);
       const j = joueur(data);
       if (!j || !data) return null;
       const depuis = data.sessions_depuis as string | null;
-      return { ...j, sessionsDepuis: depuis ? Date.parse(depuis) : null };
+      return {
+        ...j,
+        sessionsDepuis: depuis ? Date.parse(depuis) : null,
+        pause: data.pause === true,
+      };
     },
 
     async joueurParCle(pseudoCle) {
@@ -528,7 +534,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerJoueurs() {
       const { data, error } = await db
         .from('joueurs')
-        .select('id, pseudo, admin, cree_le, testeur')
+        .select('*')
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('joueurs', error);
@@ -553,6 +559,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           admin: j.admin === true,
           creeLe: iso(j.cree_le as string),
           testeur: j.testeur === true,
+          pause: j.pause === true,
           vuLe: vu === undefined ? null : new Date(vu).toISOString(),
         };
       });
@@ -619,6 +626,51 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         .select('id');
       if (error) echec('régler testeur', error);
       return (data ?? []).length > 0;
+    },
+
+    async reglerPause(joueurId, pause) {
+      const { data, error } = await db
+        .from('joueurs')
+        .update({ pause })
+        .eq('id', joueurId)
+        .select('id');
+      if (error) echec('régler pause', error);
+      return (data ?? []).length > 0;
+    },
+
+    async listerSauvegardes(joueurId) {
+      const { data, error } = await db
+        .from('sauvegardes')
+        .select('id, jeu, faite_le, donnees')
+        .eq('joueur_id', joueurId)
+        .order('faite_le', { ascending: false });
+      if (error) echec('sauvegardes', error);
+      return (data ?? []).map((l) => ({
+        id: Number(l.id),
+        jeu: l.jeu === 'metal' ? 'metal' : 'farm',
+        faiteLe: iso(l.faite_le as string),
+        donnees: l.donnees as unknown,
+      }));
+    },
+
+    async revenirFerme(joueurId, donnees, version) {
+      const { error } = await db.rpc('revenir_ferme', {
+        p_joueur: joueurId,
+        p_donnees: donnees,
+        p_version: version,
+      });
+      if (error) echec('revenir ferme', error);
+    },
+
+    async rendrePartieMetal(joueurId, id) {
+      const { data, error } = await db.rpc('rendre_partie_metal', {
+        p_joueur: joueurId,
+        p_sauvegarde: id,
+        p_places: EMPLACEMENTS_METAL,
+      });
+      if (error) echec('rendre partie metal', error);
+      if (data === 'ok' || data === 'inconnue' || data === 'plein') return data;
+      throw new Error('base : rendre partie metal (réponse inattendue)');
     },
 
     async lierAmis(a, b, maxAmis) {

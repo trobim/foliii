@@ -99,6 +99,8 @@ describe('erreurs', () => {
         'conflit',
         'tropDAvis',
         'pasAdmin',
+        'enPause',
+        'placesPrises',
         'reseau',
         'interne',
         'pasAmis',

@@ -369,14 +369,41 @@ describe('synchro : hors ligne', () => {
     expect(m.locale().pieces).toBe(62);
   });
 
-  it('panne du serveur (interne) : hors ligne, le compte n’est jamais effacé', async () => {
+  it.each([
+    ['panne du serveur', 'interne'],
+    ['compte en pause', 'enPause'],
+  ] as const)('%s : hors ligne, le compte n’est jamais effacé', async (_, erreur) => {
     const m = monter();
-    m.reponsesPut.push({ ok: false, erreur: 'interne' });
+    m.reponsesPut.push({ ok: false, erreur });
     m.jouer({ ...m.locale(), pieces: 63 });
     await m.sonner();
     expect(m.synchro.etat).toBe('horsLigne');
     expect(lireCompte(m.stockage)).not.toBeNull();
     expect(m.minuteurs.map((x) => x.ms)).toEqual([RELANCE_MS]);
+  });
+
+  it('déconnecté pendant une pause : ce qui n’est pas parti attend le retour du joueur', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'enPause' });
+    m.jouer({ ...m.locale(), pieces: 64, xp: 20 });
+    await m.sonner();
+    const { session, joueur } = lireCompte(m.stockage)!;
+    await m.synchro.sortirEnPause();
+    expect(lireCompte(m.stockage)).toBeNull();
+    expect(m.locale().pieces).toBe(64);
+    // Il rentre alors que la pause dure encore, puis ressort : toujours rien de perdu.
+    m.synchro.noterEntree(session, joueur);
+    await m.synchro.sortirEnPause();
+    expect(m.locale().pieces).toBe(64);
+    // La pause est finie : c'est lui qui choisit la ferme à garder.
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: { ...m.locale(), pieces: 10 }, revision: 9 },
+    });
+    m.synchro.noterEntree(session, joueur);
+    await m.synchro.relire();
+    expect(m.synchro.choix?.revision).toBe(9);
+    expect(m.locale().pieces).toBe(64);
   });
 
   it('session refusée : compte effacé, la ferme reste, Piquou prévient', async () => {
