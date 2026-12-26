@@ -28,6 +28,8 @@ import type { Defenseur, Garde, Intrus, Niveau, Partie } from './types';
 export { milieu, pvMax } from './base';
 
 export function commencer(niveau: Niveau, enPlus = 0): Partie {
+  // Là où le popcorn n'achète rien, l'aide après un échec prend une autre forme.
+  const aide = Math.floor(enPlus / COUP_DE_POUCE.parEchec);
   const p: Partie = {
     niveau,
     t: 0,
@@ -42,6 +44,7 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
     wagons: [],
     prochainWagon: 0,
     attenteWagon: 0,
+    aide,
     rates: 0,
     prochainImprevu: 0,
     vent: 0,
@@ -58,10 +61,8 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
     hasard: graine(niveau.numero, 77),
     evenements: [],
   };
-  // Là où le popcorn n'achète rien, l'aide après un échec prend une autre forme.
-  const aide = Math.floor(enPlus / COUP_DE_POUCE.parEchec);
-  if (niveau.genre === 'quilles') fournir(p, QUILLES.depart + aide);
-  if (niveau.genre === 'train') fournir(p, TRAIN.depart + aide);
+  if (niveau.genre === 'quilles') fournir(p, Math.min(QUILLES.file, QUILLES.depart + aide));
+  if (niveau.genre === 'train') fournir(p, Math.min(TRAIN.file, TRAIN.depart + aide));
   if (niveau.genre === 'cache') p.rates = -aide * CACHE.rates;
   return p;
 }

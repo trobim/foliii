@@ -161,6 +161,8 @@ export interface Partie {
   wagons: Wagon[];
   prochainWagon: number;
   attenteWagon: number;
+  /** Un cran par échec de suite, là où le popcorn n'achète rien. */
+  aide: number;
   /** Cache-cache : ceux qu'on a laissés filer depuis la dernière botte volée. */
   rates: number;
   prochainImprevu: number;

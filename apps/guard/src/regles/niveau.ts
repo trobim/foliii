@@ -5,6 +5,7 @@ import {
   COLONNES,
   ENNEMIS,
   EPREUVE_MAX,
+  IMPREVUS,
   IMPREVUS_DES,
   PASTEQUE,
   QUILLES,
@@ -177,7 +178,10 @@ function imprevusDe(numero: number, genre: Genre): Niveau['imprevus'] {
   const premier = possibles.find((q) => IMPREVUS_DES[q] === numero);
   const choix = h.melanger(possibles.filter((q) => q !== premier));
   const liste = (premier ? [premier, ...choix] : choix).slice(0, numero < 10 ? 1 : 2);
-  return liste.map((quoi, i) => ({ t: 30 + i * 28 + h.entier(14), quoi }));
+  return liste.map((quoi, i) => ({
+    t: IMPREVUS.debut + i * IMPREVUS.ecart + h.entier(IMPREVUS.hasard),
+    quoi,
+  }));
 }
 
 function budgetDe(n: number): number {
@@ -291,6 +295,7 @@ function epreuve(numero: number, genre: Exclude<Genre, 'garde'>, essai: number):
 /** Le cache-cache : qui sort, de quel terrier, à quel moment. Jamais deux fois de suite du même. */
 function sorties(numero: number, h: Hasard, essai: number): Arrivee[] {
   const ecart = ecartSorties(numero) * (1 + essai * 0.12);
+  const { court, hasard, pause } = CACHE.rythme;
   const arrivees: Arrivee[] = [];
   let recents: number[] = [];
   for (let k = 0, t = 2.5; k < CACHE.nombre; k++) {
@@ -303,7 +308,7 @@ function sorties(numero: number, h: Hasard, essai: number): Arrivee[] {
         : h.choisir<Ennemi>(k < 4 ? ['carotte'] : ['carotte', 'carotte', 'robot', 'renard', 'pot']);
     arrivees.push({ ...a(t, qui, rang), col });
     // Des petits groupes, puis une respiration.
-    t += k % 6 === 5 ? ecart * 1.9 : ecart * (0.55 + h.tirer() * 0.7);
+    t += k % 6 === 5 ? ecart * pause : ecart * (court + h.tirer() * hasard);
   }
   return arrivees;
 }

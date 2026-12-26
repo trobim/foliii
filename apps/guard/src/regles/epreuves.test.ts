@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   CACHE,
   CADEAU,
+  COUP_DE_POUCE,
   DORE,
   PAS,
   PASTEQUE,
+  QUILLES,
+  TRAIN,
   avancer,
   commencer,
   creerNiveau,
@@ -84,6 +87,31 @@ describe('le bowling', () => {
     donner(q, 'petard', 2);
     expect(passer(q, 3)).toContain('eclate');
     expect(q.battus).toBe(3);
+  });
+  it('un pot de fleurs prend la première botte à la place de la carotte', () => {
+    const p = commencer(niveau('quilles', [{ t: 0, qui: 'pot', rang: 2 }, LOIN]));
+    passer(p, 1);
+    donner(p, 'botte', 2);
+    expect(passer(p, 3)).toContain('casse');
+    expect(p.battus).toBe(0);
+    donner(p, 'botte', 2);
+    passer(p, 3);
+    expect(p.battus).toBe(1);
+  });
+  it('après des échecs, elle est pleine au départ et se remplit plus vite, sans déborder', () => {
+    for (const genre of ['quilles', 'train'] as const) {
+      const file = { quilles: QUILLES, train: TRAIN }[genre].file;
+      const p = commencer(niveau(genre, [LOIN]), COUP_DE_POUCE.max);
+      expect(p.wagons).toHaveLength(file);
+      const q = commencer(niveau(genre, [LOIN]));
+      for (const x of [p, q]) {
+        x.wagons = [];
+        passer(x, 60, () => x.wagons.length === file);
+      }
+      expect(p.t).toBeLessThan(q.t);
+      passer(p, 20);
+      expect(p.wagons).toHaveLength(file);
+    }
   });
   it('la file se remplit toute seule, sans déborder', () => {
     const p = commencer(niveau('quilles', [LOIN]));

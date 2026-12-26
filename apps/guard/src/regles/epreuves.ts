@@ -1,5 +1,6 @@
 import { arriver, blesser, dansRang, perdreBotte } from './base';
 import {
+  AIDE,
   BOULE,
   BOULES,
   CACHE,
@@ -37,7 +38,7 @@ export function fournirAvecLeTemps(p: Partie, dt: number): void {
   // Le train plein attend en gare.
   if (p.wagons.length >= file) return;
   p.attenteWagon += dt;
-  if (p.attenteWagon < cadence) return;
+  if (p.attenteWagon < cadence / (1 + p.aide * AIDE.vite)) return;
   p.attenteWagon = 0;
   fournir(p, 1);
 }
@@ -52,9 +53,10 @@ function choc(p: Partie, b: Boule, e: Intrus): void {
     b.x = Infinity;
     return;
   }
-  // Un pot de fleurs prend le premier choc à la place de la carotte.
-  if (e.casque > 0) blesser(p, e, b.qui === 'touffe' ? e.casque + 1 : e.casque);
-  if (e.casque <= 0 || b.qui === 'touffe') blesser(p, e, BOULES[b.qui].degats);
+  // Un pot de fleurs prend le premier choc à la place de la carotte, sauf devant Grosse Touffe.
+  const coiffe = e.casque > 0;
+  if (coiffe) blesser(p, e, e.casque);
+  if (!coiffe || b.qui === 'touffe') blesser(p, e, BOULES[b.qui].degats);
   if (b.qui === 'botte') b.vy = b.vy ? -b.vy : BOULE.biais * (b.id % 2 ? 1 : -1);
 }
 export function roulerBoules(p: Partie, dt: number): void {
@@ -102,7 +104,7 @@ export const ecartSorties = (numero: number): number => entre(CACHE.ecart, elan(
 
 export function sortir(p: Partie, a: Arrivee): void {
   const e = arriver(p, a, (a.col ?? 0) + 0.5);
-  e.attente = tempsDehors(p.niveau.numero) * (a.qui === 'renard' ? 0.85 : 1);
+  e.attente = tempsDehors(p.niveau.numero) * (a.qui === 'renard' ? CACHE.renard : 1);
 }
 function rater(p: Partie): number | null {
   if (++p.rates < CACHE.rates) return null;

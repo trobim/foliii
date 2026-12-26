@@ -170,11 +170,17 @@ export const CACHE = {
   nombre: 34,
   dehors: { debut: 2.3, fin: 1.35 },
   ecart: { debut: 1.45, fin: 0.85 },
+  /** Le renard reste un peu moins longtemps. */
+  renard: 0.85,
+  /** Entre deux sorties : au plus court, ce que le hasard ajoute, et la pause tous les six. */
+  rythme: { court: 0.55, hasard: 0.7, pause: 1.9 },
   /** Un pot de fleurs demande un deuxième coup : il reste un peu plus longtemps. */
   deuxieme: 0.9,
   /** Tant de ratés coûtent une botte de foin. */
   rates: 3,
 } as const;
+/** Par échec de suite, la file du bowling et le train se remplissent d'autant plus vite. */
+export const AIDE = { vite: 0.15 } as const;
 /** La difficulté des épreuves ne monte plus après ce niveau. */
 export const EPREUVE_MAX = 60;
 
@@ -188,5 +194,7 @@ export const CADEAU = {
   contenus: ['popcorn', 'lianes', 'bottes'] as readonly Contenu[],
 } as const;
 export const DORE = { vitesse: 0.95, coups: 4, popcorn: 2 } as const;
+/** Le premier arrive après `debut`, le suivant `ecart` plus tard, à `hasard` près. */
+export const IMPREVUS = { debut: 30, ecart: 28, hasard: 14 } as const;
 /** Le premier niveau où chacun peut venir. */
 export const IMPREVUS_DES = { cadeau: 3, vent: 4, dore: 7 } as const;
