@@ -2,7 +2,14 @@
  * Faux dépôt et fausse authentification en mémoire, pour les tests des routes.
  * Ils imitent les règles des fonctions SQL (réservation atomique, révision, limite d'avis).
  */
-import { DIFFICULTES_METAL, type DifficulteMetal, type Session } from '@foliii/protocol';
+import {
+  DIFFICULTES_METAL,
+  ListeLettresSchema,
+  type DifficulteMetal,
+  type EnvoyerCadeau,
+  type Lettre,
+  type Session,
+} from '@foliii/protocol';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
@@ -466,6 +473,8 @@ export class FauxDepot implements Depot {
       ecran: a.ecran ?? null,
       version: a.version ?? null,
       lu: false,
+      fait: false,
+      reponse: null,
       creeLe: t,
     });
     return true;
@@ -516,10 +525,68 @@ export class FauxDepot implements Depot {
       creeLe: new Date(creeLe).toISOString(),
     }));
   }
-  async marquerAvisLu(id: number) {
+  async marquerAvisFait(id: number) {
     const a = this.avis.find((x) => x.id === id);
-    if (a) a.lu = true;
+    if (a) a.lu = a.fait = true;
     return !!a;
+  }
+
+  /* ---------- Lettres de l'admin ---------- */
+
+  lettres: (Lettre & { joueurId: string; envoi: string | null })[] = [];
+  private ecrire(adminId: string, joueurId: string, envoi: string | null, l: Partial<Lettre>) {
+    this.lettres.push({
+      id: this.lettres.length + 1,
+      joueurId,
+      envoi,
+      de: this.joueurs.get(adminId)?.pseudo ?? null,
+      texte: '',
+      creeLe: new Date(this.horloge()).toISOString(),
+      lue: false,
+      avis: null,
+      cadeau: null,
+      ...l,
+    });
+  }
+  async repondreAvis(adminId: string, id: number, texte: string) {
+    const a = this.avis.find((x) => x.id === id);
+    if (!a) return false;
+    if (a.reponse !== null) return a.reponse === texte;
+    a.lu = true;
+    a.reponse = texte;
+    this.ecrire(adminId, a.joueurId, null, {
+      texte,
+      avis: { humeur: a.humeur, texte: a.texte },
+    });
+    return true;
+  }
+  async envoyerCadeau(adminId: string, { envoi, joueurId, texte, cadeau }: EnvoyerCadeau) {
+    for (const id of this.joueurs.keys()) {
+      if (joueurId !== null && id !== joueurId) continue;
+      if (this.lettres.some((l) => l.joueurId === id && l.envoi === envoi)) continue;
+      this.ecrire(adminId, id, envoi, { texte, cadeau });
+    }
+    return this.lettres.filter((l) => l.envoi === envoi).length;
+  }
+  async lettresDe(joueurId: string) {
+    return ListeLettresSchema.parse({
+      lettres: this.lettres.filter((l) => l.joueurId === joueurId).reverse(),
+    }).lettres;
+  }
+  async marquerLettreLue(joueurId: string, id: number) {
+    const l = this.lettres.find((x) => x.id === id && x.joueurId === joueurId);
+    if (l) l.lue = true;
+    return !!l;
+  }
+  private readonly recuPar = new Map<number, string>();
+  async prendreIndices(joueurId: string, appareil: string) {
+    const siens: [number, number][] = [];
+    for (const l of this.lettres) {
+      if (l.joueurId !== joueurId || l.cadeau?.quoi !== 'indices') continue;
+      if (!this.recuPar.has(l.id)) this.recuPar.set(l.id, appareil);
+      if (this.recuPar.get(l.id) === appareil) siens.push([l.id, l.cadeau.nombre]);
+    }
+    return siens;
   }
 
   /* ---------- J5 ---------- */

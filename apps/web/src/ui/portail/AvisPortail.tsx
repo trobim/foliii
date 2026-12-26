@@ -11,13 +11,15 @@ const T = TEXTES.compte.avis;
 interface Props {
   api: Pick<Api, 'envoyerAvis'>;
   onFermer: () => void;
+  /** Retour au menu « Messages ». */
+  onRetour: () => void;
 }
 
 /**
  * « Ton avis » depuis la page des jeux (demande de Fabio, 25 décembre 2026) : la même carte que
  * dans la ferme, plus le jeu dont on parle (facultatif). Envoyé : un merci et un seul bouton OK.
  */
-export function AvisPortail({ api, onFermer }: Props) {
+export function AvisPortail({ api, onFermer, onRetour }: Props) {
   const [jeu, setJeu] = useState<JeuId | null>(null);
   const [envoye, setEnvoye] = useState(false);
 
@@ -40,7 +42,13 @@ export function AvisPortail({ api, onFermer }: Props) {
     );
   }
   return (
-    <Avis api={api} ecran={jeu ?? 'accueil'} onEnvoye={() => setEnvoye(true)} onFermer={onFermer}>
+    <Avis
+      api={api}
+      ecran={jeu ?? 'accueil'}
+      onEnvoye={() => setEnvoye(true)}
+      onFermer={onFermer}
+      onRetour={onRetour}
+    >
       <div className="avis-jeux" role="group" aria-label={T.jeu}>
         <p className="champ-label">{T.jeu}</p>
         <div className="avis-jeux-ligne">

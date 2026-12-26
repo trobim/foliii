@@ -730,6 +730,8 @@ export const FermeSchema = z
     cadeauxNiveau: z.number().int().min(1).optional(),
     /** Numéro du dernier cadeau du jour reçu (facultatif). */
     cadeauJour: z.number().int().min(1).optional(),
+    /** Numéro de la dernière lettre de l'admin dont le cadeau est reçu (facultatif). */
+    derniereLettre: z.number().int().min(1).optional(),
     /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
     course: EtatCourseSchema.optional(),
     /** Maison en modules (facultative, sans changement de version). */
@@ -963,6 +965,23 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
   z.object({ type: z.literal('cadeauJour'), numero: z.number().int().min(1) }),
+  z.object({
+    type: z.literal('cadeauxLettres'),
+    cadeaux: z.array(
+      z.discriminatedUnion('quoi', [
+        z.object({
+          id: z.number().int().min(1),
+          quoi: z.literal('pieces'),
+          nombre: z.number().int().min(1).max(1000),
+        }),
+        z.object({
+          id: z.number().int().min(1),
+          quoi: z.literal('objet'),
+          objet: z.string().min(1).max(40),
+        }),
+      ]),
+    ),
+  }),
   /*
    * Tutoriel (ni pièces ni XP). `tutoSuivant` : étape finie par un bouton, la caméra ou le carnet
    * ouvert ; `tutoPasser` : premiers pas finis ; `tutoRevoir` : retour à « bienvenue » ;

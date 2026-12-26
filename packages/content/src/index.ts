@@ -12,6 +12,8 @@ export * from './jeux';
 export * from './champions';
 /* Le cadeau du jour, commun à tous les jeux. */
 export * from './cadeauJour';
+export * from './invitation';
+export * from './lettres';
 /* Popcorn Pop : loto du jour et bouquet (voir pop.ts). */
 export * from './pop';
 

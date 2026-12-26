@@ -376,10 +376,13 @@ function voirClassement(): void {
 }
 /** La part du jeu dans le cadeau que la page des jeux vient d'ouvrir. */
 function annoncerCadeau(): void {
-  const n = horsCompte ? 0 : indices.recevoir();
+  if (horsCompte) return;
+  const duJour = indices.recevoir();
+  const offerts = indices.recevoirLettres();
+  const n = duJour + offerts;
   if (!n) return;
   ouvrir(
-    `<h2>${MOTS.cadeau}</h2><div class="ampoule">${AMPOULE}</div><p>${MOTS.cadeauTexte(n)}</p><div class="boutons">${large('fermer', 'OK', true)}</div>`,
+    `<h2>${duJour ? MOTS.cadeau : MOTS.cadeauOffert}</h2><div class="ampoule">${AMPOULE}</div><p>${MOTS.cadeauTexte(n)}</p><div class="boutons">${large('fermer', 'OK', true)}</div>`,
     false,
   );
 }

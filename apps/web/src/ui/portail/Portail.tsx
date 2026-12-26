@@ -7,6 +7,9 @@ import { creerSynchro } from '../useSynchro';
 import { noterBienvenue } from './bienvenue';
 import { ChoixJeu } from './ChoixJeu';
 import { Connexion } from './Connexion';
+import { Installer, InvitationPourUnAutre } from './Installer';
+import { appareilAEquiper, type Appareil } from './installer';
+import { codeInvite, oublierInvitation } from './invitation';
 
 const maintenant = () => Date.now();
 
@@ -34,6 +37,11 @@ export function Portail({ stockage }: { stockage: Stockage }) {
     window.addEventListener('pageshow', rafraichir);
     return () => window.removeEventListener('pageshow', rafraichir);
   }, []);
+  const [invitation, setInvitation] = useState(() => codeInvite(location.hash));
+  /** Un invité vient de créer son compte sur cet appareil. */
+  const [aEquiper, setAEquiper] = useState<Appareil | null>(null);
+  /** Un joueur connecté a ouvert le lien, et sait maintenant comment s'en servir. */
+  const [prevenu, setPrevenu] = useState(false);
   const { joueur } = synchro;
 
   if (joueur === null && !essai) {
@@ -42,7 +50,17 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         api={api}
         fermeLocale={() => synchro.fermePourNouveauCompte()}
         sessionFinie={lireDernierJoueur(stockage) !== null}
+        invitation={invitation}
+        onSansInvitation={() => {
+          oublierInvitation();
+          setInvitation(null);
+        }}
         onCree={(r) => {
+          if (invitation !== null) {
+            oublierInvitation();
+            setInvitation(null);
+            setAEquiper(appareilAEquiper());
+          }
           noterBienvenue('creation');
           synchro.compteCree(r.session, r.joueur, r.ferme, r.revision);
         }}
@@ -54,19 +72,27 @@ export function Portail({ stockage }: { stockage: Stockage }) {
     );
   }
   return (
-    <ChoixJeu
-      joueur={joueur}
-      api={api}
-      stockage={stockage}
-      onDeconnecter={() => {
-        // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore
-        // (ferme quittée sans réseau) part d'abord ; sinon elle reste en copie de secours.
-        void apres(synchro.finir(), () => {
-          // Session expirée pendant l'envoi : déjà déconnecté, et la ferme attend le retour du
-          // joueur sur l'appareil. La vider perdrait ce qui n'est pas parti.
-          if (synchro.joueur !== null) void synchro.sortir({ viderAppareil: true });
-        });
-      }}
-    />
+    <>
+      <ChoixJeu
+        joueur={joueur}
+        api={api}
+        stockage={stockage}
+        onDeconnecter={() => {
+          // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore
+          // (ferme quittée sans réseau) part d'abord ; sinon elle reste en copie de secours.
+          void apres(synchro.finir(), () => {
+            // Session expirée pendant l'envoi : déjà déconnecté, et la ferme attend le retour du
+            // joueur sur l'appareil. La vider perdrait ce qui n'est pas parti.
+            if (synchro.joueur !== null) void synchro.sortir({ viderAppareil: true });
+          });
+        }}
+      />
+      {invitation !== null && joueur && !prevenu && (
+        <InvitationPourUnAutre pseudo={joueur.pseudo} onFermer={() => setPrevenu(true)} />
+      )}
+      {aEquiper && joueur && (
+        <Installer appareil={aEquiper} pseudo={joueur.pseudo} onFermer={() => setAEquiper(null)} />
+      )}
+    </>
   );
 }

@@ -368,6 +368,8 @@ describe('administration', () => {
       ecran: null,
       version: 'abc',
       lu: false,
+      fait: false,
+      reponse: null,
       creeLe: quand,
     };
     expect(ListeAvisSchema.parse({ avis: [avis] }).avis[0]).toEqual(avis);

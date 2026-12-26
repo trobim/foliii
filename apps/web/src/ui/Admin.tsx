@@ -1,9 +1,12 @@
-import { deuxPoints, langue, LOCALES } from '@foliii/langues';
+import { deuxPoints } from '@foliii/langues';
 import { useEffect, useRef, useState } from 'react';
 import { JEUX, TEXTES } from '@foliii/content';
-import { clePseudo } from '@foliii/protocol';
+import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
+import { Cadeaux, Choix } from './AdminCadeaux';
+import { copier, InvitationNeuve } from './AdminInviter';
 import type { Api } from './api';
+import { dateCourte, depuisQuand, depuisQuandSeul } from './dates';
 import { texteErreur, type ErreurCompte } from './Compte';
 import { EnTete } from './Fenetre';
 import { AvatarCochon } from './DessinsCourrier';
@@ -21,22 +24,11 @@ export type ApiAdmin = Pick<
   | 'listerInvitations'
   | 'listerJoueurs'
   | 'listerAvis'
-  | 'marquerLu'
+  | 'repondreAvis'
+  | 'avisFait'
+  | 'envoyerCadeau'
   | 'redonnerCode'
 >;
-
-/** Date courte d'une ligne (jour et mois, année si on la demande), dans le fuseau de l'appareil. */
-const dateCourte = (iso: string, year?: 'numeric') =>
-  new Date(iso).toLocaleDateString(LOCALES[langue()], { day: 'numeric', month: 'short', year });
-
-const JOUR_MS = 24 * 60 * 60 * 1000;
-const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-
-/** « aujourd'hui », « hier », « il y a 3 jours »… dans la langue du joueur. */
-export function depuisQuand(iso: string, maintenant = new Date()): string {
-  const jours = Math.max(0, Math.round((minuit(maintenant) - minuit(new Date(iso))) / JOUR_MS));
-  return new Intl.RelativeTimeFormat(LOCALES[langue()], { numeric: 'auto' }).format(-jours, 'day');
-}
 
 type Invitation = ListeInvitations['invitations'][number];
 
@@ -44,16 +36,6 @@ export function etatInvitation(i: Invitation): string {
   if (i.etat === 'libre') return A.etats.libre;
   if (i.etat === 'expiree') return A.etats.expire;
   return remplir(A.etats.utilise, { pseudo: i.utiliseePar ?? '?' });
-}
-
-/** Copie dans le presse-papiers ; rend faux si le navigateur refuse. */
-async function copier(texte: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(texte);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function Erreur({ erreur }: { erreur: ErreurCompte | null }) {
@@ -134,19 +116,20 @@ function Invitations({ api }: { api: ApiAdmin }) {
 
   return (
     <div className="admin-section">
-      <p className="admin-vide">{A.inviterAide}</p>
+      {nouveau ? (
+        <InvitationNeuve key={nouveau} code={nouveau} />
+      ) : (
+        <p className="admin-vide">{A.inviterAide}</p>
+      )}
       <button
         type="button"
-        className="bouton dialogue-bouton principal admin-principal"
+        className={`bouton dialogue-bouton admin-principal ${nouveau ? 'secondaire' : 'principal'}`}
         disabled={envoi}
         aria-busy={envoi}
         onClick={() => void generer()}
       >
         {A.nouveauCode}
       </button>
-      {nouveau && (
-        <CodeNeuf key={nouveau} code={nouveau} aide={A.codeUneFois} testId="admin-code-nouveau" />
-      )}
       <Erreur erreur={erreur} />
       {!liste && !erreur && <Chargement />}
       {liste && liste.length === 0 && <p className="admin-vide">{A.aucuneInvitation}</p>}
@@ -175,57 +158,142 @@ interface PropsAvis {
   api: ApiAdmin;
   liste: AvisRecu[] | null;
   panne: ErreurCompte | null;
-  onLu: (id: AvisRecu['id']) => void;
+  onChange: (id: AvisRecu['id'], suite: Partial<AvisRecu>) => void;
 }
 
-function ListeDesAvis({ api, liste, panne, onLu }: PropsAvis) {
-  const [refus, setErreur] = useState<ErreurCompte | null>(null);
-  const erreur = refus ?? panne;
-  /** Avis en train d'être marqué lu (son bouton est grisé). */
-  const [enCours, setEnCours] = useState<AvisRecu['id'] | null>(null);
+const ONGLETS = ['nouveaux', 'lus', 'faits'] as const;
+type Onglet = (typeof ONGLETS)[number];
+const ongletDe = (a: AvisRecu): Onglet => (a.fait ? 'faits' : a.lu ? 'lus' : 'nouveaux');
 
-  const lu = async (id: AvisRecu['id']) => {
-    setEnCours(id);
-    const r = await api.marquerLu(id);
-    setEnCours(null);
-    if (r.ok) onLu(id);
-    else setErreur(r.erreur);
+/** Un avis, la réponse envoyée ou à écrire, et « Fait ». */
+function UnAvis({
+  api,
+  avis: a,
+  onChange,
+}: { avis: AvisRecu } & Pick<PropsAvis, 'api' | 'onChange'>) {
+  /** Ce qu'on est en train d'écrire ; null : pas encore touché « Répondre ». */
+  const [brouillon, setBrouillon] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<ErreurCompte | null>(null);
+
+  const faire = async (appel: Promise<{ ok: true } | { ok: false; erreur: ErreurCompte }>) => {
+    setEnvoi(true);
+    setErreur(null);
+    const r = await appel;
+    setEnvoi(false);
+    if (!r.ok) setErreur(r.erreur);
+    return r.ok;
+  };
+  const repondre = async () => {
+    const texte = brouillon?.trim() ?? '';
+    if (await faire(api.repondreAvis(a.id, texte))) onChange(a.id, { lu: true, reponse: texte });
+  };
+  const fait = async () => {
+    if (await faire(api.avisFait(a.id))) onChange(a.id, { lu: true, fait: true });
   };
 
   return (
-    <div className="admin-section">
+    <li className="admin-avis">
+      <p className="admin-avis-tete">
+        <IconeHumeur humeur={a.humeur} classe="admin-humeur" />
+        <span className="admin-joueur-infos">
+          <strong className="admin-joueur-pseudo">{a.pseudo}</strong>
+          <span className="admin-date">{depuisQuandSeul(a.creeLe)}</span>
+        </span>
+      </p>
+      <p className="admin-avis-humeur">
+        {T.avis.humeurs[a.humeur]} · {sujetAvis(a.ecran)}
+      </p>
+      {a.texte && <p className="admin-avis-texte">{a.texte}</p>}
+      {a.reponse !== null && (
+        <p className="lettre-bulle lettre-admin">
+          <span className="lettre-qui">{A.taReponse}</span>
+          {a.reponse}
+        </p>
+      )}
+      {a.reponse === null && brouillon !== null && (
+        <textarea
+          className="champ-saisie avis-texte"
+          aria-label={A.taReponse}
+          placeholder={A.taReponse}
+          value={brouillon}
+          maxLength={LETTRE_MAX_CARACTERES}
+          rows={2}
+          autoFocus
+          onChange={(e) => setBrouillon(e.target.value)}
+        />
+      )}
       <Erreur erreur={erreur} />
-      {!liste && !erreur && <Chargement />}
-      {liste && liste.length === 0 && <p className="admin-vide">{A.aucunAvis}</p>}
-      {liste && liste.length > 0 && (
+      {!(a.fait && a.reponse !== null) && (
+        <div className="admin-avis-boutons">
+          {a.reponse === null &&
+            (brouillon === null ? (
+              <button
+                type="button"
+                className="bouton dialogue-bouton secondaire"
+                onClick={() => setBrouillon('')}
+              >
+                {A.repondre}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="bouton dialogue-bouton principal"
+                disabled={envoi || brouillon.trim() === ''}
+                aria-busy={envoi}
+                onClick={() => void repondre()}
+              >
+                {T.boutons.envoyer}
+              </button>
+            ))}
+          {!a.fait && (
+            <button
+              type="button"
+              className="bouton dialogue-bouton secondaire admin-fait"
+              disabled={envoi}
+              onClick={() => void fait()}
+            >
+              {A.fait}
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function ListeDesAvis({ api, liste, panne, onChange }: PropsAvis) {
+  const [onglet, setOnglet] = useState<Onglet>('nouveaux');
+  /** Répondu à l'instant : il reste sous les yeux jusqu'au prochain onglet. */
+  const [reste, setReste] = useState<AvisRecu['id'] | null>(null);
+  const montres = liste?.filter((a) => ongletDe(a) === onglet || (a.id === reste && !a.fait));
+
+  return (
+    <div className="admin-section">
+      <Choix
+        nom={A.avis}
+        valeur={onglet}
+        options={ONGLETS.map((v) => ({ v, texte: A.onglets[v] }))}
+        onChoisir={(v) => {
+          setOnglet(v);
+          setReste(null);
+        }}
+      />
+      <Erreur erreur={panne} />
+      {!liste && !panne && <Chargement />}
+      {montres?.length === 0 && <p className="admin-vide">{A.aucunAvis}</p>}
+      {montres && montres.length > 0 && (
         <ul className="admin-liste" data-testid="admin-avis">
-          {liste.map((a) => (
-            <li key={String(a.id)} className={`admin-avis${a.lu ? ' lu' : ''}`}>
-              <IconeHumeur humeur={a.humeur} classe="admin-humeur" />
-              <div className="admin-avis-corps">
-                <p className="admin-avis-tete">
-                  <strong>{a.pseudo}</strong>
-                  <span className="admin-date">{dateCourte(a.creeLe)}</span>
-                  {!a.lu && <span className="admin-nouveau">{A.nonLu}</span>}
-                </p>
-                <p className="admin-avis-humeur">
-                  {T.avis.humeurs[a.humeur]} · {sujetAvis(a.ecran)}
-                </p>
-                {a.texte && <p className="admin-avis-texte">{a.texte}</p>}
-              </div>
-              {!a.lu && (
-                <button
-                  type="button"
-                  className="bouton dialogue-bouton secondaire admin-lu"
-                  aria-label={A.marquerLu}
-                  disabled={enCours === a.id}
-                  aria-busy={enCours === a.id}
-                  onClick={() => void lu(a.id)}
-                >
-                  {T.boutons.lu}
-                </button>
-              )}
-            </li>
+          {montres.map((a) => (
+            <UnAvis
+              key={String(a.id)}
+              api={api}
+              avis={a}
+              onChange={(id, suite) => {
+                setReste(id);
+                onChange(id, suite);
+              }}
+            />
           ))}
         </ul>
       )}
@@ -244,12 +312,7 @@ interface PropsJoueurs {
   onInviter: () => void;
 }
 
-/** Seul sur sa ligne : avec une majuscule. */
-function quandVu(j: JoueurVu): string {
-  if (j.vuLe === null) return A.jamaisVu;
-  const quand = depuisQuand(j.vuLe);
-  return quand.charAt(0).toLocaleUpperCase(LOCALES[langue()]) + quand.slice(1);
-}
+const quandVu = (j: JoueurVu) => (j.vuLe === null ? A.jamaisVu : depuisQuandSeul(j.vuLe));
 
 function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: PropsJoueurs) {
   const trouves = liste?.filter((j) => clePseudo(j.pseudo).includes(clePseudo(cherche)));
@@ -286,14 +349,14 @@ function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: Pr
               <li key={j.id}>
                 <button type="button" className="bouton admin-joueur" onClick={() => onChoisir(j)}>
                   <AvatarCochon cle={j.id} />
-                  <span className="admin-joueur-nom">
-                    {j.pseudo}
+                  <span className="admin-joueur-infos">
+                    <span className="admin-joueur-pseudo">{j.pseudo}</span>
                     <span className="admin-date">{quandVu(j)}</span>
-                  </span>
-                  <span className="admin-jeux">
-                    {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
-                      <IconeJeu key={id} jeu={id} classe="" nom={nom} />
-                    ))}
+                    <span className="admin-jeux">
+                      {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
+                        <IconeJeu key={id} jeu={id} classe="" nom={nom} />
+                      ))}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -306,7 +369,15 @@ function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: Pr
 }
 
 /** Un joueur : sa dernière partie, son niveau dans chaque jeu, et un nouveau code secret s'il l'a perdu. */
-function FicheJoueur({ api, joueur }: { api: ApiAdmin; joueur: JoueurVu }) {
+function FicheJoueur({
+  api,
+  joueur,
+  onOffrir,
+}: {
+  api: ApiAdmin;
+  joueur: JoueurVu;
+  onOffrir: () => void;
+}) {
   const [code, setCode] = useState<string | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -363,6 +434,13 @@ function FicheJoueur({ api, joueur }: { api: ApiAdmin; joueur: JoueurVu }) {
           testId="admin-code-temporaire"
         />
       )}
+      <button
+        type="button"
+        className="bouton dialogue-bouton secondaire admin-principal"
+        onClick={onOffrir}
+      >
+        {A.offrir}
+      </button>
     </div>
   );
 }
@@ -372,11 +450,11 @@ interface Props {
   onFermer: () => void;
 }
 
-type EcranAdmin = 'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis';
+type EcranAdmin = 'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis' | 'cadeaux' | 'offrir';
 
 /**
  * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
- * ses tuiles, puis les joueurs (inviter, fiche d'un joueur) et les avis. Sur une tablette, les
+ * ses tuiles, puis les joueurs (inviter, fiche d'un joueur), les avis et les cadeaux. Sur une tablette, les
  * tuiles restent à gauche. Le serveur refuse tout à un compte qui n'est pas admin.
  */
 export function Admin({ api, onFermer }: Props) {
@@ -417,13 +495,26 @@ export function Admin({ api, onFermer }: Props) {
     inviter: A.inviter,
     joueur: choisi?.pseudo ?? A.joueurs,
     avis: A.avis,
+    cadeaux: A.cadeaux,
+    offrir: A.offrir,
   };
-  const dansJoueurs = ecran === 'inviter' || ecran === 'joueur';
+  /** L'écran d'avant, et la tuile dont on vient. */
+  const avant: Record<EcranAdmin, EcranAdmin | null> = {
+    accueil: null,
+    joueurs: 'accueil',
+    inviter: 'joueurs',
+    joueur: 'joueurs',
+    offrir: 'joueur',
+    avis: 'accueil',
+    cadeaux: 'accueil',
+  };
+  const retour = avant[ecran];
+  const tuile = ecran === 'avis' || ecran === 'cadeaux' ? ecran : 'joueurs';
   return (
     <div className="voile voile-carnet">
       <div
         ref={carte}
-        className={`carnet admin${dansJoueurs ? '' : ' admin-racine'}`}
+        className={`carnet admin${retour === null || retour === 'accueil' ? ' admin-racine' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={titres[ecran]}
@@ -434,18 +525,14 @@ export function Admin({ api, onFermer }: Props) {
           titre={titres[ecran]}
           nomFermer={T.boutons.fermer}
           onFermer={onFermer}
-          retour={
-            ecran === 'accueil'
-              ? undefined
-              : { nom: A.retour, onRetour: () => setEcran(dansJoueurs ? 'joueurs' : 'accueil') }
-          }
+          retour={retour === null ? undefined : { nom: A.retour, onRetour: () => setEcran(retour) }}
         />
         <div className="admin-corps" data-ecran={ecran}>
           <nav className="admin-accueil" aria-label={A.titre}>
             <button
               type="button"
               className="bouton reglage-jeux admin-tuile"
-              aria-current={ecran !== 'avis' ? 'page' : undefined}
+              aria-current={tuile === 'joueurs' ? 'page' : undefined}
               onClick={() => setEcran('joueurs')}
             >
               <IconeCommune nom="joueurs" />
@@ -454,7 +541,7 @@ export function Admin({ api, onFermer }: Props) {
             <button
               type="button"
               className="bouton reglage-jeux admin-tuile"
-              aria-current={ecran === 'avis' ? 'page' : undefined}
+              aria-current={tuile === 'avis' ? 'page' : undefined}
               onClick={() => setEcran('avis')}
             >
               <IconeCommune nom="avis" />
@@ -465,6 +552,15 @@ export function Admin({ api, onFermer }: Props) {
                   {nonLus}
                 </span>
               )}
+            </button>
+            <button
+              type="button"
+              className="bouton reglage-jeux admin-tuile"
+              aria-current={tuile === 'cadeaux' ? 'page' : undefined}
+              onClick={() => setEcran('cadeaux')}
+            >
+              <IconeCommune nom="cadeau" />
+              {A.cadeaux}
             </button>
           </nav>
           <div className="carnet-panneau admin-panneau">
@@ -482,14 +578,28 @@ export function Admin({ api, onFermer }: Props) {
               />
             )}
             {ecran === 'inviter' && <Invitations api={api} />}
-            {ecran === 'joueur' && choisi && <FicheJoueur api={api} joueur={choisi} />}
+            {ecran === 'joueur' && choisi && (
+              <FicheJoueur api={api} joueur={choisi} onOffrir={() => setEcran('offrir')} />
+            )}
+            {ecran === 'cadeaux' && (
+              <Cadeaux key="tous" api={api} joueurs={joueurs} panneJoueurs={panneJoueurs} pour="" />
+            )}
+            {ecran === 'offrir' && choisi && (
+              <Cadeaux
+                key={choisi.id}
+                api={api}
+                joueurs={joueurs}
+                panneJoueurs={panneJoueurs}
+                pour={choisi.id}
+              />
+            )}
             {ecran === 'avis' && (
               <ListeDesAvis
                 api={api}
                 liste={avis}
                 panne={panneAvis}
-                onLu={(id) =>
-                  setAvis((l) => l?.map((a) => (a.id === id ? { ...a, lu: true } : a)) ?? null)
+                onChange={(id, suite) =>
+                  setAvis((l) => l?.map((a) => (a.id === id ? { ...a, ...suite } : a)) ?? null)
                 }
               />
             )}

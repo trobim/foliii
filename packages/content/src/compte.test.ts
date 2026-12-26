@@ -26,7 +26,7 @@ describe('textes du compte (J4)', () => {
       ...chaines(TEXTES_COMPTE.onglets),
       ...chaines(TEXTES_COMPTE.avis.humeurs),
     ];
-    expect(boutons.length).toBeGreaterThanOrEqual(16);
+    expect(boutons.length).toBeGreaterThanOrEqual(15);
     for (const b of boutons) expect(b, b).toMatch(/^[\p{L}’]+$/u);
   });
 

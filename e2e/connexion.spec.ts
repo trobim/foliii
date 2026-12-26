@@ -209,6 +209,78 @@ test('créer un compte demande un code d’invitation valable', async ({ page })
   await entrerDansLaFerme(page, 'Zozo-12');
 });
 
+test('le lien d’une invitation : compte sans taper le code, puis Foliii sur le téléphone @fumee', async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const verifier = async (zone: string) => {
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const axe = await new AxeBuilder({ page }).include(zone).analyze();
+    expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+  };
+  await fauxServeur(page);
+  await page.goto(`/#i=${INVITATION}&l=fr`);
+  await expect(page.getByTestId('connexion')).toContainText('Tu as une invitation !');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  const f = page.getByTestId('compte-creer');
+  await expect(f.getByLabel('Code d’invitation')).toHaveCount(0);
+  await verifier('[data-testid=connexion]');
+  await page.screenshot({ path: 'test-results/invitation.png' });
+  await f.getByLabel('Pseudo', { exact: true }).fill('Zozo-12');
+  await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
+  await f.getByLabel('Encore une fois', { exact: true }).fill(SECRET);
+  await f.locator('button[type=submit]').click();
+  const installer = page.getByRole('dialog', { name: /^Mets Foliii sur ton/ });
+  await expect(installer.getByRole('listitem')).toHaveCount(3);
+  await verifier('.fenetre-installer');
+  await page.screenshot({ path: 'test-results/installer.png' });
+  expect(new URL(page.url()).hash).toBe('');
+
+  // Le navigateur propose l'installation : un seul bouton remplace les gestes.
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(e, {
+      prompt: () => Promise.resolve(),
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(e);
+  });
+  await page.screenshot({ path: 'test-results/installer-bouton.png' });
+  await installer.getByRole('button', { name: 'Installer' }).click();
+  await expect(installer).toBeHidden();
+  await expect(choix(page)).toBeVisible();
+});
+
+test('un joueur connecté ouvre une invitation : on lui dit de se déconnecter', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await expect(choix(page)).toBeVisible();
+  // Collé dans la page déjà ouverte.
+  await page.evaluate((code) => (location.hash = `i=${code}&l=tr`), INVITATION);
+  const fenetre = page.getByRole('dialog', { name: 'Tu as une invitation !' });
+  await expect(fenetre).toContainText('déconnecte-toi dans le menu');
+  await page.keyboard.press('Escape');
+  await expect(fenetre).toBeHidden();
+});
+
+test('une invitation qui ne marche plus : le champ revient ; « J’ai déjà un compte » mène à Entrer', async ({
+  page,
+}) => {
+  await fauxServeur(page);
+  await page.goto('/#i=VIEUX-CODE');
+  const f = page.getByTestId('compte-creer');
+  await f.getByLabel('Pseudo', { exact: true }).fill('Zozo-12');
+  await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
+  await f.getByLabel('Encore une fois', { exact: true }).fill(SECRET);
+  await f.locator('button[type=submit]').click();
+  await expect(page.getByTestId('connexion')).toContainText('Ce code d’invitation ne marche pas.');
+  await expect(f.getByLabel('Code d’invitation')).toHaveValue('VIEUX-CODE');
+  await page.getByRole('button', { name: 'J’ai déjà un compte' }).click();
+  await expect(page.getByTestId('compte-entrer')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+});
+
 test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène depuis la ferme, « Se déconnecter » de là', async ({
   page,
 }) => {
@@ -339,9 +411,11 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   const serveur = await fauxServeur(page);
   await dejaConnecte(page);
   await page.goto('/');
-  const bouton = page.getByRole('button', { name: 'Ton avis', exact: true });
+  const bouton = page.getByRole('button', { name: 'Messages', exact: true });
   await page.screenshot({ path: 'test-results/avis-bouton.png' });
   await bouton.click();
+  const donner = page.getByRole('button', { name: 'Donner ton avis' });
+  await donner.click();
   const carte = page.getByRole('dialog', { name: 'Ton avis' });
   await carte.getByRole('radio', { name: 'J’adore' }).click();
   await carte.getByRole('button', { name: 'Popcorn Pop' }).click();
@@ -371,6 +445,7 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
 
   // Le jeu est facultatif : un second appui l'enlève, et l'avis vaut pour tout Foliii.
   await bouton.click();
+  await donner.click();
   await carte.getByRole('radio', { name: 'Bug' }).click();
   const metal = carte.getByRole('button', { name: 'Popcorn Metal' });
   await metal.click();
@@ -379,11 +454,74 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   await merci.getByRole('button', { name: 'OK', exact: true }).click();
   expect(serveur.avis[1]).toEqual({ humeur: 'bug', texte: '', ecran: 'accueil' });
 
-  // Échap referme aussi.
+  // Échap revient au menu, puis le referme.
   await bouton.click();
+  await donner.click();
   await expect(carte).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(carte).toBeHidden();
+  await expect(donner).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(donner).toBeHidden();
+  await expect(bouton).toBeFocused();
+});
+
+test('messages : la réponse et le cadeau de l’admin, puis le cadeau arrive à la ferme @fumee', async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await fauxServeur(page);
+  const creeLe = new Date().toISOString();
+  const lettre = { de: 'Trobim', creeLe, lue: false, avis: null, cadeau: null };
+  const lues: string[] = [];
+  await page.route('**/api/lettres**', (r) =>
+    r.fulfill({
+      json: {
+        lettres: [
+          { ...lettre, id: 3, texte: 'Bravo !', cadeau: { quoi: 'pieces', nombre: 200 } },
+          {
+            ...lettre,
+            id: 2,
+            texte: 'Réparé !',
+            avis: { humeur: 'bug', texte: 'Le nid clignote' },
+          },
+          { ...lettre, id: 1, texte: '', lue: true, cadeau: { quoi: 'indices', nombre: 2 } },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/lettres/indices', (r) => r.fulfill({ json: { indices: [[1, 2]] } }));
+  await page.route('**/api/lettres/*/lue', (r) => {
+    lues.push(new URL(r.request().url()).pathname);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Messages, 2 nouveaux' }).click();
+  const fenetre = page.getByRole('dialog');
+  await expect(fenetre.getByRole('listitem')).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.screenshot({ path: 'test-results/messages.png' });
+  const axe = await new AxeBuilder({ page }).include('.fenetre-messages').analyze();
+  expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+
+  await fenetre.getByRole('button', { name: /^Réponse/ }).click();
+  await expect(fenetre).toContainText('Le nid clignote');
+  await expect(fenetre).toContainText('Réparé !');
+  await page.screenshot({ path: 'test-results/messages-reponse.png' });
+  await fenetre.getByRole('button', { name: 'OK' }).click();
+  await fenetre.getByRole('button', { name: /^Cadeau.*Nouveau/ }).click();
+  await expect(fenetre).toContainText('200 pièces');
+  await page.screenshot({ path: 'test-results/messages-cadeau.png' });
+  await fenetre.getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('button', { name: 'Messages', exact: true })).toBeFocused();
+  expect(lues).toEqual(['/api/lettres/2/lue', '/api/lettres/3/lue']);
+  // Les indices sont notés pour Popcorn Machine.
+  const notes = await page.evaluate(() => localStorage.getItem('foliii.lettres.v1'));
+  expect(JSON.parse(notes!).indices).toEqual([[1, 2]]);
+
+  await entrerDansLaFerme(page);
+  await expect(page.getByText('Un cadeau pour toi : 200 pièces !')).toBeVisible();
 });
 
 test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @fumee', async ({
@@ -391,10 +529,26 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
 }) => {
   await fauxServeur(page);
   const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
+  const cadeaux: unknown[] = [];
+  let lu = false;
+  await page.addInitScript(() => {
+    navigator.share = (d) => {
+      Object.assign(window, { partage: d?.text });
+      return Promise.resolve();
+    };
+  });
   await page.route('**/api/admin/**', (r) => {
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (chemin.includes('/avis/')) {
+      lu = true;
+      return r.fulfill({ json: { ok: true } });
+    }
+    if (chemin.endsWith('/cadeaux')) {
+      cadeaux.push(r.request().postDataJSON());
+      return r.fulfill({ status: 201, json: { joueurs: 1 } });
+    }
     if (r.request().method() === 'POST')
       return r.fulfill({ status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } });
     const maintenant = new Date().toISOString();
@@ -414,7 +568,9 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
             texte: 'Trop bien',
             ecran: 'machine',
             version: null,
-            lu: false,
+            lu,
+            fait: lu,
+            reponse: null,
             creeLe: maintenant,
           },
         ],
@@ -424,8 +580,12 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await dejaConnecte(page, true);
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Compte de Trobim', exact: true });
-  await menu.click();
-  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  // Un avis attend : le chiffre se voit sur l'engrenage, puis sur la ligne « Admin ».
+  const attend = page.getByRole('button', { name: 'Compte de Trobim, Avis : 1' });
+  await expect(attend).toHaveText('1');
+  await attend.click();
+  await page.screenshot({ path: 'test-results/admin-chiffre.png' });
+  await page.getByRole('button', { name: /^Admin.*1$/ }).click();
   const outils = page.getByTestId('admin');
   // Tablette : la liste des joueurs est déjà là, à droite des tuiles.
   await expect(outils.getByTestId('admin-joueurs')).toBeVisible({
@@ -447,11 +607,36 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   const axe = await new AxeBuilder({ page }).include('[data-testid=admin]').analyze();
   expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
 
+  // Lui offrir 200 pièces.
+  await fiche.getByRole('button', { name: 'Offrir un cadeau' }).click();
+  await outils.getByRole('button', { name: '200' }).click();
+  await outils.getByRole('textbox', { name: 'Un petit mot' }).fill('Bon anniversaire !');
+  await outils.getByRole('button', { name: 'Envoyer à Lina' }).click();
+  await expect(outils.getByText('C’est parti ! 1 joueur.')).toBeVisible();
+  expect(cadeaux).toEqual([
+    {
+      envoi: expect.any(String),
+      joueurId: LINA,
+      texte: 'Bon anniversaire !',
+      cadeau: { quoi: 'pieces', nombre: 200 },
+    },
+  ]);
+  await outils.getByRole('button', { name: 'Retour' }).click();
+
   // Inviter : un code tout neuf.
   await outils.getByRole('button', { name: 'Retour' }).click();
   await outils.getByRole('button', { name: 'Inviter' }).click();
   await outils.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
+  // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
+  await expect(outils.getByRole('button', { name: 'Partager' })).toBeFocused();
+  await outils.getByRole('button', { name: 'Türkçe' }).click();
+  await expect(outils.getByText('Davetini aç')).toContainText('/#i=FOLIII-AB12-CD34-EF56&l=tr');
+  await outils.getByRole('button', { name: 'Partager' }).click();
+  expect(await page.evaluate(() => (window as unknown as { partage: string }).partage)).toContain(
+    'Davetini aç',
+  );
+  await page.screenshot({ path: 'test-results/admin-inviter.png', fullPage: true });
 
   // Les avis.
   await outils.getByRole('button', { name: 'Retour' }).click();
@@ -460,8 +645,15 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   if (!(await avis.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
   await avis.click();
   await expect(outils.getByText('Trop bien')).toBeVisible();
+  await outils.getByRole('button', { name: 'Répondre' }).click();
+  await outils.getByRole('textbox', { name: 'Ta réponse' }).fill('Merci Lina !');
+  await outils.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(outils.getByTestId('admin-avis')).toContainText('Ta réponse');
+  await outils.getByRole('button', { name: 'Fait', exact: true }).click();
+  await expect(outils.getByText('Aucun avis ici.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
+  // Plus rien n'attend : le chiffre est parti.
   await expect(menu).toBeFocused();
 
   // Ils ont quitté le menu de la ferme.
