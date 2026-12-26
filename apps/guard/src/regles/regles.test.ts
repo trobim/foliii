@@ -37,6 +37,8 @@ const niveau = (arrivees: Arrivee[], plus: Partial<Niveau> = {}): Niveau => ({
   imprevus: [],
   surprise: 'aucune',
   ambiance: 'jour',
+  monde: 'jardin',
+  terrain: null,
   rochers: [],
   equipe: TOUS,
   arrivees,
@@ -215,7 +217,7 @@ describe('les niveaux', () => {
       'espace',
       'jardin',
     ]);
-    expect(creerNiveau(33).ambiance).toBe('neige');
+    expect(creerNiveau(33).monde).toBe('neige');
   });
   it('un boss au 5, puis tous les dix niveaux', () => {
     const boss = Array.from({ length: 40 }, (_, i) => i + 1).filter((n) =>

@@ -2,7 +2,7 @@
 
     python3 tools/guard/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S12).
+Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S14, PG-F-*).
 Demande numpy, Pillow et scipy.
 """
 
@@ -126,13 +126,38 @@ planche(
     ["pasteque", "pasteque-2", "pasteque-3", "pasteque-4", "trophee", "tranche"],
     cotes={"pasteque": 520, "pasteque-2": 520, "pasteque-3": 520, "pasteque-4": 520},
 )
+planche(
+    "PG-S13-mondes",
+    ["rondin", "nenuphar", "champignon", "neige", "geyser", "jet"],
+    cotes={"rondin": 420, "neige": 260, "geyser": 260, "jet": 460},
+)
+planche(
+    "PG-S14-portails",
+    ["portail-bleu", "portail-orange", "champignon-allume", "yeux", "bonhomme", "vapeur"],
+    cotes={"yeux": 160, "vapeur": 200},
+)
+
+
+def au_contour(d):
+    """Une lueur s'est mêlée au magenta : on ne garde que l'intérieur du trait foncé."""
+    a = np.asarray(d).copy()
+    trait = (a[..., :3].max(axis=2) < 125) & (a[..., 3] > 200)
+    marques, n = ndimage.label(ndimage.binary_closing(np.pad(trait, 12), iterations=4))
+    gros = 1 + int(np.argmax(ndimage.sum(marques > 0, marques, range(1, n + 1))))
+    a[..., 3] = 255 * ndimage.binary_fill_holes(marques == gros)[12:-12, 12:-12]
+    return cadrer(Image.fromarray(a, "RGBA"))
+
+
+ecrire(au_contour(tout["champignon"]), "champignon")
+# Le rondin est dessiné de travers : un pont est droit.
+ecrire(cadrer(tout["rondin"].rotate(-13.5, Image.BICUBIC, expand=True)), "rondin", 420)
 # La lueur du gros grain s'est mêlée au magenta : on s'arrête à son contour.
 grain = np.asarray(tout["petard"]).copy()
 plein = ndimage.binary_fill_holes(grain[..., 3] > 60)
 grain[..., 3] = 255 * ndimage.binary_erosion(plein, iterations=LUEUR)
 tout["petard"] = cadrer(Image.fromarray(grain, "RGBA"))
 ecrire(tout["petard"], "petard", 220)
-for n in ("coeur", "trophee"):
+for n in ("coeur", "trophee", "bonhomme"):
     (IMAGES / f"{n}.webp").unlink()  # dessinés, pas utilisés
 tout["boss"] = cadrer(detourer("PG-S8-boss"))
 ecrire(tout["boss"], "boss", 640)
@@ -140,12 +165,27 @@ logo = cadrer(detourer("PG-S7-logo"))
 ecrire(logo, "logo", 760)
 jardin = Image.open(SOURCE / "PG-S6-jardin.png").convert("RGB")
 ecrire(jardin, "jardin", 1376, qualite=84)
-# La pastèque se garde des deux côtés : la haie de droite, en miroir à la place de la grange.
-droite = jardin.crop((688, 0, 1376, 768))
-ouvert = Image.new("RGB", (1376, 768))
-ouvert.paste(droite.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
-ouvert.paste(droite, (688, 0))
-ecrire(ouvert, "jardin-ouvert", 1376, qualite=84)
+# Les mondes : le haut de la pelouse n'est pas partout à la même hauteur, on l'y ramène.
+HAUT = 0.211
+BAS = 0.93
+(IMAGES / "terrains").mkdir(exist_ok=True)
+for nom, haut in {
+    "foret": 0.211,
+    "minuit": 0.243,
+    "neige": 0.28,
+    "volcan": 0.252,
+    "espace": 0.213,
+}.items():
+    peint = Image.open(SOURCE / f"PG-F-{nom}.png").convert("RGB")
+    l, h = peint.size
+    droit = Image.new("RGB", (1376, 768))
+    y = 0
+    for de, a, vers in ((0, haut, HAUT), (haut, BAS, BAS), (BAS, 1, 1)):
+        bande = peint.crop((0, round(de * h), l, round(a * h)))
+        fin = round(vers * 768)
+        droit.paste(bande.resize((1376, fin - y), Image.LANCZOS), (0, y))
+        y = fin
+    ecrire(droit, nom, 1376, IMAGES / "terrains", 84)
 
 
 # --- Page des jeux : la scène de Popcorn Guard, montée avec les dessins du jeu -------------------

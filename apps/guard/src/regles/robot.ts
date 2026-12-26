@@ -1,6 +1,16 @@
 import { taper } from './epreuves';
-import { avancer, commencer, libre, peutPoser, poser, poserColis, ramasser } from './partie';
-import { COLONNES, ENNEMIS, GARDES, GRAIN, PAS, PASTEQUE, RANGS } from './reglages';
+import {
+  avancer,
+  commencer,
+  libre,
+  peutPoser,
+  poser,
+  poserColis,
+  ramasser,
+  rangVers,
+} from './partie';
+import { COLONNES, ENNEMIS, GARDES, GLACE, GRAIN, PAS, PASTEQUE, RANGS } from './reglages';
+import { rangFutur, rangsUtiles, surGlace, toucherObjet, utile } from './terrains';
 import type { Defenseur, Niveau, Partie } from './types';
 
 /** Façon de jouer du robot : vive (il ne traîne jamais) ou comme un enfant qui découvre. */
@@ -39,9 +49,16 @@ export function conseil(
   const compte = (rang: number, ...q: Defenseur[]) =>
     p.gardes.filter((g) => g.rang === rang && q.includes(g.qui)).length;
   const danger = Array.from({ length: RANGS }, (_, rang) => {
-    const la = p.intrus.filter((e) => (e.qui === 'boss' ? rang > 0 && rang < 4 : e.rang === rang));
+    const la = p.intrus.filter((e) =>
+      e.qui === 'boss' ? rang > 0 && rang < 4 : rangFutur(p, e) === rang,
+    );
     const menace = la.reduce(
-      (s, e) => s + ((e.pv + e.casque) / 9) * (e.x < 5 ? 2 : 1) * (ENNEMIS[e.qui].vitesse / 0.24),
+      (s, e) =>
+        s +
+        ((e.pv + e.casque) / 9) *
+          (e.x < 5 ? 2 : 1) *
+          (ENNEMIS[e.qui].vitesse / 0.24) *
+          (surGlace(p.niveau, e) ? GLACE.vitesse : 1),
       0,
     );
     const force =
@@ -65,7 +82,11 @@ export function conseil(
       if (ou) return ou;
     }
   }
-  const rang = urgent ? pire.rang : [...danger].sort((x, y) => x.force - y.force)[0]!.rang;
+  const rang = urgent
+    ? pire.rang
+    : danger
+        .filter((d) => rangsUtiles(p.niveau).includes(d.rang))
+        .sort((x, y) => x.force - y.force)[0]!.rang;
   const la = danger[rang]!;
   if (!urgent && la.force > 9) return null;
   if (urgent && la.la.some((e) => e.x < 6.5) && a('geant') && compte(rang, 'geant') === 0) {
@@ -122,13 +143,16 @@ function conseilPasteque(p: Partie, joueur: Joueur): ReturnType<typeof conseil> 
 function servir(p: Partie): void {
   const w = p.wagons[0];
   if (!w) return;
+  const roule = w.qui === 'botte' || w.qui === 'touffe' || w.qui === 'petard';
   const presse = Array.from({ length: RANGS }, (_, rang) => {
-    const la = p.intrus.filter((e) => e.rang === rang);
+    // Une boule roule droit ; un garde attend au bout du chemin.
+    const la = p.intrus.filter(
+      (e) => (roule ? rangVers(p, e.rang, e.x, 0) : rangFutur(p, e)) === rang,
+    );
     const force = p.gardes.filter((g) => g.rang === rang && g.qui !== 'geant').length;
     const pv = la.reduce((s, e) => s + e.pv + e.casque, 0);
     return { rang, x: Math.min(COLONNES, ...la.map((e) => e.x)), poids: pv / 9 - force * 1.5 };
   });
-  const roule = w.qui === 'botte' || w.qui === 'touffe' || w.qui === 'petard';
   if (roule) {
     const but = presse.filter((r) => r.x < COLONNES).sort((a, b) => a.x - b.x)[0];
     if (but) poserColis(p, w.id, but.rang, 0);
@@ -151,6 +175,8 @@ export const rythmeDe = (p: Partie, joueur: Joueur): number =>
 export function geste(p: Partie, joueur: Joueur = VIF): void {
   const { genre } = p.niveau;
   if (genre === 'cache') return chercher(p, joueur);
+  const objet = p.objets.findIndex((o) => utile(p, o));
+  if (objet >= 0 && toucherObjet(p, objet)) return;
   if (genre === 'train' || genre === 'quilles') return servir(p);
   const vieux = p.grains.find(
     (g) =>

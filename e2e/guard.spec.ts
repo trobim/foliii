@@ -16,6 +16,7 @@ type Fenetre = Window & {
       popcorn: number;
       grains: { x: number; y: number }[];
       gardes: { qui: string; rang: number; col: number }[];
+      objets: { rang: number; col: number; actif: number }[];
     };
     milieuCase: (rang: number, col: number) => [number, number];
   };
@@ -83,7 +84,7 @@ test('Popcorn Guard : le menu et la pause', async ({ page }) => {
   await page.screenshot({ path: 'test-results/guard-menu.png' });
   await bouton(page, 'Fermer').click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await page.goto('/guard/?niveau=13');
+  await page.goto('/guard/?niveau=61');
   await bouton(page, 'Pause').click();
   await expect(page.getByRole('dialog')).toContainText('Niveau 13');
   await page.screenshot({ path: 'test-results/guard-pause.png' });
@@ -124,7 +125,7 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
   page,
 }) => {
   const tourner = page.getByText('Tourne ton téléphone, le foin t’attend.');
-  await page.goto('/guard/?niveau=13');
+  await page.goto('/guard/?niveau=61');
   await expect(bouton(page, 'Pause')).toBeVisible();
   await expect(tourner).toBeHidden();
   await page.setViewportSize({ width: 412, height: 839 });
@@ -350,5 +351,35 @@ test('Popcorn Guard : les épreuves se jouent au doigt, et le cadeau de Piquou s
   await page.mouse.click(...(await caseDe(page, 2, 6)));
   expect((await partie()).cadeau).toBeNull();
   await page.screenshot({ path: 'test-results/guard-pasteque.png' });
+  expect(erreurs).toEqual([]);
+});
+
+test('Popcorn Guard : chaque monde a son terrain', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  const partie = () => page.evaluate(() => (window as unknown as Fenetre).popcornGuard.partie);
+  for (const [n, titre] of [
+    [13, 'La rivière'],
+    [23, 'Dans le noir'],
+    [33, 'Ça glisse !'],
+    [43, 'Attention, ça chauffe'],
+    [53, 'Les portails'],
+  ] as const) {
+    const decor = page.waitForResponse((r) =>
+      /(foret|minuit|neige|volcan|espace)[^/]*webp/.test(r.url()),
+    );
+    await page.goto(`/guard/?niveau=${n}`);
+    await expect(page.getByRole('heading', { name: titre })).toBeVisible();
+    await decor;
+    await bouton(page, 'OK').click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    if (n === 23) {
+      // Un champignon éteint s'allume au doigt.
+      const { rang, col } = (await partie()).objets[1]!;
+      await page.mouse.click(...(await caseDe(page, rang, col)));
+      expect((await partie()).objets[1]!.actif).toBeGreaterThan(0);
+    }
+    await page.screenshot({ path: `test-results/guard-terrain-${n}.png` });
+  }
   expect(erreurs).toEqual([]);
 });

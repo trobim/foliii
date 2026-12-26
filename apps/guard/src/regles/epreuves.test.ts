@@ -30,6 +30,8 @@ const niveau = (genre: Genre, arrivees: Arrivee[], plus: Partial<Niveau> = {}): 
   genre,
   surprise: 'aucune',
   ambiance: 'jour',
+  monde: 'jardin',
+  terrain: null,
   rochers: [],
   equipe: genre === 'garde' || genre === 'pasteque' ? ['mais', 'bebe', 'geant'] : [],
   arrivees,

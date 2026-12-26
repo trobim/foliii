@@ -4,7 +4,7 @@ Date : 25 décembre 2026.
 
 **Décidé par Fabio** : un quatrième jeu, « la version cochons d'Inde » d'un jeu de défense par rangs. Les méchants sont des aspirateurs, des renards rusés et des carottes zombies. Look dessin animé, « jardin peint » (rendu B) : ni feutrine, ni pixel art. Niveaux sans fin. Le nom Popcorn Guard est une proposition.
 
-**Première version jouable** : un jardin, cinq niveaux faits à la main puis des niveaux sans fin, cinq cochons d'Inde et le maïs, six ennemis et un boss. Les cochons mélangés (deux sur la même case), les jardins des autres mondes et le jardin du jour viennent ensuite.
+**Première version jouable** : un jardin, cinq niveaux faits à la main puis des niveaux sans fin, cinq cochons d'Inde et le maïs, six ennemis et un boss. Les cochons mélangés (deux sur la même case) et le jardin du jour viennent ensuite.
 
 **Pour rester original** : la monnaie est le popcorn qui saute du maïs (pas de soleil ni de tournesol), le tireur est un bébé qui crache des pépins, la dernière défense est une botte de foin qui roule. Personnages, dessins et noms sont les nôtres.
 
@@ -41,12 +41,32 @@ règle par monde (forêt et rivière, minuit et noir, neige et glace, volcan et 
   pardonnés en plus, et le cadeau du jour attend le niveau suivant.
 - Sur la carte, une petite image annonce chaque épreuve.
 
+## Un terrain par monde
+
+Au-delà du jardin, chaque monde a son décor peint et une règle à lui (`apps/guard/src/regles/terrains.ts`),
+aux niveaux normaux, aux boss et au petit train. Il change de forme à chaque niveau.
+
+- **Forêt, la rivière** : tous longent la rive et passent par deux rondins ; on peut poser un garde sur un
+  rondin ou un nénuphar. Seul le Méga-Aspi traverse l'eau.
+- **Minuit, le noir** : à droite, on ne voit que des yeux et les gardes ne visent rien. Un champignon touché
+  s'allume : on voit, et ceux qui sont autour restent éblouis un instant.
+- **Neige, la glace** : deux rangs où l'on file presque deux fois plus vite, chacun avec une boule de neige à
+  faire rouler. Un pépin fait reculer celui qui glisse.
+- **Volcan, les geysers** : ils fument, puis jaillissent et lancent en l'air qui passe dessus. Un doigt sur
+  un geyser qui fume le fait partir au bon moment.
+- **Espace, les portails** : on entre par un rang, on sort par l'autre, pépins et bottes de foin compris. Ils
+  changent de rang de temps en temps, en clignotant avant.
+
+Un terrain gêne et donne en même temps un geste de plus à faire : c'est ce qui empêche les niveaux de se
+ressembler. Les deux robots savent s'en servir et gagnent tous les niveaux de 1 à 120. Pas de brume là où il y
+a un terrain : elle le cacherait. Le décor d'un monde se charge seulement quand on y arrive.
+
 ## La carte des niveaux
 
 Demande de Fabio (25 décembre 2026) : plus colorée, comme celle de Popcorn Pop. Six mondes peints se
 suivent de gauche à droite, dix niveaux chacun : jardin, forêt, minuit, neige, volcan, espace, puis on
 refait le tour. Le chemin suit la même courbe partout, les niveaux s'y posent par calcul
-(`apps/guard/src/ecrans.ts`). Le jardin où l'on joue prend la lumière du monde, pas encore son décor.
+(`apps/guard/src/ecrans.ts`). Chaque monde a aussi son champ de bataille (voir « Un terrain par monde »).
 Les paysages sont assemblés par `tools/guard/carte.py`.
 
 ## Compte, classement et cadeau du jour

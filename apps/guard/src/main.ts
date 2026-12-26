@@ -12,23 +12,32 @@ import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
 import { Compte } from './compte';
 import { dessinerCarte, recentrer } from './ecrans';
-import { adresse, charger, type NomImage } from './images';
+import { adresse, charger, terrain, type NomImage } from './images';
 import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
   aPopcorn,
   creerNiveau,
+  mondeDe,
   etoilesDe,
   popcornEnPlus,
   type Defenseur,
-  type Genre,
   type Niveau,
   type Partie,
 } from './regles';
 import { stockage } from './stockage';
 import { Sons } from './sons';
-import { EPREUVES, MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
+import {
+  EPREUVES,
+  MOTS,
+  NOMS,
+  NOUVEAUTES,
+  SURPRISES,
+  TERRAINS,
+  VICTOIRES,
+  type Nouveaute,
+} from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -289,6 +298,7 @@ function voirCarte(): void {
   niveau = null;
   montrer('carte');
   peindreCarte();
+  terrain(mondeDe(compte.progression.niveau));
   version.arrivee();
 }
 function peindreCarte(): void {
@@ -307,19 +317,24 @@ function voirClassement(): void {
   void classement.montrer(() => compte.classement());
 }
 
-/** Les épreuves déjà expliquées sur cet appareil. En essai, on explique toujours. */
+/** Les épreuves et les terrains déjà expliqués sur cet appareil. En essai, on explique toujours. */
 const cleVues = 'popcorn-guard.epreuves-vues';
-function aPresenter(genre: Genre): Nouveaute[] {
-  if (genre === 'garde') return [];
+function aPresenter({ genre, terrain }: Niveau): Nouveaute[] {
+  return [
+    ...(terrain && jamaisVu(terrain.quoi) ? [TERRAINS[terrain.quoi]] : []),
+    ...(genre !== 'garde' && jamaisVu(genre) ? [EPREUVES[genre]] : []),
+  ];
+}
+function jamaisVu(quoi: string): boolean {
   const vues = (stockage.getItem(cleVues) ?? '').split(',');
-  if (!essai && vues.includes(genre)) return [];
+  if (!essai && vues.includes(quoi)) return false;
   if (!essai)
     try {
-      stockage.setItem(cleVues, [...vues.filter(Boolean), genre].join());
+      stockage.setItem(cleVues, [...vues.filter(Boolean), quoi].join());
     } catch {
       // Plus de place sur l'appareil : on réexpliquera.
     }
-  return [EPREUVES[genre]];
+  return true;
 }
 
 function lancer(numero: number): void {
@@ -350,10 +365,10 @@ function lancer(numero: number): void {
   const cadeau =
     essai || numero === 1 || !aPopcorn(niveau) ? 0 : prendreCadeau(stockage, compte.joueurId);
   scene.ouvrir(niveau, essai ? 0 : cadeau + popcornEnPlus(compte.progression, numero));
-  const surprise = genre === 'garde' ? SURPRISES[niveau.surprise] : EPREUVES[genre].titre;
+  const surprise = genre === 'garde' ? surpriseDe(niveau) : EPREUVES[genre].titre;
   expliquer(
     [
-      ...aPresenter(genre),
+      ...aPresenter(niveau),
       ...(numero === compte.progression.niveau || essai ? (NOUVEAUTES[numero] ?? []) : []),
     ],
     () => {
@@ -427,11 +442,17 @@ const reglages = (): string =>
     )
     .join('')}</div>`;
 
+/** Ce qui rend ce niveau différent : sa surprise, sinon le terrain de son monde. */
+const surpriseDe = ({ surprise, terrain }: Niveau): string =>
+  SURPRISES[surprise] || (terrain ? TERRAINS[terrain.quoi].titre : '');
+
 /** Pause : ce qu'il faut faire, puis reprendre, rejouer ou retourner à la carte. */
 function pause(n: Niveau): void {
   const but: Nouveaute =
     n.genre === 'garde'
-      ? { image: 'botte', titre: SURPRISES[n.surprise] || MOTS.but, texte: MOTS.butTexte }
+      ? n.terrain
+        ? TERRAINS[n.terrain.quoi]
+        : { image: 'botte', titre: SURPRISES[n.surprise] || MOTS.but, texte: MOTS.butTexte }
       : EPREUVES[n.genre];
   ouvrir(
     `<h2>${MOTS.niveau(n.numero)}</h2>

@@ -1,4 +1,4 @@
-import type { NomImage, Planche } from '../images';
+import { terrain, type NomImage, type Planche } from '../images';
 import {
   BOND,
   CACHE,
@@ -23,10 +23,11 @@ import {
   regard,
   rythmeDe,
   taper,
+  toucherObjet,
+  visible,
   toucherDore,
   VIF,
   type Boule,
-  type Boulet,
   type Defenseur,
   type Ennemi,
   type Evenement,
@@ -45,6 +46,16 @@ import {
   versPlateau,
   type Disposition,
 } from './disposition';
+import {
+  courant,
+  CIEL,
+  damier,
+  dessinerObjets,
+  envol,
+  noircir,
+  peindreTerrain,
+  type Pinceau,
+} from './terrain';
 
 /** Hauteur de chaque dessin, en cases. */
 const HAUTEUR: Readonly<Record<Defenseur | Ennemi, number>> = {
@@ -64,7 +75,12 @@ const HAUTEUR: Readonly<Record<Defenseur | Ennemi, number>> = {
   boss: 3.5,
   taupe: 1,
 };
-const HAUTEUR_BOULE: Readonly<Record<Boulet, number>> = { botte: 0.82, touffe: 1.05, petard: 0.86 };
+const HAUTEUR_BOULE: Readonly<Record<Boule['qui'], number>> = {
+  botte: 0.82,
+  touffe: 1.05,
+  petard: 0.86,
+  neige: 0.9,
+};
 const roule = (w: Wagon | undefined): boolean => !!w && w.qui in HAUTEUR_BOULE;
 const RETOUR = 0.35;
 /** Une image qui passe : poussière, ennemi battu, grain ramassé… Positions en pixels. */
@@ -100,7 +116,7 @@ export interface Ecoute {
   marges(): [number, number];
   /** À chaque image : compteur, cartes, avancée. */
   etat(p: Partie, choix: Defenseur | null, wagon: number | null): void;
-  annonce(quoi: 'vague' | 'boss' | 'botte' | 'cher' | 'vent' | 'cadeau' | 'dore'): void;
+  annonce(quoi: 'vague' | 'boss' | 'botte' | 'cher' | 'vent' | 'cadeau' | 'dore' | 'bouge'): void;
   fini(p: Partie): void;
 }
 
@@ -208,26 +224,29 @@ export class Scene {
     c.scale(dpr, dpr);
     const { x, y, l, h } = d.fond;
     const ciel = c.createLinearGradient(0, 0, 0, d.h);
-    ciel.addColorStop(0, '#8fd0ee');
-    ciel.addColorStop(Math.max(0.01, Math.min(0.98, y / d.h)), '#bfe3ef');
-    ciel.addColorStop(Math.max(0.02, Math.min(0.99, (y + 2) / d.h)), '#83b33f');
-    ciel.addColorStop(1, '#5f9330');
+    const [zenith, base, sol] = CIEL[this.partie?.niveau.monde ?? 'jardin'];
+    ciel.addColorStop(0, zenith);
+    ciel.addColorStop(Math.max(0.01, Math.min(0.98, y / d.h)), base);
+    ciel.addColorStop(Math.max(0.02, Math.min(0.99, (y + 2) / d.h)), sol);
+    ciel.addColorStop(1, sol);
     c.fillStyle = ciel;
     c.fillRect(0, 0, d.l, d.h);
-    const jardin = this.images.get(this.pasteque ? 'jardin-ouvert' : 'jardin')!;
+    const jardin = this.jardin(dpr);
     // Écran très large : le bord du jardin se prolonge dans le flou.
     if (x > 0) {
       c.filter = 'blur(12px)';
-      c.drawImage(jardin, 0, 0, 60, 768, -20, y, x + 40, h);
-      c.drawImage(jardin, 1316, 0, 60, 768, d.l - x - 20, y, x + 40, h);
+      const { width: jl, height: jh } = jardin;
+      const bord = jl * 0.044;
+      c.drawImage(jardin, 0, 0, bord, jh, -20, y, x + 40, h);
+      c.drawImage(jardin, jl - bord, 0, bord, jh, d.l - x - 20, y, x + 40, h);
       c.filter = 'none';
     }
     c.drawImage(jardin, x, y, l, h);
-    if (d.debout) this.finirDebout(c, y, y + h);
+    if (d.debout) this.finirDebout(c, y, y + h, base);
     for (let r = 0; r < RANGS; r++)
       for (let k = 0; k < COLONNES; k++) {
         this.tracer(c, k, r);
-        c.fillStyle = (r + k) % 2 ? 'rgba(236, 246, 130, 0.26)' : 'rgba(38, 104, 28, 0.24)';
+        c.fillStyle = damier(this.partie?.niveau.monde ?? 'jardin', r, k);
         c.fill();
       }
     const p = this.partie;
@@ -240,10 +259,7 @@ export class Scene {
     };
     if (p.niveau.ambiance === 'soir') teinte('#ffc794', 'multiply');
     if (p.niveau.ambiance === 'nuit') teinte('#6f8fd6', 'multiply');
-    if (p.niveau.ambiance === 'neige') {
-      teinte('rgba(255,255,255,0.35)', 'saturation');
-      teinte('rgba(226, 240, 255, 0.42)', 'source-over');
-    }
+    peindreTerrain(this.pinceau(c), p.niveau);
     for (const i of p.niveau.rochers) {
       const [px, py] = versEcran(d, (i % COLONNES) + 0.5, Math.floor(i / COLONNES) + 0.9);
       this.dessin(c, 'rocher', px, py, d.cote * 0.8);
@@ -254,13 +270,38 @@ export class Scene {
         this.dessin(c, 'terrier', px, py, d.cote * 0.62 * taille(rang));
       }
   }
+  /** Le dessin du monde. Pour la pastèque : sa haie des deux côtés, à la place de la grange. */
+  private jardin(dpr: number): HTMLImageElement | HTMLCanvasElement {
+    const monde = this.partie?.niveau.monde ?? 'jardin';
+    const img =
+      terrain(monde, () => {
+        if (this.partie?.niveau.monde === monde) this.peindreFond(dpr);
+      }) ?? this.images.get('jardin')!;
+    if (!this.pasteque) return img;
+    const { width: l, height: h } = img;
+    const double = document.createElement('canvas');
+    Object.assign(double, { width: l, height: h });
+    const c = double.getContext('2d')!;
+    c.drawImage(img, l / 2, 0, l / 2, h, l / 2, 0, l / 2, h);
+    c.scale(-1, 1);
+    c.drawImage(img, l / 2, 0, l / 2, h, -l / 2, 0, l / 2, h);
+    return double;
+  }
+  private pinceau(c: CanvasRenderingContext2D): Pinceau {
+    return {
+      c,
+      d: this.d,
+      t: this.calme ? 0 : this.temps,
+      dessin: (...a) => this.dessin(c, ...a),
+    };
+  }
   /** Debout, le jardin ne couvre pas tout : le ciel se fond en haut, une planche porte les cartes. */
-  private finirDebout(c: CanvasRenderingContext2D, haut: number, bas: number): void {
+  private finirDebout(c: CanvasRenderingContext2D, haut: number, bas: number, ciel: string): void {
     const { l, h } = this.d;
     const fondu = c.createLinearGradient(0, haut, 0, haut + 46);
-    fondu.addColorStop(0, '#a5d8ee');
-    fondu.addColorStop(1, 'rgba(165, 216, 238, 0)');
-    c.fillStyle = '#a5d8ee';
+    fondu.addColorStop(0, ciel);
+    fondu.addColorStop(1, `${ciel}00`);
+    c.fillStyle = ciel;
     c.fillRect(0, 0, l, haut + 1);
     c.fillStyle = fondu;
     c.fillRect(0, haut, l, 46);
@@ -494,6 +535,8 @@ export class Scene {
     }
     const c = caseSous(this.d, ...ici);
     if (!c) return;
+    const objet = p.objets.findIndex((o) => o.rang === c.rang && o.col === c.col);
+    if (objet >= 0 && this.faire(() => toucherObjet(p, objet))) return;
     if (this.wagon !== null) return this.poserWagon(c.rang, c.col);
     if (this.choix) {
       this.poserIci(c.rang, c.col);
@@ -559,6 +602,8 @@ export class Scene {
       this.curseur = c;
     } else if (e.key === 'Enter') {
       this.curseur = c;
+      const objet = p.objets.findIndex((o) => o.rang === c.rang && o.col === c.col);
+      if (objet >= 0 && this.faire(() => toucherObjet(p, objet))) return e.preventDefault();
       if (p.niveau.genre === 'cache') this.taperPres(versEcran(this.d, c.col + 0.5, c.rang + 0.4));
       else if (this.wagon !== null || this.prochaineBoule()) this.poserWagon(c.rang, c.col);
       else this.poserIci(c.rang, c.col);
@@ -815,6 +860,30 @@ export class Scene {
         sons.grain();
         break;
       }
+      case 'allume':
+        sons.dore();
+        break;
+      case 'geyser': {
+        const [x, y] = versEcran(d, e.col + 0.5, e.rang + 0.8);
+        this.effets.push({
+          ...this.rien(x, y),
+          img: 'jet',
+          taille: d.cote * 2.1,
+          grossit: 1.25,
+          duree: 0.8,
+        });
+        sons.eclate();
+        break;
+      }
+      case 'portail': {
+        const [x, y] = versEcran(d, e.x, e.rang + 0.9);
+        this.nuage(x, y, 0.7);
+        break;
+      }
+      case 'bouge':
+        this.ecoute.annonce('bouge');
+        sons.dore();
+        break;
       case 'vent':
       case 'dore':
         this.ecoute.annonce(e.quoi);
@@ -916,7 +985,7 @@ export class Scene {
     return [px, py - this.d.cote * 0.18];
   }
   private pieds(i: Intrus): [number, number] {
-    return versEcran(this.d, i.x, (i.qui === 'boss' ? 3 : i.rang) + 0.9);
+    return versEcran(this.d, i.x, (i.qui === 'boss' ? 3 : i.rang) + 0.9 + i.y);
   }
   private bouton(g: Garde): [number, number] {
     const [x, y] = versEcran(this.d, g.col + 0.5, g.rang + 0.9);
@@ -936,15 +1005,20 @@ export class Scene {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.fond, 0, 0);
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pin = this.pinceau(c);
+    const quoi = p.niveau.terrain?.quoi;
+    if (quoi === 'riviere') courant(pin);
+    if (quoi === 'nuit') noircir(pin, p);
     this.viser(p);
     for (let r = 0; r < RANGS; r++) {
       if (!this.pasteque) this.dessinerBotte(p, r);
+      dessinerObjets(pin, p, r);
       for (const g of p.gardes) if (g.rang === r) this.dessinerGarde(g, p);
       // Le boss tient trois rangs : il passe devant ceux du fond, derrière celui de devant.
       for (const e of p.intrus)
         if (e.qui === 'boss' ? r === 3 : e.rang === r) {
           if (p.niveau.genre === 'cache') this.dessinerCache(e);
-          else this.dessinerIntrus(e, p);
+          else if (visible(p, e)) this.dessinerIntrus(e, p);
         }
       if (this.pasteque && r === 2) this.dessinerPasteque(p);
       if (p.dore?.rang === r) this.dessinerDore(p.dore.x, r);
@@ -961,6 +1035,7 @@ export class Scene {
         c.stroke();
       }
     }
+    if (quoi === 'nuit') this.yeux(p);
     if (p.niveau.surprise === 'brume') this.brume();
     if (!this.calme) this.meteo(p);
     if (p.vent > 0) this.vent(p.vent);
@@ -1237,8 +1312,11 @@ export class Scene {
       }
       if (e.pousse) dx = e.sens * Math.abs(Math.sin(this.temps * 9)) * d.cote * 0.12;
       if (p.vent > 0 && e.qui !== 'boss' && e.tenu <= 0) angle = 0.24;
+      if (e.ebloui > 0) angle = Math.sin(this.temps * 18) * 0.07;
+      if (e.vole > 0) angle = this.temps * 9 + e.id;
     } else if (e.tenu > 0) dx = Math.sin(this.temps * 24) * 1.5;
     this.ombre(x, sol, Math.min(h * 0.75, d.cote * (e.qui === 'boss' ? 3 : 0.9)));
+    y -= envol(e.vole) * d.cote;
     if (e.bond > 0) {
       nom = 'renard-bond';
       y -= Math.sin((1 - e.bond / BOND.duree) * Math.PI) * d.cote * 1.05;
@@ -1290,23 +1368,44 @@ export class Scene {
       c.drawImage(this.bouffee, nx - l / 2 + Math.sin(this.temps * 0.5 + k) * 14, ny - l / 2, l, l);
     }
   }
-  /** Lucioles la nuit, flocons dans la neige. */
+  /** Dans le noir, il ne reste que leurs yeux. */
+  private yeux(p: Partie): void {
+    for (const e of p.intrus) {
+      if (visible(p, e)) continue;
+      const [x, y] = this.pieds(e);
+      const cligne = this.calme || (this.temps * 0.6 + e.id * 0.37) % 1 > 0.06 ? 1 : 0.1;
+      const h = this.d.cote * Math.min(1.1, HAUTEUR[e.qui]) * taille(e.rang);
+      this.dessin(this.ctx, 'yeux', x, y - h * 0.62, h * 0.2, 0, 1, cligne);
+    }
+  }
+  /** Lucioles la nuit, flocons dans la neige, feuilles en forêt. */
   private meteo(p: Partie): void {
     const { ctx: c, d } = this;
-    const { ambiance } = p.niveau;
-    if (ambiance === 'nuit' || ambiance === 'neige')
-      for (let k = 0; k < 26; k++) {
-        const neige = ambiance === 'neige';
-        const v = neige ? 34 + (k % 5) * 9 : 5;
-        const x = (k * 197 + Math.sin(this.temps * 0.7 + k) * 26 + d.l) % d.l;
-        const y = (k * 131 + this.temps * v) % d.h;
-        c.fillStyle = neige
-          ? 'rgba(255,255,255,0.85)'
-          : `rgba(255, 240, 130, ${0.35 + 0.35 * Math.sin(this.temps * 2 + k * 2)})`;
+    const { ambiance, monde } = p.niveau;
+    if (monde === 'foret') {
+      for (let k = 0; k < 9; k++) {
+        const x = (k * 197 + Math.sin(this.temps * 0.9 + k * 2) * 40 + d.l) % d.l;
+        const y = (k * 131 + this.temps * (26 + (k % 4) * 8)) % d.h;
+        c.fillStyle = ['#e8662a', '#f2a53a', '#c9482c'][k % 3]!;
         c.beginPath();
-        c.arc(x, y, neige ? 2 + (k % 3) : 3, 0, Math.PI * 2);
+        c.ellipse(x, y, 6, 3, this.temps * 1.5 + k, 0, Math.PI * 2);
         c.fill();
       }
+      return;
+    }
+    const neige = monde === 'neige';
+    if (!neige && ambiance !== 'nuit' && monde !== 'minuit') return;
+    for (let k = 0; k < 26; k++) {
+      const v = neige ? 34 + (k % 5) * 9 : 5;
+      const x = (k * 197 + Math.sin(this.temps * 0.7 + k) * 26 + d.l) % d.l;
+      const y = (k * 131 + this.temps * v) % d.h;
+      c.fillStyle = neige
+        ? 'rgba(255,255,255,0.85)'
+        : `rgba(255, 240, 130, ${0.35 + 0.35 * Math.sin(this.temps * 2 + k * 2)})`;
+      c.beginPath();
+      c.arc(x, y, neige ? 2 + (k % 3) : 3, 0, Math.PI * 2);
+      c.fill();
+    }
   }
   private dessinerEffets(): void {
     const c = this.ctx;

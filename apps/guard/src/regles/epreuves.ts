@@ -11,6 +11,7 @@ import {
   RANGS,
   TRAIN,
 } from './reglages';
+import { traverser } from './terrains';
 import type { Arrivee, Boule, Colis, Intrus, Partie } from './types';
 
 /** Les règles propres au bowling, au petit train, à la pastèque géante et au cache-cache. */
@@ -53,16 +54,20 @@ function choc(p: Partie, b: Boule, e: Intrus): void {
     b.x = Infinity;
     return;
   }
-  // Un pot de fleurs prend le premier choc à la place de la carotte, sauf devant Grosse Touffe.
+  // Un pot de fleurs prend le premier choc à la place de la carotte, sauf devant une grosse boule.
   const coiffe = e.casque > 0;
   if (coiffe) blesser(p, e, e.casque);
-  if (!coiffe || b.qui === 'touffe') blesser(p, e, BOULES[b.qui].degats);
+  if (!coiffe || b.qui !== 'botte') blesser(p, e, BOULES[b.qui].degats);
   if (b.qui === 'botte') b.vy = b.vy ? -b.vy : BOULE.biais * (b.id % 2 ? 1 : -1);
 }
 export function roulerBoules(p: Partie, dt: number): void {
   for (const b of p.boules) {
+    const avant = b.x;
+    const rang = Math.floor(b.y);
     b.x += BOULES[b.qui].vitesse * dt;
     b.y += b.vy * dt;
+    const passe = { rang, x: b.x };
+    if (traverser(p, passe, avant)) b.y += passe.rang - rang;
     if (b.y < 0.5 || b.y > RANGS - 0.5) {
       b.vy = -b.vy;
       b.y = Math.max(0.5, Math.min(RANGS - 0.5, b.y));

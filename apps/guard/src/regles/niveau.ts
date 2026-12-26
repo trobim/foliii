@@ -14,109 +14,103 @@ import {
   TRAIN,
 } from './reglages';
 import { DEBUTANT, VIF, jouerSeul } from './robot';
-import type {
-  Ambiance,
-  Arrivee,
-  Defenseur,
-  Ennemi,
-  Genre,
-  Imprevu,
-  Niveau,
-  Surprise,
-} from './types';
+import { terrainDe } from './terrains';
+import type { Arrivee, Defenseur, Ennemi, Genre, Imprevu, Monde, Niveau, Surprise } from './types';
 
 const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const a = (t: number, qui: Ennemi, rang: number): Arrivee => ({ t, qui, rang });
 
 /** Les cinq premiers niveaux, faits à la main : un nouveau cochon et un nouvel ennemi à la fois. */
-const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'genre' | 'rochers' | 'surprise' | 'imprevus'>[] =
-  [
-    {
-      ambiance: 'jour',
-      equipe: ['mais', 'bebe'],
-      arrivees: [
-        a(20, 'carotte', 2),
-        a(34, 'carotte', 1),
-        a(45, 'carotte', 3),
-        a(55, 'carotte', 2),
-        a(66, 'carotte', 1),
-        a(67, 'carotte', 3),
-        a(70, 'carotte', 2),
-      ],
-      vagues: [64],
-    },
-    {
-      ambiance: 'jour',
-      equipe: ['mais', 'bebe', 'geant'],
-      arrivees: [
-        a(18, 'carotte', 1),
-        a(30, 'robot', 3),
-        a(42, 'carotte', 0),
-        a(50, 'robot', 2),
-        a(58, 'carotte', 4),
-        a(70, 'robot', 1),
-        a(71, 'carotte', 3),
-        a(74, 'robot', 3),
-        a(76, 'carotte', 2),
-        a(78, 'carotte', 0),
-      ],
-      vagues: [68],
-    },
-    {
-      ambiance: 'jour',
-      equipe: ['mais', 'bebe', 'geant', 'mimou'],
-      arrivees: [
-        a(17, 'carotte', 3),
-        a(26, 'carotte', 1),
-        a(36, 'robot', 0),
-        a(44, 'carotte', 4),
-        a(46, 'carotte', 4),
-        a(55, 'carotte', 2),
-        a(56, 'robot', 2),
-        a(72, 'carotte', 0),
-        a(73, 'carotte', 1),
-        a(74, 'carotte', 2),
-        a(75, 'carotte', 3),
-        a(76, 'carotte', 4),
-        a(80, 'robot', 1),
-        a(81, 'robot', 3),
-      ],
-      vagues: [70],
-    },
-    {
-      ambiance: 'soir',
-      equipe: ['mais', 'bebe', 'geant', 'mimou', 'chocolat'],
-      arrivees: [
-        a(20, 'carotte', 2),
-        a(34, 'renard', 1),
-        a(46, 'robot', 3),
-        a(57, 'carotte', 0),
-        a(66, 'renard', 2),
-        a(74, 'carotte', 4),
-        a(90, 'renard', 3),
-        a(92, 'carotte', 1),
-        a(95, 'robot', 0),
-        a(98, 'carotte', 2),
-        a(101, 'carotte', 4),
-      ],
-      vagues: [88],
-    },
-    {
-      ambiance: 'nuit',
-      equipe: TOUS,
-      arrivees: [
-        a(17, 'carotte', 1),
-        a(25, 'robot', 3),
-        a(36, 'renard', 2),
-        a(44, 'carotte', 0),
-        a(46, 'robot', 4),
-        a(68, 'boss', 2),
-        a(82, 'carotte', 0),
-        a(94, 'robot', 4),
-      ],
-      vagues: [66],
-    },
-  ];
+const A_LA_MAIN: readonly Omit<
+  Niveau,
+  'numero' | 'genre' | 'monde' | 'terrain' | 'rochers' | 'surprise' | 'imprevus'
+>[] = [
+  {
+    ambiance: 'jour',
+    equipe: ['mais', 'bebe'],
+    arrivees: [
+      a(20, 'carotte', 2),
+      a(34, 'carotte', 1),
+      a(45, 'carotte', 3),
+      a(55, 'carotte', 2),
+      a(66, 'carotte', 1),
+      a(67, 'carotte', 3),
+      a(70, 'carotte', 2),
+    ],
+    vagues: [64],
+  },
+  {
+    ambiance: 'jour',
+    equipe: ['mais', 'bebe', 'geant'],
+    arrivees: [
+      a(18, 'carotte', 1),
+      a(30, 'robot', 3),
+      a(42, 'carotte', 0),
+      a(50, 'robot', 2),
+      a(58, 'carotte', 4),
+      a(70, 'robot', 1),
+      a(71, 'carotte', 3),
+      a(74, 'robot', 3),
+      a(76, 'carotte', 2),
+      a(78, 'carotte', 0),
+    ],
+    vagues: [68],
+  },
+  {
+    ambiance: 'jour',
+    equipe: ['mais', 'bebe', 'geant', 'mimou'],
+    arrivees: [
+      a(17, 'carotte', 3),
+      a(26, 'carotte', 1),
+      a(36, 'robot', 0),
+      a(44, 'carotte', 4),
+      a(46, 'carotte', 4),
+      a(55, 'carotte', 2),
+      a(56, 'robot', 2),
+      a(72, 'carotte', 0),
+      a(73, 'carotte', 1),
+      a(74, 'carotte', 2),
+      a(75, 'carotte', 3),
+      a(76, 'carotte', 4),
+      a(80, 'robot', 1),
+      a(81, 'robot', 3),
+    ],
+    vagues: [70],
+  },
+  {
+    ambiance: 'soir',
+    equipe: ['mais', 'bebe', 'geant', 'mimou', 'chocolat'],
+    arrivees: [
+      a(20, 'carotte', 2),
+      a(34, 'renard', 1),
+      a(46, 'robot', 3),
+      a(57, 'carotte', 0),
+      a(66, 'renard', 2),
+      a(74, 'carotte', 4),
+      a(90, 'renard', 3),
+      a(92, 'carotte', 1),
+      a(95, 'robot', 0),
+      a(98, 'carotte', 2),
+      a(101, 'carotte', 4),
+    ],
+    vagues: [88],
+  },
+  {
+    ambiance: 'nuit',
+    equipe: TOUS,
+    arrivees: [
+      a(17, 'carotte', 1),
+      a(25, 'robot', 3),
+      a(36, 'renard', 2),
+      a(44, 'carotte', 0),
+      a(46, 'robot', 4),
+      a(68, 'boss', 2),
+      a(82, 'carotte', 0),
+      a(94, 'robot', 4),
+    ],
+    vagues: [66],
+  },
+];
 export const FAITS_MAIN = A_LA_MAIN.length;
 
 export const aBoss = (numero: number): boolean => numero === 5 || numero % 10 === 0;
@@ -130,18 +124,9 @@ export function genreDe(numero: number): Genre {
   return EPREUVES[((numero % 10) / 2 - 1 + tour) % EPREUVES.length]!;
 }
 
-/** Dix niveaux par monde ; après le dernier, on refait le tour. Chacun a sa lumière au jardin. */
+/** Dix niveaux par monde ; après le dernier, on refait le tour. */
 export const NIVEAUX_PAR_MONDE = 10;
-const LUMIERES = {
-  jardin: 'jour',
-  foret: 'soir',
-  minuit: 'nuit',
-  neige: 'neige',
-  volcan: 'soir',
-  espace: 'nuit',
-} as const satisfies Record<string, Ambiance>;
-export type Monde = keyof typeof LUMIERES;
-const ORDRE = Object.keys(LUMIERES) as Monde[];
+const ORDRE: readonly Monde[] = ['jardin', 'foret', 'minuit', 'neige', 'volcan', 'espace'];
 /** Combien de mondes traversés avant ce niveau. */
 export const tourDe = (numero: number): number => Math.floor((numero - 1) / NIVEAUX_PAR_MONDE);
 export const mondeDe = (numero: number): Monde => ORDRE[tourDe(numero) % ORDRE.length]!;
@@ -194,12 +179,15 @@ function essayer(numero: number, essai: number): Niveau {
   const genre = genreDe(numero);
   if (genre !== 'garde') return epreuve(numero, genre, essai);
   const h = new Hasard(graine(numero, 11));
+  const monde = mondeDe(numero);
+  const terrain = terrainDe(numero, monde, genre, aBoss(numero));
   const nouveau = PRESENTES[numero];
   const surprise = respire(numero)
     ? 'pluie'
     : aBoss(numero) || nouveau
       ? 'aucune'
-      : h.choisir(SURPRISES);
+      : // La brume cacherait ce que le terrain a de particulier.
+        h.choisir(SURPRISES.filter((s) => s !== 'brume' || !terrain));
   const rochers =
     surprise === 'rochers'
       ? h
@@ -207,6 +195,7 @@ function essayer(numero: number, essai: number): Niveau {
             Array.from({ length: RANGS * 5 }, (_, i) => Math.floor(i / 5) * COLONNES + (i % 5) + 2),
           )
           .slice(0, 4 + h.entier(3))
+          .filter((i) => i % COLONNES !== 5 && !terrain?.cases.includes(i))
       : [];
   const bande = (BANDES[surprise] ?? (Object.keys(ENNEMIS) as Ennemi[])).filter(
     (e) => ENNEMIS[e].des <= numero,
@@ -245,7 +234,9 @@ function essayer(numero: number, essai: number): Niveau {
     genre,
     imprevus: imprevusDe(numero, genre),
     surprise,
-    ambiance: LUMIERES[mondeDe(numero)],
+    ambiance: 'jour',
+    monde,
+    terrain,
     rochers,
     equipe: TOUS,
     arrivees: arrivees.sort((x, y) => x.t - y.t),
@@ -260,7 +251,9 @@ function epreuve(numero: number, genre: Exclude<Genre, 'garde'>, essai: number):
     numero,
     genre,
     surprise: 'aucune',
-    ambiance: LUMIERES[mondeDe(numero)],
+    ambiance: 'jour',
+    monde: mondeDe(numero),
+    terrain: terrainDe(numero, mondeDe(numero), genre, false),
     rochers: [],
     equipe: genre === 'pasteque' ? TOUS : [],
     imprevus: imprevusDe(numero, genre),
@@ -326,6 +319,8 @@ export function creerNiveau(numero: number): Niveau {
     return {
       numero,
       genre: 'garde',
+      monde: 'jardin',
+      terrain: null,
       surprise: 'aucune',
       rochers: [],
       imprevus: imprevusDe(numero, 'garde'),

@@ -1,6 +1,6 @@
 import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
-import type { Colis, Genre, Monde, Surprise } from './regles';
+import type { Colis, Genre, Monde, Surprise, Terrain } from './regles';
 
 export const NOMS: Readonly<Record<Colis, string>> = traduire({
   mais: 'Maïs',
@@ -123,6 +123,38 @@ export const EPREUVES: Readonly<Record<Exclude<Genre, 'garde'>, Nouveaute>> = tr
   },
 });
 
+/** Le terrain de chaque monde, expliqué la première fois. */
+export const TERRAINS: Readonly<Record<Terrain['quoi'], Nouveaute>> = traduireListe({
+  riviere: {
+    image: 'rondin',
+    titre: 'La rivière',
+    texte:
+      'Ils passent tous par les deux rondins : garde ces deux rangs. Toi, tu as des nénuphars.',
+  },
+  nuit: {
+    image: 'champignon-allume',
+    titre: 'Dans le noir',
+    texte:
+      'Tes gardes n’y voient rien non plus. Touche un champignon : il s’allume et les éblouit.',
+  },
+  glace: {
+    image: 'neige',
+    titre: 'Ça glisse !',
+    texte: 'Sur la glace, ils arrivent très vite. Touche la boule de neige pour la faire rouler.',
+  },
+  geysers: {
+    image: 'geyser',
+    titre: 'Attention, ça chauffe',
+    texte: 'Ça fume ? Touche le geyser quand quelqu’un passe dessus : il décolle !',
+  },
+  portails: {
+    image: 'portail-bleu',
+    titre: 'Les portails',
+    texte:
+      'On entre par un rang, on sort par l’autre. Tes pépins aussi. Et ils changent de place !',
+  },
+});
+
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
   aucune: '',
   brume: 'Brume au jardin',
@@ -166,6 +198,7 @@ export const MOTS = traduire({
   vent: 'Coup de vent !',
   cadeau: 'Un cadeau de Piquou ! Touche-le.',
   dore: 'Le renard doré ! Touche-le vite.',
+  bouge: 'Les portails changent de place !',
   perdu: 'Le foin est parti !',
   encore: 'On le récupère à la prochaine.',
   enPlus: (n: number): string => t('Tiens, {n} popcorns en plus pour la prochaine.', { n }),

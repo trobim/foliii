@@ -1,4 +1,4 @@
-import type { Boulet, Colis, Contenu, Defenseur, Ennemi } from './types';
+import type { Boule, Colis, Contenu, Defenseur, Ennemi } from './types';
 
 /** Tous les chiffres de Popcorn Guard. Distances en cases, durées en secondes. */
 export const RANGS = 5;
@@ -110,10 +110,11 @@ export const RECETTE = {
 // --- Les épreuves : un niveau sur deux à partir du 6 -------------------------------------------------
 
 /** Ce qui roule. La botte part en biais à chaque choc ; Grosse Touffe ne s'arrête pour personne. */
-export const BOULES: Readonly<Record<Boulet, { vitesse: number; degats: number }>> = {
+export const BOULES: Readonly<Record<Boule['qui'], { vitesse: number; degats: number }>> = {
   botte: { vitesse: 5.5, degats: 15 },
   touffe: { vitesse: 4.2, degats: 45 },
   petard: { vitesse: 5, degats: 40 },
+  neige: { vitesse: 4.6, degats: 30 },
 };
 /** `biais` : rangs par seconde après un choc. `eclat` : jusqu'où le gros grain éclate, en cases. */
 export const BOULE = { rayon: 0.55, biais: 3.6, eclat: 1.4 } as const;
@@ -198,3 +199,60 @@ export const DORE = { vitesse: 0.95, coups: 4, popcorn: 2 } as const;
 export const IMPREVUS = { debut: 30, ecart: 28, hasard: 14 } as const;
 /** Le premier niveau où chacun peut venir. */
 export const IMPREVUS_DES = { cadeau: 3, vent: 4, dore: 7 } as const;
+
+// --- Le terrain de chaque monde ------------------------------------------------------------------
+
+/** La forêt : une rivière coule sur une colonne, on la passe sur deux rondins. */
+export const RIVIERE = {
+  col: 5,
+  ponts: [
+    [0, 2],
+    [0, 3],
+    [1, 3],
+    [1, 4],
+    [2, 4],
+  ],
+  /** Combien de cases d'eau portent un nénuphar : on peut y poser un garde. */
+  nenuphars: 2,
+  /** Rangs par seconde, le long de la rive. */
+  vitesse: 0.75,
+} as const;
+/** Minuit : à partir de `debut`, on ne voit rien sans un champignon allumé. */
+export const NUIT = {
+  debut: 5,
+  cols: [5, 6],
+  rayon: 1.95,
+  allume: 7,
+  recharge: 7,
+  ebloui: 2.2,
+} as const;
+/** La neige : deux rangs glacés, avec une boule de neige à faire rouler sur chacun. */
+export const GLACE = {
+  rangs: [
+    [0, 2],
+    [0, 3],
+    [1, 3],
+    [1, 4],
+    [2, 4],
+  ],
+  col: 1,
+  vitesse: 1.8,
+  /** Un pépin fait reculer celui qui glisse. */
+  recul: 0.14,
+  recharge: 24,
+} as const;
+/** Le volcan : ça fume, puis ça jaillit ; un doigt suffit pour que ça parte plus tôt. */
+export const GEYSER = {
+  nombre: 3,
+  cols: [4, 5, 6],
+  debut: 9,
+  decalage: 4,
+  fume: 3.5,
+  recharge: 9,
+  rayon: 0.85,
+  degats: 8,
+  vol: 0.9,
+  recul: 1.6,
+} as const;
+/** L'espace : deux portails reliés, qui changent de rang de temps en temps. */
+export const PORTAIL = { col: 5, bouge: 26, prevenir: 3 } as const;

@@ -13,6 +13,8 @@ import {
   DEPART,
   ENNEMIS,
   GARDES,
+  GEYSER,
+  GLACE,
   GRAIN,
   GRILLE,
   LIANES,
@@ -23,9 +25,20 @@ import {
   TRAIN,
   VOL,
 } from './reglages';
+import {
+  enLigne,
+  longer,
+  passerTerrain,
+  preparerTerrain,
+  rangVers,
+  sol,
+  surGlace,
+  traverser,
+} from './terrains';
 import type { Defenseur, Garde, Intrus, Niveau, Partie } from './types';
 
 export { milieu, pvMax } from './base';
+export { pret, rangVers, surGlace, toucherObjet, visible } from './terrains';
 
 export function commencer(niveau: Niveau, enPlus = 0): Partie {
   // Là où le popcorn n'achète rien, l'aide après un échec prend une autre forme.
@@ -41,6 +54,9 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
     grains: [],
     bottes: Array.from({ length: RANGS }, () => ({ x: null, partie: false })),
     boules: [],
+    objets: [],
+    portails: null,
+    bouge: 0,
     wagons: [],
     prochainWagon: 0,
     attenteWagon: 0,
@@ -61,6 +77,7 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
     hasard: graine(niveau.numero, 77),
     evenements: [],
   };
+  preparerTerrain(p);
   if (niveau.genre === 'quilles') fournir(p, Math.min(QUILLES.file, QUILLES.depart + aide));
   if (niveau.genre === 'train') fournir(p, Math.min(TRAIN.file, TRAIN.depart + aide));
   if (niveau.genre === 'cache') p.rates = -aide * CACHE.rates;
@@ -87,6 +104,7 @@ export const libre = (p: Partie, rang: number, col: number): boolean =>
   col >= 0 &&
   col < COLONNES &&
   !p.niveau.rochers.includes(rang * COLONNES + col) &&
+  sol(p.niveau, rang, col) &&
   !(
     p.niveau.genre === 'pasteque' &&
     col === PASTEQUE.col &&
@@ -155,7 +173,8 @@ function devant(p: Partie, g: Garde, portee: number): Intrus[] {
       (e) =>
         e.pv > 0 &&
         e.bond <= 0 &&
-        dansRang(e, g.rang) &&
+        e.vole <= 0 &&
+        enLigne(p, g, e) &&
         e.sens === -s &&
         (e.x - x) * s >= -0.4 &&
         (e.x - x) * s <= portee &&
@@ -173,11 +192,11 @@ function agir(p: Partie, g: Garde, dt: number): void {
     g.vol = 0;
     const cible = p.intrus.find((e) => e.id === g.cible);
     if (cible) {
-      p.evenements.push({ quoi: 'choc', garde: g.id, rang: g.rang, x: cible.x });
+      p.evenements.push({ quoi: 'choc', garde: g.id, rang: cible.rang, x: cible.x });
       for (const e of [...p.intrus])
         if (
           e.sens !== regard(p.niveau, g.col) &&
-          dansRang(e, g.rang) &&
+          enLigne(p, g, e) &&
           Math.abs(e.x - cible.x) <= VOL.rayon
         )
           blesser(p, e, f.degats);
@@ -214,6 +233,11 @@ function agir(p: Partie, g: Garde, dt: number): void {
 }
 
 function marcher(p: Partie, e: Intrus, dt: number): void {
+  const avant = e.x;
+  avancerIntrus(p, e, dt);
+  if (e.qui !== 'boss') traverser(p, e, avant);
+}
+function avancerIntrus(p: Partie, e: Intrus, dt: number): void {
   const f = ENNEMIS[e.qui];
   if (e.qui === 'boss') {
     e.attente -= dt;
@@ -225,6 +249,11 @@ function marcher(p: Partie, e: Intrus, dt: number): void {
     }
   }
   e.pousse = false;
+  if (e.vole > 0) {
+    e.vole -= dt;
+    e.x = Math.min(COLONNES + 0.6, e.x + (GEYSER.recul / GEYSER.vol) * dt);
+    return;
+  }
   if (e.bond > 0) {
     e.bond -= dt;
     e.x += e.sens * (BOND.distance / BOND.duree) * dt;
@@ -234,7 +263,11 @@ function marcher(p: Partie, e: Intrus, dt: number): void {
     e.tenu -= dt;
     return;
   }
-  if (souffler(p, e, dt)) return;
+  if (e.ebloui > 0) {
+    e.ebloui -= dt;
+    return;
+  }
+  if (souffler(p, e, dt) || longer(p, e, dt)) return;
   const avant = e.qui === 'boss' ? 1.2 : 0.55;
   const mur = p.gardes.filter(
     (g) =>
@@ -253,7 +286,7 @@ function marcher(p: Partie, e: Intrus, dt: number): void {
     for (const g of mur) g.pv -= f.pousse * dt;
     return;
   }
-  e.x += e.sens * f.vitesse * dt;
+  e.x += e.sens * f.vitesse * (surGlace(p.niveau, e) ? GLACE.vitesse : 1) * dt;
 }
 
 function aspirer(p: Partie): void {
@@ -270,9 +303,10 @@ function aspirer(p: Partie): void {
 }
 
 function rouler(p: Partie, dt: number): void {
-  p.bottes.forEach((b, rang) => {
+  p.bottes.forEach((b, depart) => {
     if (b.x === null) return;
     b.x += BOTTE.vitesse * dt;
+    const rang = rangVers(p, depart, 0, b.x);
     for (const e of [...p.intrus]) {
       if (!dansRang(e, rang) || Math.abs(e.x - b.x) > 0.6 || e.pv <= 0) continue;
       if (e.qui === 'boss') {
@@ -307,6 +341,7 @@ export function avancer(p: Partie, dt: number): void {
   }
 
   passerImprevus(p, dt);
+  passerTerrain(p, dt);
   if (p.niveau.genre === 'cache') {
     jouerCache(p, dt);
     finir(p);
@@ -324,17 +359,21 @@ export function avancer(p: Partie, dt: number): void {
 
   for (const g of p.gardes) agir(p, g, dt);
   for (const pep of p.pepins) {
+    const avant = pep.x;
     pep.x += pep.sens * PEPIN.vitesse * dt;
+    traverser(p, pep, avant);
     const e = p.intrus.find(
       (i) =>
         i.pv > 0 &&
         i.bond <= 0 &&
+        i.vole <= 0 &&
         i.sens === -pep.sens &&
         dansRang(i, pep.rang) &&
         Math.abs(i.x - pep.x) < (i.qui === 'boss' ? 0.9 : 0.35),
     );
     if (!e) continue;
     blesser(p, e, GARDES.bebe.degats);
+    if (surGlace(p.niveau, e)) e.x = Math.min(COLONNES, e.x + GLACE.recul);
     pep.x = Infinity;
   }
   p.pepins = p.pepins.filter(
