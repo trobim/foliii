@@ -260,7 +260,8 @@ test('un joueur connecté ouvre une invitation : on lui dit de se déconnecter',
   await page.evaluate((code) => (location.hash = `i=${code}&l=tr`), INVITATION);
   const fenetre = page.getByRole('dialog', { name: 'Tu as une invitation !' });
   await expect(fenetre).toContainText('déconnecte-toi dans le menu');
-  await page.keyboard.press('Escape');
+  // Sur la fenêtre elle-même : elle n'a pas toujours déjà pris le focus.
+  await fenetre.press('Escape');
   await expect(fenetre).toBeHidden();
 });
 
