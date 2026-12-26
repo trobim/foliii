@@ -14,6 +14,7 @@ import { ferme } from './routes/ferme.ts';
 import { metal } from './routes/metal.ts';
 import { pop } from './routes/pop.ts';
 import { guard } from './routes/guard.ts';
+import { tricycle } from './routes/tricycle.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -76,6 +77,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/cadeau-jour', cadeauJour);
   app.route('/pop', pop);
   app.route('/guard', guard);
+  app.route('/tricycle', tricycle);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).

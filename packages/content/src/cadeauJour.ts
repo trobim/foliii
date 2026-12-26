@@ -7,7 +7,7 @@
  * - Le serveur ne garde que ce nombre (`numero`). Chaque jeu en tire sa part et retient le dernier
  *   numéro reçu : un nouveau jeu ajoute sa colonne ici et lit `GET /api/cadeau-jour`.
  *
- * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop et Popcorn Guard : chaque jeu ne charge
+ * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop, Popcorn Guard et Popcorn Tricycle : chaque jeu ne charge
  * que ses fichiers.
  */
 import { traduire } from '@foliii/langues';
@@ -48,11 +48,14 @@ export interface CadeauJour {
   pop: readonly SpecialCadeau[];
   /** Popcorn Guard : des popcorns en plus au départ du prochain niveau. */
   guard: { popcorns: number };
+  /** Popcorn Tricycle : des popcorns en plus dans la carriole au départ du prochain niveau. */
+  tricycle: { popcorns: number };
 }
 
 /**
  * Repères : les trois quêtes du jour rapportent 75 à 115 pièces, une arme ramassée dure 9 s,
- * un niveau de Popcorn Guard commence avec 4 popcorns.
+ * un niveau de Popcorn Guard commence avec 4 popcorns, un niveau de Popcorn Tricycle avec 6 (la
+ * carriole en porte 24, un cornet en prend 2).
  */
 export const CADEAUX_JOUR: readonly CadeauJour[] = [
   {
@@ -60,42 +63,49 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     metal: { fusil: 'pois', secondes: 25 },
     pop: ['botte'],
     guard: { popcorns: 2 },
+    tricycle: { popcorns: 4 },
   },
   {
     farm: { pieces: 25 },
     metal: { fusil: 'couvercle', secondes: 25 },
     pop: ['mais'],
     guard: { popcorns: 3 },
+    tricycle: { popcorns: 5 },
   },
   {
     farm: { pieces: 30 },
     metal: { fusil: 'pioche', secondes: 30 },
     pop: ['botte', 'botte'],
     guard: { popcorns: 4 },
+    tricycle: { popcorns: 6 },
   },
   {
     farm: { pieces: 35 },
     metal: { fusil: 'givre', secondes: 30 },
     pop: ['mais', 'botte'],
     guard: { popcorns: 5 },
+    tricycle: { popcorns: 8 },
   },
   {
     farm: { pieces: 45 },
     metal: { fusil: 'bulbes', secondes: 35 },
     pop: ['arc'],
     guard: { popcorns: 6 },
+    tricycle: { popcorns: 10 },
   },
   {
     farm: { pieces: 60 },
     metal: { fusil: 'guitare', secondes: 40 },
     pop: ['arc', 'botte'],
     guard: { popcorns: 8 },
+    tricycle: { popcorns: 12 },
   },
   {
     farm: { pieces: 100, champignons: 1 },
     metal: { fusil: 'canon', secondes: 60 },
     pop: ['arc', 'mais', 'botte'],
     guard: { popcorns: 10 },
+    tricycle: { popcorns: 18 },
   },
 ];
 
@@ -127,7 +137,7 @@ export const TEXTES_CADEAU_JOUR = traduire({
   champignon: '+ 1 champignon',
   /** Popcorn Metal : {n} = secondes. */
   duree: 'pendant {n}\u00a0s',
-  /** Popcorn Guard. */
+  /** Popcorn Guard et Popcorn Tricycle. */
   popcorns: '{n} popcorns de plus',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',

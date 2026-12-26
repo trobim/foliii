@@ -28,11 +28,12 @@ champions.get('/', async (c) => {
     ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
   ];
   const ids = joueurs.map((j) => j.id);
-  const [ferme, metal, pop, guard] = await Promise.all([
+  const [ferme, metal, pop, guard, tricycle] = await Promise.all([
     depot.classementDe(ids),
     depot.recordsMetalDe(ids),
     depot.niveauxPopDe(ids),
     depot.rangsGuardDe(ids),
+    depot.rangsTricycleDe(ids),
   ]);
   const finis = (id: string) =>
     metal.filter((r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success);
@@ -48,6 +49,7 @@ champions.get('/', async (c) => {
         metalDifficile: finis(id).filter((r) => r.difficulte === 'difficile').length,
         pop: borner((pop.get(id) ?? 1) - 1),
         guard: borner((guard.get(id)?.niveau ?? 1) - 1),
+        tricycle: borner(tricycle.get(id)?.gagnes ?? 0),
       } satisfies Record<JeuId | 'metalFacile' | 'metalDifficile', number>,
     })),
   };

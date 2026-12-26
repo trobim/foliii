@@ -7,3 +7,4 @@ export * from './champions';
 export * from './cadeauJour';
 export * from './pop';
 export * from './guard';
+export * from './tricycle';
