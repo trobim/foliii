@@ -188,8 +188,15 @@ test('Popcorn Steam : la carte continue sans fin', async ({ page }) => {
   await page.goto('/steam/?carte=300');
   await expect(bouton(page, 'Niveau 300')).toBeInViewport();
   await expect(bouton(page, 'Niveau 301')).toBeDisabled();
-  // Seuls les mondes autour de l'écran sont dans la page.
-  expect(await page.locator('#etages .terre').count()).toBeLessThan(5);
+  // Seuls les mondes autour de l'écran sont dans la page : l'écran, un de plus au-dessus et un
+  // au-dessous. Une tablette, plus haute, en montre donc un de plus qu'un téléphone.
+  const { la, permis } = await page.locator('#etages').evaluate((etages) => {
+    const terres = etages.querySelectorAll<HTMLElement>('.terre');
+    const ecrans = 3 * etages.parentElement!.clientHeight;
+    return { la: terres.length, permis: Math.ceil(ecrans / terres[0]!.offsetHeight) + 1 };
+  });
+  expect(la).toBeLessThanOrEqual(permis);
+  expect(permis).toBeLessThan(7);
 });
 
 test('Popcorn Steam : la progression vient du compte, et le classement des copains', async ({
