@@ -147,7 +147,9 @@ function rafraichir(): void {
   bouton.setAttribute('aria-label', lance ? MOTS.revenir : MOTS.lancer);
   if (lance) return;
   humeur('pense');
-  dire(niveau !== 1 || pret ? '' : pieces.length ? MOTS.tourne : MOTS.glisse);
+  // Les deux premiers niveaux apprennent les deux gestes : poser, puis tourner.
+  const aTourner = niveau <= 2 && pieces.length > 0 && pieces.every((q) => q.sens === '/');
+  dire(pret ? '' : aTourner ? MOTS.tourne : niveau === 1 && !pieces.length ? MOTS.glisse : '');
 }
 function ouvrirNiveau(n: number): void {
   niveau = n;
