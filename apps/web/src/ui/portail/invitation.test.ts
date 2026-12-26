@@ -43,6 +43,7 @@ it('reconnaît l’appareil à équiper', () => {
   expect(appareilDe('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0)', 5)).toBe('iphone');
   expect(appareilDe(`${mac} Safari/605`, 5)).toBe('ipad');
   expect(appareilDe(`${mac} Safari/605`, 0)).toBe('mac');
+  expect(appareilDe(`${mac.replace('26.0', '16.6')} Safari/605`, 0)).toBe('favori');
   expect(appareilDe(`${mac} Chrome/150 Safari/537`, 0)).toBe('ordinateur');
   expect(appareilDe('Mozilla/5.0 (Linux; Android 16) Chrome/150 Mobile Safari/537', 5)).toBe(
     'android',

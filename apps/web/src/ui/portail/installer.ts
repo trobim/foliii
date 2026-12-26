@@ -47,8 +47,10 @@ export function appareilDe(agent: string, doigts: number): Appareil {
   if (/iPad/.test(agent) || (/Macintosh/.test(agent) && doigts > 1)) return 'ipad';
   if (/Android/.test(agent)) return /Mobile/.test(agent) ? 'android' : 'tablette';
   if (/X11; Linux/.test(agent) && doigts > 1) return 'tablette';
-  if (/Chrome/.test(agent)) return 'ordinateur';
-  return /Macintosh.*Safari/.test(agent) ? 'mac' : 'favori';
+  if (/Chrome/.test(agent) && !/OPR/.test(agent)) return 'ordinateur';
+  // « Ajouter au Dock » existe depuis Safari 17.
+  const safari = /Macintosh.*Version\/(\d+).*Safari/.exec(agent);
+  return safari && Number(safari[1]) >= 17 ? 'mac' : 'favori';
 }
 
 /** L'appareil à équiper ; null si Foliii y est déjà installé. */

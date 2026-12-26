@@ -196,8 +196,10 @@ function UnAvis({
     <li className="admin-avis">
       <p className="admin-avis-tete">
         <IconeHumeur humeur={a.humeur} classe="admin-humeur" />
-        <strong>{a.pseudo}</strong>
-        <span className="admin-date">{depuisQuandSeul(a.creeLe)}</span>
+        <span className="admin-joueur-infos">
+          <strong className="admin-joueur-pseudo">{a.pseudo}</strong>
+          <span className="admin-date">{depuisQuandSeul(a.creeLe)}</span>
+        </span>
       </p>
       <p className="admin-avis-humeur">
         {T.avis.humeurs[a.humeur]} · {sujetAvis(a.ecran)}
@@ -347,14 +349,14 @@ function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: Pr
               <li key={j.id}>
                 <button type="button" className="bouton admin-joueur" onClick={() => onChoisir(j)}>
                   <AvatarCochon cle={j.id} />
-                  <span className="admin-joueur-nom">
-                    {j.pseudo}
+                  <span className="admin-joueur-infos">
+                    <span className="admin-joueur-pseudo">{j.pseudo}</span>
                     <span className="admin-date">{quandVu(j)}</span>
-                  </span>
-                  <span className="admin-jeux">
-                    {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
-                      <IconeJeu key={id} jeu={id} classe="" nom={nom} />
-                    ))}
+                    <span className="admin-jeux">
+                      {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
+                        <IconeJeu key={id} jeu={id} classe="" nom={nom} />
+                      ))}
+                    </span>
                   </span>
                 </button>
               </li>

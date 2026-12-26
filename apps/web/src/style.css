@@ -4211,9 +4211,37 @@ body,
   font-size: var(--texte-petit);
 }
 
+/* Le pseudo et la date en haut, les jeux sur leur propre ligne : il peut y en avoir beaucoup. */
+.admin-joueur-infos {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--espace-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* Un mot ne se coupe que s'il est plus large que toute la ligne. */
+.admin-joueur-pseudo {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.admin-joueur-infos .admin-date {
+  font-size: var(--texte-petit);
+  white-space: nowrap;
+}
+
 .admin-jeux {
   display: flex;
-  gap: 3px;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-jeux:not(:empty) {
+  margin-top: 4px;
 }
 
 .admin-jeux img {
@@ -4267,6 +4295,8 @@ body,
   flex: none;
   align-self: center;
   min-width: 200px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .admin-code {
@@ -4353,8 +4383,9 @@ body,
 }
 
 .admin-etat {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-weight: 800;
 }
 
@@ -4378,13 +4409,13 @@ body,
 }
 
 .admin-humeur {
+  flex: none;
   width: 44px;
   height: 44px;
 }
 
 .admin-avis-tete {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--espace-2);
   margin: 0;
@@ -4417,10 +4448,6 @@ body,
   border-radius: var(--rayon-rond);
 }
 
-.admin-avis-tete .admin-date {
-  margin-left: auto;
-}
-
 .admin-avis-boutons {
   display: flex;
   gap: var(--espace-2);
@@ -4437,7 +4464,8 @@ body,
 }
 
 .admin-choix > .bouton {
-  flex: 1;
+  /* Un mot long (« Beantwortet ») prend un peu plus de place que ses voisins. */
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 48px;
   padding: var(--espace-1) var(--espace-2);

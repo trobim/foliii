@@ -68,7 +68,8 @@ export const TEXTES_INVITATION = traduire({
     ouvrir: 'Ouvre Foliii depuis le Dock et entre avec {pseudo} et ton code secret.',
   },
   ordinateur: {
-    icone: 'Clique sur ce dessin, au bout de la barre d’adresse, puis sur « Installer ».',
+    icone:
+      'Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».',
     ouvrir: 'Ouvre Foliii comme tes autres applications.',
   },
   /** Firefox et les autres : rien à installer. */
