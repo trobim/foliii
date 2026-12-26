@@ -2,47 +2,84 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: a BALLISTICS duel between two homemade forts on both sides of a mountain. Guinea pigs against sneaky foxes. Spectacular, joyful, never scary: no blood, nobody hurt, no humans, no army uniforms, no skulls, no flags of countries. No brand names, no logos, no text, no letters, no numbers. Picture fills the frame to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "PD-heros",
+   "id": "PE-neige",
    "ratio": "16:9",
    "references": [
-    "heros.png"
-   ],
-   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. The reference shows four guinea pig heroes. Redraw exactly these same four characters, same order, same clothes, same objects, large, full body from ears to feet, standing on two legs side by side on a plain pale blue background with space between them. ONLY these four characters: no fort, no landscape, no shells flying, no buttons."
-  },
-  {
-   "id": "PD-carte",
-   "ratio": "16:9",
-   "references": [
-    "carte-bout.png",
-    "heros.png"
-   ],
-   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. A LEVEL MAP painted as one landscape seen from above at an angle, filling the whole picture. The reference is a small piece showing the wanted style, path and round stone spots; draw a complete new map. ONE single winding sandy path starts at the bottom left corner and ends at the top right corner, with exactly TEN round stone spots along it, evenly spaced. The lands melt into each other: flowery green meadow with a waterfall at the bottom left, snowy mountains with fir trees, a glowing volcano, a purple crystal canyon at the top right. Spots 1 and 2 are golden with three small gold stars above; Popcorn the guinea pig (white, blue-grey patches, saucepan helmet) stands on spot 3; the others are grey. Two very small fox forts of junk with purple roofs beside the path. NO cannon, NO big forts in the foreground, NO shells, NO buttons except one round back arrow top left."
-  },
-  {
-   "id": "PD-menu",
-   "ratio": "16:9",
-   "references": [
-    "heros.png",
     "rendus/PC-B.png"
    ],
-   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. TITLE SCREEN, landscape, spectacular low view. In the left half, large in the foreground, a platform of hay bales and planks with one big copper cannon with rivets that has just fired up to the right, with a big puff of white smoke at its mouth. Around the cannon, large and joyful: the four guinea pigs of the hero reference, each EXACTLY ONCE, never twice: Popcorn (white with blue-grey patches, no orange, saucepan helmet), Chocolat (dark brown with red-orange swirls, tool belt), Mimou (orange and cream, goggles, small flame tuft), Poupi (white with light brown patches, woolly hat, pale blue scarf). In the sky at the right flies one round dark iron cannonball with a white smoke trail. Far away at the right, small, behind a snowy mountain: the foxes' junk fort with purple roofs and two tiny worried foxes. Sunny valley, waterfall, distant lilac mountains. The top left and top middle of the sky are calm and empty. No buttons, no interface."
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: snow and ice at night, green and pink northern lights, fir trees, ice crystals. MOUNTAIN: TWO sharp snowy peaks side by side with a deep narrow valley between them, a frozen shiny lake in front. SHOT: a rusty-orange ribbed iron ball (bouncing shell) bounces on the ice, two bounce arcs drawn by a thin smoke trail."
   },
   {
-   "id": "PD-base",
+   "id": "PE-desert",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-base.png",
-    "heros.png"
+    "rendus/PC-B.png"
    ],
-   "texte": "EDIT the first picture. Keep the three forts, scenery, weapons and shell piles. Changes: the weapon with many thin barrels on the big fort becomes a wide old-fashioned cannon with exactly THREE fat copper barrels side by side, wheels and rivets. Animals: beside the small fort only Popcorn; beside the middle fort Popcorn and Chocolat; in front of the big fort the four guinea pigs of the hero reference, each EXACTLY ONCE, never twice: Popcorn (white with blue-grey patches, no orange, saucepan helmet), Chocolat (dark brown with red-orange swirls, tool belt), Mimou (orange and cream, goggles, small flame tuft), Poupi (white with light brown patches, woolly hat, pale blue scarf)."
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: warm desert, orange sand dunes, cactus, big sun, light turquoise sky. OBSTACLE: a wide flat-topped red rock with layered stripes and a big natural ARCH, a round hole right through its middle where we see the sky. SHOT: a slim white steel rocket with green fins flies nearly straight through the hole, long smoke trail."
   },
   {
-   "id": "PD-tunnel",
+   "id": "PE-lune",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-tunnel.png"
+    "rendus/PC-B.png"
    ],
-   "texte": "EDIT the first picture. Keep everything, except: the brown guinea pig holds a round dark iron cannonball instead of a carrot; the white aiming dots are only five, all in the air just in front of the cannon mouth, none on the mountain; all the foxes look up at the sky to the left, not at the drill."
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: on a pale purple moon with craters, black-blue starry sky, a big ringed planet, small glowing plants. OBSTACLE: several big rocks FLOATING in the air at different heights in the middle, no mountain on the ground. SHOT: a dark iron cannonball makes a very long, very high, slow curve between the floating rocks (weak gravity)."
+  },
+  {
+   "id": "PE-jungle",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png"
+   ],
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: deep green jungle, giant leaves, hanging vines, orange flowers, light rays. OBSTACLE: FOUR tall thin stone needles of different heights covered with moss, and giant red springy mushrooms between them. SHOT: an iron cannonball bounces off the top of one giant mushroom, back up in the air, smoke trail showing the bounce."
+  },
+  {
+   "id": "PE-mer",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png"
+   ],
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: sunny tropical sea; both forts stand on their own small sandy island with palm trees, turquoise water and foam between. OBSTACLE: a tall rocky island with a waterfall, FLOATING in the air above the sea in the middle, open space between its underside and the water. SHOT: a slim curved glossy red steel shell with a glowing red nose and green fins (guided) flies UNDER the floating island, smoke trail with one clear bend."
+  },
+  {
+   "id": "PE-grotte",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png"
+   ],
+   "texte": "EDIT the first picture into ANOTHER LEVEL. Keep the exact art style, the guinea pigs' hay fort with Popcorn, Chocolat and the copper cannon at the left, the foxes' junk fort at the right, the windsock, the three round shell buttons bottom left and the pause button top right, all at the same places and sizes. REMOVE the grey mountain, the pod shell, the balls and the old smoke trails. Repaint the ground, the scenery, the foreground plants and the sky completely as described, edge to edge. White aiming line: only five dots at the cannon mouth. WORLD: a giant cave with glowing purple and blue crystals, soft lights, glowing mushrooms. OBSTACLE: a rocky CEILING with big hanging stalactites across the whole top of the picture and a low wide mound of crystals in the middle, leaving only a narrow gap between them. SHOT: an orange steel drill shell with spiral tip has hit one big stalactite, which breaks off and falls towards the foxes' fort."
+  },
+  {
+   "id": "PE-degats",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png"
+   ],
+   "texte": "Same art style as the reference picture. One wide picture, THREE stages side by side of the SAME foxes' junk fort on a meadow, seen from the side, as big as possible, no guinea pigs, no buttons, no mountain. The fort is clearly built from square BLOCKS: wood crates at the top, grey stone blocks in the middle, riveted metal blocks at the bottom, two towers with purple roofs, one small cannon on top; in its heart behind a small window glows a golden round bell. LEFT: intact, two proud foxes. MIDDLE: hit by a dark iron cannonball: a hole in the upper right corner, wood blocks flying, cracked stone blocks, one tower tilting and the cannon sliding off. RIGHT: nearly destroyed: only the cracked metal and a few stone blocks left, the golden bell now visible in the open and ringing, both foxes float away smiling under open umbrellas."
+  },
+  {
+   "id": "PF-base",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-base.png"
+   ],
+   "texte": "EDIT the picture: remove the small second Popcorn (white and blue-grey guinea pig with spyglass) standing partly hidden behind the front row beside the middle fort; paint the hay there. Everything else stays identical."
+  },
+  {
+   "id": "PF-tunnel",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-tunnel.png"
+   ],
+   "texte": "EDIT the picture: the scattered white dots near the cannon become exactly FIVE white dots in one neat straight line from the cannon mouth, pointing slightly up right. The third round button shows a dark green steel pod shell with brass bands. Everything else stays identical."
+  },
+  {
+   "id": "PF-carte",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PD-carte.png"
+   ],
+   "texte": "EDIT the picture: remove the big foxes' fort at the bottom right; paint there the continuation of the green meadow with colourful trees, a small lake and a palm-tree beach. Put three small gold stars above the golden spot at the very bottom. Everything else stays identical."
   }
  ]
 }
