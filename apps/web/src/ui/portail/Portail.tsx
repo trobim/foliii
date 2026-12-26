@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
+import { compteEnPause, lireFermes } from '@foliii/navigateur/acces';
 import { creerFerme } from '@foliii/game-core';
 import { essaiSansCompte, lireDernierJoueur } from '../compte';
 import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
@@ -77,8 +78,9 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         joueur={joueur}
         api={api}
         stockage={stockage}
-        onDeconnecter={(enPause) => {
-          if (enPause) {
+        onDeconnecter={() => {
+          // Noté par la page des jeux : vaut aussi depuis le menu, déjà ouvert quand la pause arrive.
+          if (joueur && compteEnPause(lireFermes(stockage, joueur.id))) {
             void synchro.sortirEnPause();
             return;
           }

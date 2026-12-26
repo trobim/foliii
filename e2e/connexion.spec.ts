@@ -818,10 +818,20 @@ test('compte en pause : un mot gentil, et les jeux attendent', async ({ page }) 
   await page.screenshot({ path: 'test-results/pause.png' });
   await page.goto('/pop/');
   await expect(page).toHaveURL('/');
+  await expect(page.getByRole('img', { name: 'Popcorn Pop : En pause' })).toBeAttached();
   // La pause est finie : tout se rouvre.
   pause = false;
   await page.reload();
   await expect(page.getByTestId('choix-jeu')).toBeVisible();
+  await expect(mot).toHaveCount(0);
+  // Un nouveau code pendant une pause : session refusée, le mot ne reste pas collé.
+  pause = true;
+  await page.reload();
+  await expect(mot).toBeVisible();
+  await page.route(/api\/(accueil|compte\/rafraichir)$/, (r) =>
+    r.fulfill({ status: 401, json: { erreur: 'nonConnecte' } }),
+  );
+  await page.reload();
   await expect(mot).toHaveCount(0);
 });
 

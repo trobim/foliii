@@ -78,7 +78,9 @@ function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
     !ferme && jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
   const jouable = jeu.ouvert && joignable && !ferme;
   const attente = ferme
-    ? T[ferme === 'pause' ? 'travaux' : ferme]
+    ? ferme === 'pause'
+      ? TEXTES.compte.admin.pause.enPause
+      : T[ferme]
     : jeu.ouvert
       ? T.internet
       : T.bientot;
@@ -146,8 +148,7 @@ interface Props {
     ApiAdmin &
     ApiLettres;
   stockage: Stockage;
-  /** `enPause` : l'admin a mis le compte en pause. */
-  onDeconnecter: (enPause?: boolean) => void;
+  onDeconnecter: () => void;
 }
 
 /**
@@ -303,7 +304,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               disabled={depart}
               onClick={() => {
                 setDepart(true);
-                onDeconnecter(true);
+                onDeconnecter();
               }}
             >
               {T.deconnecter}
