@@ -17,6 +17,7 @@ type Fenetre = Window & {
       heros: Lieu;
       machines: (Lieu & { taille: number })[];
       file: unknown[];
+      pauses: number[];
     };
   };
 };
@@ -72,8 +73,31 @@ test('Popcorn Steam : la carte, courir, bâtir, agrandir, la pause @fumee', asyn
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Steam : choisir une machine, puis un bonus', async ({ page }) => {
+  await page.goto('/steam/?niveau=8&rouages=10');
+  await expect(bouton(page, 'Pause')).toBeVisible();
+  // Un carré libre ouvre le choix : 25 rouages en poche, l'éclair est trop cher.
+  await toucher(page, 1376, 780);
+  await expect(bouton(page, 'Éclair : 30 rouages')).toBeDisabled();
+  await page.screenshot({ path: 'test-results/steam-choix.png' });
+  await bouton(page, 'Catapulte : 25 rouages').click();
+  await expect.poll(async () => (await partie(page)).tour, { timeout: 15_000 }).toBe(1);
+
+  await page.evaluate(() => {
+    const { partie: p } = (window as unknown as Fenetre).popcornSteam;
+    p.temps = p.pauses[0]!;
+  });
+  await expect(page.getByRole('heading', { name: 'Choisis !' })).toBeVisible();
+  // On en prend toujours un : Échap ne saute pas le choix.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bonus .choix')).toHaveCount(3);
+  const { temps } = await partie(page);
+  await page.locator('.bonus .choix').first().click();
+  await expect.poll(async () => (await partie(page)).temps).toBeGreaterThan(temps);
+});
+
 test('Popcorn Steam : tout mangé, on rejoue ou on rentre', async ({ page }) => {
-  await page.goto('/steam/?niveau=4');
+  await page.goto('/steam/?niveau=7');
   await expect(bouton(page, 'Pause')).toBeVisible();
   // L'usine est vide.
   await page.evaluate(() => {

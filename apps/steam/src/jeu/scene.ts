@@ -1,5 +1,6 @@
 import type { NomImage, Planche } from '../images';
 import {
+  aChoisir,
   allerVers,
   avancer,
   CHANTIER,
@@ -8,10 +9,13 @@ import {
   gros,
   EXPERT,
   MONDE,
+  PRIX_MACHINES,
   reste,
   Robot,
   THEIERE,
   USINE,
+  VENTILO,
+  type GenreMachine,
   type GenreZombie,
   type Machine,
   type Manette,
@@ -46,20 +50,34 @@ const HAUTEURS: Readonly<Record<GenreZombie, number>> = {
   aubergine: 142,
   patate: 116,
   citrouille: 330,
+  radis: 128,
+  chou: 158,
+  bruxelles: 68,
 };
+/** Ceux qui sont dessinés dans l'autre sens. */
+const RETOURNES: ReadonlySet<GenreZombie> = new Set(['petit-pois']);
+/** Ceux qui font de la soupe verte. */
+const VERTS: ReadonlySet<GenreZombie> = new Set(['petit-pois', 'chou', 'bruxelles']);
 /** Un géant est un légume ordinaire, vu de très près. */
 const hauteur = (z: Zombie): number =>
   z.geant ? 190 + HAUTEURS[z.genre] * 0.75 : HAUTEURS[z.genre];
-const MACHINES: Readonly<Record<Machine['genre'], readonly [number, number, number]>> = {
+const MACHINES: Readonly<Record<GenreMachine, readonly [number, number, number]>> = {
   tour: [185, 260, 340],
   theiere: [130, 190, 260],
   eclair: [160, 230, 315],
   atelier: [110, 155, 240],
+  catapulte: [140, 195, 260],
+  caramel: [135, 195, 265],
+  ventilo: [135, 195, 265],
 };
-const image = (m: Machine): NomImage => `${m.genre}-${Math.max(1, m.taille) as 1 | 2 | 3}`;
+const image = (m: Machine): NomImage => `${m.genre!}-${Math.max(1, m.taille) as 1 | 2 | 3}`;
 
 export interface Suivi {
   compteur(rouages: number): void;
+  /** On a touché un carré libre : quelle machine y mettre ? */
+  choisir(machine: Machine): void;
+  /** Le jeu attend un bonus. */
+  bonus(partie: Partie): void;
   /** Gagné, tout de suite : la page peut se fermer pendant la fête. */
   gagne(partie: Partie): void;
   /** Gagné ou perdu, une fois la fête finie. */
@@ -74,6 +92,9 @@ export class Scene {
   private readonly p: Pinceau;
   private readonly effets: Effets;
   private joueur = new Robot(EXPERT);
+  private paysage!: HTMLImageElement;
+  /** Le clavier mène Popcorn, pas le doigt. */
+  private clavier = false;
   private fige = true;
   private dpr = 1;
   private k = 1;
@@ -108,9 +129,10 @@ export class Scene {
   }
 
   /** `rouages` : pour les essais, une poche déjà pleine. */
-  ouvrir(niveau: Niveau, rouages = 0): void {
+  ouvrir(niveau: Niveau, paysage: HTMLImageElement, rouages = 0): void {
+    this.paysage = paysage;
     this.partie = commencer(niveau);
-    this.partie.poche = rouages;
+    this.partie.poche += rouages;
     this.joueur = new Robot(EXPERT);
     this.effets.vider();
     this.pousses.clear();
@@ -119,7 +141,7 @@ export class Scene {
     this.lacher();
     this.touches.clear();
     this.mesurer();
-    this.suivi.compteur(rouages);
+    this.suivi.compteur(this.partie.poche);
   }
   /** Le niveau est fini ou quitté : on revient à la carte. */
   fermer(): void {
@@ -146,12 +168,13 @@ export class Scene {
     const { toile } = this;
     toile.addEventListener('pointerdown', (e) => {
       this.sons.reveiller();
+      this.clavier = false;
       if (this.doigt) return;
       toile.setPointerCapture(e.pointerId);
       this.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, guide: false };
+      this.sons.vise();
       this.viser(e, true);
       this.vise = this.temps;
-      this.sons.vise();
     });
     // Le doigt reste posé et glisse : Popcorn le suit.
     toile.addEventListener('pointermove', (e) => {
@@ -168,6 +191,7 @@ export class Scene {
     toile.addEventListener('keydown', (e) => {
       if (!/^(Arrow|Key[WASD])/.test(e.code)) return;
       e.preventDefault();
+      this.clavier = true;
       this.touches.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.touches.delete(e.code));
@@ -182,12 +206,19 @@ export class Scene {
     const machine = touche
       ? p.machines
           .filter((m) => {
-            const h = m.taille ? MACHINES[m.genre][m.taille - 1]! : 130;
+            const h = m.taille ? MACHINES[m.genre!][m.taille - 1]! : 130;
             return m.ouvert && Math.abs(x - m.x) < 88 && y > m.y + 50 - h && y < m.y + 135;
           })
           .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0]
       : undefined;
-    allerVers(p, x, y, machine);
+    if (machine && aChoisir(p, machine)) this.suivi.choisir(machine);
+    else allerVers(p, x, y, machine);
+  }
+  /** Le choix est fait : Popcorn va bâtir. */
+  batir(m: Machine): void {
+    if (!this.partie) return;
+    allerVers(this.partie, m.x, m.y, m);
+    this.vise = this.temps;
   }
   private lacher(): void {
     this.doigt = null;
@@ -265,7 +296,7 @@ export class Scene {
       } else if (e.quoi === 'eclate') {
         const { x, y, genre } = e.zombie;
         const enorme = gros(e.zombie);
-        effets.soupe(x, y, genre === 'petit-pois' ? 'verte' : 'orange', enorme ? 5 : 1);
+        effets.soupe(x, y, VERTS.has(genre) ? 'verte' : 'orange', enorme ? 5 : 1);
         effets.cle(x, y - hauteur(e.zombie) / 2, enorme ? 110 : 44);
         if (enorme) effets.fete(x, y - 120, 40);
         sons.eclate();
@@ -283,7 +314,7 @@ export class Scene {
         sons.construit(e.machine.taille);
       } else if (e.quoi === 'eclair') {
         const [m, ...cibles] = e.points;
-        const taille = p.machines.find((q) => q.genre === 'eclair')!.taille;
+        const taille = p.machines.find((q) => q.x === m!.x && q.y === m!.y)!.taille;
         effets.foudre([
           { x: m!.x, y: m!.y + 50 - MACHINES.eclair[taille - 1]! * 0.85 },
           ...cibles.map(({ x, y }) => ({ x, y: y - 40 })),
@@ -297,7 +328,27 @@ export class Scene {
         const c = p.zombies.find((z) => z.genre === 'citrouille');
         if (c) for (let i = 0; i < 12; i++) effets.vapeur(c.x, c.y - 300, i * 0.52, 190, 70);
         sons.sifflet();
-      } else if (e.quoi === 'patron') sons.patron();
+      } else if (e.quoi === 'lance') {
+        effets.souffle(e.x + 20, e.y - 110, -1.2);
+        sons.lance();
+      } else if (e.quoi === 'boum') {
+        effets.onde(e.x, e.y, 150);
+        effets.fete(e.x, e.y - 20, 9);
+        sons.boum();
+      } else if (e.quoi === 'caramel') sons.caramel();
+      else if (e.quoi === 'souffle') {
+        const { x, y, taille } = e.machine;
+        const loin = VENTILO.portee[taille - 1]!;
+        effets.onde(x, y, loin);
+        for (let i = 0; i < 12; i++) effets.vapeur(x, y - 60, i * 0.52, loin, 40);
+        sons.vent();
+      } else if (e.quoi === 'choisir') {
+        if (this.clavier) this.suivi.choisir(e.machine);
+      } else if (e.quoi === 'bonus') {
+        if (!this.robot) this.suivi.bonus(p);
+      } else if (e.quoi === 'gele') sons.gele();
+      else if (e.quoi === 'tresor') sons.tresor();
+      else if (e.quoi === 'patron') sons.patron();
       else if (e.quoi === 'etourdi') sons.etourdi();
       else if (e.quoi === 'gagne') {
         effets.fete(USINE.x, USINE.y - 250, 50);
@@ -305,13 +356,13 @@ export class Scene {
       }
     }
     p.evenements.length = 0;
-    const theiere = p.machines.find((m) => m.genre === 'theiere' && m.taille);
-    if (theiere) {
+    for (const theiere of p.machines) {
+      if (theiere.genre !== 'theiere' || !theiere.taille) continue;
       const k = theiere.taille - 1;
       const portee = THEIERE.portee[k]!;
       const proche = p.zombies.some((z) => Math.hypot(z.x - theiere.x, z.y - theiere.y) < portee);
       const bec = theiere.y + 60 - MACHINES.theiere[k]! * 0.6;
-      if (proche && effets.rythme('theiere', 0.07))
+      if (proche && effets.rythme(`theiere-${theiere.x}-${theiere.y}`, 0.07))
         effets.vapeur(theiere.x - 40, bec, effets.sort() * 2 * Math.PI, portee * 0.95, 62);
     }
     if (effets.rythme('cheminee', 0.35))
@@ -324,8 +375,9 @@ export class Scene {
     const { ctx, vue, k, effets } = this;
     const [sx, sy] = effets.secousse();
     this.p.placer(-vue.x * k + sx * k, -vue.y * k + sy * k);
-    this.p.fond(p.terrain.nom, MONDE.largeur, MONDE.hauteur, vue);
+    this.p.fond(this.paysage, MONDE.largeur, MONDE.hauteur, vue);
     effets.auSol();
+    for (const f of p.flaques) this.p.flaque(f.x, f.y, f.rayon, Math.min(1, f.vie));
     for (const m of p.machines) if (m.ouvert) this.carre(p, m);
     this.but(p);
     for (const r of p.rouages) {
@@ -359,9 +411,17 @@ export class Scene {
         `mais-${((Math.round(t.vie * 50) % 3) + 1) as 1 | 2 | 3}`,
         t.x,
         t.y + 17,
-        34,
+        p.bonus.has('gros') && t.degats > 1 ? 58 : 34,
         t.vie * 22,
       );
+    // Le gros popcorn de la catapulte monte, puis retombe sur son ombre.
+    for (const o of p.obus) {
+      const part = o.age / o.duree;
+      const x = o.de.x + (o.x - o.de.x) * part;
+      const y = o.de.y + (o.y - o.de.y) * part - Math.sin(part * Math.PI) * 190;
+      this.p.ombre(o.x, o.y, o.rayon * (0.4 + part * 0.8));
+      this.p.poser('mais-1', x, y + 38, 76, part * 9);
+    }
     effets.enLAir();
     for (const m of p.machines) if (m.ouvert) this.prix(p, m);
     for (const z of p.zombies)
@@ -375,16 +435,18 @@ export class Scene {
   private zombie(z: Zombie): void {
     const h = hauteur(z);
     const enorme = gros(z);
-    const rythme = this.temps * (enorme ? 4 : z.elan ? 15 : 7.5) + z.id * 1.7;
+    const gele = this.partie!.gel > 0;
+    const rythme = (gele ? 0 : this.temps) * (enorme ? 4 : z.elan ? 15 : 7.5) + z.id * 1.7;
     // Un coup reçu : il s'aplatit un instant.
     const coup = z.touche < 0.12 ? 1 - z.touche / 0.12 : 0;
     this.p.ombre(z.x, z.y, h * 0.62);
     this.p.poser(z.genre, z.x, z.y - Math.abs(Math.sin(rythme)) * h * 0.05, h, {
       angle: Math.sin(rythme) * (enorme ? 0.04 : 0.1),
-      // Le petit pois est dessiné dans l'autre sens.
-      miroir: z.sens > 0 !== (z.genre === 'petit-pois'),
+      miroir: z.sens > 0 !== RETOURNES.has(z.genre),
       large: 1 + coup * (enorme ? 0.05 : 0.22),
       haut: 1 - coup * (enorme ? 0.04 : 0.18),
+      // Gelé : tout givré.
+      ...(gele && { blanc: 0.5 }),
     });
   }
 
@@ -422,7 +484,7 @@ export class Scene {
   }
   private machine(m: Machine): void {
     const t = this.eveil(m);
-    const h = MACHINES[m.genre][m.taille - 1]!;
+    const h = MACHINES[m.genre!][m.taille - 1]!;
     if (t < 1) this.p.rayons(m.x, m.y + 40 - h / 2, h * 0.95, this.temps, 1 - t);
     // Elle jaillit du sol toute blanche, dépasse sa taille, puis se pose en rebondissant.
     const elan =
@@ -438,8 +500,13 @@ export class Scene {
 
   /** L'emplacement au sol : des tirets, et une lueur qui monte avec les rouages versés. */
   private carre(p: Partie, m: Machine): void {
-    if (reste(m) === null) return;
     const c = CHANTIER.cote;
+    if (!m.genre) {
+      this.p.carre(m.x, m.y, c, 0, dessus(p.heros, m));
+      this.p.plus(m.x, m.y);
+      return;
+    }
+    if (reste(m) === null) return;
     this.p.carre(m.x, m.y, c, m.verse / m.prix[m.taille]!, dessus(p.heros, m));
     if (!m.taille)
       this.p.poser(image(m), m.x, m.y + 26, MACHINES[m.genre][0] * 0.62, { voile: 0.55 });
@@ -457,7 +524,7 @@ export class Scene {
     if (assez && m.taille && !dessus(p.heros, m) && this.eveil(m) === 1)
       this.p.grandir(
         m.x,
-        m.y + 40 - MACHINES[m.genre][m.taille - 1]! - Math.abs(Math.sin(this.temps * 4)) * 16,
+        m.y + 40 - MACHINES[m.genre!][m.taille - 1]! - Math.abs(Math.sin(this.temps * 4)) * 16,
       );
   }
 
@@ -472,7 +539,8 @@ export class Scene {
   /** Tant que rien n'est construit, une flèche montre où dépenser. */
   private fleche(p: Partie): void {
     const m = p.machines[0]!;
-    if (m.taille || p.poche < reste(m)! || dessus(p.heros, m)) return;
+    if (p.machines.some((q) => q.taille) || p.poche < PRIX_MACHINES.tour[0]! || dessus(p.heros, m))
+      return;
     this.p.fleche(m.x, m.y - 90 - Math.abs(Math.sin(this.temps * 5)) * 26);
   }
 }

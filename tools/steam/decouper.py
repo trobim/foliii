@@ -15,7 +15,8 @@ from scipy import ndimage
 
 SOURCE, RACINE = Path(sys.argv[1]), Path(sys.argv[2])
 IMAGES = RACINE / "apps/steam/src/images"
-(IMAGES / "pages").mkdir(parents=True, exist_ok=True)
+for dossier in ["pages", "terrains"]:
+    (IMAGES / dossier).mkdir(parents=True, exist_ok=True)
 
 
 def detourer(nom, seuil=150, largeur=90, partout=False):
@@ -95,6 +96,13 @@ for nom, h, dessin in zip(
 ):
     ecrire(dessin, nom, h)
 ecrire(morceaux(detourer("ST-boss"), [1])[0], "citrouille", 620)
+for nom, h, dessin in zip(
+    ["radis", "chou", "bruxelles"],
+    [270, 330, 150],
+    morceaux(detourer("ST2-zombies"), [3]),
+    strict=True,
+):
+    ecrire(dessin, nom, h)
 
 # Les machines : trois tailles chacune. La tour a sa propre planche, avec Chocolat à chaque taille.
 machines = morceaux(detourer("ST-machines"), [4, 4, 4])
@@ -105,6 +113,20 @@ for rang in range(3):
 
 for rang, dessin in enumerate(morceaux(detourer("ST-tours"), [3])):
     ecrire(dessin, f"tour-{rang + 1}", 330 + rang * 110)
+
+# La planche a une colonne de trop : son dernier ventilo est le plus grand.
+machines = morceaux(detourer("ST2-machines"), [4, 4, 4])
+machines[10] = machines[11]
+for rang in range(3):
+    for genre, dessin in zip(["catapulte", "caramel", "ventilo"], machines[rang * 4 :]):
+        ecrire(dessin, f"{genre}-{rang + 1}", 270 + rang * 100)
+
+# Les bonus : six cases égales.
+planche = detourer("ST2-bonus", partout=True)
+for i, nom in enumerate(["trois", "gros", "botte", "aimant", "dome", "gel"]):
+    (l, h), (x, y) = (planche.width // 3, planche.height // 2), (i % 3, i // 3)
+    dessin = planche.crop((x * l, y * h, (x + 1) * l, (y + 1) * h))
+    ecrire(dessin.crop(dessin.getbbox()), f"bonus-{nom}", 220)
 
 OBJETS = "rouage rouage-penche cle mais-1 mais-2 mais-3 soupe-orange soupe-verte prix prix-vide"
 for nom, dessin in zip(
@@ -127,7 +149,11 @@ for monde in ["village", "ciel", "serre"]:
     fond = Image.open(SOURCE / f"ST-{monde}.png").convert("RGB")
     if monde == "ciel":
         fond = fond.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    fond.save(IMAGES / f"{monde}.webp", quality=84, method=6)
+    fond.save(IMAGES / f"terrains/{monde}.webp", quality=84, method=6)
+    for dessin in ["boucle", "deux"]:
+        Image.open(SOURCE / f"ST3-{monde}-{dessin}.png").convert("RGB").save(
+            IMAGES / f"terrains/{monde}-{dessin}.webp", quality=82, method=6
+        )
 fete = detourer("ST-fin", partout=True)
 fete = fete.crop(fete.getbbox())
 fete.resize((720, round(720 * fete.height / fete.width)), Image.LANCZOS).save(

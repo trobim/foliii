@@ -659,6 +659,90 @@ dialog h2 {
   left: 12px;
   z-index: 1;
 }
+/* Choix d'une machine : au bas de l'écran, le village reste visible au-dessus. */
+.chantier {
+  width: min(460px, calc(100vw - 24px));
+  padding: 12px;
+  margin-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.chantier::backdrop {
+  background: rgba(74, 59, 44, 0.16);
+}
+.chantier .boutons {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.boutons .choix {
+  display: grid;
+  gap: 6px;
+  place-items: center;
+  height: auto;
+  padding: 8px 4px;
+  font: inherit;
+  color: inherit;
+  background: #f3ddb0;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.boutons .choix > img {
+  width: 100%;
+  height: 74px;
+  object-fit: contain;
+}
+.boutons .choix:disabled {
+  opacity: 0.42;
+}
+.cout {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 10px 2px 6px;
+  font-size: 0.95rem;
+  color: #fff3d6;
+  background: #4d2d14;
+  border: 2px solid #b97a35;
+  border-radius: 999px;
+}
+.cout img {
+  height: 20px;
+}
+/* Un bonus parmi trois : trois grandes cartes, le jeu attend derrière. */
+.bonus {
+  width: min(400px, calc(100vw - 32px));
+  padding: 8px;
+  color: #fff3d6;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.bonus::backdrop {
+  background: rgba(50, 32, 14, 0.72);
+}
+.bonus .boutons {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+.bonus .boutons .choix {
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  padding: 12px 16px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--encre);
+  text-align: left;
+  background: var(--creme);
+  border: 5px solid #b97a35;
+  border-radius: 24px;
+}
+.bonus .boutons .choix > img {
+  height: 84px;
+}
+.bonus .boutons .choix > span {
+  justify-self: start;
+}
 /* Aide : la leçon en haut, les sujets à toucher en dessous. */
 .lecon {
   display: grid;
@@ -668,7 +752,7 @@ dialog h2 {
 }
 .sujets {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   margin-top: 14px;
 }
@@ -867,6 +951,30 @@ dialog h2 {
   }
   .aide h2 {
     font-size: 1.3rem;
+  }
+  .chantier {
+    width: min(640px, calc(100vw - 24px));
+    padding: 8px;
+  }
+  .chantier .boutons {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 0;
+  }
+  .bonus {
+    width: min(700px, calc(100vw - 32px));
+  }
+  .bonus .boutons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bonus .boutons .choix {
+    grid-template-columns: 1fr;
+    align-content: start;
+    text-align: center;
+  }
+  .bonus .boutons .choix > span {
+    justify-self: center;
   }
   .lecon {
     min-height: 0;

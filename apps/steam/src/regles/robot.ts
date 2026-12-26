@@ -1,6 +1,6 @@
 import { POPCORN, USINE } from './reglages';
-import { dessus, reste } from './partie';
-import type { Manette, Partie } from './types';
+import { choisirMachine, dessus, machinesConnues, prendreBonus, reste } from './partie';
+import type { GenreMachine, Manette, Partie } from './types';
 
 export interface Caractere {
   /** Secondes entre deux décisions : un débutant réfléchit plus longtemps. */
@@ -9,9 +9,21 @@ export interface Caractere {
   readonly epargne: number;
   /** Va chercher les rouages par terre jusqu'à cette distance. */
   readonly courage: number;
+  /** Ses machines, dans l'ordre où il les bâtit. */
+  readonly plan: readonly GenreMachine[];
 }
-export const EXPERT: Caractere = { reflexe: 0.1, epargne: 0, courage: 900 };
-export const DEBUTANT: Caractere = { reflexe: 0.9, epargne: 18, courage: 260 };
+export const EXPERT: Caractere = {
+  reflexe: 0.1,
+  epargne: 0,
+  courage: 900,
+  plan: ['tour', 'catapulte', 'atelier', 'eclair', 'theiere'],
+};
+export const DEBUTANT: Caractere = {
+  reflexe: 0.9,
+  epargne: 18,
+  courage: 260,
+  plan: ['tour', 'theiere', 'atelier', 'eclair', 'tour'],
+};
 
 /** Un joueur automatique : il sert à vérifier que chaque niveau se gagne. */
 export class Robot {
@@ -20,6 +32,12 @@ export class Robot {
   constructor(private readonly c: Caractere) {}
 
   jouer(p: Partie, dt: number): Manette {
+    if (p.choix) prendreBonus(p, p.choix[0]!);
+    const connues = machinesConnues(p.niveau.numero);
+    for (const [i, m] of p.machines.entries()) {
+      const voulue = this.c.plan[i % this.c.plan.length]!;
+      if (!m.genre) choisirMachine(m, connues.includes(voulue) ? voulue : 'tour');
+    }
     this.attente -= dt;
     if (this.attente <= 0) {
       this.attente = this.c.reflexe;
@@ -45,7 +63,6 @@ export class Robot {
       if (dessus(h, achat) && h.immobile < 0) return { x: achat.x, y: achat.y + 130 };
       return achat;
     }
-    const tete = p.zombies.reduce((a, z) => Math.max(a, z.d), 0);
     const rouage = p.rouages
       .filter(
         (r) =>
@@ -54,8 +71,15 @@ export class Robot {
       )
       .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
     if (rouage) return rouage;
+    const premier = p.zombies.reduce<(typeof p.zombies)[number] | undefined>(
+      (a, z) => (!a || z.d > a.d ? z : a),
+      undefined,
+    );
     // Devant la colonne, d'assez loin pour ne pas se faire marcher dessus.
-    const devant = p.terrain.route.sur(tete + POPCORN.portee * 0.7, 0);
+    const devant = (premier?.route ?? p.terrain.routes[0]!).sur(
+      (premier?.d ?? 0) + POPCORN.portee * 0.7,
+      0,
+    );
     return { x: devant.x, y: Math.min(devant.y, USINE.y - 180) };
   }
 }

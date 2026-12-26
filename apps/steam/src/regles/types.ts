@@ -1,9 +1,22 @@
 import type { Hasard } from './hasard';
+import type { Route } from './route';
 import type { Terrain } from './terrains';
 
 export type GenreZombie =
-  'tomate' | 'petit-pois' | 'carotte' | 'oignon' | 'aubergine' | 'patate' | 'citrouille';
-export type GenreMachine = 'tour' | 'theiere' | 'eclair' | 'atelier';
+  | 'tomate'
+  | 'petit-pois'
+  | 'carotte'
+  | 'oignon'
+  | 'aubergine'
+  | 'patate'
+  | 'citrouille'
+  | 'radis'
+  | 'chou'
+  | 'bruxelles';
+export type GenreMachine =
+  'tour' | 'theiere' | 'eclair' | 'atelier' | 'catapulte' | 'caramel' | 'ventilo';
+/** Ce qu'on choisit deux fois par niveau. Les quatre premiers durent jusqu'à la fin du niveau. */
+export type GenreBonus = 'trois' | 'gros' | 'botte' | 'aimant' | 'dome' | 'gel';
 
 /** Ce que vaut un zombie : sa vie, son pas, ce qu'il laisse, ce qu'il mange. */
 export interface Fiche {
@@ -33,6 +46,7 @@ export interface Zombie {
   readonly genre: GenreZombie;
   readonly geant: boolean;
   readonly fiche: Fiche;
+  readonly route: Route;
   /** Distance parcourue sur la route. */
   d: number;
   readonly voie: number;
@@ -47,12 +61,36 @@ export interface Zombie {
   frein: number;
   /** Secondes de course, après un coup de sifflet. */
   elan: number;
+  /** Ce que le ventilo doit encore lui faire reculer, et les secondes où il y résiste. */
+  recul: number;
+  resiste: number;
 }
 export interface Tir {
   x: number;
   y: number;
   readonly vx: number;
   readonly vy: number;
+  vie: number;
+  readonly degats: number;
+  readonly eclat: number;
+}
+/** Le gros popcorn de la catapulte, en l'air. */
+export interface Obus {
+  readonly de: { readonly x: number; readonly y: number };
+  readonly x: number;
+  readonly y: number;
+  age: number;
+  readonly duree: number;
+  readonly rayon: number;
+  readonly degats: number;
+}
+/** Une flaque de caramel : on y colle. */
+export interface Flaque {
+  readonly x: number;
+  readonly y: number;
+  readonly rayon: number;
+  readonly frein: number;
+  readonly chaleur: number;
   vie: number;
 }
 export interface Rouage {
@@ -64,10 +102,11 @@ export interface Rouage {
   attire: boolean;
 }
 export interface Machine {
-  readonly genre: GenreMachine;
+  /** `null` : un carré libre, où l'on choisit. */
+  genre: GenreMachine | null;
   readonly x: number;
   readonly y: number;
-  readonly prix: readonly number[];
+  prix: readonly number[];
   /** 0 : rien n'est construit. */
   taille: number;
   /** Rouages déjà versés pour la taille suivante. */
@@ -102,9 +141,13 @@ export type Evenement =
   | { readonly quoi: 'touche' | 'eclate'; readonly zombie: Zombie }
   | { readonly quoi: 'mange'; readonly zombie: Zombie }
   | { readonly quoi: 'rouage' | 'verse'; readonly x: number; readonly y: number }
-  | { readonly quoi: 'construit'; readonly machine: Machine }
+  | { readonly quoi: 'construit' | 'souffle' | 'choisir'; readonly machine: Machine }
+  | { readonly quoi: 'lance' | 'boum' | 'caramel'; readonly x: number; readonly y: number }
   | { readonly quoi: 'eclair'; readonly points: readonly { x: number; y: number }[] }
-  | { readonly quoi: 'etourdi' | 'sifflet' | 'patron' | 'gagne' | 'perdu' };
+  | {
+      readonly quoi:
+        'etourdi' | 'sifflet' | 'patron' | 'tresor' | 'bonus' | 'gele' | 'gagne' | 'perdu';
+    };
 
 export interface Partie {
   readonly niveau: Niveau;
@@ -118,11 +161,14 @@ export interface Partie {
     readonly genre: GenreZombie;
     readonly geant: boolean;
     readonly voie: number;
+    readonly route: Route;
     readonly quand: number;
   }[];
   readonly heros: Heros;
   zombies: Zombie[];
   tirs: Tir[];
+  obus: Obus[];
+  flaques: Flaque[];
   rouages: Rouage[];
   readonly machines: Machine[];
   readonly copains: Copain[];
@@ -131,6 +177,13 @@ export interface Partie {
   /** Popcorn qui reste dans l'usine. */
   popcorn: number;
   sifflet: number;
+  /** Les moments où l'on choisit un bonus, encore à venir. */
+  readonly pauses: number[];
+  /** Le jeu attend : un de ces bonus, à prendre avec `prendreBonus`. */
+  choix: readonly GenreBonus[] | null;
+  readonly bonus: Set<GenreBonus>;
+  /** Secondes où les zombies restent gelés. */
+  gel: number;
   evenements: Evenement[];
 }
 /** La manette : une direction, de longueur 0 à 1. */

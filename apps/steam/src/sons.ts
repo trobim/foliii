@@ -123,6 +123,34 @@ export class Sons {
     this.note(1400, 0.16, 0.08, 180);
     this.note(2100, 0.1, 0.04, 300, 0.03);
   }
+  lance(): void {
+    this.note(170, 0.18, 0.12, 420);
+  }
+  boum(): void {
+    this.note(150, 0.22, 0.2, 60);
+    this.note(620, 0.08, 0.06, 1100, 0.02);
+  }
+  caramel(): void {
+    this.note(300, 0.2, 0.08, 140);
+  }
+  vent(): void {
+    this.note(240, 0.4, 0.06, 620);
+    this.note(180, 0.45, 0.05, 420, 0.05);
+  }
+  gele(): void {
+    [24, 19, 16, 12].forEach((n, k) =>
+      this.note(520 * 2 ** (n / 12), 0.16, 0.07, undefined, k * 0.06),
+    );
+  }
+  /** Le radis doré arrive : vite ! */
+  tresor(): void {
+    [0, 7, 12, 7, 12].forEach((n, k) =>
+      this.note(660 * 2 ** (n / 12), 0.1, 0.1, undefined, k * 0.08),
+    );
+  }
+  bonus(): void {
+    [0, 4, 7, 12].forEach((n, k) => this.note(523 * 2 ** (n / 12), 0.2, 0.12, undefined, k * 0.09));
+  }
   sifflet(): void {
     this.note(1150, 0.35, 0.09, 1500);
     this.note(1160, 0.4, 0.07, 1490, 0.05);

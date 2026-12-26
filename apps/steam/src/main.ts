@@ -10,12 +10,24 @@ import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
 import { Compte } from './compte';
-import { adresse, charger, type NomImage, type Planche } from './images';
+import { adresse, charger, chargerTerrain, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
-import { creerNiveau, niveauEnCours, prix, type Partie, type Progression } from './regles';
+import {
+  choisirMachine,
+  creerNiveau,
+  machinesConnues,
+  niveauEnCours,
+  prendreBonus,
+  prix,
+  PRIX_MACHINES,
+  terrainDe,
+  type Machine,
+  type Partie,
+  type Progression,
+} from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
-import { LECONS, MOTS } from './textes';
+import { BONUS, LECONS, MACHINES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais, sans rien sauvegarder : ?niveau=7 ouvre ce niveau, ?robot le joue tout seul,
@@ -82,6 +94,8 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     nombre.textContent = String(n);
     poche.setAttribute('aria-label', MOTS.poche(n));
   },
+  choisir,
+  bonus,
   gagne(p) {
     if (niveauEssai || carteEssai) return;
     compte.noter(numero, prix(p));
@@ -90,7 +104,7 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   fini,
 });
 scene.robot = essai.has('robot');
-const carte = new Carte($('#chemin'), $('#etages'), lancer);
+const carte = new Carte($('#chemin'), $('#etages'), (n) => void lancer(n));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
@@ -98,7 +112,15 @@ calme.addEventListener('change', reglerCalme);
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
 
-type Bouton = { mot: string; fait: () => void; gros?: boolean; icone?: Icone };
+type Bouton = {
+  mot: string;
+  fait: () => void;
+  gros?: boolean;
+  icone?: Icone;
+  /** Une carte à image : ce qu'elle dit au lecteur d'écran, et si elle est trop chère. */
+  nom?: string;
+  cher?: boolean;
+};
 let actions: Bouton[] = [];
 /** Ce que fait Échap ou le geste retour. */
 let echap: () => void = fermer;
@@ -112,18 +134,20 @@ function ouvrir(
   boutons: Bouton[],
   quitter: () => void = fermer,
   croix = false,
+  classe = '',
 ): void {
   actions = boutons;
   echap = quitter;
   scene.gele = true;
+  fenetre.className = classe;
   fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
+        `<button type="button" class="${b.nom ? 'choix' : b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.nom ? ` aria-label="${b.nom}"` : ''}${b.cher ? ' disabled' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
-  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button:enabled'))?.focus();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
@@ -139,6 +163,8 @@ fenetre.addEventListener('click', (e) => {
   else if (sujet) aide(Number(sujet.dataset.aide));
   else if (cible.closest('[data-ferme]')) fermer();
   else if (cible.closest('[data-retour]')) echap();
+  // À côté du choix des machines : on n'en veut pas.
+  else if (cible === fenetre && fenetre.className === 'chantier') fermer();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -153,6 +179,7 @@ function montrer(ecran: 'carte' | 'classement' | 'jeu'): void {
   for (const e of ['chargement', 'carte', 'classement', 'jeu']) $(`#${e}`).hidden = e !== ecran;
 }
 function voirCarte(): void {
+  demande++;
   numero = 0;
   fermer();
   scene.fermer();
@@ -162,6 +189,8 @@ function voirCarte(): void {
 }
 function peindreCarte(): void {
   carte.montrer(progression());
+  // Déjà là quand on touchera Jouer.
+  void chargerTerrain(terrainDe(niveauEnCours(progression())).nom).catch(() => undefined);
   const total = progression().etoiles.reduce((a, b) => a + b, 0);
   $('#points').innerHTML = `${image('prix')}<b>${total}</b>`;
   $('#points').setAttribute('aria-label', MOTS.gagnes(total));
@@ -177,15 +206,66 @@ function voirClassement(): void {
   montrer('classement');
   void classement.montrer(() => compte.classement());
 }
-function lancer(n: number): void {
+/** Touche un carré libre : les machines, au bas de l'écran. Trop chères, elles sont pâles. */
+function choisir(m: Machine): void {
+  const p = scene.partie!;
+  ouvrir(
+    '',
+    machinesConnues(p.niveau.numero).map((genre) => {
+      const n = PRIX_MACHINES[genre][0]!;
+      return {
+        mot: `${image(`${genre}-1`)}<span class="cout">${image('rouage')}${n}</span>`,
+        nom: MOTS.machine(MACHINES[genre], n),
+        cher: n > p.poche,
+        fait: () => {
+          choisirMachine(m, genre);
+          scene.batir(m);
+          fermer();
+        },
+      };
+    }),
+    fermer,
+    false,
+    'chantier',
+  );
+}
+/** Deux fois par niveau : un bonus parmi trois. On en prend toujours un. */
+function bonus(p: Partie): void {
+  sons.bonus();
+  ouvrir(
+    `<h2>${MOTS.choisis}</h2>`,
+    p.choix!.map((b) => ({
+      mot: `${image(`bonus-${b}`)}<span>${BONUS[b]}</span>`,
+      nom: BONUS[b],
+      fait: () => {
+        prendreBonus(p, b);
+        fermer();
+      },
+    })),
+    () => undefined,
+    false,
+    'bonus',
+  );
+}
+
+/** Le dernier niveau demandé : un paysage qui arrive trop tard ne l'ouvre plus. */
+let demande = 0;
+async function lancer(n: number): Promise<void> {
+  const celle = ++demande;
+  sons.reveiller();
+  const paysage = await chargerTerrain(terrainDe(n).nom).catch(() => null);
+  if (celle !== demande) return;
+  if (!paysage) {
+    voirCarte();
+    return;
+  }
   numero = n;
   avant = -1;
-  sons.reveiller();
   montrer('jeu');
   // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
   const essaie = niveauEssai || carteEssai;
   const cadeau = essaie || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
-  scene.ouvrir(creerNiveau(n), nombreEssai('rouages', 999) + cadeau);
+  scene.ouvrir(creerNiveau(n), paysage, nombreEssai('rouages', 999) + cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
   const neuf = niveauEssai || n > progression().etoiles.length;
   expliquer([
@@ -217,7 +297,7 @@ function fini(p: Partie): void {
     ouvrir(
       `${image('citrouille', 'vedette')}<h2>${MOTS.miam}</h2><p>${MOTS.miamTexte}</p>`,
       [
-        { mot: MOTS.rejouer, icone: 'recommencer', gros: true, fait: () => lancer(numero) },
+        { mot: MOTS.rejouer, icone: 'recommencer', gros: true, fait: () => void lancer(numero) },
         { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
       ],
       voirCarte,
@@ -253,7 +333,7 @@ function pause(): void {
      ${reglages()}`,
     [
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
-      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(numero) },
+      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => void lancer(numero) },
       { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
       changer,
     ],
@@ -293,7 +373,7 @@ document.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
   if (!fait) return;
   sons.reveiller();
-  if (fait === 'jouer') lancer(niveauEnCours(progression()));
+  if (fait === 'jouer') void lancer(niveauEnCours(progression()));
   else if (fait === 'classement') voirClassement();
   else if (fait === 'carte') voirCarte();
   else if (fait === 'pause') pause();
@@ -306,7 +386,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => void compte.synchroniser());
 void compte.synchroniser();
 
-if (niveauEssai) lancer(niveauEssai);
+if (niveauEssai) void lancer(niveauEssai);
 else voirCarte();
 
 // Les essais automatiques lisent l'état de la partie au lieu de deviner les images.

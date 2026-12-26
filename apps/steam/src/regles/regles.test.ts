@@ -1,25 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aChoisir,
   allerVers,
   avancer,
+  CARAMEL,
+  choisirMachine,
   commencer,
   creerNiveau,
   DEBUTANT,
   EXPERT,
   permis,
+  PETITS_CHOUX,
+  prendreBonus,
   prix,
   reste,
   Robot,
   ROUAGE,
+  terrainDe,
   TERRAINS,
   USINE,
   type Caractere,
+  type GenreMachine,
+  type GenreZombie,
   type Partie,
 } from './index';
 
 const DT = 1 / 30;
 /** Deux tours des mondes, puis des niveaux très lointains. */
-const NIVEAUX = [...Array.from({ length: 30 }, (_, i) => i + 1), 57, 100, 1000];
+const NIVEAUX = [...Array.from({ length: 30 }, (_, i) => i + 1), 48, 53, 57, 100, 1000];
 function jouer(numero: number, c: Caractere | null): Partie {
   const p = commencer(creerNiveau(numero));
   const robot = c && new Robot(c);
@@ -33,17 +41,29 @@ const bilan = (p: Partie): string =>
   `${p.etat} ${Math.round(p.temps)}s popcorn ${p.popcorn} poche ${p.poche} machines ${p.machines.map((m) => m.taille).join('')}`;
 
 describe('la route', () => {
-  it.each(TERRAINS)('$nom : va du haut de l’image à la porte de l’usine', ({ route }) => {
-    expect(route.sur(0, 0).y).toBeLessThan(0);
-    const fin = route.sur(route.longueur, 0);
-    expect(Math.hypot(fin.x - USINE.x, fin.y - USINE.y)).toBeLessThan(180);
+  it.each(TERRAINS)('$nom : va du haut de l’image à la porte de l’usine', ({ routes }) => {
+    for (const route of routes) {
+      expect(route.sur(0, 0).y).toBeLessThan(0);
+      const fin = route.sur(route.longueur, 0);
+      expect(Math.hypot(fin.x - USINE.x, fin.y - USINE.y)).toBeLessThan(180);
+    }
   });
-  it.each(TERRAINS)('$nom : ne passe sur aucune machine', ({ route, machines }) => {
-    for (let d = 0; d < route.longueur; d += 20)
-      for (const m of machines) {
-        const { x, y } = route.sur(d, 0);
-        expect(Math.hypot(x - m.x, y - m.y), `${m.genre} à ${d}`).toBeGreaterThan(120);
-      }
+  it.each(TERRAINS)('$nom : ne passe sur aucun carré', ({ routes, places }) => {
+    for (const route of routes)
+      for (let d = 0; d < route.longueur; d += 20)
+        for (const m of places) {
+          const { x, y } = route.sur(d, 0);
+          expect(Math.hypot(x - m.x, y - m.y), `${m.x} ${m.y} à ${d}`).toBeGreaterThan(120);
+        }
+  });
+  it.each(TERRAINS)('$nom : les carrés ne se touchent pas', ({ places }) => {
+    for (const a of places)
+      for (const b of places)
+        if (a !== b)
+          expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeGreaterThan(185);
+  });
+  it('ne repasse jamais deux fois de suite par le même dessin', () => {
+    for (let n = 1; n < 60; n++) expect(terrainDe(n)).not.toBe(terrainDe(n + 1));
   });
 });
 
@@ -105,5 +125,125 @@ describe('une partie', () => {
       for (let t = 0; t < 4; t += DT) avancer(p, { x: 0, y: 0 }, DT);
       expect(tour.taille).toBe(taille);
     }
+  });
+});
+
+/** Une partie déjà bien lancée, avec une seule machine de ce genre et un groupe devant elle. */
+function essai(genre: GenreMachine, zombies: GenreZombie = 'aubergine'): Partie {
+  const p = commencer({
+    numero: 7,
+    vagues: [{ genre: zombies, rangs: 5, large: 2, ecart: 0.4, pause: 0 }],
+  });
+  const m = p.machines[0]!;
+  choisirMachine(m, genre);
+  m.taille = 3;
+  p.pauses.length = 0;
+  // Popcorn reste loin : c'est la machine qu'on regarde.
+  Object.assign(p.heros, { x: 1376, y: 1330 });
+  return p;
+}
+const passer = (p: Partie, secondes: number, voir: (p: Partie) => void = () => {}): void => {
+  for (let t = 0; t < secondes; t += DT) {
+    avancer(p, { x: 0, y: 0 }, DT);
+    voir(p);
+    p.evenements.length = 0;
+  }
+};
+
+describe('les nouvelles machines', () => {
+  it('la catapulte touche tout un groupe d’un coup', () => {
+    const p = essai('catapulte');
+    let plus = 0;
+    passer(p, 14, (q) => {
+      if (q.evenements.some((e) => e.quoi === 'boum'))
+        plus = Math.max(plus, q.evenements.filter((e) => e.quoi === 'touche').length);
+    });
+    expect(plus).toBeGreaterThan(2);
+  });
+  it('le caramel colle, le ventilo fait reculer', () => {
+    const colle = essai('caramel');
+    let frein = 1;
+    passer(colle, 14, (q) => q.zombies.forEach((z) => (frein = Math.min(frein, z.frein))));
+    expect(frein).toBe(CARAMEL.frein[2]);
+    const vent = essai('ventilo');
+    let recule = false;
+    const avant = new Map<number, number>();
+    passer(vent, 14, (q) =>
+      q.zombies.forEach((z) => {
+        recule ||= z.d < (avant.get(z.id) ?? 0);
+        avant.set(z.id, z.d);
+      }),
+    );
+    expect(recule).toBe(true);
+  });
+  it('le ventilo ne bloque jamais la route pour toujours', () => {
+    const p = essai('ventilo');
+    passer(p, 90);
+    expect(p.popcorn).toBeLessThan(USINE.popcorn);
+  });
+  it('se choisit sur un carré libre, tant que rien n’est versé', () => {
+    const p = commencer(creerNiveau(7));
+    const m = p.machines[0]!;
+    expect(aChoisir(p, m)).toBe(true);
+    choisirMachine(m, 'ventilo');
+    choisirMachine(m, 'eclair');
+    expect(reste(m)).toBe(30);
+    m.verse = 1;
+    choisirMachine(m, 'tour');
+    expect(m.genre).toBe('eclair');
+    // Au niveau 1, le premier carré est déjà une tour.
+    const premier = commencer(creerNiveau(1));
+    expect(aChoisir(premier, premier.machines[0]!)).toBe(false);
+  });
+});
+
+describe('les surprises', () => {
+  it('propose deux fois trois bonus différents, et attend qu’on choisisse', () => {
+    const p = commencer(creerNiveau(8));
+    let fois = 0;
+    for (let i = 0; i < 9000 && fois < 2; i++) {
+      p.popcorn = USINE.popcorn;
+      avancer(p, { x: 0, y: 0 }, DT);
+      if (!p.choix) continue;
+      fois++;
+      expect(new Set(p.choix).size).toBe(3);
+      // Rien à réparer : on ne le propose pas.
+      expect(p.choix).not.toContain('dome');
+      const { temps } = p;
+      avancer(p, { x: 0, y: 0 }, DT);
+      expect(p.temps).toBe(temps);
+      prendreBonus(p, p.choix[0]!);
+      expect(p.choix).toBeNull();
+    }
+    expect(fois).toBe(2);
+  });
+  it('gelés, les zombies ne bougent plus', () => {
+    const p = essai('atelier');
+    passer(p, 4);
+    p.choix = ['gel'];
+    prendreBonus(p, 'gel');
+    const avant = p.zombies.map((z) => z.d);
+    passer(p, 1);
+    expect(p.zombies.slice(0, avant.length).map((z) => z.d)).toEqual(avant);
+  });
+  it('un gros chou éclate en petits choux, un radis laisse son sac', () => {
+    const p = essai('tour', 'chou');
+    let petits = 0;
+    passer(
+      p,
+      40,
+      (q) => (petits = Math.max(petits, q.zombies.filter((z) => z.genre === 'bruxelles').length)),
+    );
+    expect(petits).toBeGreaterThanOrEqual(PETITS_CHOUX - 1);
+    const r = essai('tour', 'radis');
+    let rouages = 0;
+    passer(r, 14, (q) => (rouages = Math.max(rouages, q.rouages.length)));
+    expect(rouages).toBeGreaterThan(8);
+  });
+  it('un radis qui s’échappe ne mange rien', () => {
+    const p = essai('atelier', 'radis');
+    p.machines[0]!.taille = 0;
+    passer(p, 40);
+    expect(p.popcorn).toBe(USINE.popcorn);
   });
 });

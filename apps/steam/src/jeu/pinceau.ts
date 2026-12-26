@@ -55,7 +55,7 @@ export class Pinceau {
   }
 
   fond(
-    nom: NomImage,
+    image: HTMLImageElement,
     large: number,
     haut: number,
     vue: { x: number; y: number; large: number; haut: number },
@@ -68,7 +68,7 @@ export class Pinceau {
     const h = Math.min(haut - y, vue.haut + 2 * m);
     this.ctx.fillStyle = '#7fa54a';
     this.ctx.fillRect(vue.x - m, vue.y - m, vue.large + 2 * m, vue.haut + 2 * m);
-    this.ctx.drawImage(this.images.get(nom)!, x, y, l, h, x, y, l, h);
+    this.ctx.drawImage(image, x, y, l, h, x, y, l, h);
   }
 
   /** Une image debout : (x, y) est le milieu de son pied, `h` sa hauteur. */
@@ -232,6 +232,54 @@ export class Pinceau {
         this.poser('mais-1', x + ((versX - x) * d) / l, y + ((versY - y) * d) / l + 9, 18, {
           voile: 0.9,
         });
+  }
+
+  /** Un carré libre : un plus à toucher. */
+  plus(x: number, y: number): void {
+    const { ctx } = this;
+    ctx.beginPath();
+    ctx.moveTo(x - 20, y);
+    ctx.lineTo(x + 20, y);
+    ctx.moveTo(x, y - 20);
+    ctx.lineTo(x, y + 20);
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#ffe9b0';
+    ctx.stroke();
+  }
+
+  /** Une flaque de caramel : trois ronds fondus, un bord sombre et deux reflets. */
+  flaque(x: number, y: number, rayon: number, part: number): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, part * 3) * 0.92;
+    ctx.translate(x, y);
+    ctx.scale(1, 0.62);
+    const ronds = [
+      [0, 0, 0.78],
+      [-0.5, 0.2, 0.46],
+      [0.48, -0.22, 0.48],
+      [0.3, 0.42, 0.4],
+    ] as const;
+    for (const [bord, couleur] of [
+      [9, '#8a4310'],
+      [0, '#d9822b'],
+    ] as const) {
+      ctx.beginPath();
+      for (const [a, b, r] of ronds) {
+        ctx.moveTo((a + r) * rayon + bord, b * rayon);
+        ctx.arc(a * rayon, b * rayon, r * rayon + bord, 0, 7);
+      }
+      ctx.fillStyle = couleur;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(-rayon * 0.3, -rayon * 0.36, rayon * 0.3, rayon * 0.12, -0.3, 0, 7);
+    ctx.moveTo(rayon * 0.72, -rayon * 0.3);
+    ctx.ellipse(rayon * 0.6, -rayon * 0.3, rayon * 0.12, rayon * 0.07, -0.3, 0, 7);
+    ctx.fillStyle = 'rgba(255, 232, 170, 0.75)';
+    ctx.fill();
+    ctx.restore();
   }
 
   jauge(x: number, y: number, large: number, part: number, icone?: NomImage): void {

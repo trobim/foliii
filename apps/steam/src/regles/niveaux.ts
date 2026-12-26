@@ -1,6 +1,6 @@
 import { Hasard } from './hasard';
-import { COLONNE, ZOMBIES } from './reglages';
-import { mondeDe, PAR_MONDE } from './terrains';
+import { COLONNE, PETITS_CHOUX, ZOMBIES } from './reglages';
+import { mondeDe, PAR_MONDE, terrainDe } from './terrains';
 import type { GenreZombie, Niveau, Vague } from './types';
 
 /** Fait à la main : il apprend le jeu. */
@@ -30,7 +30,15 @@ const COLONNES: readonly (readonly [genre: GenreZombie, des: number])[] = [
   ['oignon', 2],
   ['patate', 3],
   ['aubergine', 1],
+  ['chou', 6],
 ];
+/** Le radis doré se sauve avec ses rouages, à partir de ce niveau. */
+export const DES_RADIS = 5;
+/** Un gros chou compte aussi ce qui en sort. */
+const vie = (genre: GenreZombie): number =>
+  ZOMBIES[genre].pv + (genre === 'chou' ? PETITS_CHOUX * ZOMBIES.bruxelles.pv : 0);
+const seul = (genre: GenreZombie): boolean => genre === 'aubergine' || genre === 'chou';
+
 /** Le géant qui ferme la marche ; un niveau sur cinq, c'est la citrouille. */
 const GEANTS: readonly GenreZombie[] = ['carotte', 'tomate', 'oignon', 'patate', 'aubergine'];
 
@@ -54,25 +62,28 @@ export function creerNiveau(numero: number): Niveau {
     { genre: 'tomate', rangs: 13, large: 2, ecart: 1.05, pause: 1 },
     { genre: 'tomate', rangs: 14, large: 3, ecart: 0.9, pause: 0.5 },
   ];
-  const f = force(numero);
+  const f = force(numero) * terrainDe(numero).force;
   const { nombre, secondes } = COLONNE;
   let avant: GenreZombie = 'tomate';
   for (let i = 0; i < nombre; i++) {
-    const choix = connus.filter((g) => g !== avant);
+    // Une nuée de petits pois en premier, avant d'avoir bâti : trop brutal.
+    const choix = connus.filter((g) => g !== avant && (i > 0 || g !== 'petit-pois'));
     const genre: GenreZombie =
       i === 0 && neuf ? neuf : i % 3 === 1 && avant !== 'tomate' ? 'tomate' : h.parmi(choix);
     avant = genre;
-    const { pv } = ZOMBIES[genre];
-    const large = genre === 'aubergine' ? 1 : pv > 4 ? h.parmi([2, 3]) : 3;
+    const pv = vie(genre);
+    const large = seul(genre) ? 1 : pv > 4 ? h.parmi([2, 3]) : 3;
     // Ça monte pendant le niveau.
-    const ecart = Math.max(0.34, (large * pv) / (f * (0.72 + (0.4 * i) / (nombre - 1))));
+    const ecart = Math.max(0.34, (large * pv) / (f * (0.5 + (0.68 * i) / (nombre - 1))));
     vagues.push({
       genre,
       large,
       ecart,
-      rangs: Math.max(genre === 'aubergine' ? 2 : 5, Math.round(secondes / ecart)),
+      rangs: Math.max(seul(genre) ? 2 : 5, Math.round(secondes / ecart)),
       pause: 0.5 + h.tirer() * 1.5,
     });
+    if (numero >= DES_RADIS && (i === 2 || i === 5))
+      vagues.push({ genre: 'radis', rangs: 1, large: 1, ecart: 0.6 });
   }
   vagues.push(
     aCitrouille(numero)
