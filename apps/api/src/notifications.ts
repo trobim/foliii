@@ -15,7 +15,7 @@ import { dansLaLangue } from '@foliii/langues/serveur';
 import type { Deps } from './contexte.ts';
 import type { AttenteLigne, MessageLigne } from './depot.ts';
 import { lireNiveauxGagnes } from './niveaux.ts';
-import { nouvellesCles } from './pousse.ts';
+import { nouvellesCles, type ClesVapid } from './pousse.ts';
 
 /**
  * Les notifications de Foliii (docs/decisions/0016-notifications.md). Ce qui arrive est mis en
@@ -137,7 +137,11 @@ export function composer(site: string, langue: Langue, etiquette: string, m: Mes
   });
 }
 
-async function envoyerUne(deps: Deps, { id, etiquette, message, appareil }: AttenteLigne) {
+async function envoyerUne(
+  deps: Deps,
+  paire: ClesVapid,
+  { id, etiquette, message, appareil }: AttenteLigne,
+) {
   const { depot } = deps;
   // Retirée d'abord : deux tournées au même moment ne l'envoient pas deux fois.
   if (!(await depot.retirerNotification(id))) return;
@@ -148,7 +152,7 @@ async function envoyerUne(deps: Deps, { id, etiquette, message, appareil }: Atte
   const r = await deps.pousser(
     { endpoint, keys: { p256dh, auth } },
     composer(deps.site, appareil.langue, etiquette, message),
-    await cles(deps),
+    paire,
   );
   if (r === 'perdu') await depot.oublierAppareil(endpoint);
 }
@@ -160,10 +164,12 @@ async function envoyerAttente(deps: Deps, joueurs: string[] | null): Promise<voi
     if (!deps.apercu && faitNuit(heureLocale(t, n.appareil.fuseau))) continue;
     parAppareil.set(n.appareil.id, [...(parAppareil.get(n.appareil.id) ?? []), n]);
   }
+  if (parAppareil.size === 0) return;
+  const paire = await cles(deps);
   // Un appareil qui échoue n'empêche jamais les autres.
   const envois = await Promise.allSettled(
     [...parAppareil.values()].map(async (lignes) => {
-      for (const n of lignes) await envoyerUne(deps, n);
+      for (const n of lignes) await envoyerUne(deps, paire, n);
     }),
   );
   for (const e of envois)

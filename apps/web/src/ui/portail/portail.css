@@ -872,6 +872,7 @@
 
 .notifications-ligne:disabled {
   cursor: default;
+  opacity: 0.6;
 }
 
 .notifications-ligne .reglage-icone {
