@@ -357,8 +357,8 @@ header .rond .etoile {
   width: 38px;
 }
 
-/* ---------- Classement ---------- */
-#classement {
+/* ---------- Classement et duels ---------- */
+:is(#classement, #duels) {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
@@ -368,13 +368,12 @@ header .rond .etoile {
     linear-gradient(rgba(255, 250, 235, 0.35) 0 100%),
     url('./images/mondes/prairie.webp') 50% 50% / cover;
 }
-#classement[hidden] {
-  display: none;
-}
-#classement header {
+#classement header,
+#duels header {
   position: static;
 }
-#classement h1 {
+#classement h1,
+#duels h1 {
   padding: 4px 20px;
   margin-right: auto;
   font-size: 1.5rem;
@@ -524,7 +523,8 @@ header .rond .etoile {
   height: 44px;
   object-fit: contain;
 }
-#astuce {
+#astuce,
+#etat-duels {
   justify-self: center;
   max-width: 100%;
   padding: 6px 20px;
@@ -543,6 +543,84 @@ header .rond .etoile {
   #suite {
     align-self: start;
   }
+}
+
+/* Le nombre de duels où c'est à moi. */
+.rond:has(#a-toi) {
+  position: relative;
+}
+#a-toi {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 22px;
+  color: #fff;
+  background: #d42f1e;
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+#amis {
+  align-self: start;
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
+  padding: 0;
+  margin: 0 auto;
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+#amis::-webkit-scrollbar {
+  display: none;
+}
+#amis li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto minmax(112px, auto);
+  gap: 10px;
+  align-items: center;
+  min-height: 62px;
+  padding: 2px 8px 2px 14px;
+  margin-bottom: 7px;
+  background: var(--creme);
+  border-radius: 20px;
+}
+#amis .a-moi {
+  background: #ffe07a;
+}
+#amis .cochon {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+#amis p {
+  overflow: hidden;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+#amis .score {
+  font-weight: 900;
+  white-space: nowrap;
+}
+#amis button {
+  min-height: 52px;
+  padding: 0 18px;
+  font-size: 1.05rem;
+}
+#amis .attends {
+  text-align: center;
+  color: var(--encre-douce);
+}
+/* Rien à dire : la liste prend toute la place. */
+#etat-duels:empty {
+  height: 0;
+  padding: 0;
+  margin-top: -8px;
 }
 
 /* ---------- Ma base ---------- */
@@ -804,6 +882,24 @@ header .rond .etoile {
 }
 .attend #obus {
   opacity: 0.6;
+}
+/* En duel, le nom de chacun au-dessus de sa tour. */
+.nom {
+  position: absolute;
+  max-width: 30%;
+  padding: 1px 14px;
+  overflow: hidden;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--creme);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.3);
+  translate: -50% -100%;
+}
+#nom-lui {
+  background: #e6d4ff;
 }
 #annonce {
   position: absolute;
@@ -1101,6 +1197,32 @@ dialog h2 {
   margin-top: 6px;
   font-size: 1.4rem;
   font-weight: 900;
+}
+.score-duel {
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+/* « Du nouveau ! » : trois images et leur titre. */
+dialog:has(.nouveautes) {
+  width: min(460px, calc(var(--l) - 32px));
+}
+.nouveautes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+.nouveautes img {
+  display: block;
+  width: 84px;
+  height: clamp(44px, calc(var(--h) - 262px), 72px);
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+.nouveautes b {
+  display: block;
+  font-weight: 900;
+  line-height: 1.15;
 }
 @media (max-height: 480px) {
   .etoiles {

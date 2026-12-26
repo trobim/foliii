@@ -47,6 +47,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@foliii/cannon':
+        specifier: workspace:*
+        version: link:../cannon
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content

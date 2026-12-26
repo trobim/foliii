@@ -8,7 +8,7 @@ Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
          ──► Vercel : Popcorn Tricycle sous /tricycle/ (apps/tricycle, fichiers statiques ; progression et classement via /api/tricycle)
          ──► Vercel : Popcorn Machine sous /machine/ (apps/machine, fichiers statiques ; progression et classement via /api/machine)
          ──► Vercel : Popcorn Steam sous /steam/ (apps/steam, fichiers statiques ; progression et classement via /api/steam)
-         ──► Vercel : Popcorn Cannon sous /cannon/ (apps/cannon, fichiers statiques ; progression et classement via /api/cannon)
+         ──► Vercel : Popcorn Cannon sous /cannon/ (apps/cannon, fichiers statiques ; progression, classement et duels via /api/cannon)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
     │       └──► services d'envoi de Google, Apple, Mozilla, Microsoft : notifications (Web Push)

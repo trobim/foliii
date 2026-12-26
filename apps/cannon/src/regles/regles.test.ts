@@ -19,7 +19,11 @@ import {
 
 /** `erreur` : 0.5 pour un bon joueur, 1.6 pour quelqu'un qui débute. */
 function jouer(n: number, pr: Progression, erreur: number, graine: number): Partie {
-  const p = creerPartie(creerNiveau(n, pr.ameliorations), pr.equipe, [pr.ameliorations.canon, 0]);
+  const p = creerPartie(
+    creerNiveau(n, pr.ameliorations),
+    [pr.equipe, []],
+    [pr.ameliorations.canon, 0],
+  );
   const h = new Hasard(graine);
   for (let i = 0; i < 200_000 && p.phase !== 'fini' && p.tirs[0] < 60; i++) {
     if (p.phase !== 'vise') avancer(p);
@@ -46,7 +50,7 @@ describe('les niveaux', () => {
   });
   it('posent deux bases complètes, avec une cloche chacune', () => {
     for (let n = 1; n <= 40; n++) {
-      const p = creerPartie(creerNiveau(n), DEBUT.equipe);
+      const p = creerPartie(creerNiveau(n), [DEBUT.equipe, []]);
       for (const camp of [0, 1]) {
         const siens = p.blocs.filter((b) => b.camp === camp);
         expect(siens.filter((b) => b.matiere === 'cloche')).toHaveLength(1);
@@ -71,7 +75,7 @@ describe('les niveaux', () => {
 });
 
 describe('les tirs', () => {
-  const partie = (n = 1): Partie => creerPartie(creerNiveau(n), []);
+  const partie = (n = 1): Partie => creerPartie(creerNiveau(n), [[], []]);
   const finir = (p: Partie): void => {
     for (let i = 0; i < 5000 && p.phase !== 'vise' && p.phase !== 'fini'; i++) avancer(p);
   };
@@ -102,6 +106,6 @@ describe('les pièces', () => {
   it('sans assez de pièces, rien ne change', () => {
     expect(acheter(DEBUT, 'murs')).toBe(DEBUT);
     expect(DEBUT.ameliorations).toEqual(AMELIORATIONS_VIDES);
-    expect(etoilesDe(creerPartie(creerNiveau(1), []))).toBe(0);
+    expect(etoilesDe(creerPartie(creerNiveau(1), [[], []]))).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { huitiemes, longueur } from './exact';
 import type { Hasard } from './hasard';
 import { EAU, HAUTEUR, LARGEUR, MARGE, SOL } from './reglages';
 import type { Eboulis, Niveau } from './types';
@@ -35,7 +36,7 @@ export class Relief {
   creuser(cx: number, cy: number, r: number): void {
     for (let y = Math.floor(cy - r); y <= cy + r; y++)
       for (let x = Math.floor(cx - r); x <= cx + r; x++)
-        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r && this.lire(x, y) === ROCHE)
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r && this.lire(x, y) === ROCHE)
           this.poser(x, y, AIR);
     this.version++;
   }
@@ -146,19 +147,21 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
   const k = n.taille * (plafond ? 0.6 : 1);
   /** Plein, au-dessus du sol. */
   let forme: (x: number, y: number) => number = () => AIR;
+  /** `creuse` : la courbe de la pente, en huitièmes de puissance. */
   const pointe =
-    (c: number, demi: number, haut: number, creuse = 1.25) =>
+    (c: number, demi: number, haut: number, creuse = 10) =>
     (x: number) => {
       const d = Math.abs(x - c + gros(x) * 0.6) / demi;
-      return d >= 1 ? HAUTEUR : creux - haut * (1 - d) ** creuse - gros(x + 31) * 0.8 - fin(x);
+      return d >= 1
+        ? HAUTEUR
+        : creux - haut * huitiemes(1 - d, creuse) - gros(x + 31) * 0.8 - fin(x);
     };
   const boule =
     (bx: number, by: number, rx: number, ry: number, coeur: number) =>
     (x: number, y: number): number => {
-      const d =
-        Math.hypot((x - bx) / rx, (y - by) / ry) + (gros(x + y * 2) + fin(x * 2 - y)) * 0.018;
+      const d = longueur((x - bx) / rx, (y - by) / ry) + (gros(x + y * 2) + fin(x * 2 - y)) * 0.018;
       if (d > 1) return AIR;
-      return Math.hypot(x - bx, y - by) < coeur ? DUR : ROCHE;
+      return longueur(x - bx, y - by) < coeur ? DUR : ROCHE;
     };
   switch (n.obstacle) {
     case 'dome': {
@@ -175,8 +178,8 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       break;
     }
     case 'jumeaux': {
-      const a = pointe(cx - 34, 48, 126 * k, 1.1);
-      const b = pointe(cx + 36, 46, 108 * k, 1.1);
+      const a = pointe(cx - 34, 48, 126 * k, 9);
+      const b = pointe(cx + 36, 46, 108 * k, 9);
       forme = (x, y) => (y > Math.min(a(x), b(x)) ? ROCHE : AIR);
       break;
     }
@@ -186,14 +189,14 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
         const d = Math.abs(x - cx) - (y - (creux - haut)) * 0.12;
         const plein = y > creux - haut + gros(x) * 0.7 && d < 46 + fin(y * 3);
         const trou =
-          Math.hypot((x - cx) / (25 + fin(y)), (y - (creux - haut * 0.52)) / (haut * 0.27)) < 1;
+          longueur((x - cx) / (25 + fin(y)), (y - (creux - haut * 0.52)) / (haut * 0.27)) < 1;
         return plein && !trou ? ROCHE : AIR;
       };
       break;
     }
     case 'aiguilles': {
       const pics = [-54, -18, 19, 53].map((d) =>
-        pointe(cx + d + (h.tirer() - 0.5) * 8, 13, (92 + h.tirer() * 62) * k, 0.5),
+        pointe(cx + d + (h.tirer() - 0.5) * 8, 13, (92 + h.tirer() * 62) * k, 4),
       );
       forme = (x, y) => (pics.some((p) => y > p(x)) ? ROCHE : AIR);
       break;
@@ -247,7 +250,7 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       bas = 16 + gros(x) * 0.6 + fin(x);
       for (const t of stalactites) {
         const d = Math.abs(x - t.x) / t.demi;
-        if (d < 1) bas = Math.max(bas, 16 + t.long * (1 - d) ** 0.7);
+        if (d < 1) bas = Math.max(bas, 16 + t.long * huitiemes(1 - d, 6));
       }
     }
     for (let y = 0; y < HAUTEUR; y++) {

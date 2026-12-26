@@ -1,3 +1,4 @@
+import { longueur } from './exact';
 import type { Hasard } from './hasard';
 import { BLOC, FORCE_MIN, LARGEUR, SORTES } from './reglages';
 import type { Camp, Obus, Partie, Sorte, Visee } from './types';
@@ -22,7 +23,7 @@ function essayer(p: Partie, camp: Camp, v: Visee, but: { x: number; y: number })
       continue;
     }
     if (c.quoi === 'eau' || c.quoi === 'dehors') return 900;
-    const d = Math.hypot(o.x - but.x, o.y - but.y);
+    const d = longueur(o.x - but.x, o.y - but.y);
     // Une explosion contre l'autre base vaut mieux qu'un trou tout près dans la terre.
     return d + (c.quoi === 'roche' ? 25 : 0) + (ouvert ? 6 : 0);
   }

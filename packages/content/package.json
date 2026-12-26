@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./cadeauJour": "./src/cadeauJour.ts",
     "./jeux": "./src/jeux.ts",
-    "./lettres": "./src/lettres.ts"
+    "./lettres": "./src/lettres.ts",
+    "./notifications": "./src/notifications.ts"
   },
   "scripts": {
     "test": "vitest run",

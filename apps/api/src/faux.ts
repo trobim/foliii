@@ -25,6 +25,7 @@ import type {
   AnnonceLigne,
   AttenteLigne,
   AvisLigne,
+  DuelCannonLigne,
   ClassementLigne,
   Depot,
   MessageLigne,
@@ -514,6 +515,35 @@ export class FauxDepot implements Depot {
         return l ? [[id, l] as const] : [];
       }),
     );
+  }
+  duelsCannon = new Map<string, DuelCannonLigne>();
+  /** Appelé juste avant l'écriture d'un duel (simule l'autre joueur au même instant). */
+  avantEcritureDuel: (() => Promise<unknown>) | null = null;
+  async listerDuelsCannon(id: string) {
+    return [...this.duelsCannon.values()]
+      .filter((l) => l.a === id || l.b === id)
+      .map((l) => ({ ...l, donnees: null }));
+  }
+  async lireDuelCannon(x: string, y: string) {
+    return structuredClone(this.duelsCannon.get(paire(x, y)) ?? null);
+  }
+  async ecrireDuelCannon(l: DuelCannonLigne) {
+    const autre = this.avantEcritureDuel;
+    this.avantEcritureDuel = null;
+    await autre?.();
+    const avant = this.duelsCannon.get(paire(l.a, l.b));
+    if ((avant?.revision ?? 0) !== l.revision) return false;
+    this.duelsCannon.set(paire(l.a, l.b), {
+      ...structuredClone(l),
+      presentA: avant?.presentA ?? 0,
+      presentB: avant?.presentB ?? 0,
+      revision: l.revision + 1,
+    });
+    return true;
+  }
+  async noterPresenceDuelCannon(id: string, autreId: string, le: Date) {
+    const l = this.duelsCannon.get(paire(id, autreId));
+    if (l) l[l.a === id ? 'presentA' : 'presentB'] = le.getTime();
   }
   async enregistrerMachine(id: string, finis: number, lundi: string) {
     const l = this.machineJoueurs.get(id) ?? { finis: 0, semaine: 0, lundi: null };

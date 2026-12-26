@@ -1,0 +1,257 @@
+import { Hono } from 'hono';
+import {
+  DEBUT,
+  HEROS,
+  TIRS_DUEL_MAX,
+  VERSION_DUEL,
+  blocsDe,
+  jouerTir,
+  rejouerDuel,
+  type Camp,
+  type Heros,
+} from '@foliii/cannon/regles';
+import {
+  DUEL_CANNON_JOURS,
+  AmiDuelSchema,
+  DuelRangeCannonSchema,
+  LigneDuelCannonSchema,
+  ProgressionCannonSchema,
+  PseudoSchema,
+  TirerCannonSchema,
+  type DuelAJouerCannon,
+  type DuelCannon,
+  type DuelRangeCannon,
+  type LigneDuelCannon,
+} from '@foliii/protocol';
+import { erreur, exigerJoueur, lireJson, type Deps, type Env } from '../contexte.ts';
+import type { DuelCannonLigne } from '../depot.ts';
+import { prevenir } from '../notifications.ts';
+
+/**
+ * Les duels de Popcorn Cannon, entre amis seulement. Le serveur rejoue chaque duel avec les règles
+ * du jeu : c'est lui qui dit à qui c'est, si le tir est permis et qui a gagné.
+ */
+export const duelsCannon = new Hono<Env>();
+duelsCannon.use('*', exigerJoueur);
+
+const DUREE_MS = DUEL_CANNON_JOURS * 24 * 60 * 60 * 1000;
+/** Vu il y a moins longtemps que ça : il a le duel sous les yeux. */
+const PRESENT_MS = 20_000;
+/** On ne note pas sa présence à chaque question. */
+const NOTER_MS = 8_000;
+
+interface Ami {
+  id: string;
+  pseudo: string;
+}
+type Vues = Pick<DuelCannonLigne, 'a' | 'victoiresA' | 'victoiresB'>;
+const score = (l: Vues | null, moi: string) => {
+  const [a, b] = [l?.victoiresA ?? 0, l?.victoiresB ?? 0];
+  return l?.a === moi ? { moi: a, lui: b } : { moi: b, lui: a };
+};
+const enCours = (l: DuelCannonLigne, t: number): boolean =>
+  l.tour !== null && l.version === VERSION_DUEL && t - l.changeLe < DUREE_MS;
+
+function ligneDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): LigneDuelCannon {
+  const etat = !l
+    ? 'libre'
+    : l.aVoir === moi && l.version === VERSION_DUEL
+      ? 'fini'
+      : !enCours(l, t)
+        ? 'libre'
+        : l.tour === moi
+          ? 'moi'
+          : 'lui';
+  const dernier = LigneDuelCannonSchema.shape.dernier.safeParse(l?.dernier).data ?? 'debut';
+  return { ...ami, ...score(l, moi), etat, dernier };
+}
+function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): DuelCannon {
+  const ligne = ligneDe(l, moi, ami, t);
+  const range = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
+  const vu = (d: Omit<DuelRangeCannon, 'fin'>): DuelAJouerCannon => ({
+    graine: d.graine,
+    equipes: d.equipes,
+    tirs: d.tirs,
+    camp: d.premier === moi ? 0 : 1,
+  });
+  const aVoir = ligne.etat === 'fini';
+  return {
+    ...ligne,
+    version: l?.version ?? VERSION_DUEL,
+    numero: l?.numero ?? 0,
+    duel: range ? vu(range) : null,
+    fin: aVoir && range ? vu(range.fin ?? range) : null,
+  };
+}
+
+/** Les deux de sa base ; s'il n'en a gardé qu'un, un autre vient l'aider. */
+async function equipeDe({ depot }: Deps, id: string): Promise<Heros[]> {
+  const { progression } = await depot.lireCannon(id);
+  const equipe = ProgressionCannonSchema.safeParse(progression).data?.equipe ?? DEBUT.equipe;
+  return [...new Set([...equipe, ...HEROS])].slice(0, 2);
+}
+
+duelsCannon.get('/', async (c) => {
+  const { depot, maintenant } = c.get('deps');
+  const moi = c.get('joueur').id;
+  const [amities, duels] = await Promise.all([
+    depot.listerAmities(moi),
+    depot.listerDuelsCannon(moi),
+  ]);
+  const avec = new Map(duels.map((l) => [l.a === moi ? l.b : l.a, l]));
+  const t = maintenant();
+  const lignes = amities
+    .filter((l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success)
+    .map((l) =>
+      ligneDe(avec.get(l.autreId) ?? null, moi, { id: l.autreId, pseudo: l.autrePseudo }, t),
+    );
+  return c.json({ duels: lignes }, 200);
+});
+
+/** L'ami de l'adresse ; null : ce n'est pas un ami. */
+async function amiDe(deps: Deps, moi: string, brut: string | undefined): Promise<Ami | null> {
+  const id = AmiDuelSchema.safeParse(brut).data;
+  if (!id) return null;
+  const l = (await deps.depot.listerAmities(moi)).find(
+    (x) => x.autreId === id && x.etat === 'amis' && PseudoSchema.safeParse(x.autrePseudo).success,
+  );
+  return l ? { id, pseudo: l.autrePseudo } : null;
+}
+
+duelsCannon.get('/:ami', async (c) => {
+  const deps = c.get('deps');
+  const moi = c.get('joueur').id;
+  const ami = await amiDe(deps, moi, c.req.param('ami'));
+  if (!ami) return erreur(c, 'pasAmis', 403);
+  const l = await deps.depot.lireDuelCannon(moi, ami.id);
+  const t = deps.maintenant();
+  if (l && t - (l.a === moi ? l.presentA : l.presentB) > NOTER_MS)
+    await deps.depot.noterPresenceDuelCannon(moi, ami.id, new Date(t));
+  return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
+});
+
+/** Défier un ami, ou retrouver le duel déjà en cours. Celui qui défie tire le premier. */
+duelsCannon.post('/:ami', async (c) => {
+  const deps = c.get('deps');
+  const { depot } = deps;
+  const moi = c.get('joueur').id;
+  const ami = await amiDe(deps, moi, c.req.param('ami'));
+  if (!ami) return erreur(c, 'pasAmis', 403);
+  const t = deps.maintenant();
+  // L'autre peut défier au même instant : on relit, et on retrouve son duel.
+  for (let essai = 0; essai < 3; essai++) {
+    const l = await depot.lireDuelCannon(moi, ami.id);
+    if (l && enCours(l, t)) return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
+    const avant = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
+    const [mienne, sienne] = await Promise.all([equipeDe(deps, moi), equipeDe(deps, ami.id)]);
+    // Il n'a pas encore vu la fin : on la lui garde, la revanche l'attend derrière.
+    const garder = avant && l.aVoir === ami.id && l.version === VERSION_DUEL;
+    const { fin: vieille, ...dernier } = avant ?? {};
+    const donnees = {
+      graine: crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1,
+      equipes: [mienne, sienne],
+      tirs: [],
+      premier: moi,
+      ...(garder && { fin: vieille ?? (dernier as DuelRangeCannon) }),
+    } satisfies DuelRangeCannon;
+    const [a, b] = moi < ami.id ? [moi, ami.id] : [ami.id, moi];
+    const neuf: DuelCannonLigne = {
+      a,
+      b,
+      victoiresA: l?.victoiresA ?? 0,
+      victoiresB: l?.victoiresB ?? 0,
+      numero: (l?.numero ?? 0) + 1,
+      version: VERSION_DUEL,
+      donnees,
+      tour: moi,
+      aVoir: garder ? ami.id : null,
+      dernier: 'debut',
+      changeLe: t,
+      presentA: 0,
+      presentB: 0,
+      revision: l?.revision ?? 0,
+    };
+    if (await depot.ecrireDuelCannon(neuf))
+      return c.json(vueDe(neuf, moi, ami, t) satisfies DuelCannon, 200);
+  }
+  return erreur(c, 'interne', 503);
+});
+
+duelsCannon.post('/:ami/tirs', async (c) => {
+  const lu = TirerCannonSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'partieInvalide', 400);
+  const { numero, rang, tir } = lu.data;
+  const deps = c.get('deps');
+  const joueur = c.get('joueur');
+  const moi = joueur.id;
+  const ami = await amiDe(deps, moi, c.req.param('ami'));
+  if (!ami) return erreur(c, 'pasAmis', 403);
+  const l = await deps.depot.lireDuelCannon(moi, ami.id);
+  const range = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
+  const t = deps.maintenant();
+  if (!l || !range || l.numero !== numero) return erreur(c, 'conflit', 409);
+  // La réponse s'était perdue en route : ce tir est déjà rangé.
+  if (JSON.stringify(range.tirs[rang]) === JSON.stringify(tir))
+    return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
+  if (!enCours(l, t) || l.tour !== moi || range.tirs.length !== rang)
+    return erreur(c, 'conflit', 409);
+
+  const p = rejouerDuel(range.graine, range.equipes, range.tirs);
+  if (!p) return erreur(c, 'interne', 500);
+  const camp: Camp = range.premier === moi ? 0 : 1;
+  const lui: Camp = camp === 0 ? 1 : 0;
+  const debout = blocsDe(p, lui);
+  if (p.tour !== camp || !jouerTir(p, tir)) return erreur(c, 'partieInvalide', 400);
+
+  const tirs = [...range.tirs, tir];
+  const { gagnant } = p;
+  const fini = gagnant !== null || tirs.length >= TIRS_DUEL_MAX;
+  const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
+  // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
+  const aVoir = gagnant !== null || l.aVoir === ami.id ? ami.id : null;
+  const neuf: DuelCannonLigne = {
+    ...l,
+    victoiresA: l.victoiresA + (vainqueur === l.a ? 1 : 0),
+    victoiresB: l.victoiresB + (vainqueur === l.b ? 1 : 0),
+    donnees: { ...range, tirs, fin: gagnant === null && aVoir ? range.fin : undefined },
+    tour: fini ? null : p.tour === camp ? moi : ami.id,
+    aVoir,
+    dernier:
+      p.tour === camp
+        ? 'rejoue'
+        : p.tirs[lui] === 0
+          ? 'defi'
+          : blocsDe(p, lui) < debout
+            ? 'touche'
+            : 'rate',
+    changeLe: t,
+  };
+  if (!(await deps.depot.ecrireDuelCannon(neuf))) return erreur(c, 'conflit', 409);
+  const present = t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS;
+  if (!present && (gagnant !== null || neuf.tour === ami.id))
+    await prevenir(deps, ami.id, {
+      message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',
+      de: moi,
+      valeurs: { pseudo: joueur.pseudo },
+      jeu: 'cannon',
+    });
+  return c.json(vueDe(neuf, moi, ami, t) satisfies DuelCannon, 200);
+});
+
+/** Il a vu la fin. */
+duelsCannon.post('/:ami/vu', async (c) => {
+  const deps = c.get('deps');
+  const moi = c.get('joueur').id;
+  const ami = await amiDe(deps, moi, c.req.param('ami'));
+  if (!ami) return erreur(c, 'pasAmis', 403);
+  for (let essai = 0; essai < 3; essai++) {
+    const l = await deps.depot.lireDuelCannon(moi, ami.id);
+    const t = deps.maintenant();
+    if (!l || l.aVoir !== moi) return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
+    const donnees = { ...(l.donnees as Record<string, unknown>), fin: undefined };
+    const neuf = { ...l, donnees, aVoir: null };
+    if (await deps.depot.ecrireDuelCannon(neuf))
+      return c.json(vueDe(neuf, moi, ami, t) satisfies DuelCannon, 200);
+  }
+  return erreur(c, 'interne', 503);
+});

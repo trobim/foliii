@@ -1,16 +1,27 @@
 import {
   ClassementCannonSchema,
+  DuelCannonSchema,
+  DuelsCannonSchema,
   EtatCannonSchema,
   ProgressionCannonSchema,
   fusionnerCannon,
+  type DuelCannon,
   type LigneClassementCannon,
+  type LigneDuelCannon,
   type ProgressionCannon,
 } from '@foliii/protocol';
 import { ServeurJoueur, type Reponse, type Stockage } from '@foliii/navigateur/compte';
-import { DEBUT, depenseDe, type Progression } from './regles';
+import { DEBUT, depenseDe, type Progression, type TirDuel } from './regles';
 
 const cle = (joueurId: string | null): string =>
   `popcorn-cannon.sauvegarde.${joueurId ?? 'appareil'}`;
+/** Un tir fait, pas encore arrivé au serveur. */
+export interface TirEnRoute {
+  ami: string;
+  numero: number;
+  rang: number;
+  tir: TirDuel;
+}
 /** La toute première version, avant les comptes. */
 const CLE_ANCIENNE = 'popcorn-cannon.progression';
 
@@ -119,6 +130,25 @@ export class Compte {
     return r?.statut === 200
       ? (ClassementCannonSchema.safeParse(r.json).data?.lignes ?? null)
       : null;
+  }
+
+  /** Mes duels avec chaque ami, une fois mon équipe partie ; null : injoignable. */
+  async duels(): Promise<LigneDuelCannon[] | null> {
+    await this.synchroniser(false);
+    const r = await this.serveur.appel('GET', 'duels');
+    return r?.statut === 200 ? (DuelsCannonSchema.safeParse(r.json).data?.duels ?? null) : null;
+  }
+  /** Le duel avec cet ami : le lire, le défier, dire qu'on a vu la fin. */
+  async duel(ami: string, quoi: 'lire' | 'defier' | 'vu' = 'lire'): Promise<DuelCannon | null> {
+    const [methode, suite] = quoi === 'lire' ? ['GET', ''] : ['POST', quoi === 'vu' ? '/vu' : ''];
+    const r = await this.serveur.appel(methode!, `duels/${ami}${suite}`);
+    return r?.statut === 200 ? (DuelCannonSchema.safeParse(r.json).data ?? null) : null;
+  }
+  /** 'refuse' : le serveur n'en veut pas, inutile de le renvoyer. null : injoignable. */
+  async envoyerTir({ ami, ...corps }: TirEnRoute): Promise<DuelCannon | 'refuse' | null> {
+    const r = await this.serveur.appel('POST', `duels/${ami}/tirs`, corps);
+    if (r?.statut === 200) return DuelCannonSchema.safeParse(r.json).data ?? null;
+    return r && [400, 403, 409].includes(r.statut) ? 'refuse' : null;
   }
 
   private recevoir(r: Reponse): boolean {

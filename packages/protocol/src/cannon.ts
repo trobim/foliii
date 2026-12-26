@@ -12,6 +12,11 @@ export const NIVEAUX_CANNON_MAX = 5000;
 
 const Entier = z.number().int().min(0);
 const Palier = Entier.max(9);
+const EquipeSchema = z
+  .array(z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']))
+  .min(1)
+  .max(2)
+  .refine((e) => new Set(e).size === e.length);
 
 export const ProgressionCannonSchema = z.object({
   version: z.literal(1),
@@ -20,11 +25,7 @@ export const ProgressionCannonSchema = z.object({
   /** Toutes les pièces gagnées depuis le début ; ce qui reste se déduit des achats. */
   gagnees: Entier.max(1e9),
   ameliorations: z.object({ murs: Palier, taille: Palier, canon: Palier, munitions: Palier }),
-  equipe: z
-    .array(z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']))
-    .min(1)
-    .max(2)
-    .refine((e) => new Set(e).size === e.length),
+  equipe: EquipeSchema,
   /** Le numéro du dernier cadeau du jour reçu : une seule fois, quel que soit l'appareil. */
   cadeau: Entier.default(0),
 });
@@ -82,3 +83,86 @@ export type LigneClassementCannon = z.infer<typeof LigneClassementCannonSchema>;
 export const ClassementCannonSchema = z.object({
   lignes: z.array(LigneClassementCannonSchema),
 });
+
+/* ---------- Les duels entre amis ---------- */
+
+/** Sans tir pendant ce temps, le duel s'arrête et personne ne perd. */
+export const DUEL_CANNON_JOURS = 3;
+
+/** Un tir. Les règles du jeu (apps/cannon/src/regles) disent s'il est permis. */
+export const TirCannonSchema = z.object({
+  sorte: z.enum(['boulet', 'mortier', 'foreuse', 'grappe', 'fusee', 'rebond', 'guide']),
+  angle: z.number().min(-2).max(2),
+  force: z.number().min(0).max(1),
+  /** Le toucher qui guide le piment, tant de soixantièmes de seconde après le tir. */
+  touche: z
+    .object({
+      pas: Entier.max(3600),
+      x: z.number().min(-1000).max(1000),
+      y: z.number().min(-1000).max(1000),
+    })
+    .optional(),
+});
+export type TirCannon = z.infer<typeof TirCannonSchema>;
+
+/** De quoi rejouer un duel depuis le début. */
+export const DonneesDuelCannonSchema = z.object({
+  graine: Entier,
+  /** Les deux du camp 0 (qui commence), puis ceux du camp 1. */
+  equipes: z.tuple([EquipeSchema, EquipeSchema]),
+  tirs: z.array(TirCannonSchema),
+});
+export type DonneesDuelCannon = z.infer<typeof DonneesDuelCannonSchema>;
+const AvecPremierSchema = DonneesDuelCannonSchema.extend({
+  /** Qui a commencé : le camp 0. */
+  premier: z.uuid(),
+});
+/** Tel que la base le garde. */
+export const DuelRangeCannonSchema = AvecPremierSchema.extend({
+  /** Un duel fini que l'autre n'a pas encore vu, quand la revanche a déjà commencé. */
+  fin: AvecPremierSchema.optional(),
+});
+export type DuelRangeCannon = z.infer<typeof DuelRangeCannonSchema>;
+/** L'ami, dans l'adresse. */
+export const AmiDuelSchema = z.uuid().toLowerCase();
+/** Le même, vu par un des deux joueurs. */
+const DuelAJouerSchema = DonneesDuelCannonSchema.extend({
+  camp: z.union([z.literal(0), z.literal(1)]),
+});
+export type DuelAJouerCannon = z.infer<typeof DuelAJouerSchema>;
+
+export const LigneDuelCannonSchema = z.object({
+  /** L'ami. */
+  id: z.uuid(),
+  pseudo: PseudoSchema,
+  /** Duels gagnés contre lui, et par lui. */
+  moi: Entier,
+  lui: Entier,
+  /** À moi de tirer, à lui, une fin que je n'ai pas encore vue, ou rien en cours. */
+  etat: z.enum(['moi', 'lui', 'fini', 'libre']),
+  /** Ce qui s'est passé juste avant mon tour. */
+  dernier: z.enum(['debut', 'defi', 'touche', 'rate', 'rejoue']),
+});
+export type LigneDuelCannon = z.infer<typeof LigneDuelCannonSchema>;
+
+/** GET /api/cannon/duels : tous mes amis. */
+export const DuelsCannonSchema = z.object({ duels: z.array(LigneDuelCannonSchema) });
+
+/**
+ * GET ou POST /api/cannon/duels/:ami (POST : le défier, ou retrouver le duel en cours),
+ * POST /api/cannon/duels/:ami/tirs et /vu. Erreurs : `pasAmis`, `partieInvalide`, `conflit`.
+ */
+export const DuelCannonSchema = LigneDuelCannonSchema.extend({
+  /** Les règles avec lesquelles il se joue (VERSION_DUEL du jeu). */
+  version: Entier,
+  /** Le combientième entre ces deux amis ; 0 : jamais joué. */
+  numero: Entier,
+  /** Le duel en cours, ou celui qui vient de finir. */
+  duel: DuelAJouerSchema.nullable(),
+  /** Une fin pas encore vue, à montrer avant. */
+  fin: DuelAJouerSchema.nullable(),
+});
+export type DuelCannon = z.infer<typeof DuelCannonSchema>;
+
+/** POST /api/cannon/duels/:ami/tirs. `rang` : le nombre de tirs déjà faits, les deux joueurs ensemble. */
+export const TirerCannonSchema = z.object({ numero: Entier, rang: Entier, tir: TirCannonSchema });

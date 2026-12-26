@@ -69,6 +69,9 @@ export const MESSAGES_NOTIFICATIONS = traduire({
     titre: 'Ton cadeau du jour t’attend',
     texte: 'Ouvre-le sur la page des jeux.',
   },
+  defi: { titre: '{pseudo} te défie !', texte: 'Un duel de canons t’attend.' },
+  tir: { titre: '{pseudo} a tiré', texte: 'À toi de jouer !' },
+  duelFini: { titre: '{pseudo} a fini votre duel', texte: 'Viens voir son dernier tir !' },
 });
 export type MessageNotification = keyof typeof MESSAGES_NOTIFICATIONS;
 
@@ -77,4 +80,6 @@ export const ANCRES_NOTIFICATIONS = {
   messages: '#messages',
   champions: '#champions',
   courrier: '#courrier',
+  /** Dans Popcorn Cannon. */
+  duels: '#duels',
 } as const;
