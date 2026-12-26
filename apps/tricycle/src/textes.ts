@@ -88,6 +88,7 @@ export const MOTS = traduire({
     t('Cœurs : {coeurs}. Turbo : {serie} sur {total}', { coeurs, serie, total }),
   niveau: (n: number): string => t('Niveau {n}', { n }),
   sur: (n: number, total: number): string => t('{n} sur {total}', { n, total }),
+  etoiles: (n: number): string => t('Étoiles : {n}', { n }),
   servis: (n: number, total: number): string => t('Clients servis : {n} sur {total}', { n, total }),
   reserve: (n: number): string => t('Popcorn dans la carriole : {n}', { n }),
   but: 'Livre le popcorn',

@@ -15,10 +15,11 @@ Popcorn livre du popcorn en tricycle dans un village. Il avance toujours et suit
 
 - `apps/tricycle`, sur le modèle de Popcorn Pop : règles pures, dessin sur un `canvas`, fenêtres en HTML.
 - Un parcours est une suite de lettres (`niveau.ts`). La route est une fonction de la distance et le décor sort d'une graine, rangée par rangée : tous deux peuvent continuer sans fin. La carte des niveaux utilise le même décor, elle remplit donc tous les écrans.
+- Les cinq premiers niveaux sont faits à la main. Les suivants se fabriquent à partir de leur numéro (`fabriquer` dans `niveau.ts`) : des bouts de parcours mis bout à bout, de plus en plus coquins, un grand défi tous les cinq niveaux puis un niveau plus calme. Le parcours garde toujours assez de popcorn. Vérifié du niveau 6 au niveau 1000 : le bon robot sert tout le monde partout. La carte ne peint que les tranches autour de l'écran.
 - Le décor est peint une seule fois, par bandes qui glissent ensuite (`Fond` dans `decor.ts`). Tout repeindre à chaque image demandait trois à quatre fois plus de travail. En pause, plus rien ne tourne.
 - Un bon robot doit servir tout le monde à chaque niveau. Un robot maladroit (réflexes lents, il oublie des choses, lance jusqu'à 0,36 seconde trop tôt ou trop tard) doit finir chaque niveau presque toujours, mais avec de moins en moins d'étoiles : finir est facile, tout servir est le défi. Rouler sans rien lancer doit perdre.
 - Essayer : `/tricycle/?niveau=4` (n'enregistre rien), `&robot` pour le regarder jouer, `/tricycle/?carte=5` pour la carte.
 
 ## Pas encore fait
 
-Première version : cinq niveaux du village. Avant de mettre le jeu sur la page des jeux, il lui faut les autres mondes (port, neige, nuit, fête foraine) et les niveaux sans fin, la sauvegarde dans le compte, le classement entre copains, les Champions, le cadeau du jour, et sa scène sur la page des jeux.
+Tous les niveaux se passent au village. Avant de mettre le jeu sur la page des jeux, il lui faut les autres mondes (port, neige, nuit, fête foraine), la sauvegarde dans le compte, le classement entre copains, les Champions, le cadeau du jour, et sa scène sur la page des jeux.

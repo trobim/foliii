@@ -215,9 +215,9 @@ header :is(button, a) {
   position: relative;
 }
 #etages canvas {
-  display: block;
+  position: absolute;
+  left: 0;
   width: 100%;
-  height: 100%;
 }
 .pierre {
   position: absolute;

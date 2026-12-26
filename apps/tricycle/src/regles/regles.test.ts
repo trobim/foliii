@@ -6,7 +6,7 @@ import {
   commencer,
   creerNiveau,
   DEBUTANT,
-  DERNIER_NIVEAU,
+  FAITS_MAIN,
   etoiles,
   jouer,
   lancer,
@@ -24,7 +24,7 @@ import {
   type Partie,
 } from './index';
 
-const NIVEAUX = Array.from({ length: DERNIER_NIVEAU }, (_, i) => creerNiveau(i + 1));
+const NIVEAUX = Array.from({ length: FAITS_MAIN }, (_, i) => creerNiveau(i + 1));
 const rouler = (p: Partie, secondes: number, cible: (t: number) => number): string[] => {
   const vus: string[] = [];
   for (let t = 0; t < secondes; t += 1 / 60) {
@@ -66,6 +66,14 @@ describe('les niveaux du village', () => {
     expect([...durees].sort((a, b) => a - b)).toEqual(durees);
     expect(durees[0]).toBeGreaterThan(15);
     expect(durees.at(-1)).toBeLessThan(60);
+  });
+  it('sans fin : chaque niveau fabriqué se gagne en entier, même par un maladroit', () => {
+    for (const n of [6, 7, 10, 11, 15, 23, 40, 65, 120, 365, 2000]) {
+      const niveau = creerNiveau(n);
+      expect(etoiles(jouer(niveau, BON)), `niveau ${n}`).toBe(3);
+      const gagnes = [1, 2, 3, 4, 5, 6].filter((k) => etoiles(jouer(niveau, DEBUTANT, k)) > 0);
+      expect(gagnes.length, `niveau ${n}, maladroit`).toBeGreaterThanOrEqual(3);
+    }
   });
   it('se refait à l’identique', () => expect(creerNiveau(3)).toEqual(creerNiveau(3)));
 });

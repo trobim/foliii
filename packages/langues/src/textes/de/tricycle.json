@@ -42,5 +42,6 @@
   "Quatre chutes !": "Viermal gestürzt!",
   "Popcorn a mal au ventre… de rire. On recommence ?": "Popcorn hat Bauchweh… vor Lachen. Noch mal?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Herzen: {coeurs}. Turbo: {serie} von {total}",
-  "Roule dans les ronds jaunes pour servir les clients. Au clavier : flèches pour tourner, Espace pour sauter.": "Fahr durch die gelben Kreise, um die Kunden zu bedienen. Mit der Tastatur: Pfeile zum Lenken, Leertaste zum Springen."
+  "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Wirf eine Tüte, wenn der Kreis grün wird. Mit der Tastatur: Pfeile zum Fahren, Leertaste zum Werfen.",
+  "Étoiles : {n}": "Sterne: {n}"
 }

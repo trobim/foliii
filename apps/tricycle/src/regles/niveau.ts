@@ -47,7 +47,8 @@ const VILLAGE: readonly Plan[] = [
       'oo.g.t.d..[..g.o.d..].(.g.T.d.s.g..[..d.).g..].(.d.q.g.o.d..[..g.t.(.d.s..]..g.d.o.T.g.d',
   },
 ];
-export const DERNIER_NIVEAU = VILLAGE.length;
+/** Après ceux-là, les niveaux se fabriquent tout seuls, sans fin. */
+export const FAITS_MAIN = VILLAGE.length;
 
 const buche = { genre: 'buche', demi: BUCHE.demi } as const;
 const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
@@ -66,9 +67,60 @@ const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
 /** Où se pose une ligne de popcorn. */
 const GRAINS: Readonly<Record<string, number>> = { '(': -58, o: 0, ')': 58 };
 
+/** Des bouts de parcours, du plus simple au plus coquin. Chacun donne de quoi servir ses clients. */
+const BOUTS: readonly (readonly string[])[] = [
+  ['.g.).d.', '.d.(.g.', '.o.g..d', '.o.d..g', '.o.q.g.', '.s.d.g.'],
+  ['..[.).g', '..].(.d', '..[..d.o', '..]..g.o', '.o.P.g.', '.o.p.d.', '.n.o.d.'],
+  ['.o.t.d.', '.o.T.g.', '..[.).d.g', '..].(.g.d', '.f.).g.d.', '.F.(.d.g.'],
+  ['..[.)..]..d.o', '..].(..[..g.o', '.t.o.T.g.', '.s.g.P.d.', '.o.g.d.n.g.'],
+];
+
+/** Le popcorn qui reste au bout d'un parcours, en servant tout le monde et en ramassant deux grains sur trois. */
+const reserve = (parcours: string): number =>
+  [...parcours].reduce<number>(
+    (n, l) =>
+      l in GRAINS
+        ? n + 2 * POPCORN.grain
+        : l === 's'
+          ? n + POPCORN.sac
+          : l === 'g' || l === 'd'
+            ? n - POPCORN.cornet
+            : n,
+    POPCORN.depart,
+  );
+
+/**
+ * Le parcours d'un niveau après les faits main. La difficulté monte de plus en plus doucement ;
+ * tous les cinq niveaux un grand défi, et juste après, on souffle.
+ */
+function fabriquer(numero: number, hasard: Hasard): Plan {
+  const loin = numero - FAITS_MAIN;
+  const monte = 1 - Math.exp(-loin / 45);
+  const humeur = loin % 5 === 0 ? 0.2 : loin % 5 === 1 ? -0.2 : 0;
+  const dur = Math.min(1, Math.max(0, 0.3 + 0.55 * monte + humeur));
+  let parcours = 'oo';
+  const combien = 9 + Math.round(5 * dur);
+  let avant = '';
+  for (let i = 0; i < combien; i++) {
+    // Le début reste simple, et jamais deux fois le même bout de suite.
+    const sorte = i === 0 ? 0 : Math.min(3, Math.floor(hasard.tirer() * (1.6 + 2.6 * dur)));
+    const bout = hasard.choisir(BOUTS[sorte]!.filter((b) => b !== avant));
+    parcours += bout;
+    avant = bout;
+    // Il reste toujours de quoi servir les suivants, même en ayant raté un cornet.
+    if (reserve(parcours) < 3 * POPCORN.cornet) parcours += '.o';
+  }
+  return {
+    vitesse: [205 + Math.round(45 * dur), 245 + Math.round(60 * dur)],
+    virages: 44 + Math.round(26 * dur),
+    parcours,
+  };
+}
+
+/** Le niveau `numero`, toujours le même pour tout le monde. */
 export function creerNiveau(numero: number): Niveau {
-  const plan = VILLAGE[Math.min(DERNIER_NIVEAU, Math.max(1, numero)) - 1]!;
   const g = graine(numero, 2026);
+  const plan = VILLAGE[Math.max(1, numero) - 1] ?? fabriquer(numero, new Hasard(graine(g, 7)));
   const hasard = new Hasard(g);
   const clients: Client[] = [];
   const choses: Chose[] = [];

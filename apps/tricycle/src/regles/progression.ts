@@ -1,5 +1,3 @@
-import { DERNIER_NIVEAU } from './niveau';
-
 /** Le meilleur de chaque niveau déjà gagné : 1 à 3 étoiles. */
 export interface Progression {
   readonly version: 1;
@@ -7,9 +5,8 @@ export interface Progression {
 }
 export const VIDE: Progression = { version: 1, etoiles: [] };
 
-/** Le niveau à jouer ensuite ; après le dernier, on y reste. */
-export const niveauEnCours = (p: Progression): number =>
-  Math.min(DERNIER_NIVEAU, p.etoiles.length + 1);
+/** Le niveau à jouer ensuite : il y en a toujours un. */
+export const niveauEnCours = (p: Progression): number => p.etoiles.length + 1;
 
 export function noter(p: Progression, numero: number, etoiles: number): Progression {
   if (etoiles < 1 || numero > p.etoiles.length + 1) return p;

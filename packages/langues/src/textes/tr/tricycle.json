@@ -42,5 +42,6 @@
   "Quatre chutes !": "Dört düşüş!",
   "Popcorn a mal au ventre… de rire. On recommence ?": "Popcorn’un karnı ağrıyor… gülmekten. Tekrar mı?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Kalp: {coeurs}. Turbo: {serie} / {total}",
-  "Roule dans les ronds jaunes pour servir les clients. Au clavier : flèches pour tourner, Espace pour sauter.": "Müşterilere servis için sarı çemberlerden geç. Klavyede: yön için oklar, zıplamak için Boşluk."
+  "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Halka yeşil olunca külah fırlat. Klavyede: sürmek için oklar, fırlatmak için Boşluk.",
+  "Étoiles : {n}": "Yıldızlar: {n}"
 }

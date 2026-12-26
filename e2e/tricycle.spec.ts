@@ -78,3 +78,11 @@ test('Popcorn Tricycle : sans clients servis, on rejoue ou on rentre', async ({ 
   await bouton(page, 'Rejouer').click();
   await expect(page.getByRole('heading', { name: 'Attention, bûche !' })).toBeVisible();
 });
+
+test('Popcorn Tricycle : la carte continue sans fin', async ({ page }) => {
+  await page.goto('/tricycle/?carte=300');
+  await expect(bouton(page, 'Niveau 300')).toBeInViewport();
+  await expect(bouton(page, 'Niveau 301')).toBeDisabled();
+  // Le décor n'est peint qu'autour de l'écran.
+  expect(await page.locator('#etages canvas').count()).toBeLessThan(10);
+});

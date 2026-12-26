@@ -42,5 +42,6 @@
   "Quatre chutes !": "Four falls!",
   "Popcorn a mal au ventre… de rire. On recommence ?": "Popcorn’s tummy hurts… from laughing. Try again?",
   "Cœurs : {coeurs}. Turbo : {serie} sur {total}": "Hearts: {coeurs}. Turbo: {serie} of {total}",
-  "Roule dans les ronds jaunes pour servir les clients. Au clavier : flèches pour tourner, Espace pour sauter.": "Ride through the yellow circles to serve the customers. On a keyboard: arrows to steer, Space to jump."
+  "Lance un cornet quand le rond devient vert. Au clavier : flèches pour rouler, Espace pour lancer.": "Throw a cone when the circle turns green. On a keyboard: arrows to ride, Space to throw.",
+  "Étoiles : {n}": "Stars: {n}"
 }

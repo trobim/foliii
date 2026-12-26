@@ -10,7 +10,6 @@ import { adresse, charger, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
 import {
   creerNiveau,
-  DERNIER_NIVEAU,
   etoiles,
   lire,
   niveauEnCours,
@@ -31,7 +30,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
  * ?carte=5 montre la carte comme si on en était là. */
 const adresseEssai = new URLSearchParams(location.search);
 const nombreEssai = (nom: string): number =>
-  Math.min(DERNIER_NIVEAU, Math.trunc(Math.max(0, Number(adresseEssai.get(nom)) || 0)));
+  Math.min(9999, Math.trunc(Math.max(0, Number(adresseEssai.get(nom)) || 0)));
 const essai = nombreEssai('niveau');
 const carteEssai = nombreEssai('carte');
 
@@ -181,7 +180,7 @@ function voirCarte(): void {
   montrer('carte');
   carte.montrer(progression);
   const total = progression.etoiles.reduce((a, b) => a + b, 0);
-  compter('#points', 'etoile', String(total), MOTS.sur(total, 3 * DERNIER_NIVEAU));
+  compter('#points', 'etoile', String(total), MOTS.etoiles(total));
   version.arrivee();
 }
 
