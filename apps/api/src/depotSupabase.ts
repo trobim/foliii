@@ -346,6 +346,51 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       );
     },
 
+    async lireTricycle(joueurId) {
+      const { data, error } = await db
+        .from('tricycle_joueurs')
+        .select('progression, revision')
+        .eq('joueur_id', joueurId)
+        .maybeSingle();
+      if (error) echec('lire tricycle', error);
+      return {
+        progression: (data?.progression ?? null) as unknown,
+        revision: Number(data?.revision ?? 0),
+      };
+    },
+
+    async enregistrerTricycle(joueurId, progression, gagnes, points, revisionAttendue, lundi) {
+      const { data, error } = await db.rpc('enregistrer_progression_tricycle', {
+        p_joueur: joueurId,
+        p_progression: progression,
+        p_gagnes: gagnes,
+        p_points: points,
+        p_revision_attendue: revisionAttendue,
+        p_lundi: lundi,
+      });
+      if (error) echec('enregistrer tricycle', error);
+      return data === true;
+    },
+
+    async rangsTricycleDe(ids) {
+      const { data, error } = await db
+        .from('tricycle_joueurs')
+        .select('joueur_id, gagnes, points, points_semaine, lundi')
+        .in('joueur_id', ids);
+      if (error) echec('rangs tricycle', error);
+      return new Map(
+        (data ?? []).map((l) => [
+          l.joueur_id as string,
+          {
+            gagnes: Number(l.gagnes),
+            points: Number(l.points),
+            semaine: Number(l.points_semaine),
+            lundi: l.lundi as string | null,
+          },
+        ]),
+      );
+    },
+
     async enregistrerMachine(joueurId, finis, lundi) {
       const { data, error } = await db.rpc('enregistrer_progression_machine', {
         p_joueur: joueurId,

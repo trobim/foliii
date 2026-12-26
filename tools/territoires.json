@@ -22,6 +22,7 @@
   "metal": ["apps/metal/", "tools/metal/"],
   "pop": ["apps/pop/", "tools/pop/"],
   "guard": ["apps/guard/", "tools/guard/"],
+  "tricycle": ["apps/tricycle/", "tools/tricycle/"],
   "machine": ["apps/machine/", "tools/machine/"],
   "devops": [
     ".github/",

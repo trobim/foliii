@@ -81,6 +81,7 @@ describe('/api/champions', () => {
           metalDifficile: 0,
           pop: 0,
           guard: 0,
+          tricycle: 0,
           machine: 0,
         },
       },
@@ -101,6 +102,7 @@ describe('/api/champions', () => {
         metalDifficile: 1,
         pop: 30,
         guard: 0,
+        tricycle: 0,
         machine: 0,
       },
     };
@@ -122,6 +124,7 @@ describe('/api/champions', () => {
             metalDifficile: 1,
             pop: 0,
             guard: 0,
+            tricycle: 0,
             machine: 0,
           },
         },
@@ -146,6 +149,14 @@ describe('/api/champions', () => {
     const { jeton } = m.zoe;
     await appeler(m.app, 'PUT', '/api/guard/progression', { jeton, corps: { progression } });
     expect((await m.lire())[0]?.niveaux.guard).toBe(2);
+  });
+
+  it('les niveaux gagnés dans Popcorn Tricycle aussi', async () => {
+    const m = await deuxJoueurs();
+    const progression = { version: 1, etoiles: [1, 3, 2] };
+    const { jeton } = m.zoe;
+    await appeler(m.app, 'PUT', '/api/tricycle/progression', { jeton, corps: { progression } });
+    expect((await m.lire())[0]?.niveaux.tricycle).toBe(3);
   });
 
   it('les casse-têtes de Popcorn Machine aussi', async () => {

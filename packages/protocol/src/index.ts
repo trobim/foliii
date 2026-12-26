@@ -8,3 +8,4 @@ export * from './cadeauJour';
 export * from './pop';
 export * from './machine';
 export * from './guard';
+export * from './tricycle';

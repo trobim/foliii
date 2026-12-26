@@ -27,6 +27,8 @@ import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
+import tricycleCarre from '../images/jeu-tricycle-carre.webp';
+import tricycleLarge from '../images/jeu-tricycle-large.webp';
 import { AvisPortail } from './AvisPortail';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
@@ -44,6 +46,7 @@ const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
   metal: { carre: metalCarre, large: metalLarge },
   pop: { carre: popCarre, large: popLarge },
   guard: { carre: guardCarre, large: guardLarge },
+  tricycle: { carre: tricycleCarre, large: tricycleLarge },
   machine: { carre: machineCarre, large: machineLarge },
 };
 
