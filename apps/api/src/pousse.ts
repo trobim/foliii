@@ -125,7 +125,7 @@ export const creerPousser =
       console.error('[api] notification refusée :', new URL(endpoint).hostname, r.status);
       return 'echec';
     } catch (e) {
-      console.error('[api] notification :', new URL(endpoint).hostname, (e as Error).name);
+      console.error('[api] notification :', (e as Error).name);
       return 'echec';
     }
   };

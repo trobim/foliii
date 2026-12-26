@@ -1199,6 +1199,11 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error) echec('oublier un appareil', error);
     },
 
+    async oublierAppareilsDe(joueurId) {
+      const { error } = await db.from('appareils').delete().eq('joueur_id', joueurId);
+      if (error) echec("oublier les appareils d'un joueur", error);
+    },
+
     async deposerNotification(joueurs, genre, etiquette, message) {
       const { error } = await db.rpc('deposer_notification', {
         p_joueurs: joueurs,
@@ -1320,6 +1325,14 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           l.niveaux as RecordsVus,
         ]),
       );
+    },
+
+    async oublierRecordsVus(sauf) {
+      const { error } = await db
+        .from('notifications_records')
+        .delete()
+        .not('joueur_id', 'in', `(${sauf.join(',')})`);
+      if (error) echec('oublier les records vus', error);
     },
 
     async ecrireRecordsVus(joueurId, niveaux) {

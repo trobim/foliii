@@ -83,5 +83,16 @@ jobs:
           PGOPTIONS='-c session_replication_role=replica' \
             psql "$CIBLE_URL" -v ON_ERROR_STOP=1 -q -f clair/sauvegarde/donnees.sql > /dev/null
 
+          # 4. Sur test, oublier les vrais appareils : un aperçu n'écrit jamais aux joueurs.
+          if [ "$CIBLE" = "test" ]; then
+            psql "$CIBLE_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          do $$ begin
+            if to_regclass('public.appareils') is not null then
+              truncate public.appareils, public.notifications_attente, public.notifications_cles;
+            end if;
+          end $$;
+          SQL
+          fi
+
           rm -rf clair telechargement
           echo "Restauration terminée sur $CIBLE."

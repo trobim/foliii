@@ -186,6 +186,46 @@ describe('ce qui part', () => {
   });
 });
 
+describe('un appareil à problème', () => {
+  it('pause ou code redonné : ses appareils se taisent, même pour ce qui attendait', async () => {
+    const m = await monde();
+    const moi = { jeton: m.zoe.jeton };
+    await m.inscrire(m.tom, 'tom', ['amis']);
+    m.avancer(8 * HEURE);
+    await m.dessiner(m.lina, m.tom);
+    expect(m.depot.attente).toHaveLength(1);
+    await appeler(m.app, 'PUT', `/api/admin/joueurs/${m.tom.id}/pause`, {
+      ...moi,
+      corps: { pause: true },
+    });
+    expect([m.depot.appareils, m.depot.attente]).toEqual([[], []]);
+
+    await m.inscrire(m.lina, 'lina', ['amis']);
+    await appeler(m.app, 'POST', '/api/admin/joueurs/Lina/code-secret', moi);
+    expect(m.depot.appareils).toEqual([]);
+  });
+
+  it('un envoi qui échoue n’empêche pas les autres', async () => {
+    const m = await monde();
+    await m.inscrire(m.tom, 'tom', ['messages']);
+    await m.inscrire(m.lina, 'lina', ['messages']);
+    const pousser = m.deps.pousser;
+    m.deps.pousser = (a, ...reste) =>
+      a.endpoint.endsWith('tom') ? Promise.reject(new Error('panne')) : pousser(a, ...reste);
+    const r = await appeler(m.app, 'POST', '/api/admin/cadeaux', {
+      jeton: m.zoe.jeton,
+      corps: {
+        envoi: crypto.randomUUID(),
+        joueurId: null,
+        texte: '',
+        cadeau: { quoi: 'pieces', nombre: 100 },
+      },
+    });
+    expect(r.statut).toBe(201);
+    expect(m.poussees).toHaveLength(1);
+  });
+});
+
 describe('les limites', () => {
   it('trois par jour, puis de nouveau le lendemain', async () => {
     const m = await monde();
@@ -270,6 +310,16 @@ describe('la tournée', () => {
         texte: 'Popcorn Machine, niveau 5.',
       }),
     ]);
+  });
+
+  it('« Records » éteint puis rallumé : rien de vieux', async () => {
+    const m = await monde();
+    await m.inscrire(m.tom, 'tom', ['records']);
+    await m.tourner();
+    expect(m.depot.recordsVus.size).toBe(1);
+    await m.inscrire(m.tom, 'tom', []);
+    await m.tourner();
+    expect(m.depot.recordsVus.size).toBe(0);
   });
 
   it('ne dit rien d’un nouvel ami déjà devant', async () => {

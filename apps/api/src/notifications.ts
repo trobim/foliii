@@ -97,9 +97,18 @@ async function deposer(deps: Deps, joueurs: string[] | null, q: Quoi): Promise<v
   });
 }
 
-/** Prévient ces joueurs (null : tous) de ce qui vient d'arriver. Ne lève jamais. */
-export async function prevenir(deps: Deps, joueurs: string[] | null, q: Quoi): Promise<void> {
+export const TOUS = 'tous';
+
+/** Prévient ce joueur (ou `TOUS`) de ce qui vient d'arriver. Ne lève jamais, même en le cherchant. */
+export async function prevenir(
+  deps: Deps,
+  qui: string | (() => Promise<string | null | undefined>),
+  q: Quoi,
+): Promise<void> {
   try {
+    const joueur = typeof qui === 'function' ? await qui() : qui;
+    if (!joueur) return;
+    const joueurs = joueur === TOUS ? null : [joueur];
     await deposer(deps, joueurs, q);
     await envoyerAttente(deps, joueurs);
   } catch (e) {
@@ -148,11 +157,15 @@ async function envoyerAttente(deps: Deps, joueurs: string[] | null): Promise<voi
     if (faitNuit(heureLocale(t, n.appareil.fuseau))) continue;
     parAppareil.set(n.appareil.id, [...(parAppareil.get(n.appareil.id) ?? []), n]);
   }
-  await Promise.all(
+  // Un appareil qui échoue n'empêche jamais les autres.
+  const envois = await Promise.allSettled(
     [...parAppareil.values()].map(async (lignes) => {
       for (const n of lignes) await envoyerUne(deps, n);
     }),
   );
+  for (const e of envois)
+    if (e.status === 'rejected')
+      console.error('[api] notifications :', (e.reason as Error).message);
 }
 
 /** Le mot `nouveau` d'un jeu a changé depuis la dernière fois : tout le monde le sait. */
@@ -177,6 +190,7 @@ async function annoncerNouveautes(deps: Deps): Promise<void> {
 async function annoncerRecords(deps: Deps): Promise<void> {
   const { depot } = deps;
   const joueurs = [...new Set((await depot.appareilsPour('records')).map((a) => a.joueurId))];
+  await depot.oublierRecordsVus(joueurs);
   if (joueurs.length === 0) return;
   const amis = new Map(
     await Promise.all(
@@ -214,7 +228,8 @@ async function annoncerRecords(deps: Deps): Promise<void> {
         await deposer(deps, [id], {
           message: 'record',
           de: jeu,
-          valeurs: { pseudo: ami.autrePseudo, jeu: nom, n: la },
+          // À la ferme, on parle du niveau où l'on est ; ailleurs, de ceux qu'on a gagnés.
+          valeurs: { pseudo: ami.autrePseudo, jeu: nom, n: jeu === 'farm' ? la + 1 : la },
           jeu,
         });
       }

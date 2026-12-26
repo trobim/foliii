@@ -119,6 +119,8 @@ export interface Depot {
   inscrireAppareil(joueurId: string, appareil: InscrireAppareil, max: number): Promise<void>;
   /** Avec `joueurId`, seulement si l'appareil est à lui. */
   oublierAppareil(endpoint: string, joueurId?: string): Promise<void>;
+  /** Compte mis en pause, ou code redonné : ses appareils se réinscrivent quand il revient. */
+  oublierAppareilsDe(joueurId: string): Promise<void>;
   /**
    * Met un message en attente pour les appareils de ces joueurs (null : tous) qui veulent ce genre.
    * La même étiquette remplace le message d'avant. Rien pour un compte en pause.
@@ -148,6 +150,8 @@ export interface Depot {
   /** Les niveaux de leurs amis au dernier passage (absent : jamais regardé). */
   lireRecordsVus(joueurs: string[]): Promise<Map<string, RecordsVus>>;
   ecrireRecordsVus(joueurId: string, niveaux: RecordsVus): Promise<void>;
+  /** Qui a éteint « Records » repart de zéro : pas de vieux dépassement s'il le rallume. */
+  oublierRecordsVus(saufJoueurs: string[]): Promise<void>;
 
   /* ---------- J5 : les copains (migration 20261212180000_amis.sql) ---------- */
 

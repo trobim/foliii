@@ -7,10 +7,10 @@ export const GenreNotificationSchema = z.enum(['amis', 'messages', 'nouveau', 'r
 /**
  * Les services qui portent les notifications jusqu'aux appareils : Chrome et Android, Firefox,
  * Safari, Edge. Notre serveur n'écrit à aucune autre adresse : le nom du site va jusqu'au premier
- * « / », sans port ni identifiant.
+ * « / », sans port ni identifiant, et jamais en punycode (un « xn-- » mal formé fait lever `new URL`).
  */
 const ADRESSE_DE_SERVICE =
-  /^https:\/\/(fcm\.googleapis\.com|[a-z0-9.-]+\.(push\.services\.mozilla|push\.apple|notify\.windows)\.com)\/\S*$/;
+  /^https:\/\/(?!\S*xn--)(fcm\.googleapis\.com|[a-z0-9.-]+\.(push\.services\.mozilla|push\.apple|notify\.windows)\.com)\/\S*$/;
 const AdresseSchema = z.string().max(1000).regex(ADRESSE_DE_SERVICE);
 
 /** Ce que rend `PushSubscription.toJSON()` : l'adresse de l'appareil et ses clés publiques. */

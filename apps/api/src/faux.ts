@@ -839,6 +839,11 @@ export class FauxDepot implements Depot {
     );
     this.attente = this.attente.filter((n) => this.appareils.some((a) => a.id === n.appareilId));
   }
+  async oublierAppareilsDe(joueurId: string) {
+    for (const a of this.appareils.filter((x) => x.joueurId === joueurId)) {
+      await this.oublierAppareil(a.endpoint);
+    }
+  }
   async deposerNotification(
     joueurs: string[] | null,
     genre: GenreNotification,
@@ -892,6 +897,9 @@ export class FauxDepot implements Depot {
   }
   async lireRecordsVus(joueurs: string[]) {
     return new Map([...this.recordsVus].filter(([id]) => joueurs.includes(id)));
+  }
+  async oublierRecordsVus(sauf: string[]) {
+    for (const id of this.recordsVus.keys()) if (!sauf.includes(id)) this.recordsVus.delete(id);
   }
   async ecrireRecordsVus(joueurId: string, niveaux: RecordsVus) {
     this.recordsVus.set(joueurId, niveaux);

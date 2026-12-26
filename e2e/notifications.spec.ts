@@ -191,6 +191,24 @@ test('se déconnecter éteint les notifications de l’appareil', async ({ page 
   expect(appels.at(-1)?.quoi).toBe('POST /notifications/oublier');
 });
 
+test('un appareil resté au joueur d’avant se tait', async ({ page }) => {
+  const appels = await preparer(page, { installe: false });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('avant')) return;
+    for (const [cle, mot] of Object.entries({ avant: '1', permission: 'granted', abonne: '1' }))
+      sessionStorage.setItem(cle, mot);
+    localStorage.setItem(
+      'foliii.notifications.v1',
+      JSON.stringify({ pour: 'un-autre-joueur', choix: ['amis'], proposeA: [] }),
+    );
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('abonne'))).toBeNull();
+  await ouvrirReglages(page);
+  await expect(ligne(page, 'Sur cet appareil')).not.toBeChecked();
+  expect(appels).toEqual([]);
+});
+
 test('une notification touchée ouvre la bonne fenêtre', async ({ page }) => {
   await preparer(page, { installe: false });
   await page.goto('/#messages');
@@ -251,13 +269,20 @@ test('@fumee le service worker affiche ce que le serveur envoie, puis y mène', 
       adresse: '/pop/',
     },
   ]);
-  // La page est calme : elle suit l'adresse que sw.js lui donne.
+  // Touchée : la page déjà ouverte y va. (Le navigateur n'accorde le premier plan qu'à un vrai doigt.)
   await sw.evaluate(async () => {
     const portee = self as unknown as {
-      clients: { matchAll(): Promise<{ postMessage(m: unknown): void }[]> };
+      registration: ServiceWorkerRegistration;
+      WindowClient: { prototype: { focus(): Promise<unknown> } };
+      NotificationEvent: new (type: string, init: { notification: Notification }) => Event;
     };
-    for (const c of await portee.clients.matchAll())
-      c.postMessage({ type: 'aller', adresse: '/pop/' });
+    portee.WindowClient.prototype.focus = function () {
+      return Promise.resolve(this);
+    };
+    const [notification] = await portee.registration.getNotifications();
+    self.dispatchEvent(
+      new portee.NotificationEvent('notificationclick', { notification: notification! }),
+    );
   });
   await expect(page).toHaveURL(/\/pop\/$/);
 });

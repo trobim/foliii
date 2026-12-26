@@ -17,6 +17,8 @@ Date : 26 décembre 2026. Demandé par Fabio pour tout Foliii, pas pour un seul 
 - On n'écrit qu'aux services d'envoi connus (Google, Apple, Mozilla, Microsoft) : une adresse d'appareil vient du navigateur, elle ne doit jamais faire appeler autre chose par le serveur.
 - `apps/api/src/notifications.ts` : `prevenir` met en attente puis envoie tout de suite. Il ne fait jamais échouer le geste du joueur.
 - **La tournée** (`/api/notifications/tournee`, toutes les dix minutes, `crons` de `vercel.json`) annonce les nouveautés et les records, rappelle le cadeau et envoie ce qui a attendu la nuit. Vercel ne la lance que sur le site publié, **pas sur les aperçus**. Son adresse est ouverte : elle ne fait que ce qui est dû, une fois toutes les quatre minutes au plus.
+- Au-delà de trois, une notification est perdue, pas reportée : ce qu'elle disait attend de toute façon dans le jeu.
+- Un compte mis en pause, ou dont l'admin redonne le code, perd ses appareils ; ils se réinscrivent à sa prochaine visite. Restaurer la prod sur la base test efface aussi les appareils : un aperçu n'écrit jamais aux joueurs.
 - Le message a la forme « Declarative Web Push » : un iPhone récent sait l'afficher seul. Ailleurs, `apps/web/public/sw.js` le montre.
 - L'appareil : `packages/navigateur/src/notifications.ts` (abonnement), `apps/web/src/ui/portail/useNotifications.ts` (choix, dans `foliii.notifications.v1`). Se déconnecter éteint l'appareil ; un autre joueur sur le même appareil ne reçoit jamais celles d'avant.
 

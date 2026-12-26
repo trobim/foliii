@@ -184,13 +184,12 @@ amis.post('/demandes', async (c) => {
       return erreur(c, 'joueurInconnu', 404);
     case 'demande':
     case 'amis': {
-      const autre = await depot.joueurParCle(clePseudo(lu.data.pseudo));
-      if (autre)
-        await prevenir(deps, [autre.id], {
-          message: r === 'amis' ? 'accepte' : 'demande',
-          de: moi.id,
-          valeurs: { pseudo: moi.pseudo },
-        });
+      const { pseudo } = lu.data;
+      await prevenir(deps, async () => (await depot.joueurParCle(clePseudo(pseudo)))?.id, {
+        message: r === 'amis' ? 'accepte' : 'demande',
+        de: moi.id,
+        valeurs: { pseudo: moi.pseudo },
+      });
       return ok(c);
     }
     case 'dejaDemande':
@@ -214,7 +213,7 @@ amis.post('/demandes/:id/accepter', async (c) => {
   const r = await deps.depot.accepterAmi(moi.id, autre, AMIS.maxAmis);
   if (r === 'pasDeDemande') return erreur(c, 'joueurInconnu', 404);
   if (r === 'tropDAmis') return erreur(c, 'tropDAmis', 400);
-  await prevenir(deps, [autre], {
+  await prevenir(deps, autre, {
     message: 'accepte',
     de: moi.id,
     valeurs: { pseudo: moi.pseudo },
@@ -299,7 +298,7 @@ amis.post('/:id/emoji', async (c) => {
   );
   if (r === 'pasAmis') return erreur(c, 'pasAmis', 403);
   if (r === 'tropDEmojis') return erreur(c, 'tropDEmojis', 429);
-  await prevenir(deps, [autre], {
+  await prevenir(deps, autre, {
     message: 'dessin',
     de: moi.id,
     valeurs: { pseudo: moi.pseudo },
@@ -355,7 +354,7 @@ amis.post('/:id/cadeau', async (c) => {
   if (ecrit === 'conflit') return conflit(c, moi);
 
   await retenirClassement(deps, moi, nouvelle as unknown as Ferme);
-  await prevenir(deps, [autre], {
+  await prevenir(deps, autre, {
     message: 'cadeauAmi',
     de: moi,
     valeurs: { pseudo: c.get('joueur').pseudo },

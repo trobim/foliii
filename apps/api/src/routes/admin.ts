@@ -31,7 +31,7 @@ import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../code
 import { erreur, exigerAdmin, exigerJoueur, idLigne, lireJson, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
 import { lireNiveauxGagnes } from '../niveaux.ts';
-import { prevenir } from '../notifications.ts';
+import { prevenir, TOUS } from '../notifications.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
@@ -132,9 +132,11 @@ admin.post('/avis/:id/reponse', async (c) => {
   if (id === null || !(await deps.depot.repondreAvis(moi, id, lu.data.texte))) {
     return erreur(c, 'interne', 404);
   }
-  const auteur = await deps.depot.auteurAvis(id);
-  if (auteur)
-    await prevenir(deps, [auteur], { message: 'reponse', de: String(id), valeurs: { pseudo } });
+  await prevenir(deps, () => deps.depot.auteurAvis(id), {
+    message: 'reponse',
+    de: String(id),
+    valeurs: { pseudo },
+  });
   const reponse: Ok = { ok: true };
   return c.json(reponse, 200);
 });
@@ -152,7 +154,7 @@ admin.post('/cadeaux', async (c) => {
   const joueurs = await deps.depot.envoyerCadeau(id, lu.data);
   if (joueurs === 0) return erreur(c, 'interne', 404);
   const { joueurId, envoi } = lu.data;
-  await prevenir(deps, joueurId === null ? null : [joueurId.toLowerCase()], {
+  await prevenir(deps, joueurId === null ? TOUS : joueurId.toLowerCase(), {
     message: 'cadeauAdmin',
     de: envoi,
     valeurs: { pseudo },
@@ -313,6 +315,7 @@ admin.put('/joueurs/:id/pause', async (c) => {
   if (!joueur) return erreur(c, 'joueurInconnu', 404);
   if (joueur.admin) return erreur(c, 'pasAdmin', 403);
   await depot.reglerPause(joueur.id, lu.data.pause);
+  if (lu.data.pause) await depot.oublierAppareilsDe(joueur.id);
   return c.json({ ok: true } satisfies Ok, 200);
 });
 
@@ -352,6 +355,8 @@ admin.post('/joueurs/:pseudo/code-secret', async (c) => {
   await auth.fermerSessions(emailTechnique(joueur.id), codeTemporaire);
   await depot.refuserJetonsAnciens(joueur.id);
   await depot.effacerEchecs(pseudoCle);
+  // Qui connaissait l'ancien code ne reçoit plus rien ; le joueur se réinscrit à sa prochaine visite.
+  await depot.oublierAppareilsDe(joueur.id);
   const reponse: CodeTemporaire = { codeTemporaire };
   return c.json(reponse, 200);
 });

@@ -226,6 +226,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
   useAncre([versMessages, versChampions], joueur !== null, (ancre) => {
     setCompteOuvert(false);
     setReglesNotifications(false);
+    setAdmin(false);
     setMessages(ancre === versMessages);
     setCourse(ancre === versChampions);
   });
