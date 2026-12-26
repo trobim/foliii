@@ -464,7 +464,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error) echec('noter les parties', error);
     },
 
-    async statistiques(depuis) {
+    async statistiques(depuis, oublierAvant) {
       const { data, error } = await db.rpc('statistiques', {
         p_depuis: depuis,
         // Quelques heures de plus ou de moins selon le fuseau : sans importance ici.
@@ -473,6 +473,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           JeuANiveauxSchema.options.map((jeu) => [jeu, echecsPourBloquer(jeu)]),
         ),
         p_max: STATISTIQUES.niveauxMontres,
+        p_oublier_avant: oublierAvant,
       });
       if (error) echec('statistiques', error);
       return StatistiquesSchema.parse(data);

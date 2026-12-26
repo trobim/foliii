@@ -115,7 +115,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, s
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
   },
   conclu(p) {
-    if (!essai && !carteEssai) compte.noter(p.niveau.numero, etoiles(p));
+    if (essai || carteEssai) return;
+    compte.noter(p.niveau.numero, etoiles(p));
+    // Tout de suite : la page peut se fermer pendant la fête.
+    if (etoiles(p)) carnet.noter(p.niveau.numero, true);
   },
   fini,
 });
@@ -234,7 +237,7 @@ function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): 
 function fini(p: Partie): void {
   const e = etoiles(p);
   const n = servis(p);
-  if (!essai && !carteEssai) carnet.noter(p.niveau.numero, e > 0);
+  if (!e && !essai && !carteEssai) carnet.noter(p.niveau.numero, false);
   if (e) {
     sons.gagne();
     ouvrir(

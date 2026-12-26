@@ -13,7 +13,8 @@ create table public.parties_finies (
 );
 alter table public.parties_finies enable row level security;
 revoke all on table public.parties_finies from anon, authenticated, service_role;
-create index parties_finies_joueur_id on public.parties_finies (joueur_id, jour);
+create index parties_finies_joueur_id on public.parties_finies (joueur_id);
+create index parties_finies_jour on public.parties_finies (jour);
 
 -- Ajoute des parties (une déjà connue ne compte pas deux fois) et oublie les trop vieilles, de tous.
 create function public.noter_parties(
@@ -27,34 +28,38 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_reste integer;
 begin
   delete from public.parties_finies where jour < p_oublier_avant;
-  if (select count(*) from public.parties_finies where joueur_id = p_joueur) >= p_max then
-    return;
-  end if;
+  -- Deux envois en même temps passent l'un après l'autre : le plafond tient.
+  perform 1 from public.joueurs where id = p_joueur for update;
+  select p_max - count(*) into v_reste from public.parties_finies where joueur_id = p_joueur;
   insert into public.parties_finies (id, joueur_id, jeu, niveau, gagne, jour)
   select p.id, p_joueur, p.jeu, p.niveau, p.gagne, p.jour
     from jsonb_to_recordset(p_parties)
       as p(id uuid, jeu text, niveau text, gagne boolean, jour date)
    where p.jour >= p_oublier_avant
+   limit greatest(0, v_reste)
   on conflict (id) do nothing;
 end;
 $$;
 
--- Des nombres seulement, depuis `p_depuis` (`p_instant` : le début de ce jour-là).
+-- Oublie les trop vieilles aussi, si plus personne ne joue. Des nombres seulement, depuis `p_depuis` (`p_instant` : le début de ce jour-là).
 -- `p_echecs` : à partir de combien d'échecs on est bloqué, par jeu.
 create function public.statistiques(
   p_depuis date,
   p_instant timestamptz,
   p_echecs jsonb,
-  p_max integer
+  p_max integer,
+  p_oublier_avant date
 )
 returns jsonb
 language sql
-stable
 security definer
 set search_path = ''
 as $$
+  delete from public.parties_finies where jour < p_oublier_avant;
   with venus as (
     select joueur_id, 'farm' as jeu from public.fermes where maj_le >= p_instant
     union select joueur_id, 'metal' from public.metal_parties where maj_le >= p_instant
@@ -108,7 +113,7 @@ $$;
 
 revoke all on function public.noter_parties(uuid, jsonb, date, integer)
   from public, anon, authenticated;
-revoke all on function public.statistiques(date, timestamptz, jsonb, integer)
+revoke all on function public.statistiques(date, timestamptz, jsonb, integer, date)
   from public, anon, authenticated;
 grant execute on function public.noter_parties(uuid, jsonb, date, integer) to service_role;
-grant execute on function public.statistiques(date, timestamptz, jsonb, integer) to service_role;
+grant execute on function public.statistiques(date, timestamptz, jsonb, integer, date) to service_role;

@@ -36,14 +36,19 @@ export class CarnetParties {
 
   noter(niveau: string | number, gagne: boolean): void {
     if (!this.serveur.joueurId) return;
-    const partie: PartieFinie = {
-      id: crypto.randomUUID(),
-      jeu: this.jeu,
-      niveau: String(niveau),
-      gagne,
-      jour: jourLocal(new Date()),
-    };
-    this.ecrire([...this.lire(), partie].slice(-FILE_MAX));
+    try {
+      const partie: PartieFinie = {
+        id: crypto.randomUUID(),
+        jeu: this.jeu,
+        niveau: String(niveau),
+        gagne,
+        jour: jourLocal(new Date()),
+      };
+      this.ecrire([...this.lire(), partie].slice(-FILE_MAX));
+    } catch {
+      // Un vieux navigateur sans `randomUUID` : la partie n'est pas comptée, le jeu continue.
+      return;
+    }
     this.prevoir();
   }
 

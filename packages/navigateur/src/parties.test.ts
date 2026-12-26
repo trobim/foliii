@@ -61,3 +61,11 @@ it('sans compte, ne note rien', () => {
   new CarnetParties(a.stockage, repond(200), 'pop').noter(1, true);
   expect(a.m.size).toBe(0);
 });
+
+it('ne gêne jamais le jeu, même sur un vieux navigateur', () => {
+  const a = appareil();
+  vi.stubGlobal('crypto', {});
+  expect(() => new CarnetParties(a.stockage, repond(200), 'pop').noter(1, true)).not.toThrow();
+  vi.unstubAllGlobals();
+  expect(a.file()).toEqual([]);
+});

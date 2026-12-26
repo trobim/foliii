@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { STATISTIQUES } from '@foliii/content';
-import { NoterPartiesSchema, type Ok } from '@foliii/protocol';
+import { niveauExiste, NoterPartiesSchema, type Ok } from '@foliii/protocol';
 import { jourDe, joursAvant } from '../classement.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 
@@ -14,12 +14,13 @@ parties.post('/', async (c) => {
   if (!lu.success) return erreur(c, 'interne', 400);
   const { depot, maintenant } = c.get('deps');
   const jour = jourDe(maintenant());
-  await depot.noterParties(
-    c.get('joueur').id,
+  const oublierAvant = joursAvant(jour, STATISTIQUES.garderJours);
+  // Trop vieille ou d'un niveau inconnu : écartée sans refuser les autres.
+  const bonnes = lu.data.parties
+    .filter((p) => p.jour >= oublierAvant && niveauExiste(p.jeu, p.niveau))
     // Un appareil mal réglé ne joue pas dans le futur.
-    lu.data.parties.map((p) => ({ ...p, jour: p.jour > jour ? jour : p.jour })),
-    joursAvant(jour, STATISTIQUES.garderJours),
-  );
+    .map((p) => ({ ...p, jour: p.jour > jour ? jour : p.jour }));
+  if (bonnes.length) await depot.noterParties(c.get('joueur').id, bonnes, oublierAvant);
   const reponse: Ok = { ok: true };
   return c.json(reponse, 200);
 });

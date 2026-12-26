@@ -86,8 +86,11 @@ admin.get('/statistiques', async (c) => {
   if (!jours) return erreur(c, 'interne', 400);
   const { depot, maintenant } = c.get('deps');
   // Aujourd'hui compte : 7 jours, c'est lui et les 6 d'avant.
-  const depuis = joursAvant(jourDe(maintenant()), jours - 1);
-  const reponse: Statistiques = await depot.statistiques(depuis);
+  const jour = jourDe(maintenant());
+  const reponse: Statistiques = await depot.statistiques(
+    joursAvant(jour, jours - 1),
+    joursAvant(jour, STATISTIQUES.garderJours),
+  );
   return c.json(reponse, 200);
 });
 

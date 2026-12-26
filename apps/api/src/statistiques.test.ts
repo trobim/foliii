@@ -84,6 +84,19 @@ describe('statistiques', () => {
     expect(m.depot.parties.map((p) => p.jour)).toEqual(['2026-12-05', '2026-12-06', '2026-12-12']);
   });
 
+  it('écarte un niveau inventé ou une date absurde, et garde le reste', async () => {
+    const m = await monde();
+    const r = await m.noter(m.tom.jeton, [
+      partie('metal', 'motbete', false),
+      partie('pop', '0', true),
+      partie('guard', '99999', true),
+      partie('pop', '1', true, '0000-01-01'),
+      partie('metal', 'potager', true),
+    ]);
+    expect(r.statut).toBe(200);
+    expect(m.depot.parties.map((p) => p.niveau)).toEqual(['potager']);
+  });
+
   it('refuse ce qui n’est pas une partie', async () => {
     const m = await monde();
     const bonne = partie('pop', '1', true);

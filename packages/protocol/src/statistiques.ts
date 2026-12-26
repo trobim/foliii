@@ -1,5 +1,10 @@
 /** Parties comptées par les jeux et statistiques de l'admin. */
 import { z } from 'zod';
+import { NIVEAUX_GUARD_MAX } from './guard';
+import { NIVEAUX_MACHINE_MAX } from './machine';
+import { NiveauMetalSchema } from './metal';
+import { NIVEAUX_POP_MAX } from './pop';
+import { NIVEAUX_TRICYCLE_MAX } from './tricycle';
 
 /** Les jeux où l'on gagne ou rate un niveau (pas la ferme). */
 export const JeuANiveauxSchema = z.enum(['metal', 'pop', 'guard', 'tricycle', 'machine']);
@@ -16,6 +21,18 @@ export const PartieFinieSchema = z.object({
   jour: z.iso.date(),
 });
 export type PartieFinie = z.infer<typeof PartieFinieSchema>;
+
+const NIVEAUX_MAX = {
+  pop: NIVEAUX_POP_MAX,
+  guard: NIVEAUX_GUARD_MAX,
+  tricycle: NIVEAUX_TRICYCLE_MAX,
+  machine: NIVEAUX_MACHINE_MAX,
+};
+/** Ce niveau existe : sinon n'importe quel mot arriverait sur l'écran de l'admin. */
+export const niveauExiste = (jeu: JeuANiveaux, niveau: string): boolean =>
+  jeu === 'metal'
+    ? NiveauMetalSchema.safeParse(niveau).success
+    : /^[1-9][0-9]*$/.test(niveau) && Number(niveau) <= NIVEAUX_MAX[jeu];
 
 export const PARTIES_PAR_ENVOI = 50;
 /** `POST /api/parties` → `OkSchema`. */

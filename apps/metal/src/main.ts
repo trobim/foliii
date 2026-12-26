@@ -792,6 +792,8 @@ let mission = false;
 let arret = 0;
 
 function pas(c: Commande): void {
+  // Une image lente fait plusieurs pas d'un coup : la fin d'un niveau ne se compte qu'une fois.
+  if (!demo && monde.phase !== 'jeu') return;
   avancer(monde, demo || essai.has('robot') ? robot(monde) : c);
   peintre.avancer(monde);
   if (demo) {

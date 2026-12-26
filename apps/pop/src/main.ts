@@ -325,6 +325,8 @@ const consigne = ({ mission }: Niveau) =>
     ? [MISSIONS_TEXTES[mission]]
     : [];
 let titreNiveau = '';
+/** Un goûter prolonge la partie : à court de coups deux fois, elle n'est ratée qu'une. */
+let rateNote = false;
 function entrer(
   n: Niveau,
   titre: string,
@@ -342,6 +344,7 @@ function entrer(
   // Derrière le cageot, le monde où l'on joue, un peu flou.
   $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
+  rateNote = false;
   scene.ouvrir(n, enPlus, cadeau);
 }
 const relancer = (n: Niveau): void => (puzzle ? lancerPuzzle(puzzle) : lancer(n.numero));
@@ -372,7 +375,9 @@ function conclu(partie: Partie): void {
   record = compte.progression.scores[partie.niveau.numero - 1] ?? 0;
   if (essai) return;
   compte.noter(partie);
-  if (!carteEssai) carnet.noter(partie.niveau.numero, partie.fin === 'gagne');
+  const gagne = partie.fin === 'gagne';
+  if (!carteEssai && (gagne || !rateNote)) carnet.noter(partie.niveau.numero, gagne);
+  rateNote = !gagne;
 }
 
 /** Plus de coups, mais un goûter en réserve : la partie repart où elle en était. */

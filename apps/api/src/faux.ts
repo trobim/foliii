@@ -455,7 +455,8 @@ export class FauxDepot implements Depot {
     }
   }
   /** Les venues ne viennent ici que des parties notées (la vraie base lit aussi les sauvegardes). */
-  async statistiques(depuis: string): Promise<Statistiques> {
+  async statistiques(depuis: string, oublierAvant: string): Promise<Statistiques> {
+    this.parties = this.parties.filter((p) => p.jour >= oublierAvant);
     const parties = this.parties.filter((p) => p.jour >= depuis);
     const compter = (x: unknown[]) => new Set(x).size;
     const jeux = [...new Set(parties.map((p) => p.jeu))];

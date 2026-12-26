@@ -239,8 +239,8 @@ export interface Depot {
 
   /** Une partie déjà connue ne compte qu'une fois ; celles d'avant ce jour sont oubliées. */
   noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string): Promise<void>;
-  /** Depuis ce jour compris (AAAA-MM-JJ). */
-  statistiques(depuis: string): Promise<Statistiques>;
+  /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
+  statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 }
 
 export type RangMachineLigne = {
