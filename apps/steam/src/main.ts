@@ -138,6 +138,7 @@ function ouvrir(
 ): void {
   actions = boutons;
   echap = quitter;
+  appuye = false;
   scene.gele = true;
   fenetre.className = classe;
   fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
@@ -154,7 +155,15 @@ function fermer(): void {
   scene.gele = false;
   if (numero) $('#toile').focus({ preventScroll: true });
 }
+/**
+ * Un doigt qui se lève après avoir ouvert une fenêtre « clique » dedans, sur ce qui est dessous.
+ * On n'écoute que ce qui a commencé dans la fenêtre ; le clavier (`detail` à 0) passe toujours.
+ */
+let appuye = false;
+fenetre.addEventListener('pointerdown', () => (appuye = true));
 fenetre.addEventListener('click', (e) => {
+  if (e.detail && !appuye) return;
+  appuye = false;
   const cible = e.target as Element;
   const b = cible.closest<HTMLButtonElement>('[data-i]');
   const sujet = cible.closest<HTMLElement>('[data-aide]');
@@ -169,6 +178,12 @@ fenetre.addEventListener('click', (e) => {
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
   echap();
+});
+
+// Échap plusieurs fois de suite : le navigateur ferme de force. Le bonus, lui, attend une réponse.
+fenetre.addEventListener('close', () => {
+  const p = scene.partie;
+  if (p?.choix && !fenetre.open) bonus(p);
 });
 
 const changer: Bouton = { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') };
@@ -202,6 +217,7 @@ compte.change = () => {
 
 const classement = new Classement($('#classement'));
 function voirClassement(): void {
+  demande++;
   fermer();
   montrer('classement');
   void classement.montrer(() => compte.classement());
@@ -210,7 +226,7 @@ function voirClassement(): void {
 function choisir(m: Machine): void {
   const p = scene.partie!;
   ouvrir(
-    '',
+    `<h2 class="cache">${MOTS.choisis}</h2>`,
     machinesConnues(p.niveau.numero).map((genre) => {
       const n = PRIX_MACHINES[genre][0]!;
       return {
@@ -253,10 +269,16 @@ let demande = 0;
 async function lancer(n: number): Promise<void> {
   const celle = ++demande;
   sons.reveiller();
+  const jouer = $('[data-fait="jouer"]');
+  jouer.setAttribute('aria-busy', 'true');
   const paysage = await chargerTerrain(terrainDe(n).nom).catch(() => null);
+  jouer.removeAttribute('aria-busy');
   if (celle !== demande) return;
   if (!paysage) {
     voirCarte();
+    ouvrir(`${image('cle', 'vedette')}<h2>${MOTS.absent}</h2><p>${MOTS.absentTexte}</p>`, [
+      { mot: MOTS.ok, gros: true, fait: fermer },
+    ]);
     return;
   }
   numero = n;
@@ -341,6 +363,7 @@ function pause(): void {
 }
 /** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
 function menu(): void {
+  demande++;
   ouvrir(
     `<h2>${MOTS.menu}</h2>${reglages()}`,
     [

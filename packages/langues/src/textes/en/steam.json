@@ -64,5 +64,7 @@
   "L’usine est réparée": "The factory is repaired",
   "Tout le monde gèle": "Everybody freezes",
   "Choisis !": "Pick one!",
-  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|cog|cogs}"
+  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|cog|cogs}",
+  "Il manque un décor": "A backdrop is missing",
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "This level needs the internet the first time. Reconnect, then try again."
 }

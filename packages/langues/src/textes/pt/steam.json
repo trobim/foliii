@@ -64,5 +64,7 @@
   "L’usine est réparée": "A fábrica fica reparada",
   "Tout le monde gèle": "Toda a gente congela",
   "Choisis !": "Escolhe!",
-  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|engrenagem|engrenagens}"
+  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|engrenagem|engrenagens}",
+  "Il manque un décor": "Falta um cenário",
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Este nível precisa de Internet da primeira vez. Volta a ligar-te e tenta de novo."
 }

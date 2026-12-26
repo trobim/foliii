@@ -659,6 +659,10 @@ dialog h2 {
   left: 12px;
   z-index: 1;
 }
+/* Le décor du niveau arrive. */
+[data-fait='jouer'][aria-busy='true'] {
+  opacity: 0.6;
+}
 /* Choix d'une machine : au bas de l'écran, le village reste visible au-dessus. */
 .chantier {
   width: min(460px, calc(100vw - 24px));

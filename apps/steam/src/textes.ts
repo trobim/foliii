@@ -108,6 +108,8 @@ export const MOTS = traduire({
   fermer: 'Fermer',
   retour: 'Retour',
   choisis: 'Choisis !',
+  absent: 'Il manque un décor',
+  absentTexte: 'Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.',
   machine: (nom: string, n: number): string => t('{nom} : {n} {n|rouage|rouages}', { nom, n }),
   niveau: (n: number): string => t('Niveau {n}', { n }),
   gagnes: (n: number): string => t('Rouages dorés : {n}', { n }),

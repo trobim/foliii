@@ -26,7 +26,7 @@ const partie = (page: Page) =>
     const { temps, heros, machines } = (window as unknown as Fenetre).popcornSteam.partie;
     return { temps, x: heros.x, y: heros.y, tour: machines[0]!.taille };
   });
-/** Touche un point du village, donné en pas du village. */
+/** Touche un point du village du doigt, donné en pas du village. */
 async function toucher(page: Page, x: number, y: number) {
   const ou = await page.evaluate(
     ([vx, vy]) => {
@@ -38,7 +38,7 @@ async function toucher(page: Page, x: number, y: number) {
     },
     [x, y],
   );
-  await page.mouse.click(ou.x, ou.y);
+  await page.touchscreen.tap(ou.x, ou.y);
 }
 
 test('Popcorn Steam : la carte, courir, bâtir, agrandir, la pause @fumee', async ({ page }) => {
@@ -79,8 +79,15 @@ test('Popcorn Steam : choisir une machine, puis un bonus', async ({ page }) => {
   // Un carré libre ouvre le choix : 25 rouages en poche, l'éclair est trop cher.
   await toucher(page, 1376, 780);
   await expect(bouton(page, 'Éclair : 30 rouages')).toBeDisabled();
+  // Le doigt s'est levé : la fenêtre reste, et rien n'est choisi à sa place.
+  await page.waitForTimeout(500);
+  await expect(page.locator('.chantier')).toBeVisible();
+  // À côté, on n'en veut pas ; on touche encore le carré, et on choisit.
+  await page.touchscreen.tap(200, 20);
+  await expect(page.locator('.chantier')).toBeHidden();
+  await toucher(page, 1376, 780);
   await page.screenshot({ path: 'test-results/steam-choix.png' });
-  await bouton(page, 'Catapulte : 25 rouages').click();
+  await bouton(page, 'Catapulte : 25 rouages').tap();
   await expect.poll(async () => (await partie(page)).tour, { timeout: 15_000 }).toBe(1);
 
   await page.evaluate(() => {
@@ -89,10 +96,10 @@ test('Popcorn Steam : choisir une machine, puis un bonus', async ({ page }) => {
   });
   await expect(page.getByRole('heading', { name: 'Choisis !' })).toBeVisible();
   // On en prend toujours un : Échap ne saute pas le choix.
-  await page.keyboard.press('Escape');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
   await expect(page.locator('.bonus .choix')).toHaveCount(3);
   const { temps } = await partie(page);
-  await page.locator('.bonus .choix').first().click();
+  await page.locator('.bonus .choix').first().tap();
   await expect.poll(async () => (await partie(page)).temps).toBeGreaterThan(temps);
 });
 

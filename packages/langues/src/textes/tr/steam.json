@@ -64,5 +64,7 @@
   "L’usine est réparée": "Fabrika onarılır",
   "Tout le monde gèle": "Herkes donar",
   "Choisis !": "Seç!",
-  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} çark"
+  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} çark",
+  "Il manque un décor": "Bir dekor eksik",
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Bu bölüm ilk seferinde internet ister. Yeniden bağlan, sonra tekrar dene."
 }

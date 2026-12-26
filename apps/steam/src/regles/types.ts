@@ -184,6 +184,8 @@ export interface Partie {
   readonly bonus: Set<GenreBonus>;
   /** Secondes où les zombies restent gelés. */
   gel: number;
+  /** Secondes de gel déjà passées : la file attendait, elle aussi. */
+  retard: number;
   evenements: Evenement[];
 }
 /** La manette : une direction, de longueur 0 à 1. */

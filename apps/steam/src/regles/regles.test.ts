@@ -224,17 +224,19 @@ describe('les surprises', () => {
     prendreBonus(p, 'gel');
     const avant = p.zombies.map((z) => z.d);
     passer(p, 1);
-    expect(p.zombies.slice(0, avant.length).map((z) => z.d)).toEqual(avant);
+    // Personne n'arrive non plus : ils s'entasseraient à l'entrée.
+    expect(p.zombies.map((z) => z.d)).toEqual(avant);
   });
   it('un gros chou éclate en petits choux, un radis laisse son sac', () => {
     const p = essai('tour', 'chou');
-    let petits = 0;
-    passer(
-      p,
-      40,
-      (q) => (petits = Math.max(petits, q.zombies.filter((z) => z.genre === 'bruxelles').length)),
-    );
-    expect(petits).toBeGreaterThanOrEqual(PETITS_CHOUX - 1);
+    let choux = 0;
+    const petits = new Set<number>();
+    passer(p, 40, (q) => {
+      choux += q.evenements.filter((e) => e.quoi === 'eclate' && e.zombie.genre === 'chou').length;
+      for (const z of q.zombies) if (z.genre === 'bruxelles') petits.add(z.id);
+    });
+    expect(choux).toBeGreaterThan(2);
+    expect(petits.size).toBe(choux * PETITS_CHOUX);
     const r = essai('tour', 'radis');
     let rouages = 0;
     passer(r, 14, (q) => (rouages = Math.max(rouages, q.rouages.length)));

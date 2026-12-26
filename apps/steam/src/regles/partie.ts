@@ -100,6 +100,7 @@ export function commencer(niveau: Niveau): Partie {
     choix: null,
     bonus: new Set(),
     gel: 0,
+    retard: 0,
     evenements: [],
   };
 }
@@ -295,9 +296,9 @@ export function allerVers(p: Partie, x: number, y: number, machine?: Machine): v
   if (machine && dessus(h, machine)) h.immobile = Math.max(0, h.immobile);
 }
 
-/** La direction à prendre pour rejoindre le but, en contournant l'usine. */
 const vitesse = (p: Partie): number =>
   POPCORN.vitesse * (p.bonus.has('botte') ? BONUS.vitesseBotte : 1);
+/** La direction à prendre pour rejoindre le but, en contournant l'usine. */
 function versLeBut(p: Partie, dt: number): Manette | null {
   const h = p.heros;
   if (!h.but) return null;
@@ -364,7 +365,8 @@ function avancerHeros(p: Partie, manette: Manette, dt: number): void {
 }
 
 function avancerZombies(p: Partie, dt: number): void {
-  while (p.file[0] && p.file[0].quand <= p.temps) {
+  if (p.gel) p.retard += dt;
+  while (!p.gel && p.file[0] && p.file[0].quand <= p.temps - p.retard) {
     const { genre, geant, voie, route } = p.file.shift()!;
     arriver(p, { genre, geant, voie, route });
     if (geant || genre === 'citrouille') p.evenements.push({ quoi: 'patron' });

@@ -64,5 +64,7 @@
   "L’usine est réparée": "Die Fabrik ist repariert",
   "Tout le monde gèle": "Alle frieren ein",
   "Choisis !": "Wähle aus!",
-  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|Zahnrad|Zahnräder}"
+  "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|Zahnrad|Zahnräder}",
+  "Il manque un décor": "Eine Kulisse fehlt",
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Dieses Level braucht beim ersten Mal Internet. Verbinde dich wieder und versuch es noch einmal."
 }
