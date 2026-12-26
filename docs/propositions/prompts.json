@@ -2,84 +2,12 @@
  "contexte": "Background art for an ORIGINAL steampunk mobile game, smooth polished stylised 3D like an animated film, seen from high above.",
  "rendus": [
   {
-   "id": "SV-serre-boucle",
-   "ratio": "9:16",
-   "references": [
-    "haut-serre-boucle.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines at the left and right edges. TOP band: the grey stone path with copper borders continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left. IMPORTANT: there is only ONE single narrow road at the top, at the RIGHT, going straight up; everything to the left of it in the top band is dark green mossy floor, never grey stone."
-  },
-  {
-   "id": "SL-village",
-   "ratio": "21:9",
-   "references": [
-    "large-village.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with trees, clockwork village houses, stalls, ponds and flowers. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-village-boucle",
-   "ratio": "21:9",
-   "references": [
-    "large-village-boucle.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with trees, clockwork village houses, stalls, ponds and flowers. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-village-deux",
-   "ratio": "21:9",
-   "references": [
-    "large-village-deux.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with trees, clockwork village houses, stalls, ponds and flowers. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
    "id": "SL-ciel",
    "ratio": "21:9",
    "references": [
     "large-ciel.png"
    ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands, windmills and balloons. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-ciel-boucle",
-   "ratio": "21:9",
-   "references": [
-    "large-ciel-boucle.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands, windmills and balloons. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-ciel-deux",
-   "ratio": "21:9",
-   "references": [
-    "large-ciel-deux.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands, windmills and balloons. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-serre",
-   "ratio": "21:9",
-   "references": [
-    "large-serre.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-serre-boucle",
-   "ratio": "21:9",
-   "references": [
-    "large-serre-boucle.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
-  },
-  {
-   "id": "SL-serre-deux",
-   "ratio": "21:9",
-   "references": [
-    "large-serre-deux.png"
-   ],
-   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the left and one flat MAGENTA band at the right. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the left and right edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands, windmills and balloons. No new road, no vertical line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left. IMPORTANT: at the inner edge of the magenta bands, houses, roofs and floating islands are CUT IN HALF by the band. Paint their missing other half: complete each house (roof, wall, gear) and each green island with its rock underneath, then the clouds further out. No object may end on a straight vertical line."
   }
  ]
 }
