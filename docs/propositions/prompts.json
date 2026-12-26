@@ -1,0 +1,157 @@
+{
+ "contexte": "Artwork for an original children's game. Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light from the top left, no outlines, not paper. No words, no letters, no numbers unless asked.",
+ "rendus": [
+  {
+   "id": "T-N4-maisons",
+   "ratio": "16:9",
+   "references": [
+    "s4.png"
+   ],
+   "texte": "This is an EDIT of the reference sprite sheet. Keep every object at exactly the same place, same size, same shape and same angle, and keep the flat pure magenta background (#FF00FF) without any shadow. Winter version: a thick chubby layer of white felt snow lies on every roof and awning, small icicles, warm yellow light in the windows."
+  },
+  {
+   "id": "T-N5-nature",
+   "ratio": "16:9",
+   "references": [
+    "s5.png"
+   ],
+   "texte": "This is an EDIT of the reference sprite sheet. Keep every object at exactly the same place, same size, same shape and same angle, and keep the flat pure magenta background (#FF00FF) without any shadow. Winter version: the trees and bushes are dark blue-green firs and bushes covered with thick white felt snow. Replace the flowers of row 2 by: a snowman with a carrot nose, a small heap of snowballs, a red sledge. Mushrooms and stones have snow caps. In row 3, the fence, bench, signboard and basket have snow on top; replace the two vegetable beds by a stack of firewood with snow and a big wrapped gift."
+  },
+  {
+   "id": "T-N1-sol",
+   "ratio": "1:1",
+   "references": [
+    "neige.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain fluffy white felt snow, very slightly blue, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-N2-route",
+   "ratio": "1:1",
+   "references": [
+    "neige.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain pale icy blue felt, same as the road of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-U4-maisons",
+   "ratio": "16:9",
+   "references": [
+    "s4.png"
+   ],
+   "texte": "This is an EDIT of the reference sprite sheet. Keep every object at exactly the same place, same size, same shape and same angle, and keep the flat pure magenta background (#FF00FF) without any shadow. Night version: every object in moonlight, deeper bluish colours, still readable, and all windows glow warm yellow, small lanterns glow on the stalls."
+  },
+  {
+   "id": "T-U5-nature",
+   "ratio": "16:9",
+   "references": [
+    "s5.png"
+   ],
+   "texte": "This is an EDIT of the reference sprite sheet. Keep every object at exactly the same place, same size, same shape and same angle, and keep the flat pure magenta background (#FF00FF) without any shadow. Night version: every object in moonlight, deep blue and teal trees and bushes, the flowers keep soft colours. Replace the signboard by a tall street lamp with a glowing round warm bulb, and the vegetable basket by a small glowing lantern."
+  },
+  {
+   "id": "T-U1-sol",
+   "ratio": "1:1",
+   "references": [
+    "nuit.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain fluffy midnight blue felt grass, same as the ground of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-U2-route",
+   "ratio": "1:1",
+   "references": [
+    "nuit.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only lilac purple rounded felt cobblestones, small, regular, same as the road of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-P4-maisons",
+   "ratio": "16:9",
+   "references": [
+    "port.png"
+   ],
+   "texte": "SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle and in the same felt style as in the reference picture. Two rows of three. Top row: a fisherman's hut with a brown tiled roof and a blue and white striped awning; a fisherman's hut with a blue roof and blue door; a small wooden hut with a red door and thatched roof. Bottom row: a market stall with a blue and white striped awning and fish crates; a red and white striped lighthouse; a small round beach kiosk with a pointed orange and cream roof."
+  },
+  {
+   "id": "T-P5-nature",
+   "ratio": "16:9",
+   "references": [
+    "port.png"
+   ],
+   "texte": "SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle and in the same felt style as in the reference picture. Three rows of six small objects. Row 1: tall palm tree, short bushy palm tree, palm tree leaning to the right, round green bush, wide low bush, bush with orange flowers. Row 2: pile of two wooden crates, wooden barrel, red and white lifebuoy, orange starfish, three grey stones, a big seashell. Row 3: a sandcastle with a small flag, a blue and white beach umbrella, a rolled fishing net with corks, a bucket with a spade, a small wooden bench, a coil of rope."
+  },
+  {
+   "id": "T-P6-eau",
+   "ratio": "16:9",
+   "references": [
+    "port.png"
+   ],
+   "texte": "SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle and in the same felt style as in the reference picture. Two rows of three objects that float on water. Top row: a brown rowing boat with two oars, a red sailing boat with a white sail, a small blue fishing boat. Bottom row: a red and white buoy, a round wooden floating jetty made of planks seen from above and completely empty, three green lily-like seaweed leaves."
+  },
+  {
+   "id": "T-P1-sol",
+   "ratio": "1:1",
+   "references": [
+    "port.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain warm yellow sand-coloured felt, same as the beach of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-P1-eau",
+   "ratio": "1:1",
+   "references": [
+    "port.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain turquoise blue felt water with a few very soft lighter waves, same as the sea of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-P2-route",
+   "ratio": "1:1",
+   "references": [
+    "port.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only horizontal warm brown felt wooden planks, all the same height, running straight from the left edge to the right edge, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-E4-maisons",
+   "ratio": "16:9",
+   "references": [
+    "fete.png"
+   ],
+   "texte": "SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle and in the same felt style as in the reference picture. Two rows of three. Top row: a merry-go-round with a yellow and white striped roof and small horses; a red and white striped circus tent with a little flag; a Ferris wheel with colourful cabins. Bottom row: a stall with a lilac and white striped awning; a stall with a red and white striped awning; a round ride with three big teacups."
+  },
+  {
+   "id": "T-E5-nature",
+   "ratio": "16:9",
+   "references": [
+    "fete.png"
+   ],
+   "texte": "SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle and in the same felt style as in the reference picture. Three rows of six small objects. Row 1: round mint green tree, round turquoise tree, tall tiered mint tree, round mint bush, wide low mint bush, mint bush with yellow flowers. Row 2: bunch of colourful balloons, a second bunch of three balloons, a striped drum, a big lollipop standing, three star-shaped cushions, a small pile of confetti. Row 3: a short white fence with colourful triangle flags, a teacup, a high striker game with a bell, a gift box with a ribbon, a small yellow bench, a small signboard without writing."
+  },
+  {
+   "id": "T-E1-sol",
+   "ratio": "1:1",
+   "references": [
+    "fete.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain soft pastel pink felt, same as the pink ground of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-E1-menthe",
+   "ratio": "1:1",
+   "references": [
+    "fete.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain soft pastel mint green felt, same as the mint ground of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  },
+  {
+   "id": "T-E2-route",
+   "ratio": "1:1",
+   "references": [
+    "fete.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above, in the felt style of the reference: only plain warm golden yellow felt, same as the road of the reference, completely even light, no object, no shadow, no vignette, uniform from edge to edge. "
+  }
+ ]
+}
