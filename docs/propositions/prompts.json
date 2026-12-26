@@ -1,0 +1,45 @@
+{
+ "contexte": "Screen of an ORIGINAL mobile game for 10 to 13 year-olds: fluffy guinea pigs defend their hay castle against an endless army of grumpy vegetables. Heavy metal attitude, bold, fiery, over the top and funny. Harmless: vegetables that are hit burst into orange puree and popcorn. No blood, no gore, no humans, no skulls, no brand names, no logos, no text at all except the numbers asked for. Every character and building is an original design. Full picture to the edges, no frame, no phone border, nothing important cut off.",
+ "rendus": [
+  {
+   "id": "PK-A-smooth3d",
+   "ratio": "9:16",
+   "references": [
+    "heros-popcorn.png",
+    "ennemis.png",
+    "ambiance.png"
+   ],
+   "texte": "Tall upright phone screen, camera high above, looking down at about 55 degrees, so the ground fills the whole screen (no sky, no horizon). BOTTOM THIRD: the guinea pigs' home base, a round clearing with a small funny castle made of golden hay bales and wood, with a red banner showing one popcorn, two burning torches and a black guitar amplifier beside the door. In front of the castle, in the middle of the screen, stands the hero POPCORN (the white guinea pig with blue-grey patches of image 1, same face, same red bandana, same spiked shoulder pads) now also wearing a slightly crooked golden crown. He looks up the road and fires a big popcorn cannon: a bright stream of glowing hot popcorn flies up the road. A wide dirt road winds in a big S from the top right corner down to him. On the road marches an incredibly long, dense, endless column, four abreast, of hundreds of small identical angry red TOMATO soldiers with little green leaf hair, filling the road all the way to the top edge and out of the picture. The first tomatoes burst in orange puree, and shiny gold corn kernels (the money) jump out and lie on the ground. At the head of the column a BOSS four times bigger than the hero: a huge grumpy PUMPKIN brute with thick vine arms, an iron cooking pot as a helmet, pushing a big rolling wooden cart wheel as a shield. Around the base, on the grass, exactly four flat square building spots drawn on the ground with a glowing dashed outline, each with one gold corn kernel and one big clear number: 10, 20, 30, 50. At the top left one small dark rounded counter with a gold corn kernel and the number 14. At the top right one round pause button. No other interface. LOOK: smooth, polished stylised 3D like a high quality modern mobile strategy game or an animated film: chunky rounded shapes, soft fur, glossy vegetables, clean surfaces, warm firelight against a deep purple and teal dusk, rich saturated colours, very readable. ABSOLUTELY NOT pixel art: the reference images are pixel art and only show who the characters are (image 1 hero, image 2 vegetables) and the fiery mood and colours (image 3)."
+  },
+  {
+   "id": "PK-B-comic",
+   "ratio": "9:16",
+   "references": [
+    "rendus/PK-A-smooth3d.png",
+    "heros-popcorn.png"
+   ],
+   "texte": "Redraw image 1 as a hand-painted COMIC BOOK illustration. Keep EXACTLY the same camera, composition, road, column, boss, castle, building spots, numbers and interface as image 1. Change only the drawing style. LOOK: like a heavy metal album cover drawn for kids: thick confident black ink outlines, smooth hand-painted 2D shading, strong orange firelight and purple shadows, sharp expressive faces. Flat 2D drawing, not 3D, not pixel art. Image 2 only shows who the hero is."
+  },
+  {
+   "id": "PK-C-pixel",
+   "ratio": "9:16",
+   "references": [
+    "rendus/PK-A-smooth3d.png",
+    "heros-popcorn.png",
+    "ambiance.png"
+   ],
+   "texte": "Redraw image 1 as detailed 16-bit PIXEL ART. Keep EXACTLY the same camera, composition, road, column, boss, castle, building spots, numbers and interface as image 1. Change only the drawing style. LOOK: crisp visible square pixels, dark outlines, limited fiery palette, exactly the pixel art style of images 2 and 3."
+  },
+  {
+   "id": "PK-A-later",
+   "ratio": "9:16",
+   "references": [
+    "rendus/PK-A-smooth3d.png",
+    "heros-chocolat.png",
+    "heros-mimou.png",
+    "heros-poupi.png"
+   ],
+   "texte": "The SAME game and the SAME place as image 1, exactly the same smooth 3D style, camera and hero, but LATER in the level, when the player has built a lot. The four building spots are now filled: a wooden watchtower with CHOCOLAT on top (the dark brown and red guinea pig of image 2) blasting sound rings from a loudspeaker; a stone tower with MIMOU (the orange and cream one of image 3) breathing a cone of fire from a chilli flamethrower; an ice tower with POUPI (the white one with warm brown patches and icy horned helmet of image 4) shooting snowballs that freeze a few vegetables in ice blocks; and a small corn field with golden cobs. The hay castle has grown much bigger, with walls, more red banners and torches. A spiky wooden fence protects the base. The endless column on the road is now carrots with tin helmets, peas and tomatoes mixed, and the boss at its head is a gigantic angry CHILLI PEPPER dragon, clearly a red chilli with a green stem. Lots of popcorn, sparks and gold corn kernels, but still readable. Counter at the top left shows 86. Redraw the reference characters 2, 3 and 4 in smooth 3D, NOT in pixel art."
+  }
+ ]
+}
