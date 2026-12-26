@@ -1,0 +1,967 @@
+/* Popcorn Cannon : pixels fins et colorés, contours bruns, bois et crème. */
+:root {
+  --encre: #34201e;
+  --encre-douce: #6b5644;
+  --creme: #fffaf0;
+  --creme-fonce: #fdf0d5;
+  --vert: #4f7d1c;
+  --vert-bord: #365812;
+  --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --marge: 12px;
+  /* Largeur, hauteur et bords du jeu, comme le joueur les voit. */
+  --l: 100vw;
+  --h: 100vh;
+  --bord-haut: env(safe-area-inset-top);
+  --bord-droit: env(safe-area-inset-right);
+  --bord-bas: env(safe-area-inset-bottom);
+  --bord-gauche: env(safe-area-inset-left);
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--encre);
+  background: #4a9fd8;
+  -webkit-tap-highlight-color: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+p,
+h2 {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ecran {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- Boutons et pastilles ---------- */
+button,
+a {
+  text-decoration: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 3px solid #fff;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+:is(button, a):active {
+  transform: translateY(3px);
+}
+:is(button, a):focus-visible {
+  outline: 4px solid #2f6fd6;
+  outline-offset: 2px;
+}
+.gros,
+.petit {
+  min-height: 56px;
+  padding: 6px 28px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 999px;
+}
+.gros {
+  color: #fff;
+  background: linear-gradient(180deg, #5f9228, var(--vert));
+  box-shadow:
+    inset 0 -5px 0 var(--vert-bord),
+    var(--ombre);
+}
+.petit {
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    0 3px 8px rgba(74, 59, 44, 0.16);
+}
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    var(--ombre);
+}
+.pause {
+  width: 18px;
+  height: 20px;
+  border: solid var(--encre);
+  border-width: 0 6px;
+  border-radius: 2px;
+}
+.roue {
+  width: 30px;
+  height: 30px;
+  fill: var(--encre);
+  fill-rule: evenodd;
+}
+.pastille {
+  padding: 6px 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+header {
+  position: absolute;
+  inset: max(var(--marge), var(--bord-haut)) max(var(--marge), var(--bord-droit)) auto
+    max(var(--marge), var(--bord-gauche));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header :is(button, a) {
+  pointer-events: auto;
+}
+/* La flèche et le compteur à gauche, le reste à droite. */
+header .bourse {
+  margin-right: auto;
+}
+
+.croix {
+  width: 19px;
+  height: 19px;
+  background: var(--encre);
+  clip-path: polygon(
+    14% 0,
+    50% 36%,
+    86% 0,
+    100% 14%,
+    64% 50%,
+    100% 86%,
+    86% 100%,
+    50% 64%,
+    14% 100%,
+    0 86%,
+    36% 50%,
+    0 14%
+  );
+}
+@keyframes attend {
+  50% {
+    transform: translateX(-50%) translateY(-7px);
+  }
+}
+
+/* ---------- Chargement ---------- */
+.fond {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+#chargement {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  padding: 24px 24px max(26px, var(--bord-bas));
+}
+#logo {
+  position: relative;
+  width: min(calc(var(--l) * 0.5), calc(var(--h) * 0.9), 520px);
+  image-rendering: pixelated;
+}
+#progres {
+  position: relative;
+  width: min(420px, 70%);
+  height: 20px;
+  padding: 3px;
+  background: var(--encre);
+  border-radius: 6px;
+}
+#progres i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(#ffe07a 50%, #ffc02e 50%);
+  border-radius: 3px;
+}
+#encore {
+  position: absolute;
+  top: 50%;
+}
+
+/* ---------- Carte des niveaux ---------- */
+#chemin {
+  --pierre: clamp(54px, calc(var(--h) * 0.15), 112px);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  background: #7fae5a;
+  cursor: grab;
+}
+#chemin::-webkit-scrollbar {
+  display: none;
+}
+.mondes {
+  display: flex;
+  width: max-content;
+  height: 100%;
+}
+.terre {
+  position: relative;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 443 / 300;
+}
+.paysage {
+  position: absolute;
+  inset: 0;
+  /* Un pixel de plus : pas de fil clair entre deux images. */
+  width: calc(100% + 1px);
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.pas {
+  position: absolute;
+  width: calc(var(--pierre) * 0.16);
+  height: calc(var(--pierre) * 0.12);
+  background: #fff3d2;
+  border: 2px solid var(--encre);
+  border-radius: 4px;
+  translate: -50% -50%;
+}
+.etape {
+  position: absolute;
+  z-index: 1;
+  width: var(--pierre);
+  height: calc(var(--pierre) * 0.82);
+  padding: 0;
+  font-size: calc(var(--pierre) * 0.42);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--encre);
+  background: linear-gradient(#ff9d3c 55%, #ef7a26 55%);
+  border: 3px solid var(--encre);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 3px 0 #ffd08a,
+    0 calc(var(--pierre) * 0.1) 0 #8c3f1a,
+    0 calc(var(--pierre) * 0.1 + 3px) 0 var(--encre);
+  translate: -50% -50%;
+}
+.etape:disabled {
+  color: #6f6474;
+  text-shadow: none;
+  cursor: inherit;
+  background: linear-gradient(#e3dce2 55%, #cfc5d0 55%);
+  box-shadow:
+    inset 0 3px 0 #fff,
+    0 calc(var(--pierre) * 0.1) 0 #8b7f8f,
+    0 calc(var(--pierre) * 0.1 + 3px) 0 var(--encre);
+}
+.etape.ici {
+  background: linear-gradient(#ffe25a 55%, #ffc62e 55%);
+  outline: 5px solid rgba(255, 252, 220, 0.85);
+}
+.debout {
+  position: absolute;
+  bottom: 82%;
+  left: 50%;
+  height: 150%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  transform: translateX(-50%);
+}
+.ici .debout {
+  animation: attend 1.6s ease-in-out infinite;
+}
+.debout.chef {
+  height: 118%;
+}
+.gains {
+  position: absolute;
+  bottom: -46%;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+.gains .etoile {
+  width: calc(var(--pierre) * 0.34);
+}
+.etoile {
+  fill: #ffcf33;
+}
+.etoile .bord {
+  fill: var(--encre);
+}
+.etoile.vide {
+  fill: #b9aeb4;
+}
+.piece {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 36% 32%, #fff3b0 0 18%, #ffcf33 20% 58%, #e09a1c 60%);
+  border: 2px solid var(--encre);
+  border-radius: 50%;
+}
+.bourse {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+header .rond img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+#carte footer {
+  position: absolute;
+  inset: auto 0 max(16px, var(--bord-bas));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#carte footer button {
+  min-width: 200px;
+  min-height: 60px;
+  font-size: 1.5rem;
+  pointer-events: auto;
+}
+
+/* ---------- Ma base ---------- */
+#base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  padding: max(var(--marge), var(--bord-haut)) max(var(--marge), var(--bord-droit))
+    max(var(--marge), var(--bord-bas)) max(var(--marge), var(--bord-gauche));
+}
+#base[hidden] {
+  display: none;
+}
+#base header {
+  z-index: 1;
+  right: auto;
+}
+#gauche {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  justify-items: center;
+  min-height: 0;
+  padding-top: 62px;
+}
+#fort {
+  align-self: end;
+  max-width: 100%;
+  height: 100%;
+  max-height: 440px;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 4px 0 rgba(52, 32, 30, 0.35));
+}
+#gauche .gros {
+  width: min(100%, 240px);
+}
+#droite {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  align-self: center;
+  max-width: 620px;
+  padding: 10px;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+  border: 3px solid var(--encre);
+  border-radius: 20px;
+}
+#achats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.achat {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  min-height: 62px;
+  padding: 4px 8px;
+  text-align: left;
+  background: linear-gradient(#fff, #fdf3e2);
+  border: 3px solid var(--encre);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--encre);
+}
+.achat img {
+  width: 32px;
+  height: 38px;
+  object-fit: contain;
+}
+.achat .nom {
+  font-size: clamp(0.85rem, calc(var(--l) * 0.025), 1.1rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.points {
+  display: flex;
+  gap: 3px;
+  margin-top: 5px;
+}
+.points i {
+  width: 9px;
+  height: 9px;
+  background: #e2d2b0;
+  border: 1.5px solid var(--encre);
+  border-radius: 2px;
+}
+.points .fait {
+  background: #6fbf3a;
+}
+.prix {
+  display: grid;
+  gap: 1px;
+  place-items: center;
+  font-size: 1rem;
+  font-weight: 900;
+}
+.achat:disabled {
+  cursor: default;
+}
+.achat.cher .prix {
+  color: #9a3412;
+}
+.achat.cher :is(img, .piece) {
+  opacity: 0.55;
+}
+.achat:not(:disabled) {
+  background: linear-gradient(#f4ffd9, #cdeb9b);
+}
+#equipe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ami {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(66px, calc(var(--h) * 0.2), 120px);
+  padding: 4px;
+  background: #efe3cc;
+  border: 3px solid var(--encre);
+  border-radius: 14px;
+}
+.ami img {
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.ami[aria-pressed='true'] {
+  background: linear-gradient(#ffe88a, #ffd24a);
+}
+.ami .icone {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  background: var(--vert);
+  border-radius: 50%;
+}
+#pouvoir {
+  min-height: 2.5em;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+}
+#pouvoir b {
+  font-weight: 900;
+}
+@media (orientation: portrait) {
+  #base {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #droite {
+    justify-self: center;
+    width: 100%;
+  }
+}
+@media (max-height: 400px) {
+  #droite {
+    gap: 6px;
+    padding: 8px;
+  }
+  .achat {
+    min-height: 56px;
+  }
+}
+
+/* ---------- Combat ---------- */
+#toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  image-rendering: pixelated;
+  outline: none;
+  cursor: grab;
+}
+#vent {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 2px 14px;
+  border-color: var(--encre);
+}
+#vent img {
+  height: 32px;
+  image-rendering: pixelated;
+}
+#vent span {
+  display: flex;
+  gap: 2px;
+}
+#vent span i {
+  width: 14px;
+  height: 18px;
+  background: #dccbb0;
+  clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%);
+}
+#vent .souffle {
+  background: #e8452c;
+}
+#vent.gauche :is(img, span) {
+  transform: scaleX(-1);
+}
+/* Les obus se rangent sur la terre, sous les bases : ils ne cachent jamais le jeu. */
+#obus {
+  position: absolute;
+  right: 0;
+  bottom: max(6px, var(--bord-bas));
+  left: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  pointer-events: none;
+}
+#obus button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(54px, calc(var(--h) * 0.14), 84px);
+  height: clamp(52px, calc(var(--h) * 0.13), 78px);
+  padding: 2px 3px 12px;
+  pointer-events: auto;
+  background: linear-gradient(#fff8e4, #f3dfb3);
+  border: 3px solid var(--encre);
+  border-radius: 12px;
+}
+#obus img {
+  max-width: 92%;
+  max-height: 100%;
+  min-height: 0;
+  image-rendering: pixelated;
+}
+#obus b {
+  position: absolute;
+  right: 5px;
+  bottom: 1px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1;
+}
+#obus [aria-pressed='true'] {
+  background: linear-gradient(#ffec95, #ffd24a);
+  outline: 3px solid #fff;
+}
+#obus :disabled {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.attend #obus {
+  opacity: 0.6;
+}
+#annonce {
+  position: absolute;
+  top: calc(max(var(--marge), var(--bord-haut)) + 60px);
+  right: 0;
+  left: 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(var(--l) - 24px);
+  padding: 8px 22px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: center;
+  pointer-events: none;
+  background: var(--creme);
+  border: 3px solid var(--encre);
+  border-radius: 999px;
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ressort);
+}
+#annonce.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Fenêtres ---------- */
+dialog {
+  width: min(340px, calc(var(--l) - 32px));
+  max-height: calc(var(--h) - 24px);
+  padding: 24px 20px;
+  overflow: visible auto;
+  color: inherit;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+  border: 4px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
+}
+dialog[open] {
+  animation: arrive 0.32s var(--ressort);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+dialog::backdrop {
+  background: rgba(74, 59, 44, 0.42);
+}
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+/* Titre à la hauteur de la croix, qui ne touche jamais la ligne du dessous. */
+.fermer ~ h2 {
+  min-height: 56px;
+  margin: -12px 56px 0;
+  line-height: 56px;
+}
+.vedette {
+  width: 116px;
+}
+.boutons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.boutons:empty {
+  display: none;
+}
+/* Le grand bouton prend toute la ligne ; un petit resté seul aussi. */
+.boutons .gros,
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.boutons button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+/* Deux petits côte à côte : le dessin au-dessus du mot, qui a ainsi toute la place. */
+.boutons .petit {
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 6px;
+  font-size: 1.05rem;
+  border-radius: 24px;
+}
+.boutons .petit:has(.icone) {
+  min-height: 74px;
+}
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 56px;
+}
+@media (max-width: 359px) {
+  .boutons .petit {
+    font-size: 0.95rem;
+  }
+}
+.icone {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+/* Pause : ce qu'il faut faire dans ce niveau. */
+.rappel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  margin-top: 10px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: left;
+  background: #fff;
+  border-radius: 20px;
+}
+.rappel img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+.rappel b {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.reglages {
+  display: grid;
+  margin-top: 12px;
+  background: #fbe9c6;
+  border-radius: 20px;
+}
+.reglage {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 12px;
+  font-weight: 900;
+}
+.reglage + .reglage {
+  border-top: 2px solid var(--creme);
+}
+.reglage span {
+  flex: none;
+}
+/* Le doigt a toute la hauteur de la ligne, le trait reste fin. */
+.reglage input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  cursor: pointer;
+  background: none;
+  appearance: none;
+}
+.reglage input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-moz-range-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.35);
+  appearance: none;
+}
+.reglage input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.reglage button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.reglage i {
+  position: relative;
+  width: 58px;
+  height: 34px;
+  background: #8c7a68;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+.reglage i::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  content: '';
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.reglage [aria-checked='true'] i {
+  background: var(--vert);
+}
+.reglage [aria-checked='true'] i::after {
+  transform: translateX(24px);
+}
+.reglage:has([aria-checked='false']) .icone {
+  opacity: 0.45;
+}
+/* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
+@media (max-height: 480px) {
+  dialog {
+    width: min(700px, calc(var(--l) - 32px));
+    padding: 14px 20px;
+  }
+  /* Tout sur une ligne : rien à faire défiler. */
+  .fermer ~ h2 {
+    margin-top: -2px;
+  }
+  .boutons {
+    display: flex;
+    margin-top: 10px;
+  }
+  .boutons button.gros,
+  .boutons button.petit {
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 56px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+  .reglages {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reglage + .reglage {
+    border-top: 0;
+    border-left: 2px solid var(--creme);
+  }
+  /* Le texte peut prendre deux lignes : l'image lui laisse la place, le bouton reste entier. */
+  .vedette {
+    width: auto;
+    max-width: 110px;
+    height: clamp(48px, calc(var(--h) - 262px), 96px);
+    object-fit: contain;
+  }
+}
+.etoiles {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 4px 0;
+}
+.etoiles .etoile {
+  width: 54px;
+}
+.gain {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+@media (max-height: 480px) {
+  .etoiles {
+    margin: 0;
+  }
+  .etoiles .etoile {
+    width: 38px;
+  }
+  dialog:has(.etoiles) .vedette {
+    height: clamp(44px, calc(var(--h) - 290px), 90px);
+  }
+  .gain {
+    margin-top: 0;
+    font-size: 1.2rem;
+  }
+}
+/* ---------- Téléphone debout : le jeu attend qu'on le tourne (même règle dans main.ts) ---------- */
+#tourner {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  gap: 16px;
+  align-content: center;
+  justify-items: center;
+  padding: 30px;
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+}
+#tourner .petit {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#tourner img {
+  height: 130px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #tourner {
+    display: grid;
+  }
+  /* Une fenêtre passe au-dessus de tout : elle attend aussi. */
+  dialog,
+  dialog::backdrop {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

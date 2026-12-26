@@ -1,0 +1,162 @@
+import {
+  COLONNE_CHAUDE,
+  BLOC,
+  EAU,
+  FORAGE,
+  GRAVITE,
+  LARGEUR,
+  MARGE,
+  MONDES,
+  MORTIER_FREIN,
+  OBUS,
+  PAS,
+  REBONDS,
+  VITESSE,
+} from './reglages';
+import { milieuDe } from './relief';
+import type { Bloc, Camp, Obus, Partie, Visee } from './types';
+
+export type Choc =
+  | { quoi: 'bloc'; bloc: Bloc }
+  | { quoi: 'roche' | 'eau' | 'dehors' | 'ouvre' | 'rebond' | 'champignon' | 'perce' }
+  | null;
+/** Ce qu'un obus en vol a besoin de connaître : une partie, ou la même vue par un tireur. */
+export type Air = Pick<Partie, 'niveau' | 'relief' | 'blocs' | 'champignons' | 'vent'>;
+
+export const BOUCHE = 17;
+/** L'axe du canon, au-dessus de son pied. */
+export const AXE = 9;
+export const sens = (camp: Camp): 1 | -1 => (camp === 0 ? 1 : -1);
+export const vitesseMax = (a: Air): number =>
+  VITESSE * Math.sqrt((1 + MONDES[a.niveau.monde].gravite) / 2);
+
+export function creerObus(a: Air, camp: Camp, pied: { x: number; y: number }, v: Visee): Obus {
+  const c = Math.cos(v.angle) * sens(camp);
+  const s = -Math.sin(v.angle);
+  const elan = vitesseMax(a) * v.force * OBUS[v.sorte].elan;
+  return {
+    sorte: v.sorte,
+    camp,
+    x: pied.x + c * BOUCHE,
+    y: pied.y - AXE + s * BOUCHE,
+    vx: c * elan,
+    vy: s * elan,
+    age: 0,
+    rebonds: v.sorte === 'rebond' ? REBONDS : MONDES[a.niveau.monde].glisse,
+    fore: v.sorte === 'foreuse' ? FORAGE : 0,
+    guide: v.sorte === 'guide',
+    sorti: false,
+    glace: false,
+    feu: false,
+  };
+}
+
+/** La pente du relief sous l'obus, pour rebondir du bon côté. */
+function normale(a: Air, x: number, y: number): [number, number] {
+  let nx = 0;
+  let ny = 0;
+  for (let dy = -4; dy <= 4; dy++)
+    for (let dx = -4; dx <= 4; dx++)
+      if (a.relief.lire(x + dx, y + dy)) {
+        nx -= dx;
+        ny -= dy;
+      }
+  const l = Math.hypot(nx, ny) || 1;
+  return [nx / l, ny / l];
+}
+
+/** Fait voler l'obus un instant. Ne change que lui : les tireurs s'en servent pour essayer. */
+export function voler(a: Air, o: Obus, dt = PAS): Choc {
+  const r = OBUS[o.sorte];
+  const m = MONDES[a.niveau.monde];
+  const montait = o.vy < 0;
+  const dedans = o.fore > 0 && o.fore < FORAGE && a.relief.lire(o.x, o.y) > 0;
+  // Dans la roche, la foreuse file droit.
+  if (!dedans) {
+    o.vx += a.vent * r.vent * dt;
+    o.vy += GRAVITE * m.gravite * r.poids * dt;
+    if (a.niveau.monde === 'volcan') {
+      const cx = milieuDe(a.niveau);
+      if (Math.abs(o.x - cx) < COLONNE_CHAUDE.demi) o.vy -= COLONNE_CHAUDE.pousse * dt;
+    }
+  }
+  o.age += dt;
+  if (montait && o.vy >= 0 && o.sorte === 'mortier') o.vx *= MORTIER_FREIN;
+  if (o.sorte === 'grappe' && o.age > 0.35 && o.vy >= 0) return { quoi: 'ouvre' };
+
+  const l = Math.hypot(o.vx, o.vy) * dt * (dedans ? 0.55 : 1);
+  const n = Math.max(1, Math.ceil(l / 2));
+  const dx = ((o.vx * dt) / n) * (dedans ? 0.55 : 1);
+  const dy = ((o.vy * dt) / n) * (dedans ? 0.55 : 1);
+  for (let i = 0; i < n; i++) {
+    o.x += dx;
+    o.y += dy;
+    if (!o.sorti && (o.camp === 0 ? o.x > 124 : o.x < LARGEUR - 124)) o.sorti = true;
+    for (const b of a.blocs)
+      if (
+        (o.sorti || b.camp !== o.camp) &&
+        o.x > b.x - r.rayon * 0.6 &&
+        o.x < b.x + BLOC + r.rayon * 0.6 &&
+        o.y > b.y - r.rayon * 0.6 &&
+        o.y < b.y + BLOC + r.rayon * 0.6
+      )
+        return { quoi: 'bloc', bloc: b };
+    if (o.vy > 0)
+      for (const c of a.champignons)
+        if (Math.abs(o.x - c.x) < c.r && Math.abs(o.y - c.y) < 4) {
+          o.vy = -Math.max(120, Math.abs(o.vy) * 0.95);
+          o.y = c.y - 5;
+          return { quoi: 'champignon' };
+        }
+    if (a.niveau.monde === 'mer' && o.y > EAU) return { quoi: 'eau' };
+    if (o.x < -MARGE - 20 || o.x > LARGEUR + MARGE + 20) return { quoi: 'dehors' };
+    // Au-dessus de l'écran, rien ne gêne, sauf le plafond d'une grotte.
+    if (o.y < 0 && !m.plafond) continue;
+    const dur = a.relief.lire(o.x, o.y);
+    if (!dur) continue;
+    if (o.fore > 0 && dur === 1) {
+      o.fore -= Math.hypot(dx, dy);
+      if (o.fore <= 0) return { quoi: 'roche' };
+      if (i === n - 1) return { quoi: 'perce' };
+      continue;
+    }
+    if (o.rebonds > 0 && o.sorte !== 'foreuse' && o.sorte !== 'pois') {
+      const [nx, ny] = normale(a, o.x, o.y);
+      const v = o.vx * nx + o.vy * ny;
+      if (v < 0) {
+        o.rebonds--;
+        o.vx = (o.vx - 2 * v * nx) * 0.86;
+        o.vy = (o.vy - 2 * v * ny) * 0.78;
+        o.x += nx * 3 - dx;
+        o.y += ny * 3 - dy;
+        // Trop mou pour repartir : il éclate.
+        if (Math.hypot(o.vx, o.vy) > 45) return { quoi: 'rebond' };
+      }
+    }
+    return { quoi: 'roche' };
+  }
+  return o.age > 14 ? { quoi: 'dehors' } : null;
+}
+
+/** Le début de la courbe, montré quand on vise. */
+export function debutDeCourbe(
+  a: Air,
+  camp: Camp,
+  pied: { x: number; y: number },
+  v: Visee,
+  points: number,
+): { x: number; y: number }[] {
+  const o = creerObus({ ...a, vent: 0 }, camp, pied, v);
+  const trace = [];
+  for (let i = 0; i < points; i++) {
+    let loin = 0;
+    while (loin < 9) {
+      const { x, y } = o;
+      const c = voler(a, o);
+      if (c) return trace;
+      loin += Math.hypot(o.x - x, o.y - y) || 9;
+    }
+    trace.push({ x: o.x, y: o.y });
+  }
+  return trace;
+}

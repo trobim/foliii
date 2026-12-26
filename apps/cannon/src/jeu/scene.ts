@@ -1,0 +1,828 @@
+import type { Images, NomImage } from '../images';
+import {
+  ANGLE_MAX,
+  ANGLE_MIN,
+  AXE,
+  BLOC,
+  COLONNE_CHAUDE,
+  EAU,
+  FORCE_MIN,
+  Hasard,
+  HAUTEUR,
+  LARG,
+  LARGEUR,
+  MARGE,
+  OBUS,
+  PAS,
+  PV,
+  avancer,
+  colonne,
+  creerPartie,
+  debutDeCourbe,
+  erreurDesRenards,
+  guider,
+  milieuDe,
+  places,
+  tirer,
+  viser,
+  type Bloc,
+  type Camp,
+  type Heros,
+  type Niveau,
+  type Obus,
+  type Partie,
+  type Sorte,
+  type Visee,
+} from '../regles';
+import type { Sons } from '../sons';
+import { FEU, GLACE, Grains } from './grains';
+import { HABITS } from './mondes';
+import { Terrain } from './terrain';
+import { Tourne } from './tourner';
+
+/** Jusqu'où tirer le doigt pour la pleine puissance, en pixels du jeu. */
+const LONGUEUR_DOIGT = 92;
+const MORCEAUX: Record<Bloc['matiere'], readonly string[]> = {
+  foin: ['#ffe07a', '#e3ac3b', '#b9822a'],
+  bois: ['#c98a4b', '#8f5a2e', '#5b371b'],
+  pierre: ['#b6b8c4', '#8a8d9c', '#5d6070'],
+  metal: ['#dfe6ee', '#9aa6b4', '#66717f'],
+  toit: ['#5fb4ff', '#8a58c4', '#3b3a80'],
+  cloche: ['#fff0a0', '#ffc933', '#d8901c'],
+};
+
+export interface Retour {
+  /** Quelque chose a changé : munitions, vent, tour. */
+  etat(p: Partie, sorte: Sorte): void;
+  dire(quoi: 'atoi' | 'coince' | 'coinces' | 'gele' | 'touche' | 'repare'): void;
+  /** Le joueur vient de tirer. */
+  tire(): void;
+  fini(p: Partie): void;
+}
+interface Perso {
+  camp: Camp;
+  qui: string;
+  x: number;
+  y: number;
+  joie: number;
+}
+interface Plante {
+  img: HTMLImageElement;
+  x: number;
+  y: number;
+}
+
+export class Scene {
+  partie: Partie | null = null;
+  gele = false;
+  calme = false;
+  /** Joue tout seul (essais). */
+  robot = false;
+  sorte: Sorte = 'boulet';
+  /** La visée du joueur, tant qu'il n'a pas tiré. */
+  angle = 0.8;
+  force = 0.7;
+  private doigt: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+  private clavier = false;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly grains = new Grains();
+  private readonly obus: Record<Sorte, Tourne>;
+  private readonly tubes: Tourne[];
+  private terrain: Terrain | null = null;
+  private plantes: Plante[] = [];
+  private persos: Perso[] = [];
+  private trace: { x: number; y: number }[] = [];
+  private traceAvant: { x: number; y: number }[] = [];
+  private h = new Hasard(1);
+  /** Les renards réfléchissent, tournent leur canon, puis tirent. */
+  private plan: { v: Visee; quand: number } | null = null;
+  private angleRenard = 0.8;
+  private angleTire = 0.8;
+  private t = 0;
+  private reste = 0;
+  private dernier = 0;
+  private secousse = 0;
+  private eclair = 0;
+  private recul: [number, number] = [0, 0];
+  private finDans = 0;
+  /** Largeur, hauteur et coin de la vue, en pixels du jeu. */
+  private vl = LARGEUR;
+  private vh = HAUTEUR;
+  private ox = 0;
+  private oy = 0;
+
+  constructor(
+    private readonly toile: HTMLCanvasElement,
+    private readonly img: Images,
+    private readonly sons: Sons,
+    private readonly retour: Retour,
+  ) {
+    this.ctx = toile.getContext('2d')!;
+    const o = (s: Sorte, l: number): Tourne => {
+      const i = img(`obus/${s}`);
+      return new Tourne(i, l / i.width);
+    };
+    this.obus = {
+      boulet: o('boulet', 13),
+      mortier: o('mortier', 23),
+      foreuse: o('foreuse', 25),
+      grappe: o('grappe', 25),
+      fusee: o('fusee', 27),
+      rebond: o('rebond', 15),
+      guide: o('guide', 25),
+    };
+    this.tubes = ['tube-1', 'tube-2', 'tube-3', 'tube-renard'].map(
+      (n) => new Tourne(img(`canons/${n}`), 0.5, 0.36, 96),
+    );
+    new ResizeObserver(() => this.mesurer()).observe(toile);
+    toile.addEventListener('pointerdown', (e) => this.poser(e));
+    toile.addEventListener('pointermove', (e) => this.glisser(e));
+    toile.addEventListener('pointerup', (e) => this.lever(e));
+    toile.addEventListener('pointercancel', () => (this.doigt = null));
+    toile.addEventListener('keydown', (e) => this.touche(e));
+    requestAnimationFrame((ms) => this.image(ms));
+  }
+
+  private mesurer(): void {
+    const { clientWidth: l, clientHeight: h } = this.toile;
+    if (!l || !h) return;
+    const r = l / h;
+    // Tout le champ de bataille se voit toujours ; un écran plus large ou plus haut montre plus de décor.
+    this.vl = Math.min(LARG, Math.max(LARGEUR, Math.ceil(HAUTEUR * r)));
+    this.vh = Math.ceil(this.vl / r);
+    this.ox = Math.round((LARGEUR - this.vl) / 2);
+    const trop = this.vh - HAUTEUR;
+    this.oy = Math.round(trop > 0 ? -trop * 0.68 : 0);
+    this.toile.width = this.vl;
+    this.toile.height = this.vh;
+    this.ctx.imageSmoothingEnabled = false;
+    if (this.partie) this.dessiner();
+  }
+
+  ouvrir(n: Niveau, equipe: Heros[], canon: number): void {
+    const p = (this.partie = creerPartie(n, equipe, [canon, 0]));
+    this.h = new Hasard(n.graine + Math.floor(Math.random() * 1e6));
+    this.terrain = new Terrain(p.relief, n.monde, this.img(`mondes/matiere-${n.monde}`));
+    this.grains.vider();
+    this.trace = [];
+    this.traceAvant = [];
+    this.plan = null;
+    this.sorte = 'boulet';
+    this.angle = this.angleRenard = this.angleTire = 0.8;
+    this.force = 0.7;
+    this.doigt = null;
+    this.finDans = 0;
+    this.planter(p);
+    const pl = places(n.bases[0]);
+    const pr = places(n.bases[1]);
+    const poste = (camp: Camp, i: number, qui: string): Perso => ({
+      camp,
+      qui,
+      x: colonne(camp, i) + BLOC / 2,
+      y: 0,
+      joie: 0,
+    });
+    this.persos = [
+      ...equipe.map((q, i) => poste(0, pl.amis[i % 2]!, q)),
+      ...[...new Set(pr.amis)]
+        .filter((i) => i !== pr.canon)
+        .map((i, k) => poste(1, i, n.chef && k === 0 ? 'chef' : 'renard')),
+    ];
+    this.retour.etat(p, this.sorte);
+    this.mesurer();
+  }
+  fermer(): void {
+    this.partie = null;
+  }
+  choisir(s: Sorte): void {
+    const p = this.partie;
+    if (!p || (s !== 'boulet' && !p.munitions[0][s])) return;
+    this.sorte = s;
+    this.sons.clic();
+    this.retour.etat(p, s);
+  }
+
+  /** Des arbres et des fleurs, là où ils ne gênent ni les bases ni les tirs. */
+  private planter(p: Partie): void {
+    const h = new Hasard(p.niveau.graine + 5);
+    const { grands, petits } = HABITS[p.niveau.monde];
+    this.plantes = [];
+    const mettre = (x: number, nom: string): void => {
+      const img = this.img(`decor/${nom}`);
+      let y = p.relief.sommet(x - 2, 4, p.niveau.monde === 'grotte' ? 90 : 0);
+      if (y > (p.niveau.monde === 'mer' ? EAU - 3 : HAUTEUR - 4)) return;
+      // Sur une pente raide, il pousserait de travers.
+      const pente = Math.abs(p.relief.sommet(x + 6, 3, y - 20) - p.relief.sommet(x - 9, 3, y - 20));
+      if (pente > 9) return;
+      y += 2;
+      this.plantes.push({ img, x, y });
+    };
+    for (const x of [-68, -38, -8, 129, 351, 488, 519, 548])
+      mettre(x + h.tirer() * 10 - 5, h.parmi(grands));
+    for (const x of [
+      -54, -22, 8, 122, 143, 160, 178, 210, 240, 270, 300, 322, 338, 358, 470, 502, 534,
+    ])
+      if (h.tirer() < 0.8) mettre(x + h.tirer() * 12 - 6, h.parmi(petits));
+  }
+
+  // --- Le doigt et le clavier --------------------------------------------------------------------
+
+  private lieu(e: PointerEvent): { x: number; y: number } {
+    const r = this.toile.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * this.vl + this.ox,
+      y: ((e.clientY - r.top) / r.height) * this.vh + this.oy,
+    };
+  }
+  private poser(e: PointerEvent): void {
+    this.sons.reveiller();
+    const p = this.partie;
+    if (!p || this.gele || this.robot) return;
+    const l = this.lieu(e);
+    if (p.phase === 'vol' && p.obus.some((o) => o.guide && o.camp === 0)) {
+      if (guider(p, l.x, l.y)) {
+        this.sons.guide();
+        this.grains.eclats(l.x, l.y, ['#ff5a50', '#ffd23f'], 8, 40);
+      }
+      return;
+    }
+    if (p.phase !== 'vise' || p.tour !== 0 || this.doigt) return;
+    this.toile.setPointerCapture(e.pointerId);
+    this.doigt = { id: e.pointerId, ...l, dx: 0, dy: 0 };
+    this.clavier = false;
+  }
+  private glisser(e: PointerEvent): void {
+    const d = this.doigt;
+    if (!d || d.id !== e.pointerId) return;
+    const l = this.lieu(e);
+    d.dx = d.x - l.x;
+    d.dy = l.y - d.y;
+    const force = Math.hypot(d.dx, d.dy) / LONGUEUR_DOIGT;
+    if (force < FORCE_MIN) return;
+    const avant = Math.floor(this.force * 12);
+    this.force = Math.min(1, force);
+    this.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, Math.atan2(d.dy, Math.max(0.01, d.dx))));
+    if (Math.floor(this.force * 12) !== avant) this.sons.tend(this.force);
+  }
+  private lever(e: PointerEvent): void {
+    const d = this.doigt;
+    if (!d || d.id !== e.pointerId) return;
+    this.doigt = null;
+    // Revenu à son point de départ : il a changé d'avis.
+    if (!this.gele && Math.hypot(d.dx, d.dy) / LONGUEUR_DOIGT >= FORCE_MIN) this.tirer();
+  }
+  private touche(e: KeyboardEvent): void {
+    const p = this.partie;
+    if (!p || this.gele || p.phase !== 'vise' || p.tour !== 0) return;
+    const pas = e.shiftKey ? 0.004 : 0.02;
+    if (e.key === 'ArrowUp') this.angle = Math.min(ANGLE_MAX, this.angle + pas);
+    else if (e.key === 'ArrowDown') this.angle = Math.max(ANGLE_MIN, this.angle - pas);
+    else if (e.key === 'ArrowRight') this.force = Math.min(1, this.force + pas);
+    else if (e.key === 'ArrowLeft') this.force = Math.max(FORCE_MIN, this.force - pas);
+    else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) this.tirer();
+    else return;
+    this.clavier = e.key.startsWith('Arrow');
+    e.preventDefault();
+  }
+  private tirer(): void {
+    const p = this.partie!;
+    this.clavier = false;
+    this.traceAvant = this.trace;
+    if (!tirer(p, 0, { sorte: this.sorte, angle: this.angle, force: this.force })) return;
+    this.trace = [];
+    this.retour.tire();
+    if (this.sorte !== 'boulet' && !p.munitions[0][this.sorte]) this.sorte = 'boulet';
+    this.retour.etat(p, this.sorte);
+  }
+
+  // --- Le temps ----------------------------------------------------------------------------------
+
+  private image(ms: number): void {
+    requestAnimationFrame((m) => this.image(m));
+    const dt = Math.min(0.05, (ms - this.dernier) / 1000);
+    this.dernier = ms;
+    if (!this.partie || this.gele || document.hidden) return;
+    this.passer(dt);
+    this.dessiner();
+  }
+  /** Avance de `dt` secondes ; les essais automatiques l'appellent aussi. */
+  passer(dt: number): void {
+    const p = this.partie!;
+    this.t += dt;
+    // La cloche a sonné : tout ralentit un instant.
+    const vite = this.finDans > 0 && this.finDans > 1.6 ? 0.3 : 1;
+    this.reste += dt * vite * (p.phase === 'vol' ? 1.15 : 1);
+    while (this.reste >= PAS) {
+      this.reste -= PAS;
+      avancer(p);
+      for (const f of p.faits.splice(0)) this.montrer(p, f);
+      for (const o of p.obus) this.traine(o);
+    }
+    this.grains.avancer(dt * vite);
+    this.secousse = Math.max(0, this.secousse - dt * 3);
+    this.eclair = Math.max(0, this.eclair - dt * 5);
+    this.recul = [Math.max(0, this.recul[0] - dt * 16), Math.max(0, this.recul[1] - dt * 16)];
+    for (const q of this.persos) {
+      q.joie = Math.max(0, q.joie - dt);
+      const sol = Math.min(
+        p.relief.sommet(q.x - BLOC / 2, BLOC, 90),
+        ...p.blocs
+          .filter((b) => b.camp === q.camp && Math.abs(b.x + BLOC / 2 - q.x) < 2)
+          .map((b) => b.y),
+      );
+      q.y = q.y === 0 || sol < q.y ? sol : Math.min(sol, q.y + 150 * dt);
+    }
+    this.plantes = this.plantes.filter((a) => {
+      const tient = p.relief.lire(a.x, a.y + 2) || p.relief.lire(a.x, a.y);
+      if (!tient) this.grains.eclats(a.x, a.y - 6, ['#7fbf5a', '#4f7d1c', '#e6d6bd'], 9, 60);
+      return tient;
+    });
+    if (p.niveau.monde === 'volcan' && Math.random() < dt * 26) {
+      const cx = milieuDe(p.niveau);
+      this.grains.ajouter({
+        x: cx + (Math.random() - 0.5) * COLONNE_CHAUDE.demi * 1.6,
+        y: p.relief.sommet(cx - 3, 6, 0),
+        vy: -90 - Math.random() * 60,
+        poids: -30,
+        duree: 1.3,
+        couleurs: FEU,
+      });
+    }
+    if (p.phase === 'vise') this.reflechir(p, dt);
+    if (p.phase === 'fini' && this.finDans > 0) {
+      this.finDans -= dt;
+      if (this.finDans <= 0) this.retour.fini(p);
+    } else if (this.finDans > 1.4) this.finDans -= dt;
+  }
+  private reflechir(p: Partie, dt: number): void {
+    const robot = this.robot && p.tour === 0;
+    if (p.tour === 0 && !robot) return;
+    if (!this.plan) {
+      this.plan = {
+        v: viser(p, p.tour, robot ? 0.4 : erreurDesRenards(p), this.h, robot ? 0.1 : 0.5),
+        quand: this.t + 1.1,
+      };
+      return;
+    }
+    const but = this.plan.v.angle;
+    const vers = (a: number): number => a + Math.max(-dt * 1.6, Math.min(dt * 1.6, but - a));
+    if (robot) this.angle = vers(this.angle);
+    else this.angleRenard = vers(this.angleRenard);
+    if (this.t < this.plan.quand || Math.abs((robot ? this.angle : this.angleRenard) - but) > 0.01)
+      return;
+    if (robot) {
+      this.sorte = this.plan.v.sorte;
+      this.force = this.plan.v.force;
+      this.tirer();
+    } else tirer(p, 1, this.plan.v);
+    this.plan = null;
+  }
+
+  private traine(o: Obus): void {
+    if (o.camp === 0 && (this.trace.length === 0 || this.loinDuDernier(o) > 7))
+      this.trace.push({ x: o.x, y: o.y });
+    const couleurs = o.feu ? FEU : o.glace ? GLACE : undefined;
+    if (Math.random() < (o.sorte === 'fusee' ? 0.9 : 0.3))
+      this.grains.fumee(o.x - o.vx * 0.03, o.y - o.vy * 0.03, 1, 6, couleurs);
+    if (o.sorte === 'fusee')
+      this.grains.ajouter({
+        x: o.x - o.vx * 0.04,
+        y: o.y - o.vy * 0.04,
+        duree: 0.16,
+        taille: 3,
+        couleurs: FEU,
+      });
+  }
+  private loinDuDernier(o: Obus): number {
+    const d = this.trace[this.trace.length - 1]!;
+    return Math.hypot(d.x - o.x, d.y - o.y);
+  }
+  private montrer(p: Partie, f: Partie['faits'][number]): void {
+    const { grains, sons } = this;
+    switch (f.quoi) {
+      case 'tir':
+        this.recul[f.camp] = 5;
+        if (f.camp === 0) this.angleTire = f.angle;
+        grains.boum(f.x, f.y, 5);
+        grains.fumee(f.x, f.y, 14, 46);
+        this.secousse = 0.4;
+        sons.tir();
+        if (f.camp === 0 && p.obus.some((o) => o.guide)) this.retour.dire('touche');
+        break;
+      case 'boum':
+        grains.boum(f.x, f.y, f.r, f.glace ? GLACE : FEU);
+        this.secousse = Math.max(this.secousse, 0.5 + f.r / 30);
+        this.eclair = f.r > 12 ? 1 : this.eclair;
+        sons.boum(f.r);
+        grains.eclats(
+          f.x,
+          f.y,
+          HABITS[p.niveau.monde].dessus.map((c) => `rgb(${c.join()})`),
+          7,
+        );
+        break;
+      case 'casse': {
+        const { bloc: b } = f;
+        grains.morceaux(this.dessinDe(b), b.x, b.y, b.camp === 0 ? -0.6 : 0.6);
+        grains.eclats(b.x + 7, b.y + 7, MORCEAUX[b.matiere], 8);
+        sons.casse(b.matiere);
+        for (const q of this.persos) if (q.camp !== b.camp) q.joie = 1.4;
+        break;
+      }
+      case 'fele':
+        grains.eclats(f.bloc.x + 7, f.bloc.y + 7, MORCEAUX[f.bloc.matiere], 5, 60);
+        sons.fele();
+        break;
+      case 'chute':
+        grains.fumee(f.bloc.x + 7, f.bloc.y + BLOC, 4, 20);
+        sons.chute();
+        break;
+      case 'perce':
+        grains.eclats(f.x, f.y, ['#8f7a66', '#6b5644', '#ffd23f'], 3, 60);
+        sons.perce();
+        break;
+      case 'rebond':
+        grains.fumee(f.x, f.y, 5, 24);
+        sons.rebond();
+        break;
+      case 'ouvre':
+        grains.fumee(f.x, f.y, 8, 30);
+        sons.ouvre();
+        break;
+      case 'plouf':
+        grains.eclats(f.x, EAU, ['#ffffff', '#c9f3ff', '#59d0e8'], 18, 120);
+        sons.plouf();
+        break;
+      case 'eboule-fini':
+        grains.fumee(f.x, f.y, 14, 60);
+        this.secousse = 0.8;
+        sons.boum(8);
+        break;
+      case 'repare':
+        grains.eclats(f.x, f.y, ['#fff7c2', '#8fe06a'], 8, 40);
+        sons.repare();
+        this.retour.dire('repare');
+        break;
+      case 'bloque':
+        this.retour.dire(f.camp === 0 ? 'coince' : 'coinces');
+        break;
+      case 'gele':
+        grains.eclats(f.x, f.y - 8, GLACE, 16, 70);
+        sons.gele();
+        this.retour.dire('gele');
+        break;
+      case 'cloche':
+        this.finDans = 2.6;
+        grains.eclats(f.x, f.y, MORCEAUX.cloche, 40, 170);
+        this.secousse = 1.2;
+        sons.cloche();
+        for (const q of this.persos) if (q.camp !== f.camp) q.joie = 9;
+        break;
+      case 'tour':
+        this.retour.etat(p, this.sorte);
+        if (f.camp === 0) this.retour.dire('atoi');
+        break;
+    }
+  }
+
+  // --- Le dessin ---------------------------------------------------------------------------------
+
+  private dessinDe(b: Bloc): HTMLImageElement {
+    const n = b.id * 7 + Math.round(b.x);
+    const nom: Record<Bloc['matiere'], string> = {
+      foin: b.camp === 0 ? 'foin' : n % 3 ? 'valise' : 'tonneau',
+      bois: b.camp === 0 ? 'bois' : n % 3 === 0 ? 'machine' : n % 3 === 1 ? 'bois' : 'tonneau',
+      pierre: b.camp === 0 ? 'pierre' : 'brique',
+      metal: 'metal',
+      toit: b.camp === 0 ? 'toit-bleu' : 'toit-violet',
+      cloche: 'cloche',
+    };
+    return this.img(`blocs/${nom[b.matiere]}` as NomImage);
+  }
+
+  dessiner(): void {
+    const { ctx, partie: p, terrain } = this;
+    if (!p || !terrain) return;
+    const { monde } = p.niveau;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const fond = this.img(`mondes/${monde}`);
+    const e = Math.max(this.vl / fond.width, (this.vh - 6) / fond.height, 1);
+    // L'horizon du dessin passe un peu au-dessus du sol des bases.
+    const fh = fond.height * e;
+    const fy = Math.min(0, Math.max(this.vh - fh, 190 - this.oy - fh * 0.68));
+    ctx.drawImage(
+      fond,
+      Math.round((this.vl - fond.width * e) / 2),
+      Math.round(fy),
+      Math.round(fond.width * e),
+      Math.round(fh),
+    );
+    const s = this.calme ? 0 : this.secousse * 3;
+    ctx.translate(
+      -this.ox + Math.round((Math.random() - 0.5) * s),
+      -this.oy + Math.round((Math.random() - 0.5) * s),
+    );
+    if (monde === 'mer') this.mer();
+    for (const a of this.plantes)
+      ctx.drawImage(a.img, Math.round(a.x - a.img.width / 2), Math.round(a.y - a.img.height));
+    terrain.dessiner();
+    ctx.drawImage(terrain.image, -MARGE, 0);
+    this.deborder(monde === 'grotte');
+    for (const c of p.champignons) this.champignon(c);
+    for (const b of p.eboulis) {
+      ctx.fillStyle = '#6b5644';
+      for (let y = 0; y < b.h; y++)
+        for (let x = 0; x < b.l; x++)
+          if (b.pixels[y * b.l + x]) {
+            let l = 1;
+            while (x + l < b.l && b.pixels[y * b.l + x + l]) l++;
+            ctx.drawImage(
+              terrain.matiere,
+              (x + 30) % 60,
+              y % 190,
+              Math.min(l, 130),
+              1,
+              b.x + x,
+              Math.round(b.y) + y,
+              l,
+              1,
+            );
+            x += l;
+          }
+    }
+    if (p.phase !== 'vol' && p.tour === 0) this.pointilles(this.trace, 'rgba(255,255,255,.5)', 2);
+    else if (p.phase === 'vol' && p.tour === 0)
+      this.pointilles(this.traceAvant, 'rgba(255,255,255,.28)', 3);
+    for (const camp of [0, 1] as const) this.base(p, camp);
+    if (p.phase === 'vise' && p.tour === 0 && (this.doigt || this.clavier)) this.visee(p);
+    for (const o of p.obus) this.dessinerObus(o);
+    if (p.niveau.numero === 1 && p.tirs[0] === 0 && p.phase === 'vise' && !this.doigt)
+      this.demontrer();
+    this.grains.dessiner(ctx);
+    if (this.doigt && p.phase === 'vise') this.elastique(this.doigt);
+    if (this.eclair > 0.4 && !this.calme) {
+      ctx.fillStyle = `rgba(255,250,220,${(this.eclair - 0.4) * 0.35})`;
+      ctx.fillRect(this.ox, this.oy, this.vl, this.vh);
+    }
+  }
+  private mer(): void {
+    const { ctx } = this;
+    ctx.fillStyle = '#1fb7d6';
+    ctx.fillRect(this.ox, EAU, this.vl, this.vh);
+    ctx.fillStyle = '#59dcec';
+    ctx.fillRect(this.ox, EAU, this.vl, 3);
+    ctx.fillStyle = '#e9ffff';
+    for (let x = this.ox; x < this.ox + this.vl; x += 11) {
+      const y = EAU + Math.round(Math.sin(x * 0.12 + this.t * 2) * 1.4);
+      ctx.fillRect(x, y, 6, 1);
+      ctx.fillRect(x + 4, EAU + 11 + Math.round(Math.sin(x * 0.2 - this.t) * 2), 5, 1);
+    }
+  }
+  /** Sous le relief (écran haut) et au-dessus (grotte), la roche continue. */
+  private deborder(plafond: boolean): void {
+    const { matiere } = this.terrain!;
+    const { ctx } = this;
+    const couvrir = (y0: number, y1: number, ombre: string): void => {
+      if (y1 <= y0) return;
+      for (let y = Math.floor(y0 / 192) * 192; y < y1; y += 192)
+        for (let x = -MARGE; x < LARGEUR + MARGE; x += 192) {
+          const h0 = Math.max(y0, y);
+          const h = Math.min(y1, y + 192) - h0;
+          ctx.drawImage(matiere, 0, h0 - y, 192, h, x, h0, 192, h);
+        }
+      ctx.fillStyle = ombre;
+      ctx.fillRect(this.ox, y0, this.vl, y1 - y0);
+    };
+    couvrir(HAUTEUR, this.oy + this.vh, 'rgba(30,18,24,.26)');
+    if (plafond) couvrir(this.oy, 0, 'rgba(20,14,40,.2)');
+  }
+  private champignon(c: { x: number; y: number; r: number }): void {
+    const { ctx } = this;
+    const x = Math.round(c.x);
+    const y = Math.round(c.y);
+    const rect = (couleur: string, a: number, b: number, l: number, h: number): void => {
+      ctx.fillStyle = couleur;
+      ctx.fillRect(x + a, y + b, l, h);
+    };
+    rect('#34201e', -4, 5, 8, 20);
+    rect('#ffe9c4', -3, 5, 6, 19);
+    rect('#e6c08c', 1, 5, 2, 19);
+    for (let i = 0; i < 9; i++) {
+      const l = Math.round(Math.sqrt(1 - ((8 - i) / 9) ** 2) * c.r);
+      rect('#34201e', -l - 1, i - 3, l * 2 + 2, 1);
+      if (i) rect(i > 6 ? '#b3261f' : '#ee4436', -l, i - 3, l * 2, 1);
+    }
+    rect('#fff3e2', -7, 0, 4, 3);
+    rect('#fff3e2', 2, -1, 5, 3);
+    rect('#fff3e2', -1, 3, 3, 2);
+  }
+  private pointilles(
+    points: readonly { x: number; y: number }[],
+    couleur: string,
+    un: number,
+  ): void {
+    this.ctx.fillStyle = couleur;
+    points.forEach((q, i) => {
+      if (i % un === 0) this.ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
+    });
+  }
+
+  private base(p: Partie, camp: Camp): void {
+    const { ctx } = this;
+    for (const b of p.blocs) {
+      if (b.camp !== camp) continue;
+      const penche = b.vy > 20 && !this.calme ? Math.round(Math.sin(this.t * 40 + b.id)) : 0;
+      const x = Math.round(b.x) + penche;
+      const y = Math.round(b.y);
+      ctx.drawImage(this.dessinDe(b), x, y);
+      if (b.matiere === 'cloche') {
+        // Un reflet qui bat : c'est le but du jeu, il doit sauter aux yeux.
+        ctx.fillStyle = `rgba(255,230,120,${0.18 + 0.18 * Math.sin(this.t * 4)})`;
+        ctx.fillRect(x - 1, y - 1, BLOC + 2, BLOC + 2);
+      }
+      const max = PV[b.matiere];
+      if (b.pv < max) {
+        ctx.fillStyle = '#34201e';
+        const f = max - b.pv;
+        for (const [a, c] of [
+          [3, 2],
+          [4, 3],
+          [4, 4],
+          [5, 5],
+          [6, 5],
+          [7, 6],
+        ] as const)
+          ctx.fillRect(x + a, y + c, 1, 1);
+        if (f > 1 || max === 2)
+          for (const [a, c] of [
+            [7, 7],
+            [6, 8],
+            [6, 9],
+            [5, 10],
+            [8, 8],
+            [9, 9],
+            [10, 9],
+            [11, 10],
+          ] as const)
+            ctx.fillRect(x + a, y + c, 1, 1);
+      }
+    }
+    for (const q of this.persos) if (q.camp === camp) this.perso(p, q);
+    this.canon(p, camp);
+  }
+  private perso(p: Partie, q: Perso): void {
+    const { ctx } = this;
+    const perdu = p.gagnant !== null && p.gagnant !== q.camp;
+    if (perdu && q.camp === 1) {
+      // Personne ne se fait mal : les renards s'envolent sous leur parapluie.
+      const u = this.img('renards/parapluie');
+      const h = (2.6 - this.finDans) * 34;
+      ctx.drawImage(
+        u,
+        Math.round(q.x - 12 - h * 0.5 + Math.sin(this.t * 2 + q.x) * 4),
+        Math.round(q.y - 44 - h),
+      );
+      return;
+    }
+    let nom: NomImage;
+    if (q.camp === 0) nom = `heros/${q.qui as Heros}-${q.joie > 0 ? 'joie' : 'calme'}`;
+    else if (q.qui === 'chef') nom = 'renards/chef';
+    else
+      nom = `renards/${
+        q.joie > 0
+          ? 'rit'
+          : p.phase === 'vol' && p.tour === 0
+            ? 'panique'
+            : p.tour === 1
+              ? 'ordre'
+              : 'fier'
+      }`;
+    const i = this.img(nom);
+    const saute =
+      q.joie > 0
+        ? Math.abs(Math.sin(this.t * 9 + q.x)) * 6
+        : Math.sin(this.t * 2.4 + q.x) > 0.6
+          ? 1
+          : 0;
+    ctx.drawImage(i, Math.round(q.x - i.width / 2), Math.round(q.y - i.height + 2 - saute));
+  }
+  private canon(p: Partie, camp: Camp): void {
+    const { ctx } = this;
+    const c = p.canons[camp];
+    const x = Math.round(c.x);
+    const y = Math.round(c.y);
+    const vise = p.tour === 0 && p.phase === 'vise';
+    let a = camp === 0 ? (vise ? this.angle : this.angleTire) : this.angleRenard;
+    if (c.bloque) a = -0.25;
+    const s = camp === 0 ? 1 : -1;
+    const r = this.recul[camp];
+    const angle = camp === 0 ? -a : Math.PI + a;
+    const n = camp === 0 ? Math.min(2, Math.ceil(p.puissance[0] / 2)) : 3;
+    this.tubes[n]!.dessiner(
+      ctx,
+      x - Math.cos(a) * r * s,
+      y - AXE + Math.sin(a) * r,
+      angle,
+      camp === 1,
+    );
+    // L'affût : une cale de bois et sa roue, devant le tube.
+    const roue = (cx: number, cy: number, t: number): void => {
+      ctx.fillStyle = '#34201e';
+      ctx.fillRect(cx - t + 1, cy - t, t * 2 - 2, t * 2);
+      ctx.fillRect(cx - t, cy - t + 1, t * 2, t * 2 - 2);
+      ctx.fillStyle = camp === 0 ? '#c98a4b' : '#8d6aa8';
+      ctx.fillRect(cx - t + 2, cy - t + 1, t * 2 - 4, t * 2 - 2);
+      ctx.fillRect(cx - t + 1, cy - t + 2, t * 2 - 2, t * 2 - 4);
+      ctx.fillStyle = '#34201e';
+      ctx.fillRect(cx - 1, cy - t + 1, 1, t * 2 - 2);
+      ctx.fillRect(cx - t + 1, cy - 1, t * 2 - 2, 1);
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+    };
+    roue(x - s * 1, y - 4, 5);
+    if (c.gele) {
+      ctx.fillStyle = 'rgba(160,230,255,.62)';
+      ctx.fillRect(x - 13, y - 20, 26, 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 10, y - 17, 3, 7);
+      ctx.fillRect(x + 5, y - 9, 2, 5);
+    } else if (c.bloque && Math.random() < 0.12) this.grains.fumee(x, y - 12, 1, 8);
+  }
+
+  private visee(p: Partie): void {
+    const { ctx } = this;
+    const loin = p.equipe.includes('popcorn') ? 15 : 7;
+    const points = debutDeCourbe(p, 0, p.canons[0], this, loin);
+    points.forEach((q, i) => {
+      const t = i < loin * 0.6 ? 3 : 2;
+      ctx.fillStyle = '#34201e';
+      ctx.fillRect(Math.round(q.x) - 2, Math.round(q.y) - 2, t + 2, t + 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, t, t);
+    });
+    // La force, en couleurs, sous le canon.
+    const { x, y } = p.canons[0];
+    const [bx, by] = [Math.round(x) - 22, Math.round(y) - 36];
+    ctx.fillStyle = '#34201e';
+    ctx.fillRect(bx - 1, by - 1, 46, 7);
+    ctx.fillStyle = '#fff3e2';
+    ctx.fillRect(bx, by, 44, 5);
+    ctx.fillStyle = this.force > 0.8 ? '#e8452c' : this.force > 0.5 ? '#ff9a2a' : '#6fbf3a';
+    ctx.fillRect(bx, by, Math.round(44 * this.force), 5);
+  }
+  /** Le premier geste, montré par un doigt fantôme : tirer en arrière, lâcher. */
+  private demontrer(): void {
+    const c = (this.t % 2.4) / 2.4;
+    const u = c < 0.15 ? 0 : c < 0.65 ? (1 - Math.cos(((c - 0.15) / 0.5) * Math.PI)) / 2 : 1;
+    if (c < 0.88) this.elastique({ x: 250, y: 96, dx: 62 * u, dy: 52 * u });
+  }
+  private elastique(d: { x: number; y: number; dx: number; dy: number }): void {
+    const { ctx } = this;
+    const n = 7;
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(d.x - (d.dx * i) / n);
+      const y = Math.round(d.y + (d.dy * i) / n);
+      const t = i === 0 || i === n ? 5 : 2;
+      ctx.fillStyle = 'rgba(52,32,30,.55)';
+      ctx.fillRect(x - t / 2 - 1, y - t / 2 - 1, t + 2, t + 2);
+      ctx.fillStyle = '#fff3e2';
+      ctx.fillRect(x - t / 2, y - t / 2, t, t);
+    }
+  }
+  private dessinerObus(o: Obus): void {
+    const { ctx } = this;
+    if (o.y < this.oy - 4) {
+      // Parti plus haut que l'écran : une flèche le suit.
+      const x = Math.round(o.x);
+      const y = this.oy + 4;
+      ctx.fillStyle = '#34201e';
+      for (let i = 0; i < 7; i++) ctx.fillRect(x - i - 1, y + i, i * 2 + 2, 2);
+      ctx.fillStyle = '#ffd23f';
+      for (let i = 1; i < 6; i++) ctx.fillRect(x - i, y + i, i * 2, 1);
+      return;
+    }
+    if (o.sorte === 'pois') {
+      const [x, y] = [Math.round(o.x), Math.round(o.y)];
+      ctx.fillStyle = '#23401f';
+      ctx.fillRect(x - 3, y - 2, 6, 4);
+      ctx.fillRect(x - 2, y - 3, 4, 6);
+      ctx.fillStyle = '#7fd45a';
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+      ctx.fillStyle = '#e4ffd0';
+      ctx.fillRect(x - 1, y - 2, 1, 1);
+      return;
+    }
+    const roule = o.sorte === 'boulet' || o.sorte === 'rebond';
+    this.obus[o.sorte].dessiner(
+      ctx,
+      o.x,
+      o.y,
+      roule ? o.age * 7 * Math.sign(o.vx || 1) : Math.atan2(o.vy, o.vx),
+      !roule && o.vx < 0,
+    );
+    if (o.glace || o.feu) {
+      const r = OBUS[o.sorte].rayon;
+      if (Math.random() < 0.4) this.grains.fumee(o.x, o.y, 1, r * 3, o.glace ? GLACE : FEU);
+    }
+  }
+}

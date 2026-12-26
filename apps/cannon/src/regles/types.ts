@@ -1,0 +1,134 @@
+import type { Hasard } from './hasard';
+import type { Relief } from './relief';
+
+/** 0 : les cochons d'Inde, à gauche. 1 : les renards (ou l'autre joueur), à droite. */
+export type Camp = 0 | 1;
+export type Monde =
+  'prairie' | 'desert' | 'jungle' | 'mer' | 'neige' | 'grotte' | 'volcan' | 'lune';
+export type Obstacle =
+  'dome' | 'pic' | 'jumeaux' | 'arche' | 'aiguilles' | 'ile' | 'rochers' | 'mur';
+export type Sorte = 'boulet' | 'mortier' | 'foreuse' | 'grappe' | 'fusee' | 'rebond' | 'guide';
+export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
+export type Matiere = 'foin' | 'bois' | 'pierre' | 'metal' | 'toit' | 'cloche';
+
+export interface Bloc {
+  id: number;
+  camp: Camp;
+  matiere: Matiere;
+  /** Bord gauche et haut, en pixels du jeu. */
+  x: number;
+  y: number;
+  vy: number;
+  /** Hauteur d'où il est parti, tant qu'il tombe. */
+  depuis: number | null;
+  pv: number;
+}
+export interface Canon {
+  camp: Camp;
+  /** Pied du canon, au milieu de sa colonne. */
+  x: number;
+  y: number;
+  vy: number;
+  depuis: number | null;
+  /** Tours à passer avant de tirer : il est tombé, touché ou gelé. */
+  bloque: number;
+  gele: boolean;
+  /** Il a déjà passé un tour : on ne le bloque plus avant qu'il ait tiré. */
+  abri: boolean;
+}
+export interface Obus {
+  sorte: Sorte | 'pois';
+  camp: Camp;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  rebonds: number;
+  /** Ce qu'une foreuse peut encore creuser, en pixels. */
+  fore: number;
+  /** Un obus guidé n'obéit qu'une fois. */
+  guide: boolean;
+  /** Il a quitté sa base : il peut désormais la toucher. */
+  sorti: boolean;
+  glace: boolean;
+  feu: boolean;
+}
+/** Un morceau de montagne qui tombe. */
+export interface Eboulis {
+  x: number;
+  y: number;
+  vy: number;
+  l: number;
+  h: number;
+  pixels: Uint8Array;
+}
+export interface Champignon {
+  x: number;
+  y: number;
+  r: number;
+}
+export interface PlanBase {
+  colonnes: number;
+  hauteur: number;
+  /** 0 : tout en foin ; plus c'est grand, plus les murs sont solides. */
+  murs: number;
+}
+export interface Niveau {
+  numero: number;
+  graine: number;
+  monde: Monde;
+  obstacle: Obstacle;
+  /** Taille de l'obstacle, autour de 1. */
+  taille: number;
+  ventMax: number;
+  bases: [PlanBase, PlanBase];
+  munitions: [Munitions, Munitions];
+  /** Ampleur des erreurs des renards, au premier tir. */
+  erreur: number;
+  chef: boolean;
+}
+export type Munitions = Partial<Record<Sorte, number>>;
+export type Fait =
+  | { quoi: 'tir'; camp: Camp; x: number; y: number; angle: number }
+  | { quoi: 'boum'; x: number; y: number; r: number; feu: boolean; glace: boolean }
+  | { quoi: 'casse' | 'fele'; bloc: Bloc }
+  | { quoi: 'rebond' | 'ouvre' | 'plouf' | 'perdu' | 'perce'; x: number; y: number }
+  | { quoi: 'chute'; bloc: Bloc }
+  | { quoi: 'eboule' | 'eboule-fini'; x: number; y: number }
+  | { quoi: 'bloque' | 'gele' | 'repare'; camp: Camp; x: number; y: number }
+  | { quoi: 'tour'; camp: Camp }
+  | { quoi: 'cloche'; camp: Camp; x: number; y: number };
+
+export interface Partie {
+  niveau: Niveau;
+  relief: Relief;
+  blocs: Bloc[];
+  canons: [Canon, Canon];
+  champignons: Champignon[];
+  equipe: Heros[];
+  /** Puissance du canon amélioré, par camp. */
+  puissance: [number, number];
+  munitions: [Munitions, Munitions];
+  obus: Obus[];
+  eboulis: Eboulis[];
+  phase: 'vise' | 'vol' | 'chute' | 'fini';
+  tour: Camp;
+  /** Tirs faits par chaque camp. */
+  tirs: [number, number];
+  vent: number;
+  gagnant: Camp | null;
+  /** Blocs de chaque camp au départ. */
+  depart: [number, number];
+  hasard: Hasard;
+  faits: Fait[];
+  prochainId: number;
+  calme: number;
+}
+export interface Visee {
+  sorte: Sorte;
+  /** En radians, 0 = droit devant, positif = vers le haut. */
+  angle: number;
+  /** Entre 0 et 1. */
+  force: number;
+}
