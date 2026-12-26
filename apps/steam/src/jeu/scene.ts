@@ -39,6 +39,8 @@ const EVEIL = 1;
 const PIXELS = 2_400_000;
 /** De combien, sur la route, on voit les légumes avant leur départ : de quoi dépasser le haut de l'écran. */
 const APERCU = 800;
+/** Pixels par pas du village sous lesquels les prix seraient trop petits. */
+const PRIX_LISIBLE = 0.4;
 /** Entre la dernière soupe et la fenêtre de fin. */
 const FETE = 1.6;
 
@@ -214,7 +216,7 @@ export class Scene {
       ? p.machines
           .filter((m) => {
             const h = m.taille ? MACHINES[m.genre!][m.taille - 1]! : 130;
-            return m.ouvert && Math.abs(x - m.x) < 88 && y > m.y + 50 - h && y < m.y + 135;
+            return m.ouvert && Math.abs(x - m.x) < 100 && y > m.y + 50 - h && y < m.y + 135;
           })
           .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0]
       : undefined;
@@ -550,7 +552,9 @@ export class Scene {
     if (n === null) return;
     const assez = p.poche >= n;
     const bat = assez && !this.calme ? 1 + Math.sin(this.temps * 7) * 0.07 : 1;
-    this.p.etiquette(m.x, y + (m.taille ? 44 : 0), n, assez, bat);
+    // De loin, le prix grossit : il se lit sur tous les écrans.
+    const loupe = Math.max(1, Math.min(1.6, PRIX_LISIBLE / (this.k / this.dpr)));
+    this.p.etiquette(m.x, y + (m.taille ? 44 : 0) + (loupe - 1) * 25, n, assez, bat * loupe);
     // De quoi la faire grandir : une flèche verte saute au-dessus d'elle.
     if (assez && m.taille && !dessus(p.heros, m) && this.eveil(m) === 1)
       this.p.grandir(

@@ -89,9 +89,12 @@ test('Popcorn Steam : tout le champ de bataille se voit, debout et couché', asy
           const { vue, partie } = (window as unknown as Partial<Fenetre>).popcornSteam ?? {};
           if (!vue || !partie) return false;
           // Les deux routes, les carrés et la jauge de l'usine.
+          const debout = innerHeight > innerWidth;
+          const barre = document.querySelector('#jeu header')!.getBoundingClientRect();
+          const haut = vue.y + (debout ? (barre.bottom * vue.haut) / innerHeight : 0);
           const lieux = [...partie.machines, { x: 960, y: 10 }, { x: 1792, y: 1490 }];
           return lieux.every(
-            ({ x, y }) => x > vue.x && x < vue.x + vue.large && y > vue.y && y < vue.y + vue.haut,
+            ({ x, y }) => x > vue.x && x < vue.x + vue.large && y > haut && y < vue.y + vue.haut,
           );
         }),
       )

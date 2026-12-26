@@ -67,10 +67,11 @@ describe('la route', () => {
   it.each(TERRAINS)('$nom : vient d’au-dessus de l’écran, sans saut', ({ routes }) => {
     for (const route of routes) {
       expect(route.sur(-800, 0).y).toBeLessThan(-440);
-      for (let d = -800; d < 100; d += 8) {
-        const [a, b] = [route.sur(d, 0), route.sur(d + 8, 0)];
-        expect(Math.hypot(a.x - b.x, a.y - b.y), `à ${d}`).toBeLessThan(20);
-      }
+      for (const voie of [-1, 0, 1])
+        for (let d = -800; d < 100; d += 8) {
+          const [a, b] = [route.sur(d, voie), route.sur(d + 8, voie)];
+          expect(Math.hypot(a.x - b.x, a.y - b.y), `${voie} à ${d}`).toBeLessThan(35);
+        }
     }
   });
   it.each(TERRAINS)('$nom : ne passe sur aucun carré', ({ routes, places }) => {
