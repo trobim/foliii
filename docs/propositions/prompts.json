@@ -1,0 +1,77 @@
+{
+ "contexte": "Background art for an ORIGINAL steampunk mobile game, smooth polished stylised 3D like an animated film, seen from high above.",
+ "rendus": [
+  {
+   "id": "SV-village",
+   "ratio": "9:16",
+   "references": [
+    "haut-village.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with grass and small flowers and the clockwork village houses, trees and stalls at the left and right edges. TOP band: the cobblestone road with copper borders continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-village-boucle",
+   "ratio": "9:16",
+   "references": [
+    "haut-village-boucle.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with grass and small flowers and the clockwork village houses, trees and stalls at the left and right edges. TOP band: the cobblestone road with copper borders continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-village-deux",
+   "ratio": "9:16",
+   "references": [
+    "haut-village-deux.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: sunny green meadow with grass and small flowers and the clockwork village houses, trees and stalls at the left and right edges. TOP band: the TWO cobblestone road with copper borderss continue straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-ciel",
+   "ratio": "9:16",
+   "references": [
+    "haut-ciel.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands at the left and right edges. TOP band: the wooden railway bridge continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-ciel-boucle",
+   "ratio": "9:16",
+   "references": [
+    "haut-ciel-boucle.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands at the left and right edges. TOP band: the wooden railway bridge continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-ciel-deux",
+   "ratio": "9:16",
+   "references": [
+    "haut-ciel-deux.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: soft pink and lilac cloud sea with little floating islands at the left and right edges. TOP band: the TWO wooden railway bridges continue straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-serre",
+   "ratio": "9:16",
+   "references": [
+    "haut-serre.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines at the left and right edges. TOP band: the grey stone path with copper borders continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-serre-boucle",
+   "ratio": "9:16",
+   "references": [
+    "haut-serre-boucle.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines at the left and right edges. TOP band: the grey stone path with copper borders continues straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  },
+  {
+   "id": "SV-serre-deux",
+   "ratio": "9:16",
+   "references": [
+    "haut-serre-deux.png"
+   ],
+   "texte": "EDIT the picture given. It is a game battlefield seen from high above, with one flat MAGENTA band at the top and one flat MAGENTA band at the bottom. Replace ONLY the two magenta bands by painting the missing scenery, so that the picture continues seamlessly to the top and bottom edges. Everything between the bands stays EXACTLY as it is: same place, same size, same colours, same light. Scenery to continue: dark green mossy tiled floor of a night greenhouse, glowing plants, pipes and copper machines at the left and right edges. TOP band: the TWO grey stone path with copper borderss continue straight up to the very top edge of the picture, same width, same material, exactly aligned with the piece below. BOTTOM band: calm empty ground of the same kind in the middle, NO road, and scenery at the left and right edges. No horizontal line or seam where the bands were, no characters, no buttons, no text, no frame, no magenta left."
+  }
+ ]
+}
