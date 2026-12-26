@@ -24,6 +24,7 @@ import {
 } from '../regles';
 import type { Sons } from '../sons';
 import { Decor, Fond, ombre } from './decor';
+import { mondeDe } from './mondes';
 
 /** Largeur et hauteur du monde toujours visibles, en pas. */
 const VUE = { large: 412, haut: 640 } as const;
@@ -142,12 +143,18 @@ export class Scene {
   ouvrir(niveau: Niveau): void {
     this.fermer();
     this.partie = commencer(niveau);
-    this.decor = new Decor(niveau, this.images, this.ctx, [
-      ...niveau.clients,
-      // La porte d'arrivée a besoin de place des deux côtés.
-      { s: niveau.longueur, cote: -1 },
-      { s: niveau.longueur, cote: 1 },
-    ]);
+    this.decor = new Decor(
+      niveau,
+      this.images,
+      this.ctx,
+      [
+        ...niveau.clients,
+        // La porte d'arrivée a besoin de place des deux côtés.
+        { s: niveau.longueur, cote: -1 },
+        { s: niveau.longueur, cote: 1 },
+      ],
+      mondeDe(niveau.numero),
+    );
     this.envols = [];
     this.joies = niveau.clients.map(() => -1);
     this.angleCarriole = this.temps = 0;
@@ -474,6 +481,10 @@ export class Scene {
 
   private ronds(p: Partie, bas: number, haut: number): void {
     const { ctx } = this;
+    // Au port, le client de gauche attend sur son ponton, même une fois servi.
+    for (const c of p.niveau.clients)
+      if (this.decor.ponton(c.cote) && c.s > bas - 120 && c.s < haut + 120)
+        this.poser('port-ponton', placeClient(p.niveau, c) + c.cote * 18, -c.s, 150);
     const suivant = p.popcorn >= POPCORN.cornet ? vise(p) : -1;
     p.niveau.clients.forEach((c, i) => {
       if (p.clients[i] !== 'attend' || c.s < bas - 80 || c.s > haut + 80) return;

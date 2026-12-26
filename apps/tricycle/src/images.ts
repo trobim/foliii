@@ -31,7 +31,42 @@ export const PETITS = [
   'banc',
   'pancarte',
 ] as const;
+/** Le port, et ce qui flotte devant. */
+export const PORT = {
+  maisons: [
+    'cabane-brune',
+    'cabane-bleue',
+    'cabane-rouge',
+    'etal',
+    'phare',
+    'phare-bleu',
+    'kiosque',
+  ],
+  arbres: ['palmier', 'palmier-bas', 'palmier-penche'],
+  petits: [
+    ...['buisson', 'buisson-large', 'buisson-fleuri', 'caisses', 'tonneau', 'bouee'],
+    ...['etoile', 'pierres', 'coquillage', 'chateau', 'parasol', 'filet', 'seau', 'banc', 'corde'],
+  ],
+  eau: ['barque', 'voilier', 'chalutier', 'balise', 'algues'],
+} as const;
+export const FETE = {
+  maisons: ['manege', 'chapiteau', 'roue', 'etal-lilas', 'etal-rouge', 'tasses'],
+  arbres: ['arbre-menthe', 'arbre-turquoise', 'arbre-pointu'],
+  petits: [
+    ...['buisson', 'buisson-large', 'buisson-fleuri', 'ballons', 'ballons-2', 'tambour'],
+    ...['sucette', 'coussins', 'confettis', 'barriere', 'tasse', 'marteau', 'cadeau', 'banc'],
+    'pancarte',
+  ],
+} as const;
+type Village = (typeof MAISONS)[number] | (typeof ARBRES)[number] | (typeof PETITS)[number];
+
 export type NomImage =
+  | `${'neige' | 'nuit'}-${Village}`
+  | `port-${(typeof PORT)[keyof typeof PORT][number] | 'ponton'}`
+  | `fete-${(typeof FETE)[keyof typeof FETE][number]}`
+  | `${'neige' | 'nuit' | 'port' | 'fete'}-${'sol' | 'route'}`
+  | 'port-eau'
+  | 'fete-menthe'
   | Qui
   | `${Qui}-content`
   | 'avant'

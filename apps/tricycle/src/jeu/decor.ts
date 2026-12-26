@@ -1,9 +1,10 @@
-import { ARBRES, MAISONS, PETITS, type NomImage, type Planche } from '../images';
+import type { NomImage, Planche } from '../images';
 import { graine, Hasard } from '../regles/hasard';
 import { milieu, ROUTE, type Niveau } from '../regles';
+import { styleDe, type Style } from './mondes';
 
 /** Largeur de chaque dessin du décor, en pas. */
-const LARGEURS: Readonly<Partial<Record<NomImage, number>>> = {
+const LARGEURS: Readonly<Partial<Record<string, number>>> = {
   'maison-paille': 168,
   'maison-ronde': 146,
   'maison-bleue': 160,
@@ -28,7 +29,57 @@ const LARGEURS: Readonly<Partial<Record<NomImage, number>>> = {
   panier: 42,
   banc: 64,
   pancarte: 44,
+  'nuit-pancarte': 34,
+  'nuit-panier': 34,
+  'neige-choux': 72,
+  'neige-carottes': 58,
+  'neige-fleurs-bleues': 64,
+  'port-cabane-brune': 164,
+  'port-cabane-bleue': 146,
+  'port-cabane-rouge': 144,
+  'port-etal': 160,
+  'port-phare': 92,
+  'port-phare-bleu': 92,
+  'port-kiosque': 128,
+  'port-palmier': 108,
+  'port-palmier-bas': 104,
+  'port-palmier-penche': 108,
+  'port-caisses': 74,
+  'port-tonneau': 50,
+  'port-bouee': 50,
+  'port-etoile': 38,
+  'port-coquillage': 40,
+  'port-chateau': 72,
+  'port-parasol': 78,
+  'port-filet': 66,
+  'port-seau': 40,
+  'port-corde': 50,
+  'port-barque': 150,
+  'port-voilier': 160,
+  'port-chalutier': 140,
+  'port-balise': 56,
+  'port-algues': 78,
+  'fete-manege': 176,
+  'fete-chapiteau': 180,
+  'fete-roue': 176,
+  'fete-etal-lilas': 134,
+  'fete-etal-rouge': 134,
+  'fete-tasses': 164,
+  'fete-arbre-menthe': 92,
+  'fete-arbre-turquoise': 92,
+  'fete-arbre-pointu': 76,
+  'fete-ballons': 58,
+  'fete-ballons-2': 50,
+  'fete-tambour': 58,
+  'fete-sucette': 42,
+  'fete-coussins': 60,
+  'fete-confettis': 58,
+  'fete-tasse': 58,
+  'fete-marteau': 60,
+  'fete-cadeau': 50,
 };
+const largeur = (nom: NomImage): number =>
+  LARGEURS[nom] ?? LARGEURS[nom.replace(/^(neige|nuit|port|fete)-/, '')]!;
 /** Écart entre deux rangées de décor, et jusqu'où on en pose de chaque côté. */
 const RANGEE = 104;
 const LOIN = 780;
@@ -62,7 +113,8 @@ export const ombre = ((): HTMLCanvasElement => {
  */
 export class Decor {
   private readonly rangees = new Map<number, readonly Pose[]>();
-  private readonly herbe: CanvasPattern;
+  private readonly style: Style;
+  private readonly sols: readonly [CanvasPattern, CanvasPattern];
   private readonly route: CanvasPattern;
 
   constructor(
@@ -71,10 +123,17 @@ export class Decor {
     ctx: CanvasRenderingContext2D,
     /** Là où rien ne doit gêner, à côté de la route : `x` au milieu, sur 60 pas. */
     private readonly libres: readonly { s: number; cote: -1 | 1 }[] = [],
+    /** Le numéro du monde : son sol, ses maisons, ses arbres. */
+    numero = 0,
   ) {
-    this.herbe = ctx.createPattern(images.prendre('herbe'), 'repeat')!;
-    this.route = ctx.createPattern(images.prendre('route'), 'repeat')!;
-    for (const motif of [this.herbe, this.route]) motif.setTransform(new DOMMatrix().scale(0.6));
+    this.style = styleDe(numero);
+    const motif = (nom: NomImage): CanvasPattern => {
+      const m = ctx.createPattern(images.prendre(nom), 'repeat')!;
+      m.setTransform(new DOMMatrix().scale(0.6));
+      return m;
+    };
+    this.sols = [motif(this.style.gauche.sol), motif(this.style.droite.sol)];
+    this.route = motif(this.style.route);
   }
 
   private rangee(r: number): readonly Pose[] {
@@ -83,16 +142,22 @@ export class Decor {
     const poses: Pose[] = [];
     const hasard = new Hasard(graine(this.monde.graine, r + 7000));
     for (const cote of [-1, 1] as const) {
+      const {
+        maisons,
+        arbres,
+        petits,
+        espace = 1,
+      } = cote < 0 ? this.style.gauche : this.style.droite;
       let x = ROUTE.demi + 14 + hasard.entier(16);
       let premier = true;
       while (x < LOIN) {
         const de = hasard.tirer();
         let nom: NomImage;
         // Au bord de la route, du petit ou une maison ; plus loin, surtout des arbres.
-        if (de < (premier ? 0.3 : 0.24)) nom = hasard.choisir(MAISONS);
-        else if (de < (premier ? 0.4 : 0.66)) nom = hasard.choisir(ARBRES);
-        else nom = hasard.choisir(PETITS);
-        const large = LARGEURS[nom]! * (0.94 + hasard.tirer() * 0.12);
+        if (de < (premier ? 0.3 : 0.24)) nom = hasard.choisir(maisons);
+        else if (de < (premier ? 0.4 : 0.66)) nom = hasard.choisir(arbres);
+        else nom = hasard.choisir(petits);
+        const large = largeur(nom) * (0.94 + hasard.tirer() * 0.12);
         const s = r * RANGEE + hasard.entier(44);
         // Une grande maison monte à l'écran pendant que la route tourne : elle recule d'autant.
         const bord = cote * (x + large * 0.5);
@@ -106,7 +171,7 @@ export class Decor {
         if (gene) x += 24;
         else {
           poses.push({ nom, x: place, s, large, retourne: hasard.tirer() < 0.5 });
-          x += large * (0.96 + hasard.tirer() * 0.3);
+          x += large * (0.96 + hasard.tirer() * 0.3) * espace;
         }
         premier = false;
       }
@@ -118,8 +183,18 @@ export class Decor {
 
   /** Le sol, entre `bas` et `haut` pas, sur `demi` pas de chaque côté. L'origine est à `s` = 0. */
   sol(ctx: CanvasRenderingContext2D, bas: number, haut: number, demi: number): void {
-    ctx.fillStyle = this.herbe;
+    const [gauche, droite] = this.sols;
+    ctx.fillStyle = gauche;
     ctx.fillRect(-demi, -haut, 2 * demi, haut - bas);
+    if (this.style.droite.sol !== this.style.gauche.sol) {
+      // L'autre sol commence sous la route : la couture ne se voit pas.
+      const autre = new Path2D();
+      for (let s = bas - 16; s <= haut + 16; s += 16) autre.lineTo(milieu(this.monde, s), -s);
+      autre.lineTo(demi, -haut - 16);
+      autre.lineTo(demi, -bas + 16);
+      ctx.fillStyle = droite;
+      ctx.fill(autre);
+    }
     const bords = new Path2D();
     const pas = 16;
     const debut = Math.floor(bas / pas) * pas - pas;
@@ -133,26 +208,37 @@ export class Decor {
       bords.lineTo(milieu(this.monde, s) + ROUTE.demi + frise(s, 4), -s);
     bords.closePath();
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(66, 84, 24, 0.16)';
+    ctx.strokeStyle = `rgba(${this.style.bord}, 0.16)`;
     ctx.lineWidth = 18;
     ctx.stroke(bords);
-    ctx.strokeStyle = 'rgba(66, 84, 24, 0.3)';
+    ctx.strokeStyle = `rgba(${this.style.bord}, 0.3)`;
     ctx.lineWidth = 8;
     ctx.stroke(bords);
     ctx.fillStyle = this.route;
     ctx.fill(bords);
-    ctx.strokeStyle = 'rgba(255, 246, 222, 0.5)';
+    ctx.strokeStyle = this.style.lisere;
     ctx.lineWidth = 3;
     ctx.stroke(bords);
   }
 
-  /** Le village, du plus loin au plus près. */
-  village(ctx: CanvasRenderingContext2D, bas: number, haut: number, demi: number): void {
+  /** Le ponton d'un client qui attend au-dessus de l'eau. */
+  ponton(cote: -1 | 1): boolean {
+    return this.style.ponton === cote;
+  }
+
+  /** Le village, du plus loin au plus près ; `entre` : seulement ce qui se pose là. */
+  village(
+    ctx: CanvasRenderingContext2D,
+    bas: number,
+    haut: number,
+    demi: number,
+    entre: readonly [number, number] = [-Infinity, Infinity],
+  ): void {
     const premiere = Math.floor((bas - 60) / RANGEE) - 2;
     for (const r of this.rangees.keys()) if (r < premiere) this.rangees.delete(r);
     for (let r = Math.ceil(haut / RANGEE); r >= premiere; r--)
       for (const p of this.rangee(r)) {
-        if (Math.abs(p.x) - p.large / 2 > demi) continue;
+        if (Math.abs(p.x) - p.large / 2 > demi || p.s < entre[0] || p.s >= entre[1]) continue;
         const img = this.images.prendre(p.nom);
         const h = (p.large * img.naturalHeight) / img.naturalWidth;
         if (p.s + h < bas || p.s - 20 > haut) continue;

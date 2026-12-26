@@ -18,8 +18,9 @@ Popcorn livre du popcorn en tricycle dans un village. Il avance toujours et suit
 - Les cinq premiers niveaux sont faits à la main. Les suivants se fabriquent à partir de leur numéro (`fabriquer` dans `niveau.ts`) : des bouts de parcours mis bout à bout, de plus en plus coquins, un grand défi tous les cinq niveaux puis un niveau plus calme. Le parcours garde toujours assez de popcorn. Vérifié du niveau 6 au niveau 1000 : le bon robot sert tout le monde partout. La carte ne peint que les tranches autour de l'écran.
 - Le décor est peint une seule fois, par bandes qui glissent ensuite (`Fond` dans `decor.ts`). Tout repeindre à chaque image demandait trois à quatre fois plus de travail. En pause, plus rien ne tourne.
 - Un bon robot doit servir tout le monde à chaque niveau. Un robot maladroit (réflexes lents, il oublie des choses, lance jusqu'à 0,36 seconde trop tôt ou trop tard) doit finir chaque niveau presque toujours, mais avec de moins en moins d'étoiles : finir est facile, tout servir est le défi. Rouler sans rien lancer doit perdre.
+- Cinq mondes de cinq niveaux, en boucle : village, port, neige, nuit, fête foraine (`mondes.ts`). Un monde est un style de décor : deux sols, une route, des maisons, des arbres. Sur la carte, deux mondes voisins se fondent l'un dans l'autre. Au port, la gauche est de l'eau, et le client y attend sur un ponton. Seul le décor change, pas les règles.
 - Essayer : `/tricycle/?niveau=4` (n'enregistre rien), `&robot` pour le regarder jouer, `/tricycle/?carte=5` pour la carte.
 
 ## Pas encore fait
 
-Tous les niveaux se passent au village. Avant de mettre le jeu sur la page des jeux, il lui faut les autres mondes (port, neige, nuit, fête foraine), la sauvegarde dans le compte, le classement entre copains, les Champions, le cadeau du jour, et sa scène sur la page des jeux.
+Avant de mettre le jeu sur la page des jeux, il lui faut la sauvegarde dans le compte, le classement entre copains, les Champions, le cadeau du jour, et sa scène sur la page des jeux.

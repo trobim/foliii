@@ -1,5 +1,6 @@
 import { adresse, type Planche } from './images';
 import { Decor, ombre, type Monde } from './jeu/decor';
+import { mondeDe, NB_MONDES, PAR_MONDE } from './jeu/mondes';
 import { FAITS_MAIN, milieu, niveauEnCours, type Progression } from './regles';
 import { MOTS } from './textes';
 
@@ -16,8 +17,16 @@ const DEVANT = 4;
 /** Hauteur d'une tranche de décor, en pixels de la page. */
 const TRANCHE = 420;
 
+/** Demi-longueur du fondu entre deux mondes. */
+const FONDU = 90;
+/** Où commence un monde sur le chemin : à mi-distance entre deux niveaux. */
+const frontiere = (m: number): number => DEPART + (m * PAR_MONDE - 0.5) * ECART;
+const mondeEn = (s: number): number =>
+  Math.max(0, mondeDe(Math.floor((s - DEPART) / ECART + 0.5) + 1));
+
 interface Vue {
-  readonly decor: Decor;
+  /** Un décor par monde, tous sur la même route. */
+  readonly decors: readonly Decor[];
   /** Pixels de la page par pas, et le chemin tout en bas de la page. */
   readonly k: number;
   readonly bas: number;
@@ -59,7 +68,11 @@ export class Carte {
     const haut = Math.max(h, chemin * k);
     const bas = DEPART - BAS - Math.max(0, haut / k - chemin) / 2;
     const ctx = document.createElement('canvas').getContext('2d')!;
-    this.vue = { decor: new Decor(MONDE, this.images, ctx), k, bas, large: l, haut };
+    const decors = Array.from(
+      { length: NB_MONDES },
+      (_, m) => new Decor(MONDE, this.images, ctx, [], m),
+    );
+    this.vue = { decors, k, bas, large: l, haut };
     this.tranches.clear();
 
     const pierres = Array.from({ length: total }, (_, i) => {
@@ -98,7 +111,7 @@ export class Carte {
    */
   private peindre(): void {
     if (!this.vue || !this.progression) return;
-    const { decor, k, bas, large, haut } = this.vue;
+    const { k, bas, large, haut } = this.vue;
     const { scrollTop, clientHeight } = this.cadre;
     const premiere = Math.max(0, Math.floor(scrollTop / TRANCHE) - 1);
     const derniere = Math.min(
@@ -131,8 +144,7 @@ export class Carte {
         sommet - dessus / k + 2,
         large / k / 2 + 2,
       ] as const;
-      decor.sol(ctx, ...vue);
-      decor.village(ctx, ...vue);
+      this.monde(ctx, vue);
       // Le tricycle attend à côté du niveau à jouer.
       if (la + 60 > vue[0] && la - 60 < vue[1]) {
         const x = milieu(MONDE, la);
@@ -142,5 +154,39 @@ export class Carte {
       }
       if (!toile.isConnected) this.etages.prepend(toile);
     }
+  }
+  /** Peint le chemin entre `bas` et `haut` ; à une frontière, les deux mondes se fondent. */
+  private monde(
+    ctx: CanvasRenderingContext2D,
+    [bas, haut, demi]: readonly [number, number, number],
+  ): void {
+    const { decors } = this.vue!;
+    const decor = (m: number): Decor => decors[m % NB_MONDES]!;
+    const premier = mondeEn(bas - FONDU);
+    const dernier = mondeEn(haut + FONDU);
+    decor(premier).sol(ctx, bas, haut, demi);
+    for (let m = premier + 1; m <= dernier; m++) {
+      // Le sol du monde suivant, de plus en plus présent autour de la frontière.
+      const voile = document.createElement('canvas');
+      voile.width = ctx.canvas.width;
+      voile.height = ctx.canvas.height;
+      const v = voile.getContext('2d')!;
+      v.setTransform(ctx.getTransform());
+      decor(m).sol(v, bas, haut, demi);
+      const f = frontiere(m);
+      const d = v.createLinearGradient(0, -f + FONDU, 0, -f - FONDU);
+      d.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      d.addColorStop(1, '#000');
+      v.globalCompositeOperation = 'destination-in';
+      v.fillStyle = d;
+      v.fillRect(-demi - 2, -haut - 2, 2 * demi + 4, haut - bas + 4);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(voile, 0, 0);
+      ctx.restore();
+    }
+    // Du plus loin au plus près : le monde du haut d'abord.
+    for (let m = mondeEn(haut); m >= mondeEn(bas - 260); m--)
+      decor(m).village(ctx, bas, haut, demi, [m ? frontiere(m) : -Infinity, frontiere(m + 1)]);
   }
 }

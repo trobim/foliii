@@ -72,15 +72,20 @@ def ecrire(img, nom, cote, qualite=88):
 
 
 def planche(source, noms, rangs, cote):
+    """Un nom vide : un dessin dont on ne se sert pas."""
     for nom, dessin in zip(noms, morceaux(detourer(source), rangs), strict=True):
-        ecrire(dessin, nom, cote)
+        if nom:
+            ecrire(dessin, nom, cote)
 
 
-def carreau(source, nom, cote, fondu=0.14):
-    """Une matière qui se répète sans couture : les bords se fondent dans le côté d'en face."""
+def carreau(source, nom, cote, fondu=0.14, creme=0.0):
+    """Une matière qui se répète sans couture : les bords se fondent dans le côté d'en face.
+
+    `creme` : part de crème mêlée à la couleur, pour que le popcorn se voie dessus."""
     a = np.asarray(Image.open(SOURCE / f"{source}.png").convert("RGB")).astype(np.float32)
     # Une lumière égale partout, sinon le motif se voit en se répétant.
     a += a.mean((0, 1)) - cv2.resize(cv2.blur(cv2.resize(a, (128, 128)), (21, 21)), a.shape[1::-1])
+    a = a * (1 - creme) + np.float32([255, 240, 205]) * creme
     for axe in (0, 1):
         a = np.moveaxis(a, axe, 0)
         n = round(len(a) * fondu)
@@ -215,6 +220,46 @@ buche = Image.new("RGBA", (2 * moitie.width - 4, moitie.height))
 buche.alpha_composite(ImageOps.mirror(moitie), (0, 0))
 buche.alpha_composite(moitie, (moitie.width - 4, 0))
 ecrire(buche, "buche", 520)
+
+# Les autres mondes. La neige et la nuit reprennent le village, dessin par dessin (la luge est à la
+# place des fleurs bleues, le lampadaire à celle de la pancarte, et ainsi de suite).
+MAISONS = "maison-paille maison-ronde maison-bleue etal-rose etal-jaune kiosque"
+NATURE = "arbre-clair arbre-fonce arbre-pointu buisson buisson-large buisson-fleuri "
+NATURE += "fleurs-jaunes fleurs-blanches fleurs-bleues champignons pierres "
+MONDES = {
+    "neige": ("N", MAISONS, [3, 3], NATURE + "herbes barriere choux carottes panier banc pancarte"),
+    "nuit": ("U", MAISONS, [3, 3], NATURE + "pancarte barriere choux carottes panier banc"),
+    "port": (
+        "P",
+        "cabane-brune cabane-bleue cabane-rouge - etal phare phare-bleu kiosque",
+        [4, 4],
+        "palmier palmier-bas palmier-penche buisson buisson-large buisson-fleuri "
+        "caisses tonneau bouee etoile pierres coquillage chateau parasol filet seau banc corde",
+    ),
+    "fete": (
+        "E",
+        "manege chapiteau roue etal-lilas etal-rouge tasses",
+        [3, 3],
+        "arbre-menthe arbre-turquoise arbre-pointu buisson buisson-large buisson-fleuri "
+        "ballons ballons-2 tambour sucette coussins confettis "
+        "barriere tasse marteau cadeau banc pancarte",
+    ),
+}
+for monde, (lettre, maisons, rangs, nature) in MONDES.items():
+    noms = ["" if n == "-" else f"{monde}-{n}" for n in maisons.split()]
+    planche(f"T-{lettre}4-maisons", noms, rangs, 340)
+    noms = [f"{monde}-{n}" for n in nature.split()]
+    planche(f"T-{lettre}5-nature", noms, [6, 6, len(noms) - 12], 230)
+    carreau(f"T-{lettre}1-sol", f"{monde}-sol", 512)
+    carreau(f"T-{lettre}2-route", f"{monde}-route", 512, creme=0.5 if monde == "fete" else 0)
+planche(
+    "T-P6-eau",
+    [f"port-{n}" for n in "barque voilier chalutier balise ponton algues".split()],
+    [3, 3],
+    300,
+)
+carreau("T-P1-eau", "port-eau", 512)
+carreau("T-E1-menthe", "fete-menthe", 512)
 
 carreau("T-F1-herbe", "herbe", 512)
 carreau("T-F2-route", "route", 512)
