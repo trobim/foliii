@@ -5,13 +5,17 @@ import {
   icone,
   montrerVolumes,
 } from '@foliii/navigateur';
+import { Indices } from './cadeau';
+import { HTML_CLASSEMENT, montrerClassement } from './classement';
+import { Compte } from './compte';
 import { montrer, type Decouverte } from './demo';
 import { adresse, charger, type Images } from './images';
 import { mondeDe } from './mondes';
 import { Partie } from './partie';
 import { lire, niveauDe } from './regles';
-import { solutions } from './regles/chercher';
+import { solutionDe } from './regles/indice';
 import { Sons } from './sons';
+import { stockage } from './stockage';
 import { CAUSES, DECOUVERTES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -68,7 +72,6 @@ const NOUVEAUTES: Readonly<Record<number, Decouverte>> = {
   11: 'ciseaux',
   14: 'poids',
 };
-const CLE = 'popcorn-machine.finis';
 
 if (import.meta.env.PROD) garderHorsLigne();
 async function chargerOuReessayer(): Promise<Images> {
@@ -85,9 +88,19 @@ async function chargerOuReessayer(): Promise<Images> {
 
 let partie: Partie | null = null;
 let niveau = 0;
-let finis = Math.max(0, essai - 1, Number(localStorage.getItem(CLE)) || 0);
+const compte = new Compte(stockage, (...a) => fetch(...a));
+const indices = new Indices(stockage, compte.joueurId);
+/** Les liens d'essai n'enregistrent rien : ils comptent dans leur coin, avec trois indices. */
+const horsCompte = robot || essai > 0;
+let finisEssai = Math.max(0, essai - 1, compte.finis);
+let indicesEssai = 3;
+const lesFinis = (): number => (horsCompte ? finisEssai : compte.finis);
+const lesIndices = (): number => (horsCompte ? indicesEssai : indices.nombre);
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const version = garderAJour({ calme: () => !partie && !fenetre.open });
+const version = garderAJour({
+  calme: () => !partie && !fenetre.open,
+  avant: () => compte.synchroniser(),
+});
 
 const images = await chargerOuReessayer();
 await document.fonts.load("800 18px 'Nunito Variable'", 'Aşğ').catch(() => undefined);
@@ -95,6 +108,7 @@ const sons = new Sons();
 const toile = $<HTMLCanvasElement>('#toile');
 const mot = $('#mot');
 const bouton = $<HTMLButtonElement>('#lancer');
+const indice = $<HTMLButtonElement>('#indice');
 const cochon = $<HTMLImageElement>('#cochon');
 
 const ROUE =
@@ -110,6 +124,7 @@ let tours = 0;
 const peints = new Set<number>();
 /** Peint les étapes des tours qui approchent de l'écran : le chemin peut être très long. */
 function peindreTours(): void {
+  const finis = lesFinis();
   const carte = $('#carte');
   const chemin = $('#chemin');
   const pixel = chemin.offsetWidth / PEINT.large;
@@ -140,6 +155,7 @@ const hauteur = (): number => PEINT.saisons + (tours - 1) * PEINT.tour;
 function montrerCarte(): void {
   partie = null;
   $('#jeu').hidden = true;
+  const finis = lesFinis();
   tours = Math.floor(finis / PAR_TOUR) + 2;
   peints.clear();
   const chemin = $('#chemin');
@@ -180,7 +196,8 @@ const dire = (texte: string): void => {
 };
 function placer(): void {
   if (!partie) return;
-  const { bouton: b, cochon: c, mot: m, taille, largeurMot } = partie.mesurer();
+  const { bouton: b, indice: i, cochon: c, mot: m, taille, largeurMot } = partie.mesurer();
+  Object.assign(indice.style, { left: `${i.x}px`, top: `${i.y}px` });
   Object.assign(bouton.style, {
     left: `${b.x}px`,
     top: `${b.y}px`,
@@ -196,6 +213,21 @@ function humeur(nom: 'pense' | 'joie' | 'triste'): void {
   if (cochon.getAttribute('src') !== src) cochon.src = src;
   cochon.className = nom;
 }
+/** L'ampoule n'est là que s'il reste un indice, une fois les deux premiers niveaux passés. */
+function montrerIndices(): void {
+  const n = lesIndices();
+  indice.hidden = !partie || partie.lance || niveau <= 2 || n < 1;
+  $('#jeu').classList.toggle('aide', !indice.hidden);
+  indice.innerHTML = `${AMPOULE}<b>${n}</b>`;
+  indice.setAttribute('aria-label', `${MOTS.indice} (${n})`);
+}
+function aider(): void {
+  if (!partie || partie.lance) return;
+  if (!partie.aider()) return dire(MOTS.bienPose);
+  if (horsCompte) indicesEssai--;
+  else indices.utiliser();
+  montrerIndices();
+}
 function rafraichir(): void {
   if (!partie) return;
   const { lance, pret, pieces } = partie;
@@ -203,6 +235,7 @@ function rafraichir(): void {
   bouton.classList.toggle('retour', lance);
   bouton.classList.toggle('pret', !lance && pret);
   bouton.setAttribute('aria-label', lance ? MOTS.revenir : MOTS.lancer);
+  montrerIndices();
   if (lance) return;
   humeur('pense');
   // Les deux premiers niveaux apprennent les deux gestes : poser, puis tourner.
@@ -235,8 +268,8 @@ function ouvrirNiveau(n: number): void {
     },
     gagne: () => {
       humeur('joie');
-      finis = Math.max(finis, n);
-      localStorage.setItem(CLE, String(finis));
+      if (horsCompte) finisEssai = Math.max(finisEssai, n);
+      else compte.noter(n);
       setTimeout(() => partie === celle && celle.lance && gagner(), 1500);
     },
   }));
@@ -244,9 +277,9 @@ function ouvrirNiveau(n: number): void {
   rafraichir();
   const nouveau = NOUVEAUTES[n];
   if (robot) {
-    celle.installer(solutions(plateau, 1)[0]!);
+    celle.installer(solutionDe(plateau));
     actionner();
-  } else if (nouveau && finis < n) decouvrir(nouveau);
+  } else if (nouveau && lesFinis() < n) decouvrir(nouveau);
 }
 function actionner(): void {
   if (!partie) return;
@@ -257,19 +290,23 @@ function actionner(): void {
 }
 // Au doigt, on agit dès qu'il se lève : juste après un glissement, le navigateur
 // n'envoie pas toujours le « click » du premier toucher.
-let leveA = -1000;
-bouton.addEventListener('pointerup', (e) => {
-  if (e.pointerType === 'mouse') return;
-  const r = bouton.getBoundingClientRect();
-  const dedans =
-    e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-  if (!dedans) return;
-  leveA = performance.now();
-  actionner();
-});
-bouton.addEventListener('click', () => {
-  if (performance.now() - leveA > 700) actionner();
-});
+function auToucher(b: HTMLButtonElement, faire: () => void): void {
+  let leveA = -1000;
+  b.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const r = b.getBoundingClientRect();
+    const dedans =
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!dedans) return;
+    leveA = performance.now();
+    faire();
+  });
+  b.addEventListener('click', () => {
+    if (performance.now() - leveA > 700) faire();
+  });
+}
+auToucher(bouton, actionner);
+auToucher(indice, aider);
 toile.addEventListener('pointerdown', (e) => {
   partie?.appuyer({ x: e.offsetX, y: e.offsetY }, e.pointerId, e.pointerType !== 'mouse');
   toile.setPointerCapture(e.pointerId);
@@ -313,15 +350,33 @@ function ouvrir(html: string, croix = true): void {
   montrerVolumes(fenetre, sons.volumes);
   if (!fenetre.open) fenetre.showModal();
 }
-$('#roue').addEventListener('click', () => {
+const AMPOULE =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4C15 4 9 11 9 19c0 6 4 9 6 13h18c2-4 6-7 6-13 0-8-6-15-15-15Z" fill="#ffe45c"/><path d="M17 34h14v5c0 3-3 5-7 5s-7-2-7-5Z" fill="#b9c3cf"/><path d="M16 18c0-4 3-7 7-7" stroke="#fff" fill="none"/></svg>';
+function ouvrirMenu(): void {
   const enJeu = partie
     ? large('vider', icone('recommencer') + MOTS.vider) +
       large('carte', icone('carte') + MOTS.carte)
     : '';
   ouvrir(
-    `<h2>${MOTS.menu}</h2>${reglages()}<div class="boutons">${enJeu}<a class="large" href="/" data-partir>${icone('jeux')}${MOTS.jeux}</a></div>`,
+    `<h2>${MOTS.menu}</h2>${reglages()}<div class="boutons">${enJeu}${large('classement', icone('copains') + MOTS.classement)}<a class="large" href="/" data-partir>${icone('jeux')}${MOTS.jeux}</a></div>`,
   );
-});
+}
+$('#roue').addEventListener('click', ouvrirMenu);
+function voirClassement(): void {
+  ouvrir(
+    `<button class="rond avant" type="button" data-fait="menu" aria-label="${MOTS.retour}">${icone('retour')}</button><h2>${MOTS.classement}</h2><div id="classement">${HTML_CLASSEMENT}</div>`,
+  );
+  void montrerClassement($('#classement'), () => compte.classement());
+}
+/** La part du jeu dans le cadeau que la page des jeux vient d'ouvrir. */
+function annoncerCadeau(): void {
+  const n = horsCompte ? 0 : indices.recevoir();
+  if (!n) return;
+  ouvrir(
+    `<h2>${MOTS.cadeau}</h2><div class="ampoule">${AMPOULE}</div><p>${MOTS.cadeauTexte(n)}</p><div class="boutons">${large('fermer', 'OK', true)}</div>`,
+    false,
+  );
+}
 function decouvrir(quoi: Decouverte): void {
   ouvrir(
     `<h2>${DECOUVERTES[quoi]}</h2><canvas class="demo"></canvas><div class="boutons">${large('fermer', MOTS.compris, true)}</div>`,
@@ -338,6 +393,9 @@ function gagner(): void {
 fenetre.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
   if (!fait) return;
+  // D'une fenêtre à l'autre, on ne ferme pas : seul le contenu change.
+  if (fait === 'classement') return voirClassement();
+  if (fait === 'menu') return ouvrirMenu();
   fenetre.close();
   if (fait === 'vider') partie?.vider();
   if (fait === 'carte') history.back();
@@ -358,9 +416,20 @@ brancherVolumes(fenetre, sons.volumes, () => sons.suivre());
 window.addEventListener('click', () => sons.reveiller(), { capture: true });
 new ResizeObserver(placer).observe(toile);
 
+// Un autre appareil est allé plus loin : le chemin se met à jour, jamais pendant un niveau.
+compte.change = () => {
+  if (!partie && !horsCompte) montrerCarte();
+};
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void compte.synchroniser();
+});
+window.addEventListener('online', () => void compte.synchroniser());
+void compte.synchroniser();
+
 $('#chargement').hidden = true;
 $('#retour').hidden = $('#roue').hidden = false;
 montrerCarte();
+annoncerCadeau();
 
 let avant = performance.now();
 function image(maintenant: number): void {

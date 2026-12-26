@@ -30,5 +30,19 @@
   "On allume la torche…": "Die Taschenlampe geht an…",
   "Réessayer": "Nochmal versuchen",
   "Retour": "Zurück",
-  "Le plateau": "Das Spielfeld"
+  "Le plateau": "Das Spielfeld",
+  "Classement": "Rangliste",
+  "Semaine": "Woche",
+  "Toujours": "Immer",
+  "Suite du classement": "Rest der Rangliste",
+  "Indice": "Tipp",
+  "Tout est déjà à sa place.": "Alles steht schon richtig.",
+  "{n} {n|indice|indices} de plus !": "{n} {n|Tipp|Tipps} mehr!",
+  "Gagne un niveau pour entrer dans le classement.": "Gewinne ein Level, um in die Rangliste zu kommen.",
+  "Encore {n} {n|casse-tête|casse-têtes} pour doubler {pseudo}.": "Noch {n} {n|Rätsel|Rätsel}, um {pseudo} zu überholen.",
+  "Les scores arrivent…": "Die Punkte kommen…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Die Punkte kommen nicht an. Prüfe deine Verbindung und komm wieder.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Füge in Popcorn Farm Freunde hinzu, um sie hier herauszufordern.",
+  "Personne devant toi. Garde ta place !": "Niemand vor dir. Halte deinen Platz!",
+  "Cadeau du jour": "Tagesgeschenk"
 }

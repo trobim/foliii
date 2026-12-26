@@ -48,6 +48,8 @@ export interface CadeauJour {
   pop: readonly SpecialCadeau[];
   /** Popcorn Guard : des popcorns en plus au départ du prochain niveau. */
   guard: { popcorns: number };
+  /** Popcorn Machine : des indices, qui se gardent ; chacun pose un objet à sa place. */
+  machine: { indices: number };
 }
 
 /**
@@ -60,42 +62,49 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     metal: { fusil: 'pois', secondes: 25 },
     pop: ['botte'],
     guard: { popcorns: 2 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 25 },
     metal: { fusil: 'couvercle', secondes: 25 },
     pop: ['mais'],
     guard: { popcorns: 3 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 30 },
     metal: { fusil: 'pioche', secondes: 30 },
     pop: ['botte', 'botte'],
     guard: { popcorns: 4 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 35 },
     metal: { fusil: 'givre', secondes: 30 },
     pop: ['mais', 'botte'],
     guard: { popcorns: 5 },
+    machine: { indices: 2 },
   },
   {
     farm: { pieces: 45 },
     metal: { fusil: 'bulbes', secondes: 35 },
     pop: ['arc'],
     guard: { popcorns: 6 },
+    machine: { indices: 2 },
   },
   {
     farm: { pieces: 60 },
     metal: { fusil: 'guitare', secondes: 40 },
     pop: ['arc', 'botte'],
     guard: { popcorns: 8 },
+    machine: { indices: 2 },
   },
   {
     farm: { pieces: 100, champignons: 1 },
     metal: { fusil: 'canon', secondes: 60 },
     pop: ['arc', 'mais', 'botte'],
     guard: { popcorns: 10 },
+    machine: { indices: 3 },
   },
 ];
 

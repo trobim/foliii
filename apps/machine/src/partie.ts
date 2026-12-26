@@ -20,6 +20,7 @@ import {
   type Plateau,
   type Sens,
 } from './regles';
+import { aider } from './regles/indice';
 import type { Sons } from './sons';
 
 interface Point {
@@ -110,6 +111,7 @@ export class Partie {
   /** Rend la place du bouton de lancement et celle du cochon, en pixels de page. */
   mesurer(): {
     bouton: Point;
+    indice: Point;
     cochon: Point & { l: number };
     mot: Point;
     taille: number;
@@ -138,6 +140,7 @@ export class Partie {
       this.peindreFond();
       return {
         bouton: { x: x + large / 2, y: y + long + 50 },
+        indice: { x: Math.max(x + large / 2 + 84, droite + 44), y: y + long + 50 },
         cochon: { x: this.coin.x / 2 - 4, y: h - 12, l: Math.min(this.coin.x - 24, h * 0.36, 210) },
         mot: { x: droite + (l - droite) / 2, y: 84 },
         taille: 72,
@@ -169,6 +172,7 @@ export class Partie {
     this.peindreFond();
     return {
       bouton: { x: l / 2, y: bas + (h - bas) * 0.46 },
+      indice: { x: l - Math.max(62, l * 0.17), y: bas + (h - bas) * 0.46 },
       cochon: { x: Math.max(62, l * 0.17), y: h - 14, l: Math.min(h - bas - 22, l * 0.28, 210) },
       mot: { x: l / 2, y: 14 },
       taille: court ? 68 : 84,
@@ -203,6 +207,22 @@ export class Partie {
       this.pieces.push({ ...q, rang });
     }
     this.retours.change();
+  }
+
+  /** Pose un objet à sa place. `false` si tout y est déjà. */
+  aider(): boolean {
+    if (this.tenu || this.lance) return false;
+    const mieux = aider(this.plateau, this.pieces);
+    if (!mieux) return false;
+    this.choisi = null;
+    this.pieces = mieux.pieces.filter((q): q is Posee => 'rang' in q);
+    const { pose } = mieux;
+    if (pose) {
+      const pleines = this.rangees();
+      const rang = this.plateau.tiroir.findIndex((o, i) => o === pose.outil && pleines[i]);
+      this.poser({ ...pose, rang }, true, mieux.pieces.indexOf(pose));
+    } else this.retours.change();
+    return true;
   }
 
   // --- Les doigts ------------------------------------------------------------------------------

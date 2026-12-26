@@ -1,4 +1,4 @@
-import { traduire } from '@foliii/langues';
+import { t, traduire } from '@foliii/langues';
 import type { Decouverte } from './demo';
 import type { Cause } from './regles';
 
@@ -19,6 +19,25 @@ export const MOTS = traduire({
   son: 'Son',
   musique: 'Musique',
   niveau: 'Niveau',
+  classement: 'Classement',
+  semaine: 'Semaine',
+  toujours: 'Toujours',
+  suite: 'Suite du classement',
+  retour: 'Retour',
+  indice: 'Indice',
+  bienPose: 'Tout est déjà à sa place.',
+  cadeau: 'Cadeau du jour',
+  cadeauTexte: (n: number): string => t('{n} {n|indice|indices} de plus !', { n }),
+});
+
+export const RANGS = traduire({
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: 'Gagne un niveau pour entrer dans le classement.',
+  doubler: (n: number, pseudo: string): string =>
+    t('Encore {n} {n|casse-tête|casse-têtes} pour doubler {pseudo}.', { n, pseudo }),
+  premier: 'Personne devant toi. Garde ta place !',
 });
 
 /** Dit ce qui a manqué, sans donner la solution. */

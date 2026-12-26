@@ -30,5 +30,19 @@
   "On allume la torche…": "A acender a lanterna…",
   "Réessayer": "Tentar de novo",
   "Retour": "Voltar",
-  "Le plateau": "O tabuleiro"
+  "Le plateau": "O tabuleiro",
+  "Classement": "Classificação",
+  "Semaine": "Semana",
+  "Toujours": "Sempre",
+  "Suite du classement": "Resto da classificação",
+  "Indice": "Dica",
+  "Tout est déjà à sa place.": "Já está tudo no lugar.",
+  "{n} {n|indice|indices} de plus !": "Mais {n} {n|dica|dicas}!",
+  "Gagne un niveau pour entrer dans le classement.": "Ganha um nível para entrar na classificação.",
+  "Encore {n} {n|casse-tête|casse-têtes} pour doubler {pseudo}.": "Mais {n} {n|quebra-cabeça|quebra-cabeças} para passar {pseudo}.",
+  "Les scores arrivent…": "Os pontos estão a chegar…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Os pontos não chegam. Verifica a ligação e volta.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Junta amigos no Popcorn Farm para os desafiar aqui.",
+  "Personne devant toi. Garde ta place !": "Ninguém à tua frente. Guarda o teu lugar!",
+  "Cadeau du jour": "Presente do dia"
 }

@@ -346,6 +346,34 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       );
     },
 
+    async enregistrerMachine(joueurId, finis, lundi) {
+      const { data, error } = await db.rpc('enregistrer_progression_machine', {
+        p_joueur: joueurId,
+        p_finis: finis,
+        p_lundi: lundi,
+      });
+      if (error) echec('enregistrer machine', error);
+      return Number(data);
+    },
+
+    async rangsMachineDe(ids) {
+      const { data, error } = await db
+        .from('machine_joueurs')
+        .select('joueur_id, finis, finis_semaine, lundi')
+        .in('joueur_id', ids);
+      if (error) echec('rangs machine', error);
+      return new Map(
+        (data ?? []).map((l) => [
+          l.joueur_id as string,
+          {
+            finis: Number(l.finis),
+            semaine: Number(l.finis_semaine),
+            lundi: l.lundi as string | null,
+          },
+        ]),
+      );
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,
