@@ -1,33 +1,50 @@
 {
- "contexte": "Sprite sheet for an original mobile game for 10 to 13 year-olds. Copy EXACTLY the drawing style of the reference sheets: hand painted cartoon, clean dark brown outlines of the same thickness, warm bright colours, soft shading. Six separate drawings on a perfectly flat pure magenta background (#FF00FF), arranged in a strict grid of 3 columns and 2 rows, each drawing big, complete, well apart from the others, far from the edges. No shadow on the ground, no text, no letters, no numbers, no frame, no magenta or purple in the drawings. Funny and cute, never scary. ",
+ "contexte": "Background picture for an ORIGINAL mobile game. The FIRST reference is the garden of the real game: an empty board seen from above at an angle. Repaint it as another world and keep EXACTLY its composition, to the pixel: the lawn trapeze in the same place with the same four corners and edges, the barn on the left, the hedge line with the broken fence on the right, same camera, same proportions, picture filled to the edges. The board itself stays PERFECTLY EMPTY and almost plain: no tiles, no checkerboard, no lines, no characters, no animals, no objects, no holes on it (the game draws them later). The SECOND reference only gives the colours and the mood of this world. Hand painted cartoon, clean dark outlines, warm colours. No text, no letters, no interface, no frame. ",
  "rendus": [
   {
-   "id": "PG-S10-train",
-   "ratio": "3:2",
+   "id": "PG-F-foret",
+   "ratio": "16:9",
    "references": [
-    "pg-equipe.png",
-    "pg-ennemis.png",
-    "piquou.png"
+    "pg-jardin.png",
+    "GV-M-foret.png"
    ],
-   "texte": "Top row, left to right: 1) a cheerful small toy steam LOCOMOTIVE seen exactly from the side, driving to the LEFT, red and yellow, two wheels, a little puff of steam, compact, almost square. 2) one empty open toy WAGON seen exactly from the side, brown wood with a yellow stripe and two wheels, wide and low, empty. 3) a small round earth BURROW seen a little from above: a dark brown oval hole with a crumbly earth rim and two tufts of grass, wide and flat.\nBottom row, left to right: 4) a cute MOLE with small round glasses seen from the front, upper body only (cut flat at the waist), friendly, holding a big popcorn with both paws. 5) the same mole, upper body only, offended and dizzy, glasses crooked, little stars over the head. 6) a small HOT-AIR BALLOON whose balloon is a red and white striped popcorn bucket full of popcorn, with a basket underneath in which sits the cute round green cactus of the last reference (pink flower on its head, smiling face), waving."
+   "texte": "WORLD: Autumn FOREST: the board is mossy olive green grass; around it orange, red and gold trees, mushrooms, fallen leaves, a hedge of bushes in autumn colours. No river: the game draws it."
   },
   {
-   "id": "PG-S11-surprises",
-   "ratio": "3:2",
+   "id": "PG-F-minuit",
+   "ratio": "16:9",
    "references": [
-    "pg-equipe.png",
-    "pg-ennemis.png"
+    "pg-jardin.png",
+    "GV-M-minuit.png"
    ],
-   "texte": "Top row, left to right: 1) a GIFT BOX, turquoise with a big yellow ribbon, hanging under a small colourful striped PARACHUTE. 2) the same gift box alone, closed, no parachute. 3) the sneaky FOX of the reference but with shiny GOLDEN fur, running fast to the LEFT, with an overfull sack on its back out of which popcorn falls, cheeky grin.\nBottom row, left to right: 4) the long haired beige FLUFFY GIANT guinea pig of the reference curled up into a perfectly ROUND FLUFFY BALL, seen from the side, only the nose and two happy eyes peeping out of the fur. 5) one giant yellow round corn KERNEL about to pop, glowing orange cracks, with a determined little face, round. 6) a big BURST of popcorn: a round explosion made of white popcorn, yellow stars and little clouds."
+   "texte": "WORLD: MIDNIGHT garden: deep blue night, big moon above, stars; the board is dark blue-green grass; paper lanterns glow on the barn and in the trees, fireflies, small glowing mushrooms outside the board."
   },
   {
-   "id": "PG-S12-pasteque",
-   "ratio": "3:2",
+   "id": "PG-F-neige",
+   "ratio": "16:9",
    "references": [
-    "pg-equipe.png",
-    "pg-ennemis.png"
+    "pg-jardin.png",
+    "GV-M-neige.png"
    ],
-   "texte": "Always the same gigantic round striped green WATERMELON with a small golden crown on top and a cute face on the front, same size and same position in each cell. Top row, left to right: 1) complete, proud and happy. 2) with ONE big bite missing on the right side showing the juicy pink-coral inside and black seeds, a bit surprised. 3) with THREE bites missing, worried.\nBottom row, left to right: 4) almost eaten, only a big slice with rind is left, crown askew, dizzy but still smiling. 5) a wooden round BOWLING-PIN style trophy: a golden round hay bale on a small wooden stand. 6) one triangular slice of watermelon with a cute smile."
+   "texte": "WORLD: SNOW: the board is smooth white and pale blue snow; pink dawn sky, snowy fir trees, snow on the red barn and on the hay, icicles, snowy hedge."
+  },
+  {
+   "id": "PG-F-volcan",
+   "ratio": "16:9",
+   "references": [
+    "pg-jardin.png",
+    "GV-M-volcan.png"
+   ],
+   "texte": "WORLD: VOLCANO: the board is smooth warm orange-brown earth; a friendly smoking volcano in the background, dark rocks instead of the hedge with a few glowing cracks, a barn of dark stone and red wood, small lava streams far away, warm sky."
+  },
+  {
+   "id": "PG-F-espace",
+   "ratio": "16:9",
+   "references": [
+    "pg-jardin.png",
+    "GV-M-espace.png"
+   ],
+   "texte": "WORLD: SPACE: the board is a smooth violet and turquoise mossy meadow floating in space; starry dark blue sky, ringed planet, crystals and small glowing plants instead of the hedge, the red barn with a small antenna and a round window."
   }
  ]
 }
