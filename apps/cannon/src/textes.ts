@@ -130,6 +130,46 @@ export const RANGS = traduire({
   premier: 'Personne devant toi. Garde ta place !',
 });
 
+export const DUELS = traduire({
+  duels: 'Duels',
+  attente: 'Tes duels arrivent…',
+  panne: 'Les duels ont besoin d’Internet. Vérifie ta connexion et reviens.',
+  version: 'Le jeu vient de changer. Ferme-le et rouvre-le pour jouer tes duels.',
+  jouer: 'Jouer',
+  attends: 'Attends',
+  defier: 'Défier',
+  voir: 'Voir',
+  revanche: 'Revanche',
+  toi: 'Toi',
+  debut: 'À toi de commencer !',
+  defi: 'Te défie. À toi !',
+  touche: 'A touché ta base. À toi !',
+  rate: 'A raté ta base. À toi !',
+  rejoue: 'Tu rejoues !',
+  vise: 'En train de viser',
+  fini: 'La cloche a sonné. Viens voir !',
+  absence: 'Pendant ton absence…',
+  reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
+  arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
+  sonCanon: 'Son canon est coincé ! Tu rejoues.',
+  regle: 'Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
+  contre: (pseudo: string): string => t('Contre {pseudo}', { pseudo }),
+  aLui: (pseudo: string): string => t('{pseudo} vise…', { pseudo }),
+  gagne: (pseudo: string): string => t('Tu as battu {pseudo} !', { pseudo }),
+  perdu: (pseudo: string): string => t('{pseudo} a gagné, cette fois.', { pseudo }),
+  score: (moi: number, lui: number): string => t('{moi} à {lui}', { moi, lui }),
+});
+
+/** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
+export const NEUF = traduire({
+  texte: 'Défie tes copains, chacun sa base ! Vous tirez à tour de rôle, quand vous voulez.',
+});
+export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
+  { image: 'canons/grand-tube', titre: 'Un duel' },
+  { image: 'heros/grand-mimou-joie', titre: 'Tes copains' },
+  { image: 'blocs/grand-cloche', titre: 'Ding dong !' },
+]);
+
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
 
 export const MOTS = traduire({
@@ -137,6 +177,7 @@ export const MOTS = traduire({
   coince: 'Ton canon est coincé ! Tu passes un tour.',
   coinces: 'Leur canon est coincé ! Tu rejoues.',
   gele: 'Canon gelé ! Tu rejoues.',
+  geleMoi: 'Ton canon est gelé ! Tu passes un tour.',
   repare: 'Chocolat a réparé un mur.',
   touche: 'Touche où il doit aller !',
   geste: 'Tire ton doigt en arrière, puis lâche.',

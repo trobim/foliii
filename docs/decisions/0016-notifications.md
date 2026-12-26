@@ -26,4 +26,4 @@ Date : 26 décembre 2026. Demandé par Fabio pour tout Foliii, pas pour un seul 
 
 - **Une mise à jour d'un jeu** : rien à faire, changer `nouveau` dans `packages/content/src/jeux.ts` suffit. Une phrase dans `NOUVEAUTES_EN_BREF` (même fichier) dit mieux que « Viens voir ! » ; l'enlever ou la changer à la mise à jour suivante.
 - **Un nouveau jeu** : son icône `apps/web/public/icones/jeu-<id>-192.png`. Avec `nouveau: 'sortie'`, il s'annonce « Nouveau jeu » ; tant qu'il est réservé aux testeurs, il attend.
-- **Un nouvel événement** : une phrase dans `MESSAGES_NOTIFICATIONS`, sa sorte dans `GENRE_DE`, et `prevenir` dans la route. « À toi de jouer » des duels à venir ira dans Amis.
+- **Un nouvel événement** : une phrase dans `MESSAGES_NOTIFICATIONS`, sa sorte dans `GENRE_DE`, et `prevenir` dans la route. Les duels de Popcorn Cannon (`defi`, `tir`, `duelFini`) sont dans Amis.

@@ -13,6 +13,7 @@ import {
   REBONDS,
   VITESSE,
 } from './reglages';
+import { cosinus, longueur, sinus } from './exact';
 import { milieuDe } from './relief';
 import type { Bloc, Camp, Obus, Partie, Visee } from './types';
 
@@ -31,8 +32,8 @@ export const vitesseMax = (a: Air): number =>
   VITESSE * Math.sqrt((1 + MONDES[a.niveau.monde].gravite) / 2);
 
 export function creerObus(a: Air, camp: Camp, pied: { x: number; y: number }, v: Visee): Obus {
-  const c = Math.cos(v.angle) * sens(camp);
-  const s = -Math.sin(v.angle);
+  const c = cosinus(v.angle) * sens(camp);
+  const s = -sinus(v.angle);
   const elan = vitesseMax(a) * v.force * OBUS[v.sorte].elan;
   return {
     sorte: v.sorte,
@@ -61,7 +62,7 @@ function normale(a: Air, x: number, y: number): [number, number] {
         nx -= dx;
         ny -= dy;
       }
-  const l = Math.hypot(nx, ny) || 1;
+  const l = longueur(nx, ny) || 1;
   return [nx / l, ny / l];
 }
 
@@ -84,7 +85,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
   if (montait && o.vy >= 0 && o.sorte === 'mortier') o.vx *= MORTIER_FREIN;
   if (o.sorte === 'grappe' && o.age > 0.35 && o.vy >= 0) return { quoi: 'ouvre' };
 
-  const l = Math.hypot(o.vx, o.vy) * dt * (dedans ? 0.55 : 1);
+  const l = longueur(o.vx, o.vy) * dt * (dedans ? 0.55 : 1);
   const n = Math.max(1, Math.ceil(l / 2));
   const dx = ((o.vx * dt) / n) * (dedans ? 0.55 : 1);
   const dy = ((o.vy * dt) / n) * (dedans ? 0.55 : 1);
@@ -115,7 +116,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     const dur = a.relief.lire(o.x, o.y);
     if (!dur) continue;
     if (o.fore > 0 && dur === 1) {
-      o.fore -= Math.hypot(dx, dy);
+      o.fore -= longueur(dx, dy);
       if (o.fore <= 0) return { quoi: 'roche' };
       if (i === n - 1) return { quoi: 'perce' };
       continue;
@@ -130,7 +131,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
         o.x += nx * 3 - dx;
         o.y += ny * 3 - dy;
         // Trop mou pour repartir : il éclate.
-        if (Math.hypot(o.vx, o.vy) > 45) return { quoi: 'rebond' };
+        if (longueur(o.vx, o.vy) > 45) return { quoi: 'rebond' };
       }
     }
     return { quoi: 'roche' };
@@ -154,7 +155,7 @@ export function debutDeCourbe(
       const { x, y } = o;
       const c = voler(a, o);
       if (c) return trace;
-      loin += Math.hypot(o.x - x, o.y - y) || 9;
+      loin += longueur(o.x - x, o.y - y) || 9;
     }
     trace.push({ x: o.x, y: o.y });
   }

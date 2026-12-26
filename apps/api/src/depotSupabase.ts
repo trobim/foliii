@@ -11,6 +11,7 @@ import {
 } from '@foliii/protocol';
 import type {
   AmitieLigne,
+  DuelCannonLigne,
   AttenteLigne,
   AvisLigne,
   ClassementLigne,
@@ -46,6 +47,28 @@ const SAUVEGARDES = [
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
 const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
+
+const COLONNES_DUEL =
+  'joueur_a, joueur_b, victoires_a, victoires_b, numero, version, tour, a_voir, dernier, change_le, present_a, present_b, revision';
+function duelDe(l: Record<string, unknown>): DuelCannonLigne {
+  const instant = (x: unknown) => (x ? Date.parse(x as string) : 0);
+  return {
+    a: l.joueur_a as string,
+    b: l.joueur_b as string,
+    victoiresA: Number(l.victoires_a),
+    victoiresB: Number(l.victoires_b),
+    numero: Number(l.numero),
+    version: Number(l.version),
+    donnees: l.donnees ?? null,
+    tour: l.tour as string | null,
+    aVoir: l.a_voir as string | null,
+    dernier: l.dernier as string,
+    changeLe: instant(l.change_le),
+    presentA: instant(l.present_a),
+    presentB: instant(l.present_b),
+    revision: Number(l.revision),
+  };
+}
 
 /** Instant renvoyé par la base → ISO 8601 en UTC (`…Z`). */
 const iso = (x: string) => new Date(x).toISOString();
@@ -507,6 +530,70 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       });
       if (error) echec('enregistrer cannon', error);
       return data === true;
+    },
+
+    async listerDuelsCannon(joueurId) {
+      const { data, error } = await db
+        .from('cannon_duels')
+        .select(COLONNES_DUEL)
+        .or(`joueur_a.eq.${joueurId},joueur_b.eq.${joueurId}`);
+      if (error) echec('lister les duels', error);
+      return (data ?? []).map((l) => duelDe(l));
+    },
+
+    async lireDuelCannon(x, y) {
+      const { a, b } = paire(x, y);
+      const { data, error } = await db
+        .from('cannon_duels')
+        .select(`${COLONNES_DUEL}, donnees`)
+        .eq('joueur_a', a)
+        .eq('joueur_b', b)
+        .maybeSingle();
+      if (error) echec('lire un duel', error);
+      return data && duelDe(data);
+    },
+
+    async ecrireDuelCannon(l) {
+      const ligne = {
+        victoires_a: l.victoiresA,
+        victoires_b: l.victoiresB,
+        numero: l.numero,
+        version: l.version,
+        donnees: l.donnees,
+        tour: l.tour,
+        a_voir: l.aVoir,
+        dernier: l.dernier,
+        change_le: new Date(l.changeLe).toISOString(),
+        revision: l.revision + 1,
+      };
+      if (l.revision === 0) {
+        const { error } = await db
+          .from('cannon_duels')
+          .insert({ ...ligne, joueur_a: l.a, joueur_b: l.b });
+        // L'autre joueur l'a créé au même instant.
+        if (error?.code === '23505') return false;
+        if (error) echec('créer un duel', error);
+        return true;
+      }
+      const { data, error } = await db
+        .from('cannon_duels')
+        .update(ligne)
+        .eq('joueur_a', l.a)
+        .eq('joueur_b', l.b)
+        .eq('revision', l.revision)
+        .select('revision');
+      if (error) echec('écrire un duel', error);
+      return (data ?? []).length === 1;
+    },
+
+    async noterPresenceDuelCannon(joueurId, autreId, le) {
+      const { a, b } = paire(joueurId, autreId);
+      const { error } = await db
+        .from('cannon_duels')
+        .update({ [joueurId === a ? 'present_a' : 'present_b']: le.toISOString() })
+        .eq('joueur_a', a)
+        .eq('joueur_b', b);
+      if (error) echec('présence au duel', error);
     },
 
     async rangsCannonDe(ids) {

@@ -1,4 +1,5 @@
-import { construire } from './base';
+import { colonne, construire } from './base';
+import { longueur } from './exact';
 import { Hasard } from './hasard';
 import {
   BLOC,
@@ -25,15 +26,17 @@ export const autre = (c: Camp): Camp => (c === 0 ? 1 : 0);
 
 export function creerPartie(
   niveau: Niveau,
-  equipe: Heros[],
+  equipes: [Heros[], Heros[]],
   puissance: [number, number] = [0, 0],
 ): Partie {
   const hasard = new Hasard(niveau.graine);
   const relief = creerRelief(niveau, hasard);
   let id = 0;
   const suivant = (): number => ++id;
-  const a = construire(0, niveau.bases[0], hasard, suivant);
-  const b = construire(1, niveau.bases[1], hasard, suivant);
+  // En duel, les deux bases ont exactement les mêmes blocs.
+  const tirage = (): Hasard => (niveau.duel ? new Hasard(niveau.graine + 7) : hasard);
+  const a = construire(0, niveau.bases[0], tirage(), suivant);
+  const b = construire(1, niveau.bases[1], tirage(), suivant);
   const cx = milieuDe(niveau);
   const champignons: Champignon[] =
     niveau.monde === 'jungle'
@@ -49,7 +52,7 @@ export function creerPartie(
     blocs: [...a.blocs, ...b.blocs],
     canons: [a.canon, b.canon],
     champignons,
-    equipe,
+    equipes,
     puissance,
     munitions: [{ ...niveau.munitions[0] }, { ...niveau.munitions[1] }],
     obus: [],
@@ -83,10 +86,8 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
   const c = p.canons[camp];
   const o = creerObus(p, camp, c, { ...v, force: Math.min(1, v.force) });
   p.tirs[camp]++;
-  if (camp === 0) {
-    o.feu = p.equipe.includes('mimou');
-    o.glace = p.equipe.includes('poupi') && p.tirs[0] % GLACE_TOUS_LES === 0;
-  }
+  o.feu = p.equipes[camp].includes('mimou');
+  o.glace = p.equipes[camp].includes('poupi') && p.tirs[camp] % GLACE_TOUS_LES === 0;
   c.abri = false;
   p.obus.push(o);
   p.phase = 'vol';
@@ -98,9 +99,9 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
 export function guider(p: Partie, x: number, y: number): boolean {
   const o = p.obus.find((u) => u.guide && p.phase === 'vol');
   if (!o) return false;
-  const l = Math.hypot(x - o.x, y - o.y);
+  const l = longueur(x - o.x, y - o.y);
   if (l < 6) return false;
-  const v = Math.max(170, Math.hypot(o.vx, o.vy));
+  const v = Math.max(170, longueur(o.vx, o.vy));
   o.vx = ((x - o.x) / l) * v;
   o.vy = ((y - o.y) / l) * v;
   o.guide = false;
@@ -134,7 +135,7 @@ function exploser(p: Partie, o: Obus): void {
   p.faits.push({ quoi: 'boum', x: o.x, y: o.y, r, feu: o.feu, glace: o.glace });
   p.relief.creuser(o.x, o.y, r * MONDES[p.niveau.monde].creuse);
   const loin = (b: Bloc): number =>
-    Math.hypot(Math.max(b.x - o.x, 0, o.x - b.x - BLOC), Math.max(b.y - o.y, 0, o.y - b.y - BLOC));
+    longueur(Math.max(b.x - o.x, 0, o.x - b.x - BLOC), Math.max(b.y - o.y, 0, o.y - b.y - BLOC));
   const touches = p.blocs.map((b) => ({ b, d: loin(b) })).filter(({ d }) => d <= r);
   const pres = Math.min(...touches.map(({ d }) => d));
   for (const { b, d } of touches) {
@@ -144,11 +145,11 @@ function exploser(p: Partie, o: Obus): void {
   }
   for (const c of p.canons)
     if (c.camp !== o.camp) {
-      const d = Math.hypot(c.x - o.x, c.y - 8 - o.y);
+      const d = longueur(c.x - o.x, c.y - 8 - o.y);
       if (d < r + 5) bloquer(p, c.camp, false);
       else if (o.glace && d < 90) bloquer(p, c.camp, true);
     }
-  p.champignons = p.champignons.filter((c) => Math.hypot(c.x - o.x, c.y + 12 - o.y) > r);
+  p.champignons = p.champignons.filter((c) => longueur(c.x - o.x, c.y + 12 - o.y) > r);
 }
 
 /** Les blocs et les canons posés sur rien descendent. Vrai tant que quelque chose bouge. */
@@ -226,17 +227,17 @@ function tomber(p: Partie, dt: number): boolean {
 }
 
 /** Chocolat remet un bloc fêlé d'aplomb, ou en repose un. */
-function reparer(p: Partie): void {
-  const miens = p.blocs.filter((b) => b.camp === 0);
+function reparer(p: Partie, camp: Camp): void {
+  const miens = p.blocs.filter((b) => b.camp === camp);
   const fele = miens.find((b) => b.pv < PV[b.matiere]);
   if (fele) fele.pv++;
-  else if (miens.length < p.depart[0]) {
-    const canon = Math.round(p.canons[0].x - BLOC / 2);
-    // La colonne la plus basse, du côté des renards d'abord ; jamais sous le canon.
-    const xs = Array.from(
-      { length: p.niveau.bases[0].colonnes },
-      (_, i) => 22 + (p.niveau.bases[0].colonnes - 1 - i) * BLOC,
-    ).filter((x) => x !== canon);
+  else if (miens.length < p.depart[camp]) {
+    const canon = Math.round(p.canons[camp].x - BLOC / 2);
+    // La colonne la plus basse, du côté de l'autre base d'abord ; jamais sous le canon.
+    const { colonnes } = p.niveau.bases[camp];
+    const xs = Array.from({ length: colonnes }, (_, i) => colonne(camp, colonnes - 1 - i)).filter(
+      (x) => x !== canon,
+    );
     const haut = (x: number): number =>
       Math.min(
         p.relief.sommet(x, BLOC, 60),
@@ -245,7 +246,7 @@ function reparer(p: Partie): void {
     const x = xs.reduce((m, v) => (haut(v) > haut(m) ? v : m));
     p.blocs.push({
       id: p.prochainId++,
-      camp: 0,
+      camp,
       matiere: 'bois',
       x,
       y: haut(x) - BLOC,
@@ -253,10 +254,10 @@ function reparer(p: Partie): void {
       depuis: null,
       pv: 1,
     });
-    p.faits.push({ quoi: 'repare', camp: 0, x: x + BLOC / 2, y: haut(x) });
+    p.faits.push({ quoi: 'repare', camp, x: x + BLOC / 2, y: haut(x) });
     return;
   } else return;
-  p.faits.push({ quoi: 'repare', camp: 0, x: fele.x + BLOC / 2, y: fele.y + BLOC / 2 });
+  p.faits.push({ quoi: 'repare', camp, x: fele.x + BLOC / 2, y: fele.y + BLOC / 2 });
 }
 
 function passerLaMain(p: Partie): void {
@@ -273,8 +274,9 @@ function passerLaMain(p: Partie): void {
     c.abri = true;
     p.tour = autre(p.tour);
   }
-  if (p.tour === 0 && p.equipe.includes('chocolat') && p.tirs[0] % REPARE_TOUS_LES === 0)
-    reparer(p);
+  const tirs = p.tirs[p.tour];
+  if (p.equipes[p.tour].includes('chocolat') && tirs > 0 && tirs % REPARE_TOUS_LES === 0)
+    reparer(p, p.tour);
   soufflerVent(p);
   p.phase = 'vise';
   p.faits.push({ quoi: 'tour', camp: p.tour });

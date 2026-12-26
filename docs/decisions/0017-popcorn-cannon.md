@@ -19,6 +19,14 @@ Deux bases face à face, une montagne entre les deux. Chacun tire à son tour, p
 - Les obus se rangent sur la terre, sous les bases, pour ne jamais cacher le jeu.
 - Liens d'essai, sans sauvegarde : `/cannon/?tout`, `/cannon/?niveau=9`, `/cannon/?niveau=9&robot`.
 
-## Pas encore
+## Les duels entre amis
 
-Les duels entre copains. Les étoiles et les achats viennent du navigateur, comme dans les autres jeux (voir 0006) : sans importance seul, à vérifier côté serveur avant les duels.
+Première mise à jour, montrée à Fabio en images puis construite (26 décembre 2026).
+
+- **Règles** : entre amis seulement ; un tir chacun, tout de suite ou demain ; celui qui défie commence ; deux bases aux blocs identiques et les mêmes obus ; chacun amène les deux amis de sa base ; ni pièces ni améliorations ne comptent. Trois jours sans tir : le duel s'arrête et personne ne perd. Une ligne par paire d'amis garde le score.
+- **Un duel est une graine, deux équipes et une liste de tirs.** Chaque appareil et le serveur le rejouent (`src/regles/duel.ts`) et arrivent au même point. Pour ça, les règles n'emploient que des calculs identiques dans tous les navigateurs (`src/regles/exact.ts` : pas de `Math.sin`, `Math.hypot` ni `**`, un test le vérifie). **Changer une règle qui change un tir oblige à augmenter `VERSION_DUEL`** : un test le rappelle ; les duels en cours s'arrêtent alors, sans perdant.
+- **Le serveur fait foi** : il rejoue le duel à chaque tir (environ 5 ms par tir) et dit si le tir est permis, à qui c'est et qui a gagné. D'où la dépendance de `apps/api` vers `@foliii/cannon/regles`. Les étoiles et les achats, eux, viennent toujours du navigateur comme dans les autres jeux (voir 0006) : ils ne comptent pas en duel.
+- **En direct sans canal en direct** : pendant que l'ami joue, l'écran demande des nouvelles toutes les 4 secondes (10 après trois minutes). Qui a le duel sous les yeux ne reçoit pas de notification.
+- **Chacun se voit à gauche** : le joueur du camp 1 a tout l'écran en miroir, les règles ne changent pas.
+- Un tir part dès qu'on lâche et reste sur l'appareil jusqu'à la réponse : fermer le jeu ne permet pas de recommencer un tir raté. Seul le piment attend d'avoir été guidé.
+- La fin d'un duel se montre à celui qui ne l'a pas encore vue, même si l'autre a déjà lancé la revanche (`fin`).

@@ -14,6 +14,26 @@ import type {
 } from '@foliii/protocol';
 import type { ClesVapid } from './pousse.ts';
 
+/** Le duel de deux amis dans Popcorn Cannon (a < b), et leur score. */
+export interface DuelCannonLigne {
+  a: string;
+  b: string;
+  victoiresA: number;
+  victoiresB: number;
+  numero: number;
+  version: number;
+  donnees: unknown;
+  /** Qui doit tirer ; null : aucun duel en cours. */
+  tour: string | null;
+  /** Qui n'a pas encore vu la fin. */
+  aVoir: string | null;
+  dernier: string;
+  changeLe: number;
+  presentA: number;
+  presentB: number;
+  revision: number;
+}
+
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
  * par supabase-js avec la clé secrète ; les tests utilisent un faux dépôt en mémoire.
@@ -335,6 +355,14 @@ export interface Depot {
   ): Promise<boolean>;
   /** Qui n'a jamais joué est absent. */
   rangsCannonDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
+  /** Tous les duels du joueur (sans leurs tirs : `donnees` y est nul). */
+  listerDuelsCannon(joueurId: string): Promise<DuelCannonLigne[]>;
+  /** Le duel de ces deux joueurs, dans n'importe quel ordre. */
+  lireDuelCannon(x: string, y: string): Promise<DuelCannonLigne | null>;
+  /** Range la ligne si sa révision n'a pas bougé (0 : pas encore de ligne). false : à relire. */
+  ecrireDuelCannon(l: DuelCannonLigne): Promise<boolean>;
+  /** Le joueur a ce duel sous les yeux : inutile de lui envoyer une notification. */
+  noterPresenceDuelCannon(joueurId: string, autreId: string, le: Date): Promise<void>;
 
   /* ---------- Popcorn Machine (migration 20261226100000_machine.sql) ---------- */
 

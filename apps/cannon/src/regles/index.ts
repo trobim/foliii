@@ -1,4 +1,6 @@
 export * from './base';
+export * from './duel';
+export * from './exact';
 export * from './hasard';
 export * from './niveaux';
 export * from './partie';

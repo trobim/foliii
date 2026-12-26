@@ -21,19 +21,29 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
 /** Moi, c'est Popcorn ; à chaque copain le sien, le même dans les deux onglets. */
 function herosDe({ pseudo, moi }: { pseudo: string; moi: boolean }, lignes: Lignes): Heros {
   if (moi) return 'popcorn';
-  const copains = lignes.filter((l) => !l.moi).map((l) => l.pseudo);
+  return herosDuCopain(
+    pseudo,
+    lignes.filter((l) => !l.moi).map((l) => l.pseudo),
+  );
+}
+/** Le même dans le classement et dans les duels. */
+export function herosDuCopain(pseudo: string, copains: readonly string[]): Heros {
   const autres = HEROS.filter((h) => h !== 'popcorn');
-  return autres[copains.sort().indexOf(pseudo) % autres.length]!;
+  return autres[[...copains].sort().indexOf(pseudo) % autres.length]!;
 }
 
-const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
+export const element = <K extends keyof HTMLElementTagNameMap>(
+  nom: K,
+  classe: string,
+  texte = '',
+) => {
   const e = document.createElement(nom);
   e.className = classe;
   // Les pseudos sont écrits par des joueurs : jamais de HTML.
   e.textContent = texte;
   return e;
 };
-const dessin = (nom: Parameters<typeof adresse>[0], classe: string): HTMLImageElement => {
+export const dessin = (nom: Parameters<typeof adresse>[0], classe: string): HTMLImageElement => {
   const img = element('img', classe);
   img.src = adresse(nom);
   img.alt = '';

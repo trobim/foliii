@@ -102,6 +102,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Règles pures : `apps/cannon/src/regles/reglages.ts` (tous les chiffres), `apps/cannon/src/regles/partie.ts` (tours, explosions, blocs qui tombent), `apps/cannon/src/regles/vol.ts` (trajectoires), `apps/cannon/src/regles/relief.ts` (montagnes et trous), `apps/cannon/src/regles/tireur.ts` (comment visent les renards), `apps/cannon/src/regles/niveaux.ts` (chaque niveau sort de son numéro), `apps/cannon/src/regles/progression.ts` (pièces, achats).
 - Écran : `apps/cannon/src/main.ts` (écrans, fenêtres), `apps/cannon/src/ecrans.ts` (carte, base), `apps/cannon/src/jeu/scene.ts` (combat, gestes), `apps/cannon/src/jeu/terrain.ts` (relief en couleurs), `apps/cannon/src/textes.ts`. Images : `tools/cannon/decouper.py`, obus : `tools/cannon/obus.py`.
 - Compte et classement : `apps/cannon/src/compte.ts`, `apps/cannon/src/classement.ts`, `apps/cannon/src/cadeau.ts`, `packages/protocol/src/cannon.ts`, `apps/api/src/routes/cannon.ts`, `supabase/migrations/20261226200000_cannon.sql`. Carte de la page des jeux : `tools/cannon/portail.py`.
+- Duels entre amis : `apps/cannon/src/regles/duel.ts` (rejouer un duel), `apps/cannon/src/regles/exact.ts` (calculs identiques partout), `apps/cannon/src/duels.ts` (liste, envoi des tirs), `apps/api/src/routes/duelsCannon.ts`, `supabase/migrations/20261226220000_cannon_duels.sql`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0017-popcorn-cannon.md`.
 
 ## Cadeau du jour (commun à tous les jeux)

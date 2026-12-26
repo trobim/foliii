@@ -29,6 +29,7 @@ const SANS_LIMITE = 1000;
 const ENTRE_TOURNEES_MS = 4 * 60 * 1000;
 
 const COURRIER = `/farm/${ANCRES_NOTIFICATIONS.courrier}`;
+const DUELS = `/cannon/${ANCRES_NOTIFICATIONS.duels}`;
 const MESSAGES = `/${ANCRES_NOTIFICATIONS.messages}`;
 
 const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
@@ -42,6 +43,9 @@ const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
   sortie: 'nouveau',
   record: 'records',
   cadeauJour: 'cadeau',
+  defi: 'amis',
+  tir: 'amis',
+  duelFini: 'amis',
 };
 const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   cadeauAmi: COURRIER,
@@ -52,6 +56,9 @@ const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   cadeauAdmin: MESSAGES,
   record: `/${ANCRES_NOTIFICATIONS.champions}`,
   cadeauJour: '/',
+  defi: DUELS,
+  tir: DUELS,
+  duelFini: DUELS,
 };
 
 export const cles = (deps: Deps) => deps.depot.clesNotifications(nouvellesCles);

@@ -87,6 +87,8 @@ export interface Niveau {
   /** Ampleur des erreurs des renards, au premier tir. */
   erreur: number;
   chef: boolean;
+  /** Deux joueurs face à face, à égalité. */
+  duel?: boolean;
 }
 export type Munitions = Partial<Record<Sorte, number>>;
 export type Fait =
@@ -106,7 +108,8 @@ export interface Partie {
   blocs: Bloc[];
   canons: [Canon, Canon];
   champignons: Champignon[];
-  equipe: Heros[];
+  /** Qui aide chaque camp ; personne, chez les renards. */
+  equipes: [Heros[], Heros[]];
   /** Puissance du canon amélioré, par camp. */
   puissance: [number, number];
   munitions: [Munitions, Munitions];
