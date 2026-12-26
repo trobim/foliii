@@ -2,7 +2,7 @@
 
     python3 tools/guard/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S9).
+Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S12).
 Demande numpy, Pillow et scipy.
 """
 
@@ -16,6 +16,8 @@ from scipy import ndimage
 SOURCE, RACINE = Path(sys.argv[1]), Path(sys.argv[2])
 IMAGES = RACINE / "apps/guard/src/images"
 PORTAIL = RACINE / "apps/web/src/ui/images"
+# Largeur de la lueur autour du gros grain, en points de sa planche.
+LUEUR = 27
 IMAGES.mkdir(parents=True, exist_ok=True)
 
 
@@ -109,13 +111,41 @@ planche(
     ["popcorn-joie", "popcorn-assis", "medaille", "rocher", "nuage", "coeur"],
     cotes={"medaille": 200, "rocher": 200},
 )
-(IMAGES / "coeur.webp").unlink()  # dessiné, pas utilisé
+planche(
+    "PG-S10-train",
+    ["loco", "wagon", "terrier", "taupe", "taupe-oups", "ballon"],
+    cotes={"terrier": 260, "ballon": 400},
+)
+planche(
+    "PG-S11-surprises",
+    ["parachute", "cadeau", "renard-dore", "touffe", "petard", "eclat"],
+    cotes={"cadeau": 200, "petard": 220, "eclat": 360},
+)
+planche(
+    "PG-S12-pasteque",
+    ["pasteque", "pasteque-2", "pasteque-3", "pasteque-4", "trophee", "tranche"],
+    cotes={"pasteque": 520, "pasteque-2": 520, "pasteque-3": 520, "pasteque-4": 520},
+)
+# La lueur du gros grain s'est mêlée au magenta : on s'arrête à son contour.
+grain = np.asarray(tout["petard"]).copy()
+plein = ndimage.binary_fill_holes(grain[..., 3] > 60)
+grain[..., 3] = 255 * ndimage.binary_erosion(plein, iterations=LUEUR)
+tout["petard"] = cadrer(Image.fromarray(grain, "RGBA"))
+ecrire(tout["petard"], "petard", 220)
+for n in ("coeur", "trophee"):
+    (IMAGES / f"{n}.webp").unlink()  # dessinés, pas utilisés
 tout["boss"] = cadrer(detourer("PG-S8-boss"))
 ecrire(tout["boss"], "boss", 640)
 logo = cadrer(detourer("PG-S7-logo"))
 ecrire(logo, "logo", 760)
 jardin = Image.open(SOURCE / "PG-S6-jardin.png").convert("RGB")
 ecrire(jardin, "jardin", 1376, qualite=84)
+# La pastèque se garde des deux côtés : la haie de droite, en miroir à la place de la grange.
+droite = jardin.crop((688, 0, 1376, 768))
+ouvert = Image.new("RGB", (1376, 768))
+ouvert.paste(droite.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
+ouvert.paste(droite, (688, 0))
+ecrire(ouvert, "jardin-ouvert", 1376, qualite=84)
 
 
 # --- Page des jeux : la scène de Popcorn Guard, montée avec les dessins du jeu -------------------

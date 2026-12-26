@@ -33,6 +33,8 @@ import { NOUVEAUTES } from '../textes';
 const TOUS: Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const niveau = (arrivees: Arrivee[], plus: Partial<Niveau> = {}): Niveau => ({
   numero: 1,
+  genre: 'garde',
+  imprevus: [],
   surprise: 'aucune',
   ambiance: 'jour',
   rochers: [],

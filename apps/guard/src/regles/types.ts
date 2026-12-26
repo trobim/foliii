@@ -2,7 +2,17 @@
 export type Defenseur = 'mais' | 'bebe' | 'geant' | 'mimou' | 'chocolat' | 'popcorn';
 /** Ceux qui veulent le foin. */
 export type Ennemi =
-  'carotte' | 'robot' | 'renard' | 'pot' | 'traineau' | 'geante' | 'carottine' | 'boss';
+  'carotte' | 'robot' | 'renard' | 'pot' | 'traineau' | 'geante' | 'carottine' | 'boss' | 'taupe';
+/** Les sortes de niveau : garder la grange, ou une épreuve qui se joue tout autrement. */
+export type Genre = 'garde' | 'quilles' | 'train' | 'pasteque' | 'cache';
+/** Ce qui roule : une botte rebondit, Grosse Touffe traverse tout, le gros grain éclate. */
+export type Boulet = 'botte' | 'touffe' | 'petard';
+/** Ce qui attend dans le petit train, ou dans la file du bowling. */
+export type Colis = Defenseur | Boulet;
+/** Ce qui peut arriver au milieu d'un niveau. */
+export type Imprevu = 'vent' | 'cadeau' | 'dore';
+/** Ce que Piquou a mis dans son cadeau. */
+export type Contenu = 'popcorn' | 'lianes' | 'bottes';
 export type Surprise =
   'aucune' | 'brume' | 'rochers' | 'carottes' | 'renards' | 'aspirateurs' | 'pluie';
 export type Ambiance = 'jour' | 'soir' | 'nuit' | 'neige';
@@ -12,9 +22,14 @@ export interface Arrivee {
   readonly t: number;
   readonly qui: Ennemi;
   readonly rang: number;
+  /** Il vient de la gauche et marche vers la droite (la pastèque géante). */
+  readonly gauche?: true;
+  /** La colonne de son terrier (cache-cache). */
+  readonly col?: number;
 }
 export interface Niveau {
   readonly numero: number;
+  readonly genre: Genre;
   readonly surprise: Surprise;
   readonly ambiance: Ambiance;
   /** Cases où l'on ne peut rien poser (`rang * COLONNES + colonne`). */
@@ -23,6 +38,7 @@ export interface Niveau {
   readonly arrivees: readonly Arrivee[];
   /** Les moments où une grosse vague est annoncée. */
   readonly vagues: readonly number[];
+  readonly imprevus: readonly { readonly t: number; readonly quoi: Imprevu }[];
 }
 
 export interface Garde {
@@ -54,13 +70,33 @@ export interface Intrus {
   bond: number;
   /** Il pousse un défenseur en ce moment. */
   pousse: boolean;
-  /** Le boss crache un petit de temps en temps. */
+  /** Le boss crache un petit de temps en temps ; au cache-cache, le temps qu'il reste dehors. */
   attente: number;
+  /** Secondes depuis qu'il est là. */
+  sorti: number;
+  /** 1 : il marche vers la droite ; -1 : vers la gauche, comme presque toujours. */
+  sens: 1 | -1;
 }
 export interface Pepin {
   readonly id: number;
   readonly rang: number;
+  readonly sens: 1 | -1;
   x: number;
+}
+/** Un colis du petit train ou de la file du bowling. */
+export interface Wagon {
+  readonly id: number;
+  readonly qui: Colis;
+}
+export interface Boule {
+  readonly id: number;
+  readonly qui: Boulet;
+  x: number;
+  /** En rangs, entre 0 et RANGS : une botte part en biais quand elle touche quelqu'un. */
+  y: number;
+  vy: number;
+  /** Ceux qu'elle a déjà bousculés. */
+  touches: number[];
 }
 /** Un popcorn posé dans l'herbe, à toucher. */
 export interface Grain {
@@ -92,6 +128,19 @@ export type Evenement =
   | { quoi: 'miam'; garde: number; x: number }
   | { quoi: 'rentre'; garde: Garde }
   | { quoi: 'botte'; rang: number }
+  | { quoi: 'lance'; boule: number }
+  | { quoi: 'eclate'; x: number; y: number }
+  | { quoi: 'croque'; intrus: Intrus; reste: number }
+  | { quoi: 'tape'; intrus: Intrus }
+  | { quoi: 'file'; intrus: Intrus; vole: number | null }
+  | { quoi: 'oups'; intrus: Intrus }
+  | { quoi: 'merci'; intrus: Intrus }
+  | { quoi: 'vent' }
+  | { quoi: 'cadeau' }
+  | { quoi: 'colis' }
+  | { quoi: 'ouvert'; contenu: Contenu; x: number; y: number }
+  | { quoi: 'dore' }
+  | { quoi: 'pris'; x: number; rang: number }
   | { quoi: 'vague'; derniere: boolean }
   | { quoi: 'fin' };
 
@@ -105,7 +154,24 @@ export interface Partie {
   intrus: Intrus[];
   pepins: Pepin[];
   grains: Grain[];
+  /** Cinq bottes de foin : autant de vies, dans toutes les sortes de niveau. */
   bottes: Botte[];
+  boules: Boule[];
+  /** Le petit train, ou la file du bowling. */
+  wagons: Wagon[];
+  prochainWagon: number;
+  attenteWagon: number;
+  /** Un cran par échec de suite, là où le popcorn n'achète rien. */
+  aide: number;
+  /** Cache-cache : ceux qu'on a laissés filer depuis la dernière botte volée. */
+  rates: number;
+  prochainImprevu: number;
+  /** Secondes de vent restantes. */
+  vent: number;
+  /** Le cadeau de Piquou, en cases ; il s'envole s'il attend trop. */
+  cadeau: { x: number; y: number; reste: number } | null;
+  /** Le renard doré, et combien de fois on peut encore le toucher. */
+  dore: { x: number; readonly rang: number; coups: number } | null;
   prochaine: number;
   prochaineVague: number;
   prochainGrain: number;

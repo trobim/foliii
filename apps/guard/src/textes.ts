@@ -1,14 +1,17 @@
 import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
-import type { Defenseur, Monde, Surprise } from './regles';
+import type { Colis, Genre, Monde, Surprise } from './regles';
 
-export const NOMS: Readonly<Record<Defenseur, string>> = traduire({
+export const NOMS: Readonly<Record<Colis, string>> = traduire({
   mais: 'Maïs',
   bebe: 'Bébé',
   geant: 'Grosse Touffe',
   mimou: 'Mimou',
   chocolat: 'Chocolat',
   popcorn: 'Popcorn',
+  botte: 'Botte de foin',
+  touffe: 'Grosse Touffe en pleine course',
+  petard: 'Gros grain',
 });
 
 export interface Nouveaute {
@@ -73,14 +76,14 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = tradui
       texte: 'Il tient trois rangs et crache des petits. Tous ensemble !',
     },
   ],
-  6: [
+  7: [
     {
       image: 'pot',
       titre: 'Casque obligatoire',
-      texte: 'Il faut d’abord casser son pot. À partir d’ici, les niveaux ne finissent jamais.',
+      texte: 'Il faut d’abord casser son pot.',
     },
   ],
-  7: [
+  9: [
     {
       image: 'traineau',
       titre: 'L’aspirateur-traîneau',
@@ -94,6 +97,30 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = tradui
       texte: 'Elle porte ses petits sur les épaules. Devine qui continue sans elle ?',
     },
   ],
+});
+
+/** Les épreuves, expliquées la première fois qu'on en rencontre une. */
+export const EPREUVES: Readonly<Record<Exclude<Genre, 'garde'>, Nouveaute>> = traduireListe({
+  quilles: {
+    image: 'botte',
+    titre: 'Bowling de foin',
+    texte: 'Touche un rang : la première boule de la file y roule. Renverse tout le monde !',
+  },
+  train: {
+    image: 'loco',
+    titre: 'Le petit train',
+    texte: 'Pas de popcorn à compter. Prends qui arrive dans un wagon et pose-le au jardin.',
+  },
+  pasteque: {
+    image: 'pasteque',
+    titre: 'La pastèque géante',
+    texte: 'Ils arrivent des deux côtés pour la croquer. Garde la gauche et la droite.',
+  },
+  cache: {
+    image: 'taupe',
+    titre: 'Cache-cache',
+    texte: 'Touche ceux qui sortent des terriers. Mais pas la taupe : elle est de ton côté.',
+  },
 });
 
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
@@ -136,9 +163,18 @@ export const MOTS = traduire({
   boss: 'Le Méga-Aspi !',
   botte: 'La botte de foin !',
   cher: 'Pas assez de popcorn',
+  vent: 'Coup de vent !',
+  cadeau: 'Un cadeau de Piquou ! Touche-le.',
+  dore: 'Le renard doré ! Touche-le vite.',
   perdu: 'Le foin est parti !',
   encore: 'On le récupère à la prochaine.',
-  cadeau: (n: number): string => t('Tiens, {n} popcorns en plus pour la prochaine.', { n }),
+  enPlus: (n: number): string => t('Tiens, {n} popcorns en plus pour la prochaine.', { n }),
+  aide: 'La prochaine fois, on te donne un coup de patte.',
+  pastequePerdue: 'Il ne reste que les pépins !',
+  pasteque: (n: number): string =>
+    n === 5
+      ? t('Personne n’a croqué ta pastèque.')
+      : t('Il reste {n} {n|morceau|morceaux} de pastèque sur 5.', { n }),
   cadeauDuJour: (n: number): string => t('Cadeau du jour : {n} popcorns de plus !', { n }),
   bottes: (n: number): string =>
     n === 5

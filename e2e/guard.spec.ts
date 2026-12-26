@@ -8,6 +8,11 @@ type Fenetre = Window & {
   popcornGuard: {
     partie: {
       t: number;
+      battus: number;
+      boules: { y: number }[];
+      wagons: { id: number }[];
+      intrus: { qui: string; rang: number; x: number }[];
+      cadeau: { x: number; y: number; reste: number } | null;
       popcorn: number;
       grains: { x: number; y: number }[];
       gardes: { qui: string; rang: number; col: number }[];
@@ -78,9 +83,9 @@ test('Popcorn Guard : le menu et la pause', async ({ page }) => {
   await page.screenshot({ path: 'test-results/guard-menu.png' });
   await bouton(page, 'Fermer').click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await page.goto('/guard/?niveau=9');
+  await page.goto('/guard/?niveau=13');
   await bouton(page, 'Pause').click();
-  await expect(page.getByRole('dialog')).toContainText('Niveau 9');
+  await expect(page.getByRole('dialog')).toContainText('Niveau 13');
   await page.screenshot({ path: 'test-results/guard-pause.png' });
   await bouton(page, 'Reprendre').click();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -119,7 +124,7 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
   page,
 }) => {
   const tourner = page.getByText('Tourne ton téléphone, le foin t’attend.');
-  await page.goto('/guard/?niveau=9');
+  await page.goto('/guard/?niveau=13');
   await expect(bouton(page, 'Pause')).toBeVisible();
   await expect(tourner).toBeHidden();
   await page.setViewportSize({ width: 412, height: 839 });
@@ -275,4 +280,75 @@ test('Popcorn Guard : on sait toujours par où partir', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 839 });
   await page.locator('#tourner').getByRole('link', { name: 'Changer de jeu' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test('Popcorn Guard : les épreuves se jouent au doigt, et le cadeau de Piquou s’ouvre', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  const partie = () => page.evaluate(() => (window as unknown as Fenetre).popcornGuard.partie);
+  const ouvrir = async (n: number, titre: string) => {
+    await page.goto(`/guard/?niveau=${n}`);
+    await expect(page.getByRole('heading', { name: titre })).toBeVisible();
+    await bouton(page, 'OK').click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  };
+
+  // Le bowling : toucher un rang y envoie la première boule.
+  await ouvrir(6, 'Bowling de foin');
+  const file = (await partie()).wagons.map((w) => w.id);
+  await page.mouse.click(...(await caseDe(page, 3, 4)));
+  const apres = await partie();
+  expect(apres.boules.map((b) => Math.floor(b.y))).toEqual([3]);
+  expect(apres.wagons.map((w) => w.id)).not.toContain(file[0]);
+  await page.screenshot({ path: 'test-results/guard-bowling.png' });
+
+  // Le petit train : un passager se glisse du wagon au jardin.
+  await ouvrir(8, 'Le petit train');
+  await expect(page.locator('#compteur')).toBeHidden();
+  const passager = page.locator(
+    '.wagon:not([aria-label="Gros grain"], [aria-label="Botte de foin"])',
+  );
+  await page.waitForTimeout(600);
+  const b = (await passager.first().boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...(await caseDe(page, 2, 2)), { steps: 5 });
+  await page.mouse.up();
+  expect((await gardes(page)).map(([, rang, col]) => [rang, col])).toEqual([[2, 2]]);
+  await page.screenshot({ path: 'test-results/guard-train.png' });
+
+  // Le cache-cache : on tape le premier qui sort.
+  await ouvrir(12, 'Cache-cache');
+  await expect
+    .poll(async () => {
+      // Tout dans la même image : il ne reste pas longtemps dehors.
+      const ou = await page.evaluate(() => {
+        const { partie: p, milieuCase } = (window as unknown as Fenetre).popcornGuard;
+        const e = p.intrus.find((i) => i.qui !== 'taupe');
+        return e
+          ? milieuCase.call((window as unknown as Fenetre).popcornGuard, e.rang, e.x - 0.5)
+          : null;
+      });
+      if (ou) await page.mouse.click(...ou);
+      return (await partie()).battus;
+    })
+    .toBeGreaterThan(0);
+  await page.screenshot({ path: 'test-results/guard-cache.png' });
+
+  // La pastèque : rien ne se pose sur elle ; le cadeau tombé se touche.
+  await ouvrir(14, 'La pastèque géante');
+  await bouton(page, 'Bébé, 4 popcorns').click();
+  await page.mouse.click(...(await caseDe(page, 2, 4)));
+  expect(await gardes(page)).toEqual([]);
+  await page.mouse.click(...(await caseDe(page, 2, 2)));
+  expect(await gardes(page)).toEqual([['bebe', 2, 2]]);
+  await page.evaluate(() => {
+    (window as unknown as Fenetre).popcornGuard.partie.cadeau = { x: 6.5, y: 3, reste: 9 };
+  });
+  await page.mouse.click(...(await caseDe(page, 2, 6)));
+  expect((await partie()).cadeau).toBeNull();
+  await page.screenshot({ path: 'test-results/guard-pasteque.png' });
+  expect(erreurs).toEqual([]);
 });

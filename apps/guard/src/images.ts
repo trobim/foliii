@@ -1,4 +1,4 @@
-import type { Defenseur, Ennemi, Monde } from './regles';
+import type { Boulet, Defenseur, Ennemi, Monde } from './regles';
 
 const adresses = import.meta.glob<string>('./images/*.webp', {
   eager: true,
@@ -9,6 +9,22 @@ export type NomImage =
   | Defenseur
   | `${Defenseur}-agit`
   | Exclude<Ennemi, 'carottine'>
+  | Boulet
+  | 'taupe-oups'
+  | 'loco'
+  | 'wagon'
+  | 'terrier'
+  | 'ballon'
+  | 'parachute'
+  | 'cadeau'
+  | 'renard-dore'
+  | 'eclat'
+  | 'pasteque'
+  | 'pasteque-2'
+  | 'pasteque-3'
+  | 'pasteque-4'
+  | 'tranche'
+  | 'jardin-ouvert'
   | 'robot-battu'
   | 'traineau-battu'
   | 'renard-battu'
