@@ -442,8 +442,10 @@ test('champions : tous les jeux, puis un onglet par jeu', async ({ page }) => {
   await expect(course.getByRole('listitem').nth(0)).toContainText(/1TrobimToi200/);
   await expect(course.getByRole('listitem')).toHaveCount(4);
   await page.screenshot({ path: 'test-results/champions-farm.png' });
+  await course.getByRole('button', { name: 'Metal', exact: true }).click();
+  await expect(course.getByRole('status')).toContainText('= 20 à 45 points');
   await course.getByRole('button', { name: 'Machine', exact: true }).click();
-  await expect(course).toContainText('Personne n’a encore gagné de niveau ici');
+  await expect(course.getByRole('status')).toContainText('Personne n’a encore gagné de niveau ici');
   await page.keyboard.press('Escape');
   await expect(course).toBeHidden();
   await expect(tuile).toBeFocused();

@@ -526,6 +526,19 @@
   border-radius: 50%;
 }
 
+.champions-etat {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.champions-lu {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .champions-regle {
   margin: 0;
   font-size: var(--texte-normal);
@@ -576,6 +589,7 @@
 }
 
 .champions-points {
+  position: relative;
   font-size: var(--texte-grand);
   font-weight: 900;
 }

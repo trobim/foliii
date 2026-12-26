@@ -32,9 +32,9 @@ export const TEXTES_CHAMPIONS = traduire({
   titre: 'Champions',
   fermer: 'Fermer',
   moi: 'Toi',
-  chargement: 'Les coureurs se préparent…',
-  seul: 'Ajoute des copains dans Popcorn Farm pour lancer la course !',
-  erreur: 'La course n’arrive pas jusqu’ici.',
+  chargement: 'Le classement arrive…',
+  seul: 'Ajoute des copains dans Popcorn Farm pour te mesurer à eux !',
+  erreur: 'Le classement n’arrive pas jusqu’ici.',
   reessayer: 'Réessayer',
   /** L'onglet de tous les jeux ensemble, et la phrase au-dessus de sa liste. */
   tous: 'Tous',
@@ -43,6 +43,8 @@ export const TEXTES_CHAMPIONS = traduire({
   regle: '1 niveau gagné = {n} points',
   /** Popcorn Metal : la valeur dépend de la difficulté choisie. */
   regleMetal: '1 niveau gagné = {min} à {max} points, selon la difficulté',
+  /** Après le nombre d'une ligne, lu au lecteur d'écran seulement. */
+  points: 'points',
   /** Personne n'a encore de points dans ce jeu. */
   personne: 'Personne n’a encore gagné de niveau ici. À toi de jouer !',
 });

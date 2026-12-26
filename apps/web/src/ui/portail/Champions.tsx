@@ -117,6 +117,7 @@ export function Champions({ api, moi, onFermer }: Props) {
   }, [onFermer]);
 
   const classes = etat.etat === 'pret' ? classerChampions(etat.lignes, jeu ?? undefined) : [];
+  const vide = jeu !== null && !classes.some((c) => c.points > 0);
 
   return (
     <section
@@ -173,10 +174,11 @@ export function Champions({ api, moi, onFermer }: Props) {
           )}
           {etat.etat === 'pret' && (
             <>
-              <p className="champions-regle" role="status">
-                {regleDe(jeu)}
-              </p>
-              {classes.some((c) => c.points > 0) || jeu === null ? (
+              <div className="champions-etat" role="status">
+                <p className="champions-regle">{regleDe(jeu)}</p>
+                {vide && <p className="champions-mot">{T.personne}</p>}
+              </div>
+              {!vide && (
                 <ol className="champions-liste">
                   {classes.map((c) => (
                     <li
@@ -189,12 +191,13 @@ export function Champions({ api, moi, onFermer }: Props) {
                         {c.pseudo}
                         {c.moi && <span className="top-moi">{T.moi}</span>}
                       </span>
-                      <span className="champions-points">{c.points}</span>
+                      <span className="champions-points">
+                        {c.points}
+                        <span className="champions-lu"> {T.points}</span>
+                      </span>
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <p className="champions-mot">{T.personne}</p>
               )}
               {etat.lignes.length <= 1 && <p className="champions-mot">{T.seul}</p>}
             </>
