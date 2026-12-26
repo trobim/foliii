@@ -374,7 +374,7 @@ dialog .rond {
 }
 .demo {
   display: block;
-  width: min(100%, 330px);
+  width: min(100%, 350px);
   margin: 0 auto;
 }
 .fete {

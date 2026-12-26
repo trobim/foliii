@@ -17,12 +17,10 @@ SORTIE = Path(__file__).resolve().parents[2] / "apps/machine/src/images"
 ENCRE = np.array([18, 32, 58], np.float32)  # bleu, vert, rouge
 COTE = 540
 PLANCHES = {
-    "objets-1": ["torche", "miroir", "miroir2", "prisme", "rouge", "bleu", "loupe", "glace",
-                 "caisse", "caisse2", "marmite", None],
+    "objets-1": ["torche", None, None, None, None, None, "loupe", None, None, "caisse2", None, None],
     "objets-2": [None] * 11 + ["marmite2"],
-    "persos-1": [None] * 4 + ["trou1", "trou2"] + [None] * 6,
-    "persos-2": ["jaune", "grain-rouge", "grain-bleu", "popcorn", None, None, "flaque", "etoile",
-                 "joie", "pense", "triste", "chocolat"],
+    "persos-2": ["jaune", "grain-rouge", "grain-bleu", "popcorn", None, None, None, None,
+                 "joie", "pense", "triste", None],
 }
 
 
@@ -88,7 +86,7 @@ for nom, (x0, y0, x1, y1), large in (
 ):
     bout = ciel[y0:y1, x0:x1]
     b, v, r = (bout[..., k].astype(int) for k in range(3))
-    jaune = (r > 185) & (v > 150) & (b < 150)
+    jaune = (r > 140) & (v > 110) & (b < 150) & (r - v < 65)  # ombres comprises
     bleu = (abs(r - 143) < 14) & (abs(v - 205) < 14) & (abs(b - 238) < 14)
     ecrire(nom, detourer(bout, jaune | bleu), (large, round(large * (y1 - y0) / (x1 - x0))))
 carte = cv2.imread(str(SOURCES / "PMK-carte-1.png"))

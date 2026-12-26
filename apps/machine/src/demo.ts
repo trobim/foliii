@@ -58,7 +58,7 @@ export function montrer(toile: HTMLCanvasElement, images: Images, quoi: Decouver
   const g = toile.getContext('2d')!;
   const densite = Math.min(2, devicePixelRatio || 1);
   const c = 64;
-  const marge = 10;
+  const marge = 22;
   toile.width = (plateau.largeur * c + marge * 2) * densite;
   toile.height = (plateau.hauteur * c + marge * 2) * densite;
   const debut = performance.now();

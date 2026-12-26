@@ -1,3 +1,18 @@
+import {
+  ENCRE,
+  peindreBloc,
+  peindreCouvercle,
+  peindreEclat,
+  peindreEquerres,
+  peindreGlace,
+  peindreGlacon,
+  peindreMarmite,
+  peindreMeuble,
+  peindrePrisme,
+  peindreSocle,
+  peindreTrou,
+  peindreVerre,
+} from './formes';
 import type { Images, NomImage } from './images';
 import {
   eclairer,
@@ -9,7 +24,7 @@ import {
   type Rayon,
 } from './regles';
 
-export const ENCRE = '#3a2012';
+export { ENCRE };
 /** Une image couvre 4/3 de case : tous les objets gardent la même échelle. */
 const COUVRE = 4 / 3;
 const TEINTES: Readonly<Record<Couleur, readonly [string, string]>> = {
@@ -18,8 +33,6 @@ const TEINTES: Readonly<Record<Couleur, readonly [string, string]>> = {
   rouge: ['#ee4438', '#ffcfc8'],
   bleu: ['#2b86ea', '#cfe6ff'],
 };
-export const imageDe = (piece: Pick<Piece, 'outil' | 'sens'>): NomImage =>
-  piece.outil === 'miroir' && piece.sens === '\\' ? 'miroir2' : piece.outil;
 
 /** Ce que la scène ajoute aux règles : où en est chaque mouvement. */
 export interface Vue {
@@ -59,34 +72,19 @@ export function peindrePlateau(
     g.restore();
   };
   const ombre = (x: number, y: number, r = 0.34): void => {
+    // De face, rien n'est posé sur un sol : tout est accroché au mur.
+    if (p.chute) return;
+    // D'en haut, l'ombre est juste dessous, un peu décalée.
     g.fillStyle = 'rgb(30 50 90 / 0.25)';
     g.beginPath();
-    g.ellipse(milieu(x), milieu(y) + c * 0.36, c * r, c * 0.09, 0, 0, 7);
+    g.arc(milieu(x) + c * 0.04, milieu(y) + c * 0.07, c * r, 0, 7);
     g.fill();
   };
 
   // --- Le sol, ou le mur du fond quand on regarde de face ---
   g.lineJoin = g.lineCap = 'round';
   if (p.chute) {
-    g.fillStyle = '#a9dcf7';
-    g.strokeStyle = ENCRE;
-    g.lineWidth = Math.max(3, c * 0.07);
-    g.beginPath();
-    g.roundRect(0, 0, p.largeur * c, p.hauteur * c, c * 0.14);
-    g.stroke();
-    g.fill();
-    g.strokeStyle = '#8cc6e8';
-    g.lineWidth = Math.max(1, c * 0.03);
-    g.beginPath();
-    for (let x = 1; x < p.largeur; x++) {
-      g.moveTo(x * c, c * 0.06);
-      g.lineTo(x * c, (p.hauteur - 0.06) * c);
-    }
-    for (let y = 1; y < p.hauteur; y++) {
-      g.moveTo(c * 0.06, y * c);
-      g.lineTo((p.largeur - 0.06) * c, y * c);
-    }
-    g.stroke();
+    peindreMeuble(g, p.largeur, p.hauteur, c);
   } else {
     for (let y = 0; y < p.hauteur; y++)
       for (let x = 0; x < p.largeur; x++) {
@@ -112,6 +110,13 @@ export function peindrePlateau(
     g.fill();
   }
 
+  const miroirs = pieces.filter((q) => q.outil === 'miroir');
+  const elan = (q: Case): number => {
+    const b = vue.rebond;
+    return b && b.piece.x === q.x && b.piece.y === q.y ? Math.sin(b.force * Math.PI) * 0.18 : 0;
+  };
+  for (const q of miroirs) peindreSocle(g, milieu(q.x), milieu(q.y), c, q.sens);
+
   // --- La lumière ---
   const lumiere = eclairer(p, pieces, etat);
   const trait = (r: Rayon, largeur: number, couleur: string, opacite: number): void => {
@@ -134,17 +139,36 @@ export function peindrePlateau(
   for (const r of lumiere.rayons) trait(r, 0.2, TEINTES[r.couleur][0], 1);
   for (const r of lumiere.rayons) trait(r, 0.075, TEINTES[r.couleur][1], 0.95);
   g.globalAlpha = 1;
+  // La glace passe sur la lumière sans la cacher : on la voit arriver, taper et repartir.
+  for (const q of miroirs) peindreGlace(g, milieu(q.x), milieu(q.y), c * (1 + elan(q)), q.sens);
+  for (const q of miroirs)
+    for (const r of lumiere.rayons) {
+      if (r.a.x !== q.x || r.a.y !== q.y) continue;
+      const [vx, vy] = [Math.sign(r.de.x - q.x), Math.sign(r.de.y - q.y)];
+      const s = q.sens === '/' ? 1 : -1;
+      // Du côté d'où vient la lumière.
+      const cote = Math.sign(vx + s * vy) * 0.09;
+      peindreEclat(
+        g,
+        milieu(q.x) + cote * c,
+        milieu(q.y) + s * cote * c,
+        c * (0.17 + souffle * 0.035),
+        temps * 0.8,
+      );
+    }
 
   // --- Les objets, du fond vers l'avant ---
   const objets: { y: number; peindre: () => void }[] = [];
   const ajouter = (y: number, peindre: () => void): void => void objets.push({ y, peindre });
   for (const { x, y, paire } of p.trous)
-    ajouter(y - 1, () => poser(paire === '1' ? 'trou1' : 'trou2', x, y, 1));
+    ajouter(y - 1, () => peindreTrou(g, milieu(x), milieu(y), c, paire));
   for (const { x, y } of p.murs)
-    ajouter(y, () => poser('caisse', x, y, 0.95, p.chute ? 0.02 : 0.08));
+    ajouter(y, () =>
+      p.chute ? peindreBloc(g, x * c, y * c, c) : peindreCouvercle(g, x * c, y * c, c),
+    );
   for (const { x, y, dx, dy } of p.torches)
     ajouter(y, () => {
-      ombre(x, y);
+      ombre(x, y, 0.26);
       // Vers la gauche, on retourne l'image plutôt que de mettre la torche sur le dos.
       g.save();
       g.translate(milieu(x), milieu(y));
@@ -173,18 +197,23 @@ export function peindrePlateau(
     }),
   );
   for (const { x, y } of p.marmites)
-    ajouter(y, () => poser(vue.pleines ? 'marmite2' : 'marmite', x, y, 1, 0.02));
-  for (const { x, y } of etat.glaces)
     ajouter(y, () => {
-      poser('flaque', x, y, 0.75, -0.34);
-      poser('glace', x, y, 1, 0.02);
+      if (vue.pleines)
+        for (const [dx, haut] of [
+          [-0.24, 0.24],
+          [0.24, 0.24],
+          [0, 0.36],
+        ] as const)
+          poser('popcorn', x + dx, y, 0.55, haut);
+      peindreMarmite(g, x * c, y * c, c);
     });
+  for (const { x, y } of p.depart.glaces) ajouter(y - 1, () => peindreEquerres(g, x * c, y * c, c));
+  for (const { x, y } of etat.glaces) ajouter(y, () => peindreGlacon(g, x * c, y * c, c));
   for (const { x, y } of vue.fonte?.glaces ?? [])
     ajouter(y, () => {
       const f = vue.fonte!.part;
       g.globalAlpha = Math.min(1, (1 - f) * 3);
-      poser('flaque', x, y, 0.75 + f * 0.35, -0.34);
-      poser('glace', x, y, 1 - f * 0.8, -0.36 * f);
+      peindreGlacon(g, x * c, y * c, c, f * 0.9);
       g.globalAlpha = 1;
     });
   etat.mobiles.forEach((m, i) => {
@@ -193,17 +222,17 @@ export function peindrePlateau(
     const { x, y } = vol ?? m;
     ajouter(y + 0.1, () =>
       m.genre === 'grain'
-        ? poser('jaune', x, y, 0.86, -0.06, vol ? Math.sin(temps * 14) * 0.25 : 0)
-        : poser('caisse2', x, y, 0.95, 0),
+        ? poser('jaune', x, y, 0.95, -0.13, vol ? Math.sin(temps * 14) * 0.25 : 0)
+        : poser('caisse2', x, y, 1, -0.07),
     );
   });
-  for (const piece of pieces)
+  for (const piece of pieces) {
+    if (piece.outil === 'miroir') continue;
     ajouter(piece.y, () => {
-      const r = vue.rebond;
-      const force = r && r.piece.x === piece.x && r.piece.y === piece.y ? r.force : 0;
-      ombre(piece.x, piece.y);
-      poser(imageDe(piece), piece.x, piece.y, 1 + Math.sin(force * Math.PI) * 0.18, 0.02);
+      if (piece.outil !== 'prisme') ombre(piece.x, piece.y);
+      peindreObjet(g, images, piece, milieu(piece.x), milieu(piece.y), c * (1 + elan(piece)));
     });
+  }
   objets.sort((a, b) => a.y - b.y).forEach((o) => o.peindre());
 }
 
@@ -216,6 +245,12 @@ export function peindreObjet(
   y: number,
   c: number,
 ): void {
+  if (piece.outil === 'miroir') {
+    peindreSocle(g, x, y, c, piece.sens);
+    return peindreGlace(g, x, y, c, piece.sens);
+  }
+  if (piece.outil === 'prisme') return peindrePrisme(g, x, y, c);
+  if (piece.outil !== 'loupe') return peindreVerre(g, x, y, c, piece.outil);
   const t = c * COUVRE;
-  g.drawImage(images[imageDe(piece)], x - t / 2, y - t / 2, t, t);
+  g.drawImage(images[piece.outil], x - t / 2, y - t / 2, t, t);
 }
