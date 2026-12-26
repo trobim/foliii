@@ -390,23 +390,72 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   page,
 }) => {
   await fauxServeur(page);
-  await page.route('**/api/admin/**', (r) =>
-    r.fulfill(
-      r.request().method() === 'POST'
-        ? { status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } }
-        : { json: { invitations: [], avis: [] } },
-    ),
-  );
+  const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
+  await page.route('**/api/admin/**', (r) => {
+    const chemin = new URL(r.request().url()).pathname;
+    if (chemin.endsWith('/joueurs/Lina/code-secret'))
+      return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (r.request().method() === 'POST')
+      return r.fulfill({ status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } });
+    const maintenant = new Date().toISOString();
+    const joueur = { creeLe: maintenant, vuLe: maintenant, niveaux: { machine: 8 } };
+    return r.fulfill({
+      json: {
+        invitations: [],
+        joueurs: [
+          { ...joueur, id: LINA, pseudo: 'Lina', admin: false },
+          { ...joueur, id: crypto.randomUUID(), pseudo: 'Noah', admin: false },
+        ],
+        avis: [
+          {
+            id: 1,
+            pseudo: 'Lina',
+            humeur: 'adore',
+            texte: 'Trop bien',
+            ecran: 'machine',
+            version: null,
+            lu: false,
+            creeLe: maintenant,
+          },
+        ],
+      },
+    });
+  });
   await dejaConnecte(page, true);
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Compte de Trobim', exact: true });
   await menu.click();
   await page.getByRole('button', { name: 'Admin', exact: true }).click();
   const outils = page.getByTestId('admin');
-  await outils.getByRole('button', { name: /^Générer/ }).click();
+
+  // Un joueur : son niveau, puis un nouveau code secret.
+  await outils.getByRole('button', { name: 'Joueurs' }).click();
+  await outils.getByRole('searchbox', { name: 'Chercher' }).fill('lin');
+  await expect(outils.getByRole('button', { name: /^Noah/ })).toHaveCount(0);
+  await outils.getByRole('button', { name: /^Lina/ }).click();
+  const fiche = outils.getByTestId('admin-fiche');
+  await expect(fiche).toContainText('Dernière partie : aujourd’hui');
+  await expect(fiche.getByRole('listitem').filter({ hasText: '9' })).toHaveCount(1);
+  await fiche.getByRole('button', { name: 'Nouveau code secret pour Lina' }).click();
+  await expect(outils.getByTestId('admin-code-temporaire')).toContainText('ABCD2345');
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const axe = await new AxeBuilder({ page }).include('[data-testid=admin]').analyze();
+  expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+
+  // Inviter : un code tout neuf.
+  await outils.getByRole('button', { name: 'Retour' }).click();
+  await outils.getByRole('button', { name: 'Inviter' }).click();
+  await outils.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
-  await outils.getByRole('tab', { name: 'Avis' }).click();
-  await expect(outils.getByText('Aucun avis')).toBeVisible();
+
+  // Les avis.
+  await outils.getByRole('button', { name: 'Retour' }).click();
+  // Téléphone : encore un retour jusqu'aux tuiles ; tablette : elles restent à gauche.
+  const avis = outils.getByRole('button', { name: /^Avis.*1$/ });
+  if (!(await avis.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
+  await avis.click();
+  await expect(outils.getByText('Trop bien')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
   await expect(menu).toBeFocused();

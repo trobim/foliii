@@ -151,12 +151,8 @@ export const TEXTES_COMPTE = traduire({
     garderAppareil: 'Appareil',
     copier: 'Copier',
     fermer: 'Fermer',
-    /** Admin : créer un nouveau code d'invitation (nom accessible : `admin.nouveauCode`). */
-    generer: 'Générer',
     /** Admin : marquer un avis comme lu (nom accessible : `admin.marquerLu`). */
     lu: 'Lu',
-    /** Admin : donner un code secret temporaire (nom accessible : `admin.redonnerCode`). */
-    redonner: 'Redonner',
   },
   /** Onglets de la carte du compte (un mot chacun). */
   onglets: { creer: 'Créer', entrer: 'Entrer' },
@@ -263,11 +259,20 @@ export const TEXTES_COMPTE = traduire({
   },
   /** Page d'administration (compte admin seulement). */
   admin: {
-    titre: 'Administration',
-    invitations: 'Invitations',
+    titre: 'Admin',
+    inviter: 'Inviter',
     avis: 'Avis',
     joueurs: 'Joueurs',
-    /** Nom accessible du bouton `boutons.generer`. */
+    retour: 'Retour',
+    chercher: 'Chercher',
+    /** `{quand}` : « hier », « il y a 3 jours »… */
+    vu: 'Dernière partie : {quand}',
+    jamaisVu: 'Pas encore joué',
+    depuis: 'Joueur depuis le {date}',
+    niveaux: 'Niveau dans chaque jeu',
+    aucunJoueur: 'Aucun joueur trouvé.',
+    /** Au-dessus du bouton `nouveauCode`. */
+    inviterAide: 'Un code crée un seul compte.',
     nouveauCode: 'Nouveau code',
     /** Sous le code tout neuf. */
     codeUneFois: 'Copie-le maintenant : il ne sera plus jamais montré.',
@@ -278,9 +283,8 @@ export const TEXTES_COMPTE = traduire({
     marquerLu: 'Marquer lu',
     aucunAvis: 'Aucun avis pour l’instant.',
     nonLu: 'Nouveau',
-    /** Nom accessible du bouton `boutons.redonner`. */
+    /** Nom accessible du bouton `nouveauCode` d'un joueur. */
     redonnerCode: 'Nouveau code secret pour {pseudo}',
-    codeTemporaire: 'Code secret temporaire de {pseudo} : {code}',
     codeTemporaireAide: 'À donner à {pseudo} en main propre. Montré une seule fois.',
   },
 });

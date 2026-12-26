@@ -1,27 +1,42 @@
-import { langue, LOCALES } from '@foliii/langues';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { deuxPoints, langue, LOCALES } from '@foliii/langues';
+import { useEffect, useRef, useState } from 'react';
 import { JEUX, TEXTES } from '@foliii/content';
-import type { ListeAvis, ListeInvitations } from '@foliii/protocol';
+import { clePseudo } from '@foliii/protocol';
+import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
 import { EnTete } from './Fenetre';
-import { IconeHumeur } from './Icones';
+import { AvatarCochon } from './DessinsCourrier';
+import { IconeCommune, IconeHumeur } from './Icones';
+import { IconeJeu } from './portail/IconeJeu';
+import { niveauxDe } from './portail/niveaux';
 import { remplir } from './textes';
 
 const T = TEXTES.compte;
 const A = T.admin;
 
-type Onglet = 'invitations' | 'avis' | 'joueurs';
-const ONGLETS: readonly Onglet[] = ['invitations', 'avis', 'joueurs'];
-
 export type ApiAdmin = Pick<
   Api,
-  'creerInvitation' | 'listerInvitations' | 'listerAvis' | 'marquerLu' | 'redonnerCode'
+  | 'creerInvitation'
+  | 'listerInvitations'
+  | 'listerJoueurs'
+  | 'listerAvis'
+  | 'marquerLu'
+  | 'redonnerCode'
 >;
 
 /** Date courte d'une ligne (jour et mois), lue dans le fuseau de l'appareil. */
 const dateCourte = (iso: string) =>
   new Date(iso).toLocaleDateString(LOCALES[langue()], { day: 'numeric', month: 'short' });
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** « aujourd'hui », « hier », « il y a 3 jours »… dans la langue du joueur. */
+export function depuisQuand(iso: string, maintenant = new Date()): string {
+  const jours = Math.max(0, Math.round((minuit(maintenant) - minuit(new Date(iso))) / JOUR_MS));
+  return new Intl.RelativeTimeFormat(LOCALES[langue()], { numeric: 'auto' }).format(-jours, 'day');
+}
 
 type Invitation = ListeInvitations['invitations'][number];
 
@@ -58,10 +73,31 @@ function Chargement() {
   );
 }
 
+/** Un code tout neuf, montré une seule fois, avec « Copier ». */
+function CodeNeuf({ code, aide, testId }: { code: string; aide: string; testId: string }) {
+  const [copie, setCopie] = useState(false);
+  return (
+    <div className="admin-code" data-testid={testId}>
+      <p className="admin-code-ligne">
+        <code className="admin-code-texte">{code}</code>
+        <button
+          type="button"
+          className="bouton dialogue-bouton secondaire admin-copier"
+          onClick={() => void copier(code).then(setCopie)}
+        >
+          {T.boutons.copier}
+        </button>
+      </p>
+      <p className="champ-aide" role="status">
+        {copie ? A.copie : aide}
+      </p>
+    </div>
+  );
+}
+
 function Invitations({ api }: { api: ApiAdmin }) {
   const [liste, setListe] = useState<Invitation[] | null>(null);
   const [nouveau, setNouveau] = useState<string | null>(null);
-  const [copie, setCopie] = useState(false);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
 
@@ -82,7 +118,6 @@ function Invitations({ api }: { api: ApiAdmin }) {
   const generer = async () => {
     setEnvoi(true);
     setErreur(null);
-    setCopie(false);
     const r = await api.creerInvitation();
     setEnvoi(false);
     if (!r.ok) {
@@ -95,6 +130,7 @@ function Invitations({ api }: { api: ApiAdmin }) {
 
   return (
     <div className="admin-section">
+      <p className="admin-vide">{A.inviterAide}</p>
       <button
         type="button"
         className="bouton dialogue-bouton principal admin-principal"
@@ -102,26 +138,10 @@ function Invitations({ api }: { api: ApiAdmin }) {
         aria-busy={envoi}
         onClick={() => void generer()}
       >
-        {/* Nom accessible : « Générer Nouveau code » (le mot visible d'abord). */}
-        {T.boutons.generer}
-        <span className="masque"> {A.nouveauCode}</span>
+        {A.nouveauCode}
       </button>
       {nouveau && (
-        <div className="admin-code" data-testid="admin-code-nouveau">
-          <p className="admin-code-ligne">
-            <code className="admin-code-texte">{nouveau}</code>
-            <button
-              type="button"
-              className="bouton dialogue-bouton secondaire admin-copier"
-              onClick={() => void copier(nouveau).then(setCopie)}
-            >
-              {T.boutons.copier}
-            </button>
-          </p>
-          <p className="champ-aide" role="status">
-            {copie ? A.copie : A.codeUneFois}
-          </p>
-        </div>
+        <CodeNeuf key={nouveau} code={nouveau} aide={A.codeUneFois} testId="admin-code-nouveau" />
       )}
       <Erreur erreur={erreur} />
       {!liste && !erreur && <Chargement />}
@@ -147,29 +167,24 @@ type AvisRecu = ListeAvis['avis'][number];
 export const sujetAvis = (ecran: string | null) =>
   JEUX.find((j) => j.id === (ecran === 'ferme' ? 'farm' : ecran))?.nom ?? 'Foliii';
 
-function ListeDesAvis({ api }: { api: ApiAdmin }) {
-  const [liste, setListe] = useState<AvisRecu[] | null>(null);
-  const [erreur, setErreur] = useState<ErreurCompte | null>(null);
+interface PropsAvis {
+  api: ApiAdmin;
+  liste: AvisRecu[] | null;
+  panne: ErreurCompte | null;
+  onLu: (id: AvisRecu['id']) => void;
+}
+
+function ListeDesAvis({ api, liste, panne, onLu }: PropsAvis) {
+  const [refus, setErreur] = useState<ErreurCompte | null>(null);
+  const erreur = refus ?? panne;
   /** Avis en train d'être marqué lu (son bouton est grisé). */
   const [enCours, setEnCours] = useState<AvisRecu['id'] | null>(null);
-
-  useEffect(() => {
-    let actif = true;
-    void api.listerAvis().then((r) => {
-      if (!actif) return;
-      if (r.ok) setListe(r.donnees.avis);
-      else setErreur(r.erreur);
-    });
-    return () => {
-      actif = false;
-    };
-  }, [api]);
 
   const lu = async (id: AvisRecu['id']) => {
     setEnCours(id);
     const r = await api.marquerLu(id);
     setEnCours(null);
-    if (r.ok) setListe((l) => l?.map((a) => (a.id === id ? { ...a, lu: true } : a)) ?? null);
+    if (r.ok) onLu(id);
     else setErreur(r.erreur);
   };
 
@@ -214,64 +229,136 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
   );
 }
 
-function Joueurs({ api }: { api: ApiAdmin }) {
-  const [pseudo, setPseudo] = useState('');
-  const [resultat, setResultat] = useState<{ pseudo: string; code: string } | null>(null);
+type JoueurVu = ListeJoueurs['joueurs'][number];
+
+interface PropsJoueurs {
+  liste: JoueurVu[] | null;
+  panne: ErreurCompte | null;
+  onChoisir: (joueur: JoueurVu) => void;
+  onInviter: () => void;
+}
+
+/** Seul sur sa ligne : avec une majuscule. */
+function quandVu(j: JoueurVu): string {
+  if (j.vuLe === null) return A.jamaisVu;
+  const quand = depuisQuand(j.vuLe);
+  return quand.charAt(0).toLocaleUpperCase(LOCALES[langue()]) + quand.slice(1);
+}
+
+function Joueurs({ liste, panne, onChoisir, onInviter }: PropsJoueurs) {
+  const [cherche, setCherche] = useState('');
+  const trouves = liste?.filter((j) => clePseudo(j.pseudo).includes(clePseudo(cherche)));
+  return (
+    <div className="admin-section">
+      <div className="admin-chercher">
+        <input
+          type="search"
+          className="champ-saisie"
+          aria-label={A.chercher}
+          placeholder={A.chercher}
+          value={cherche}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          onChange={(e) => setCherche(e.target.value)}
+        />
+        <button
+          type="button"
+          className="bouton dialogue-bouton principal admin-inviter"
+          onClick={onInviter}
+        >
+          {A.inviter}
+        </button>
+      </div>
+      <Erreur erreur={panne} />
+      {!liste && !panne && <Chargement />}
+      {trouves?.length === 0 && <p className="admin-vide">{A.aucunJoueur}</p>}
+      {trouves && trouves.length > 0 && (
+        <ul className="admin-liste" data-testid="admin-joueurs">
+          {trouves.map((j) => {
+            const niveaux = niveauxDe(j.niveaux);
+            return (
+              <li key={j.id}>
+                <button type="button" className="bouton admin-joueur" onClick={() => onChoisir(j)}>
+                  <AvatarCochon cle={j.id} />
+                  <span className="admin-joueur-nom">
+                    {j.pseudo}
+                    <span className="admin-date">{quandVu(j)}</span>
+                  </span>
+                  <span className="admin-jeux">
+                    {JEUX.filter(({ id }) => niveaux[id]).map(({ id, nom }) => (
+                      <IconeJeu key={id} jeu={id} classe="" nom={nom} />
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Un joueur : sa dernière partie, son niveau dans chaque jeu, et un nouveau code secret s'il l'a perdu. */
+function FicheJoueur({ api, joueur }: { api: ApiAdmin; joueur: JoueurVu }) {
+  const [code, setCode] = useState<string | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const idChamp = useId();
-  const nom = pseudo.trim();
+  const niveaux = niveauxDe(joueur.niveaux);
 
-  const redonner = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!nom || envoi) return;
+  const redonner = async () => {
     setEnvoi(true);
     setErreur(null);
-    setResultat(null);
-    const r = await api.redonnerCode(nom);
+    const r = await api.redonnerCode(joueur.pseudo);
     setEnvoi(false);
-    if (r.ok) setResultat({ pseudo: nom, code: r.donnees.codeTemporaire });
+    if (r.ok) setCode(r.donnees.codeTemporaire);
     else setErreur(r.erreur);
   };
 
   return (
-    <form className="admin-section" onSubmit={(e) => void redonner(e)} noValidate>
-      <div className="champ">
-        <label className="champ-label" htmlFor={idChamp}>
-          {T.champs.pseudo}
-        </label>
-        <div className="admin-joueur-ligne">
-          <input
-            id={idChamp}
-            className="champ-saisie"
-            value={pseudo}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            onChange={(e) => setPseudo(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="bouton dialogue-bouton principal admin-redonner"
-            disabled={!nom || envoi}
-            aria-busy={envoi}
-          >
-            {T.boutons.redonner}
-            <span className="masque"> {remplir(A.redonnerCode, { pseudo: nom })}</span>
-          </button>
-        </div>
+    <div className="admin-section" data-testid="admin-fiche">
+      <div className="admin-joueur">
+        <AvatarCochon cle={joueur.id} />
+        <span className="admin-joueur-nom">
+          {joueur.vuLe === null ? A.jamaisVu : remplir(A.vu, { quand: depuisQuand(joueur.vuLe) })}
+          <span className="admin-date">
+            {remplir(A.depuis, { date: dateCourte(joueur.creeLe) })}
+          </span>
+        </span>
       </div>
-      <Erreur erreur={erreur} />
-      {resultat && (
-        <div className="admin-code" data-testid="admin-code-temporaire">
-          <p className="admin-code-phrase">
-            {remplir(A.codeTemporaire, { pseudo: resultat.pseudo, code: '' })}
-            <code className="admin-code-texte">{resultat.code}</code>
-          </p>
-          <p className="champ-aide">{remplir(A.codeTemporaireAide, { pseudo: resultat.pseudo })}</p>
-        </div>
+      <h3 className="admin-sous-titre">{A.niveaux}</h3>
+      <ul className="admin-niveaux">
+        {JEUX.map(({ id, nom }) => (
+          <li key={id}>
+            <IconeJeu jeu={id} classe="" nom={nom} />
+            {niveaux[id] ?? '–'}
+          </li>
+        ))}
+      </ul>
+      {/* Le serveur refuse pour un compte admin. */}
+      {!joueur.admin && (
+        <button
+          type="button"
+          className="bouton dialogue-bouton principal admin-principal"
+          aria-label={remplir(A.redonnerCode, { pseudo: joueur.pseudo })}
+          disabled={envoi}
+          aria-busy={envoi}
+          onClick={() => void redonner()}
+        >
+          {A.nouveauCode}
+        </button>
       )}
-    </form>
+      <Erreur erreur={erreur} />
+      {code && (
+        <CodeNeuf
+          key={code}
+          code={code}
+          aide={remplir(A.codeTemporaireAide, { pseudo: joueur.pseudo })}
+          testId="admin-code-temporaire"
+        />
+      )}
+    </div>
   );
 }
 
@@ -280,61 +367,124 @@ interface Props {
   onFermer: () => void;
 }
 
+type EcranAdmin = 'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis';
+
 /**
- * Page d'administration (compte admin seulement), ouverte depuis le menu de la page des jeux,
- * plein écran comme le carnet : Invitations
- * (Générer → code montré une fois, Copier ; liste des codes), Avis (liste, Lu), Joueurs
- * (pseudo → Redonner → code temporaire). Le serveur refuse tout à un compte qui n'est pas admin.
+ * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
+ * ses tuiles, puis les joueurs (inviter, fiche d'un joueur) et les avis. Sur une tablette, les
+ * tuiles restent à gauche. Le serveur refuse tout à un compte qui n'est pas admin.
  */
 export function Admin({ api, onFermer }: Props) {
-  const [onglet, setOnglet] = useState<Onglet>('invitations');
+  const [ecran, setEcran] = useState<EcranAdmin>('accueil');
+  const [choisi, setChoisi] = useState<JoueurVu | null>(null);
+  const [joueurs, setJoueurs] = useState<JoueurVu[] | null>(null);
+  const [panneJoueurs, setPanneJoueurs] = useState<ErreurCompte | null>(null);
+  const [avis, setAvis] = useState<AvisRecu[] | null>(null);
+  const [panneAvis, setPanneAvis] = useState<ErreurCompte | null>(null);
   const carte = useRef<HTMLDivElement>(null);
-  const idPanneau = useId();
+  // À chaque écran, le lecteur d'écran repart du haut de la carte.
   useEffect(() => {
     carte.current?.focus();
-  }, []);
-  const noms: Record<Onglet, string> = {
-    invitations: A.invitations,
-    avis: A.avis,
+  }, [ecran]);
+  useEffect(() => {
+    let actif = true;
+    void api.listerJoueurs().then((r) => {
+      if (!actif) return;
+      if (r.ok) setJoueurs(r.donnees.joueurs);
+      else setPanneJoueurs(r.erreur);
+    });
+    void api.listerAvis().then((r) => {
+      if (!actif) return;
+      if (r.ok) setAvis(r.donnees.avis);
+      else setPanneAvis(r.erreur);
+    });
+    return () => {
+      actif = false;
+    };
+  }, [api]);
+
+  const nonLus = avis?.filter((a) => !a.lu).length ?? 0;
+  const titres: Record<EcranAdmin, string> = {
+    accueil: A.titre,
     joueurs: A.joueurs,
+    inviter: A.inviter,
+    joueur: choisi?.pseudo ?? A.joueurs,
+    avis: A.avis,
   };
+  const dansJoueurs = ecran === 'inviter' || ecran === 'joueur';
   return (
     <div className="voile voile-carnet">
       <div
         ref={carte}
-        className="carnet admin"
+        className={`carnet admin${dansJoueurs ? '' : ' admin-racine'}`}
         role="dialog"
         aria-modal="true"
-        aria-label={A.titre}
+        aria-label={titres[ecran]}
         tabIndex={-1}
         data-testid="admin"
       >
-        <EnTete titre={A.titre} nomFermer={T.boutons.fermer} onFermer={onFermer} />
-        <div className="carnet-onglets" role="tablist" aria-label={A.titre}>
-          {ONGLETS.map((o) => (
+        <EnTete
+          titre={titres[ecran]}
+          nomFermer={T.boutons.fermer}
+          onFermer={onFermer}
+          retour={
+            ecran === 'accueil'
+              ? undefined
+              : { nom: A.retour, onRetour: () => setEcran(dansJoueurs ? 'joueurs' : 'accueil') }
+          }
+        />
+        <div className="admin-corps" data-ecran={ecran}>
+          <nav className="admin-accueil" aria-label={A.titre}>
             <button
-              key={o}
               type="button"
-              role="tab"
-              id={`${idPanneau}-${o}`}
-              className="bouton carnet-onglet"
-              aria-selected={onglet === o}
-              aria-controls={idPanneau}
-              onClick={() => setOnglet(o)}
+              className="bouton reglage-jeux admin-tuile"
+              aria-current={ecran !== 'avis' ? 'page' : undefined}
+              onClick={() => setEcran('joueurs')}
             >
-              {noms[o]}
+              <IconeCommune nom="joueurs" />
+              {A.joueurs}
             </button>
-          ))}
-        </div>
-        <div
-          id={idPanneau}
-          className="carnet-panneau admin-panneau"
-          role="tabpanel"
-          aria-labelledby={`${idPanneau}-${onglet}`}
-        >
-          {onglet === 'invitations' && <Invitations api={api} />}
-          {onglet === 'avis' && <ListeDesAvis api={api} />}
-          {onglet === 'joueurs' && <Joueurs api={api} />}
+            <button
+              type="button"
+              className="bouton reglage-jeux admin-tuile"
+              aria-current={ecran === 'avis' ? 'page' : undefined}
+              onClick={() => setEcran('avis')}
+            >
+              <IconeCommune nom="avis" />
+              {A.avis}
+              {nonLus > 0 && (
+                <span className="admin-nouveau">
+                  <span className="masque">{deuxPoints(A.nonLu, '')}</span>
+                  {nonLus}
+                </span>
+              )}
+            </button>
+          </nav>
+          <div className="carnet-panneau admin-panneau">
+            {(ecran === 'accueil' || ecran === 'joueurs') && (
+              <Joueurs
+                liste={joueurs}
+                panne={panneJoueurs}
+                onChoisir={(j) => {
+                  setChoisi(j);
+                  setEcran('joueur');
+                }}
+                onInviter={() => setEcran('inviter')}
+              />
+            )}
+            {ecran === 'inviter' && <Invitations api={api} />}
+            {ecran === 'joueur' && choisi && <FicheJoueur api={api} joueur={choisi} />}
+            {ecran === 'avis' && (
+              <ListeDesAvis
+                api={api}
+                liste={avis}
+                panne={panneAvis}
+                onLu={(id) =>
+                  setAvis((l) => l?.map((a) => (a.id === id ? { ...a, lu: true } : a)) ?? null)
+                }
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>

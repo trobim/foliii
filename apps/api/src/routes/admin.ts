@@ -6,12 +6,14 @@ import {
   type InvitationCreee,
   type ListeAvis,
   type ListeInvitations,
+  type ListeJoueurs,
   type Ok,
 } from '@foliii/protocol';
 import { emailTechnique } from '../auth.ts';
 import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
 import { erreur, exigerAdmin, exigerJoueur, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
+import { lireNiveauxGagnes } from '../niveaux.ts';
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 /** Une réservation plus vieille est abandonnée (même durée que dans utiliser_invitation). */
@@ -55,6 +57,20 @@ admin.get('/invitations', async (c) => {
       creeLe: i.creeLe,
       expireLe: i.expireLe,
     })),
+  };
+  return c.json(reponse, 200);
+});
+
+/** Tous les comptes : dernière partie et niveaux gagnés, rien de plus (les joueurs sont des enfants). */
+admin.get('/joueurs', async (c) => {
+  const { depot } = c.get('deps');
+  const joueurs = await depot.listerJoueurs();
+  const niveaux = await lireNiveauxGagnes(
+    depot,
+    joueurs.map((j) => j.id),
+  );
+  const reponse: ListeJoueurs = {
+    joueurs: joueurs.map((j) => ({ ...j, niveaux: niveaux(j.id) })),
   };
   return c.json(reponse, 200);
 });
