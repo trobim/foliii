@@ -92,25 +92,27 @@ function Cochon({ nom, echarpe }: CochonProps) {
   );
 }
 
-/**
- * La prairie de la page des jeux (rendus choisis par Fabio le 25 décembre 2026) : un fond peint
- * bord à bord, selon la saison et l'heure, où se promènent Popcorn et Chocolat.
- */
-export function Prairie() {
+/** Le fond peint, bord à bord, selon la saison et l'heure : il ne défile pas avec la page. */
+export function Decor() {
   const { saison, moment } = useDecor();
   const decor = `${saison}-${moment}`;
   return (
-    <>
-      <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcSet={image(`${decor}-large`)} />
-        <img className="portail-fond" src={image(`${decor}-debout`)} alt="" />
-      </picture>
-      <div className={`prairie prairie-${moment}`}>
-        <div className="prairie-scene">
-          <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
-          <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
-        </div>
+    <picture>
+      <source media="(min-aspect-ratio: 1/1)" srcSet={image(`${decor}-large`)} />
+      <img className="portail-fond" src={image(`${decor}-debout`)} alt="" />
+    </picture>
+  );
+}
+
+/** Popcorn et Chocolat, en grand, tout en bas de la page (Fabio, 26 décembre 2026). */
+export function Prairie() {
+  const { saison, moment } = useDecor();
+  return (
+    <div className={`prairie prairie-${moment}`}>
+      <div className="prairie-scene">
+        <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
+        <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
       </div>
-    </>
+    </div>
   );
 }
