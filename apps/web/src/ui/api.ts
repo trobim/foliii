@@ -9,8 +9,12 @@ import {
   ErreurSchema,
   FermeServeurSchema,
   InvitationCreeeSchema,
+  CadeauEnvoyeSchema,
   ListeAvisSchema,
+  IndicesPrisSchema,
+  ListeLettresSchema,
   ListeInvitationsSchema,
+  ListeJoueursSchema,
   MoiSchema,
   OkSchema,
   RafraichirReponseSchema,
@@ -27,8 +31,13 @@ import {
   type EntrerReponse,
   type FermeServeur,
   type InvitationCreee,
+  type CadeauEnvoye,
+  type EnvoyerCadeau,
   type ListeAvis,
+  type IndicesPris,
+  type ListeLettres,
   type ListeInvitations,
+  type ListeJoueurs,
   type Moi,
   type Ok,
   type Session,
@@ -226,13 +235,43 @@ export function creerApi(options: OptionsApi) {
       appel({ methode: 'POST', chemin: '/admin/invitations', auth: true }, InvitationCreeeSchema),
     listerInvitations: (): Promise<Reponse<ListeInvitations>> =>
       appel({ methode: 'GET', chemin: '/admin/invitations', auth: true }, ListeInvitationsSchema),
+    listerJoueurs: (): Promise<Reponse<ListeJoueurs>> =>
+      appel({ methode: 'GET', chemin: '/admin/joueurs', auth: true }, ListeJoueursSchema),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
-    marquerLu: (id: string | number): Promise<Reponse<Ok>> =>
+    repondreAvis: (id: string | number, texte: string): Promise<Reponse<Ok>> =>
       appel(
-        { methode: 'POST', chemin: `/admin/avis/${encodeURIComponent(String(id))}/lu`, auth: true },
+        {
+          methode: 'POST',
+          chemin: `/admin/avis/${encodeURIComponent(String(id))}/reponse`,
+          corps: { texte },
+          auth: true,
+        },
         OkSchema,
       ),
+    avisFait: (id: string | number): Promise<Reponse<Ok>> =>
+      appel(
+        {
+          methode: 'POST',
+          chemin: `/admin/avis/${encodeURIComponent(String(id))}/fait`,
+          auth: true,
+        },
+        OkSchema,
+      ),
+    envoyerCadeau: (cadeau: EnvoyerCadeau): Promise<Reponse<CadeauEnvoye>> =>
+      appel(
+        { methode: 'POST', chemin: '/admin/cadeaux', corps: cadeau, auth: true },
+        CadeauEnvoyeSchema,
+      ),
+    listerLettres: (): Promise<Reponse<ListeLettres>> =>
+      appel({ methode: 'GET', chemin: '/lettres', auth: true }, ListeLettresSchema),
+    prendreIndices: (appareil: string): Promise<Reponse<IndicesPris>> =>
+      appel(
+        { methode: 'POST', chemin: '/lettres/indices', auth: true, corps: { appareil } },
+        IndicesPrisSchema,
+      ),
+    lettreLue: (id: number): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: `/lettres/${id}/lue`, auth: true }, OkSchema),
     redonnerCode: (pseudo: string): Promise<Reponse<CodeTemporaire>> =>
       appel(
         {

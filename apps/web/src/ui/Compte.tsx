@@ -1,5 +1,11 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { CODES_SECRETS_FACILES, COMPTE, TEXTES, TEXTES_AMIS } from '@foliii/content';
+import {
+  CODES_SECRETS_FACILES,
+  COMPTE,
+  TEXTES,
+  TEXTES_AMIS,
+  TEXTES_INVITATION,
+} from '@foliii/content';
 import type { Ferme } from '@foliii/game-core';
 import {
   InvitationSchema,
@@ -10,6 +16,7 @@ import {
 } from '@foliii/protocol';
 import type { Api } from './api';
 import { Dialogue } from './Dialogues';
+import { IconeCommune } from './Icones';
 
 const T = TEXTES.compte;
 
@@ -156,6 +163,8 @@ interface PropsFormulaire {
   titre?: string;
   /** Après l'envoi réussi, la ferme du compte se charge encore : bouton toujours occupé. */
   occupe?: boolean;
+  /** Le code venu du lien d'une invitation : pas d'onglets, et pas de code à taper. */
+  invitationDonnee?: string | null;
 }
 
 interface Props extends PropsFormulaire {
@@ -193,13 +202,17 @@ export function FormulaireCompte({
   ongletDepart = 'creer',
   titre = T.titre,
   occupe = false,
+  invitationDonnee = null,
 }: PropsFormulaire) {
   useZoneVisible();
   const [onglet, setOnglet] = useState<Onglet>(ongletDepart);
   const [pseudo, setPseudo] = useState('');
   const [codeSecret, setCodeSecret] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [invitation, setInvitation] = useState('');
+  const [invitation, setInvitation] = useState(invitationDonnee ?? '');
+  /** Refusé (déjà utilisé, trop vieux) : le champ revient, pour en taper un autre. */
+  const [refusee, setRefusee] = useState(false);
+  const dejaLa = invitationDonnee !== null && !refusee;
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const idErreur = useId();
@@ -234,7 +247,10 @@ export function FormulaireCompte({
       });
       setEnvoi(false);
       if (r.ok) onCree(r.donnees);
-      else setErreur(r.erreur);
+      else {
+        setErreur(r.erreur);
+        if (r.erreur === 'invitationInvalide') setRefusee(true);
+      }
       return;
     }
     const r = await api.entrer({ pseudo: pseudo.trim(), codeSecret });
@@ -280,14 +296,21 @@ export function FormulaireCompte({
           valeur={confirmation}
           onChange={setConfirmation}
         />
-        <Champ
-          nom="invitation"
-          label={T.champs.invitation}
-          aide={T.aides.invitation}
-          autoComplete="off"
-          valeur={invitation}
-          onChange={setInvitation}
-        />
+        {dejaLa ? (
+          <p className="compte-invite">
+            <IconeCommune nom="coche" classe="reglage-icone" />
+            {TEXTES_INVITATION.dejaLa}
+          </p>
+        ) : (
+          <Champ
+            nom="invitation"
+            label={T.champs.invitation}
+            aide={T.aides.invitation}
+            autoComplete="off"
+            valeur={invitation}
+            onChange={setInvitation}
+          />
+        )}
       </>
     );
   } else {
@@ -317,27 +340,29 @@ export function FormulaireCompte({
 
   return (
     <>
-      <div className="compte-onglets" role="tablist" aria-label={titre}>
-        {onglets.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            role="tab"
-            id={`${idPanneau}-${o.id}`}
-            className="bouton compte-onglet"
-            aria-selected={onglet === o.id}
-            aria-controls={idPanneau}
-            onClick={() => changerOnglet(o.id)}
-          >
-            {o.texte}
-          </button>
-        ))}
-      </div>
+      {invitationDonnee === null && (
+        <div className="compte-onglets" role="tablist" aria-label={titre}>
+          {onglets.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="tab"
+              id={`${idPanneau}-${o.id}`}
+              className="bouton compte-onglet"
+              aria-selected={onglet === o.id}
+              aria-controls={idPanneau}
+              onClick={() => changerOnglet(o.id)}
+            >
+              {o.texte}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         id={idPanneau}
         key={onglet}
-        role="tabpanel"
-        aria-labelledby={`${idPanneau}-${onglet}`}
+        role={invitationDonnee === null ? 'tabpanel' : undefined}
+        aria-labelledby={invitationDonnee === null ? `${idPanneau}-${onglet}` : undefined}
         className="compte-formulaire"
         data-testid={`compte-${onglet}`}
         onSubmit={(e) => void envoyer(e)}
@@ -356,7 +381,9 @@ export function FormulaireCompte({
         >
           {onglet === 'creer' ? T.boutons.creer : T.boutons.entrer}
         </button>
-        {onglet === 'creer' && <p className="champ-aide compte-rassure">{T.aides.rienPerdu}</p>}
+        {onglet === 'creer' && invitationDonnee === null && (
+          <p className="champ-aide compte-rassure">{T.aides.rienPerdu}</p>
+        )}
       </form>
     </>
   );

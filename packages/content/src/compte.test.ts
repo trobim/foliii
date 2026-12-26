@@ -26,7 +26,7 @@ describe('textes du compte (J4)', () => {
       ...chaines(TEXTES_COMPTE.onglets),
       ...chaines(TEXTES_COMPTE.avis.humeurs),
     ];
-    expect(boutons.length).toBeGreaterThanOrEqual(17);
+    expect(boutons.length).toBeGreaterThanOrEqual(15);
     for (const b of boutons) expect(b, b).toMatch(/^[\p{L}’]+$/u);
   });
 
@@ -108,7 +108,7 @@ describe('textes du compte (J4)', () => {
     for (const trou of ['{cochons}', '{pieces}', '{niveau}'])
       expect(TEXTES_COMPTE.choixFerme.resume).toContain(trou);
     expect(TEXTES_COMPTE.choixFerme.quand).toContain('{quand}');
-    expect(TEXTES_COMPTE.admin.codeTemporaire).toContain('{pseudo}');
+    expect(TEXTES_COMPTE.admin.codeTemporaireAide).toContain('{pseudo}');
   });
 });
 

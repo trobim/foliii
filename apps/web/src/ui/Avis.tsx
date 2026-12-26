@@ -19,13 +19,15 @@ interface Props {
   /** Avis bien reçu : la carte se ferme et Piquou dit merci en haut. */
   onEnvoye: () => void;
   onFermer: () => void;
+  /** L'écran d'avant, quand la carte vient d'un menu (flèche en haut à gauche). */
+  onRetour?: (() => void) | undefined;
 }
 
 /**
  * Carte « Ton avis » (ferme : Menu → Avis ; page des jeux ; compte requis) : trois humeurs dessinées, un petit texte
  * libre (300 caractères, compteur), l'avertissement « pas de nom, d'adresse ni d'école », Envoyer.
  */
-export function Avis({ api, ecran = 'ferme', children, onEnvoye, onFermer }: Props) {
+export function Avis({ api, ecran = 'ferme', children, onEnvoye, onFermer, onRetour }: Props) {
   useZoneVisible();
   const [humeur, setHumeur] = useState<Humeur | null>(null);
   const [texte, setTexte] = useState('');
@@ -49,8 +51,10 @@ export function Avis({ api, ecran = 'ferme', children, onEnvoye, onFermer }: Pro
   return (
     <Dialogue
       titre={T.avis.titre}
-      onAnnuler={onFermer}
+      onAnnuler={onRetour ?? onFermer}
+      onFermer={onFermer}
       fermer={T.boutons.fermer}
+      {...(onRetour ? { retour: T.admin.retour } : {})}
       classe="carte-avis"
       classeVoile="voile-haut"
     >

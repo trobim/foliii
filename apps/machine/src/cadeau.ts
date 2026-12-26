@@ -1,4 +1,5 @@
 import { cadeauNumero, CLE_CADEAU_JOUR, INDICES_MAX } from '@foliii/content/cadeauJour';
+import { CLE_LETTRES, type IndicesOfferts } from '@foliii/content/lettres';
 import type { Stockage } from '@foliii/navigateur/compte';
 
 /**
@@ -41,8 +42,31 @@ export class Indices {
       // Noté d'abord : sans place pour le retenir, le cadeau reviendrait à chaque niveau.
       s.setItem(this.cle('cadeau'), String(numero));
       const avant = this.nombre;
-      this.garder(Math.min(INDICES_MAX, avant + cadeauNumero(numero).machine.indices));
+      this.garder(
+        Math.max(avant, Math.min(INDICES_MAX, avant + cadeauNumero(numero).machine.indices)),
+      );
       return this.nombre - avant;
+    } catch {
+      return 0;
+    }
+  }
+  /**
+   * Prend les indices offerts par l'admin (lettres notées par la page des jeux), une seule fois
+   * chacun ; ils s'ajoutent même au-delà de `INDICES_MAX`. Rend leur nombre.
+   */
+  recevoirLettres(): number {
+    const { stockage: s, joueurId } = this;
+    if (joueurId === null) return 0;
+    try {
+      const lu = JSON.parse(s.getItem(CLE_LETTRES) ?? 'null') as Partial<IndicesOfferts> | null;
+      if (lu?.joueurId !== joueurId || !Array.isArray(lu.indices)) return 0;
+      const recue = Number(s.getItem(this.cle('lettre')) ?? 0);
+      const neufs = lu.indices.filter(([id, n]) => id > recue && Number.isSafeInteger(n) && n > 0);
+      if (neufs.length === 0) return 0;
+      s.setItem(this.cle('lettre'), String(Math.max(...neufs.map(([id]) => id))));
+      const total = neufs.reduce((somme, [, n]) => somme + n, 0);
+      this.garder(this.nombre + total);
+      return total;
     } catch {
       return 0;
     }
@@ -53,7 +77,7 @@ export class Indices {
     this.garder(Math.max(0, this.nombre - 1));
   }
 
-  private cle(quoi: 'indices' | 'cadeau' | 'aides'): string {
+  private cle(quoi: 'indices' | 'cadeau' | 'aides' | 'lettre'): string {
     return `popcorn-machine.${quoi}.${this.joueurId}`;
   }
   private garder(nombre: number): void {

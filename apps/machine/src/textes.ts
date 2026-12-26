@@ -27,6 +27,7 @@ export const MOTS = traduire({
   indice: 'Indice',
   bienPose: 'Tout est déjà à sa place.',
   cadeau: 'Cadeau du jour',
+  cadeauOffert: 'Un cadeau pour toi !',
   cadeauTexte: (n: number): string => t('{n} {n|indice|indices} de plus !', { n }),
 });
 

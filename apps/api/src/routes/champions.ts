@@ -1,20 +1,12 @@
 import { Hono } from 'hono';
-import type { JeuId } from '@foliii/content';
-import {
-  NIVEAUX_CHAMPIONS_MAX,
-  NiveauMetalSchema,
-  PseudoSchema,
-  type Champions,
-} from '@foliii/protocol';
+import { PseudoSchema, type Champions } from '@foliii/protocol';
 import { exigerJoueur, type Env } from '../contexte.ts';
+import { lireNiveauxGagnes } from '../niveaux.ts';
 
 /** Champions Foliii : les niveaux gagnés dans tous les jeux, par moi et mes amis acceptés. */
 export const champions = new Hono<Env>();
 
 champions.use('*', exigerJoueur);
-
-const borner = (n: number) =>
-  Number.isFinite(n) ? Math.min(NIVEAUX_CHAMPIONS_MAX, Math.max(0, Math.floor(n))) : 0;
 
 champions.get('/', async (c) => {
   const { depot } = c.get('deps');
@@ -27,33 +19,12 @@ champions.get('/', async (c) => {
     { id: moi.id, pseudo: moi.pseudo, moi: true },
     ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
   ];
-  const ids = joueurs.map((j) => j.id);
-  const [ferme, metal, pop, guard, tricycle, machine] = await Promise.all([
-    depot.classementDe(ids),
-    depot.recordsMetalDe(ids),
-    depot.niveauxPopDe(ids),
-    depot.rangsGuardDe(ids),
-    depot.rangsTricycleDe(ids),
-    depot.rangsMachineDe(ids),
-  ]);
-  const finis = (id: string) =>
-    metal.filter((r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success);
+  const niveaux = await lireNiveauxGagnes(
+    depot,
+    joueurs.map((j) => j.id),
+  );
   const reponse: Champions = {
-    lignes: joueurs.map(({ id, ...joueur }) => ({
-      ...joueur,
-      niveaux: {
-        // Sauf dans Metal, on commence au niveau 1 : ce niveau-là n'est pas encore gagné.
-        farm: borner((ferme.get(id)?.niveau ?? 1) - 1),
-        // Un record par niveau fini avec au moins un point ; le plus dur rapporte plus.
-        metal: finis(id).length,
-        metalFacile: finis(id).filter((r) => r.difficulte === 'facile').length,
-        metalDifficile: finis(id).filter((r) => r.difficulte === 'difficile').length,
-        pop: borner((pop.get(id) ?? 1) - 1),
-        guard: borner((guard.get(id)?.niveau ?? 1) - 1),
-        tricycle: borner(tricycle.get(id)?.gagnes ?? 0),
-        machine: borner(machine.get(id)?.finis ?? 0),
-      } satisfies Record<JeuId | 'metalFacile' | 'metalDifficile', number>,
-    })),
+    lignes: joueurs.map(({ id, ...joueur }) => ({ ...joueur, niveaux: niveaux(id) })),
   };
   return c.json(reponse, 200);
 });

@@ -13,6 +13,17 @@ export const TRAITS = {
   copains: '<path d="M4 20v-6h5V8h6v4h5v8zM9 14v6M15 12v8"/>',
   avis: '<path d="M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7L7.5 20v-3.5H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 10.8h.01M12 10.8h.01M16 10.8h.01"/>',
   compte: '<circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+  joueurs:
+    '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0M15.5 5.4a3.4 3.4 0 0 1 0 6.2M17.6 14a6.2 6.2 0 0 1 3.6 5.5"/>',
+  cadeau:
+    '<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7.5 4.8S11 3.5 12 7.5C13 3.5 16 3 16.5 4.8S15 7.5 12 7.5"/>',
+  crayon: '<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5"/>',
+  coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  partager: '<path d="M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H5.5V20.5h13V10.5H16"/>',
+  ajouter: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  installer:
+    '<path d="M12 5H5.5a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V13M9 20h6M16.5 4v7M13.5 8.2l3 3 3-3"/>',
+  points: '<path d="M12 5v.01M12 12v.01M12 19v.01"/>',
   cadenas: '<path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   sortir: '<path d="M13.5 4H6v16h7.5M10.5 12h10M16.8 8.2l3.8 3.8-3.8 3.8"/>',
   secousses: '<path d="M8.5 5h7v14h-7zM4.8 8.5v7M19.2 8.5v7"/>',

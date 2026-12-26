@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { DIFFICULTES_METAL, HumeurSchema } from '@foliii/protocol';
+import { DIFFICULTES_METAL, HumeurSchema, type Lettre } from '@foliii/protocol';
 import type {
   AmitieLigne,
   AvisLigne,
@@ -7,15 +7,28 @@ import type {
   Depot,
   InvitationLigne,
   JoueurLigne,
+  JoueurVuLigne,
   ResultatDemande,
   Tentative,
 } from './depot.ts';
 
 /** Nombre maximal de lignes rendues par les listes de l'administration. */
 const LISTE_MAX = 200;
+/** Joueurs lus à la fois dans les records de Popcorn Metal (moins de 50 niveaux chacun). */
+const LOT_METAL = 20;
 /** Cadeaux et émojis rendus au plus par la boîte aux lettres (les plus anciens cadeaux, les
  * émojis les plus récents). */
 const BOITE_MAX = 50;
+
+/** Les tables où une sauvegarde laisse sa date (`maj_le`), une par jeu. */
+const SAUVEGARDES = [
+  'fermes',
+  'metal_parties',
+  'pop_joueurs',
+  'guard_joueurs',
+  'tricycle_joueurs',
+  'machine_joueurs',
+] as const;
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
 const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
@@ -23,6 +36,10 @@ const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x }
 /** Instant renvoyé par la base → ISO 8601 en UTC (`…Z`). */
 const iso = (x: string) => new Date(x).toISOString();
 const isoOuNull = (x: string | null) => (x ? iso(x) : null);
+
+/** Une ligne jointe : PostgREST la rend seule ou dans un tableau, selon la clé étrangère. */
+const jointe = <T>(x: unknown): T | null =>
+  ((Array.isArray(x) ? x[0] : x) as T | undefined) ?? null;
 
 /** Une erreur de la base, sans les données de la ligne (rien de personnel dans les journaux). */
 function echec(quoi: string, error: { code?: string; message?: string }): never {
@@ -172,12 +189,23 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async recordsMetalDe(ids) {
-      const { data, error } = await db
-        .from('metal_records')
-        .select('joueur_id, niveau, score, heros, difficulte')
-        .in('joueur_id', ids);
-      if (error) echec('records metal', error);
-      return (data ?? []).map((l) => ({
+      // Une ligne par niveau fini : par petits lots, pour rester sous les 1000 lignes d'une réponse.
+      const lots = Array.from({ length: Math.ceil(ids.length / LOT_METAL) }, (_, i) =>
+        ids.slice(i * LOT_METAL, (i + 1) * LOT_METAL),
+      );
+      const lectures = await Promise.all(
+        lots.map((lot) =>
+          db
+            .from('metal_records')
+            .select('joueur_id, niveau, score, heros, difficulte')
+            .in('joueur_id', lot),
+        ),
+      );
+      const lignes = lectures.flatMap(({ data, error }) => {
+        if (error) echec('records metal', error);
+        return data ?? [];
+      });
+      return lignes.map((l) => ({
         joueurId: l.joueur_id as string,
         niveau: l.niveau as string,
         score: Number(l.score),
@@ -464,6 +492,38 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data === true;
     },
 
+    async listerJoueurs() {
+      const { data, error } = await db
+        .from('joueurs')
+        .select('id, pseudo, admin, cree_le')
+        .order('cree_le', { ascending: false })
+        .limit(LISTE_MAX);
+      if (error) echec('joueurs', error);
+      const joueurs = data ?? [];
+      const ids = joueurs.map((j) => j.id as string);
+      const vus = new Map<string, number>();
+      const lectures = await Promise.all(
+        SAUVEGARDES.map((table) => db.from(table).select('joueur_id, maj_le').in('joueur_id', ids)),
+      );
+      for (const lecture of lectures) {
+        if (lecture.error) echec('dernières sauvegardes', lecture.error);
+        for (const l of lecture.data ?? []) {
+          const id = l.joueur_id as string;
+          vus.set(id, Math.max(vus.get(id) ?? 0, Date.parse(l.maj_le as string)));
+        }
+      }
+      return joueurs.map((j): JoueurVuLigne => {
+        const vu = vus.get(j.id as string);
+        return {
+          id: j.id as string,
+          pseudo: j.pseudo as string,
+          admin: j.admin === true,
+          creeLe: iso(j.cree_le as string),
+          vuLe: vu === undefined ? null : new Date(vu).toISOString(),
+        };
+      });
+    },
+
     async creerInvitation(inv) {
       const { error } = await db.from('invitations').insert({
         code_hash: inv.codeHash,
@@ -500,7 +560,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerAvis() {
       const { data, error } = await db
         .from('avis')
-        .select('id, joueur_id, humeur, texte, ecran, version, lu, cree_le')
+        .select('id, joueur_id, humeur, texte, ecran, version, lu, fait, cree_le, lettres (texte)')
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('avis', error);
@@ -514,14 +574,110 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         ecran: (l.ecran as string | null) ?? null,
         version: (l.version as string | null) ?? null,
         lu: l.lu as boolean,
+        fait: l.fait as boolean,
+        reponse: jointe<{ texte: string }>(l.lettres)?.texte ?? null,
         creeLe: iso(l.cree_le as string),
       }));
     },
 
-    async marquerAvisLu(id) {
-      const { data, error } = await db.from('avis').update({ lu: true }).eq('id', id).select('id');
-      if (error) echec('marquer lu', error);
+    async marquerAvisFait(id) {
+      const { data, error } = await db
+        .from('avis')
+        .update({ lu: true, fait: true })
+        .eq('id', id)
+        .select('id');
+      if (error) echec('marquer fait', error);
       return (data ?? []).length > 0;
+    },
+
+    /* ---------- Lettres de l'admin ---------- */
+
+    async repondreAvis(adminId, id, texte) {
+      const { data, error } = await db.rpc('repondre_avis', {
+        p_admin: adminId,
+        p_avis: id,
+        p_texte: texte,
+      });
+      if (error) echec('répondre à un avis', error);
+      return data === true;
+    },
+
+    async envoyerCadeau(adminId, { envoi, joueurId, texte, cadeau }) {
+      const { data, error } = await db.rpc('envoyer_cadeau', {
+        p_admin: adminId,
+        p_envoi: envoi,
+        p_joueur: joueurId,
+        p_texte: texte,
+        p_pieces: cadeau.quoi === 'pieces' ? cadeau.nombre : null,
+        p_indices: cadeau.quoi === 'indices' ? cadeau.nombre : null,
+        p_objet: cadeau.quoi === 'objet' ? cadeau.objet : null,
+      });
+      if (error) echec('envoyer un cadeau', error);
+      return Number(data);
+    },
+
+    async lettresDe(joueurId) {
+      const { data, error } = await db
+        .from('lettres')
+        .select(
+          'id, cree_par, texte, pieces, indices, objet, cree_le, lue_le, avis (humeur, texte)',
+        )
+        .eq('joueur_id', joueurId)
+        .order('id', { ascending: false })
+        .limit(BOITE_MAX);
+      if (error) echec('lettres', error);
+      const lignes = data ?? [];
+      const auteurs = lignes.map((l) => l.cree_par as string | null).filter((x) => x !== null);
+      const pseudos = await pseudosDe([...new Set(auteurs)]);
+      return lignes.map((l): Lettre => {
+        const avis = jointe<{ humeur: string; texte: string }>(l.avis);
+        return {
+          id: Number(l.id),
+          de: pseudos.get(l.cree_par as string) ?? null,
+          texte: l.texte as string,
+          creeLe: iso(l.cree_le as string),
+          lue: l.lue_le !== null,
+          avis: avis && { humeur: HumeurSchema.parse(avis.humeur), texte: avis.texte },
+          cadeau:
+            l.pieces !== null
+              ? { quoi: 'pieces', nombre: Number(l.pieces) }
+              : l.indices !== null
+                ? { quoi: 'indices', nombre: Number(l.indices) }
+                : l.objet !== null
+                  ? { quoi: 'objet', objet: l.objet as string }
+                  : null,
+        };
+      });
+    },
+
+    async marquerLettreLue(joueurId, id) {
+      const { data, error } = await db
+        .from('lettres')
+        .update({ lue_le: new Date().toISOString() })
+        .eq('id', id)
+        .eq('joueur_id', joueurId)
+        .select('id');
+      if (error) echec('lettre lue', error);
+      return (data ?? []).length > 0;
+    },
+
+    async prendreIndices(joueurId, appareil) {
+      const pris = await db
+        .from('lettres')
+        .update({ recu_par: appareil })
+        .eq('joueur_id', joueurId)
+        .not('indices', 'is', null)
+        .is('recu_par', null);
+      if (pris.error) echec('prendre des indices', pris.error);
+      const { data, error } = await db
+        .from('lettres')
+        .select('id, indices')
+        .eq('joueur_id', joueurId)
+        .eq('recu_par', appareil)
+        .order('id', { ascending: false })
+        .limit(BOITE_MAX);
+      if (error) echec('indices pris', error);
+      return (data ?? []).map((l) => [Number(l.id), Number(l.indices)]);
     },
 
     /* ---------- J5 : les copains ---------- */

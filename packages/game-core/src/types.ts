@@ -1,4 +1,5 @@
 import type { CleCadeauJour } from './cadeauJour';
+import type { CadeauFerme, CleLettres } from './lettres';
 import type {
   AchatId,
   ArbreId,
@@ -442,6 +443,8 @@ export interface Ferme {
    * absent : aucun. Voir `recevoirCadeauxJour`.
    */
   cadeauJour?: number | undefined;
+  /** Numéro de la dernière lettre de l'admin dont le cadeau est reçu. Voir `recevoirLettres`. */
+  derniereLettre?: number | undefined;
   /**
    * Mini-jeu « La course » : prix du jour et meilleure place. Facultatif (une ferme qui n'a
    * jamais couru n'en a pas ; voir `etatCourse`).
@@ -594,6 +597,8 @@ export type Action =
   | { type: 'cacheCache'; trouvee: boolean }
   /** Reçoit les cadeaux du jour ouverts sur la page des jeux ; `numero` vient du serveur. */
   | { type: 'cadeauJour'; numero: number }
+  /** Reçoit les cadeaux de l'admin (lettres de la page des jeux), lus sur le serveur. */
+  | { type: 'cadeauxLettres'; cadeaux: CadeauFerme[] }
   /** Tutoriel (voir tuto.ts) : ni pièces ni XP. */
   | { type: 'tutoSuivant' }
   | { type: 'tutoPasser' }
@@ -651,6 +656,8 @@ export type Message = (
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
   /** Cadeau du jour de la page des jeux (TEXTES_CADEAU_JOUR). */
   | { groupe: 'cadeauJour'; cle: CleCadeauJour; valeurs: Valeurs }
+  /** Cadeaux de l'admin (TEXTES_LETTRES). */
+  | { groupe: 'lettres'; cle: CleLettres; valeurs: Valeurs }
   /** Maison : TEXTES_MAISON, clé en chemin pointé (ex. `refus.solPlein`, `messages.range`). */
   | { groupe: 'maison'; cle: CleMaison; valeurs: Valeurs }
   /** Appui long et réserve : TEXTES_RESERVE, clé en chemin pointé (ex. `messages.vendu`). */

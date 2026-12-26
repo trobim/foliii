@@ -40,6 +40,10 @@ export async function lireJson(c: Context): Promise<unknown> {
   }
 }
 
+/** Le numéro d'une ligne lu dans l'adresse ; null s'il est mal formé. */
+export const idLigne = (brut: string): number | null =>
+  /^[1-9][0-9]{0,15}$/.test(brut) ? Number(brut) : null;
+
 /**
  * Exige un jeton Supabase valide (`Authorization: Bearer …`) et un joueur existant ;
  * sinon 401 `nonConnecte`. Le joueur est ensuite dans `c.get('joueur')`.

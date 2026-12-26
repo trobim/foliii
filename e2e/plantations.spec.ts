@@ -442,7 +442,11 @@ test.describe('Plantations payantes et garde-manger', () => {
     const f = ferme(0) as ReturnType<typeof fermeV5> & { stock?: Record<string, number> };
     // Une sauvegarde d'avant : le panier est presque plein (38 / 40), un pot est mûr.
     await ouvrir(page, f);
-    await page.evaluate((c) => {
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBeGreaterThan(5);
+    // Posée au rechargement, avant le jeu : la ferme encore ouverte ne peut plus l'écraser.
+    await page.addInitScript((c) => {
+      if (sessionStorage.getItem('e2e.plein')) return;
+      sessionStorage.setItem('e2e.plein', '1');
       const s = JSON.parse(localStorage.getItem(c)!);
       s.stock = { granules: 20, carotte: 18 };
       s.pots = { ...s.pots, pot1: { legume: 'carotte', planteLe: 0 } };

@@ -1,16 +1,13 @@
 import { JEUX, POINTS_CHAMPIONS, POINTS_METAL, type JeuId } from '@foliii/content';
 import type { LigneChampions } from '@foliii/protocol';
 
-/** Un joueur dans la course : son rang, ses points par jeu (ordre de la page des jeux), son total. */
-export interface Coureur {
+/** Un joueur du classement, tous jeux ensemble ou dans un seul. */
+export interface Classe {
   pseudo: string;
   moi: boolean;
   /** 1 = premier ; à égalité de points, même rang. */
   rang: number;
-  points: { jeu: JeuId; points: number }[];
-  total: number;
-  /** Chemin parcouru, de 0 à 1 : le premier est au bout de la piste. */
-  avance: number;
+  points: number;
 }
 
 function pointsDe(jeu: JeuId, niveaux: LigneChampions['niveaux']): number {
@@ -24,21 +21,22 @@ function pointsDe(jeu: JeuId, niveaux: LigneChampions['niveaux']): number {
   );
 }
 
-/** Compte les points et range les joueurs, le premier en tête. Un jeu inconnu est ignoré. */
-export function courseDesChampions(lignes: readonly LigneChampions[]): Coureur[] {
+/**
+ * Compte les points de tous les jeux (ou du seul `jeu`) et range les joueurs, le premier en tête.
+ * Un jeu inconnu est ignoré. Dans un seul jeu, on ne montre que ceux qui y ont des points, et moi.
+ */
+export function classerChampions(lignes: readonly LigneChampions[], jeu?: JeuId): Classe[] {
+  const jeux = jeu ? [jeu] : JEUX.map(({ id }) => id);
   const joueurs = lignes
-    .map(({ pseudo, moi, niveaux }) => {
-      const points = JEUX.map(({ id }) => ({
-        jeu: id,
-        points: pointsDe(id, niveaux),
-      }));
-      return { pseudo, moi, points, total: points.reduce((n, p) => n + p.points, 0) };
-    })
-    .sort((a, b) => b.total - a.total || a.pseudo.localeCompare(b.pseudo, 'fr'));
-  const max = joueurs[0]?.total ?? 0;
+    .map(({ pseudo, moi, niveaux }) => ({
+      pseudo,
+      moi,
+      points: jeux.reduce((n, id) => n + pointsDe(id, niveaux), 0),
+    }))
+    .filter((j) => !jeu || j.moi || j.points > 0)
+    .sort((a, b) => b.points - a.points || a.pseudo.localeCompare(b.pseudo, 'fr'));
   return joueurs.map((j) => ({
     ...j,
-    rang: joueurs.findIndex((x) => x.total === j.total) + 1,
-    avance: max === 0 ? 0 : j.total / max,
+    rang: joueurs.findIndex((x) => x.points === j.points) + 1,
   }));
 }

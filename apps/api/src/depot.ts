@@ -1,4 +1,11 @@
-import type { Avis, DifficulteMetal, EmojiAmi, Humeur } from '@foliii/protocol';
+import type {
+  Avis,
+  DifficulteMetal,
+  EmojiAmi,
+  EnvoyerCadeau,
+  Humeur,
+  Lettre,
+} from '@foliii/protocol';
 
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
@@ -47,11 +54,26 @@ export interface Depot {
   /** Ajoute l'avis si le joueur en a envoyé moins de `maxParJour` en 24 h (atomique). */
   ajouterAvis(joueurId: string, avis: Avis, maxParJour: number): Promise<boolean>;
 
+  /** Les comptes les plus récents, pour l'administration (200 au plus). */
+  listerJoueurs(): Promise<JoueurVuLigne[]>;
   creerInvitation(invitation: NouvelleInvitation): Promise<void>;
   listerInvitations(): Promise<InvitationLigne[]>;
   listerAvis(): Promise<AvisLigne[]>;
-  /** false si l'avis n'existe pas. */
-  marquerAvisLu(id: number): Promise<boolean>;
+  /** L'avis est lu et fait ; false s'il n'existe pas. */
+  marquerAvisFait(id: number): Promise<boolean>;
+
+  /* ---------- Lettres de l'admin (migration 20261226120000_lettres.sql) ---------- */
+
+  /** Répond à un avis et le marque lu ; false s'il n'existe pas ou a déjà une autre réponse. */
+  repondreAvis(adminId: string, id: number, texte: string): Promise<boolean>;
+  /** Rend le nombre de joueurs servis par cet envoi, le même si l'envoi est répété. */
+  envoyerCadeau(adminId: string, cadeau: EnvoyerCadeau): Promise<number>;
+  /** Les lettres de ce joueur, les plus récentes d'abord. */
+  lettresDe(joueurId: string): Promise<Lettre[]>;
+  /** false si cette lettre n'est pas à lui. */
+  marquerLettreLue(joueurId: string, id: number): Promise<boolean>;
+  /** Donne à cet appareil les indices pas encore pris ; rend tous les siens, [lettre, nombre]. */
+  prendreIndices(joueurId: string, appareil: string): Promise<[number, number][]>;
 
   /* ---------- J5 : les copains (migration 20261212180000_amis.sql) ---------- */
 
@@ -333,6 +355,9 @@ export type OuvrirLigne = {
 
 export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
 
+/** `vuLe` : dernière sauvegarde dans un jeu, rien d'autre n'est noté ; null : aucune. ISO 8601. */
+export type JoueurVuLigne = JoueurLigne & { creeLe: string; vuLe: string | null };
+
 /** `sessionsDepuis` (ms) : jetons d'accès émis avant refusés ; null : aucun refus. */
 export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null };
 
@@ -377,5 +402,7 @@ export type AvisLigne = {
   ecran: string | null;
   version: string | null;
   lu: boolean;
+  fait: boolean;
+  reponse: string | null;
   creeLe: string;
 };

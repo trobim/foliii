@@ -45,7 +45,7 @@ async function phrasesDesConstantes(charger: () => Promise<unknown>): Promise<st
 
 const CONTENT = 'packages/content/src';
 /** Les textes que la page des jeux et tous les jeux partagent. */
-const PARTAGES = ['compte', 'jeux', 'champions', 'cadeauJour'];
+const PARTAGES = ['compte', 'jeux', 'champions', 'cadeauJour', 'lettres', 'invitation'];
 
 async function phrasesDe(jeu: Jeu): Promise<Set<string>> {
   if (jeu === 'commun') {

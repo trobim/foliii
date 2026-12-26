@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CLE_CADEAU_JOUR } from '@foliii/content/cadeauJour';
+import { CLE_LETTRES } from '@foliii/content/lettres';
 import type { Stockage } from '@foliii/navigateur/compte';
 
 vi.mock('./images', () => ({ adresse: (nom: string) => nom }));
@@ -92,6 +93,25 @@ describe('les indices du cadeau du jour', () => {
     i.utiliser(8);
     const relu = new Indices(s, ID);
     expect([relu.nombre, relu.aDonne(8), relu.aDonne(9)]).toEqual([2, true, false]);
+  });
+  it('ceux de l’admin arrivent une seule fois, et peuvent dépasser trois', () => {
+    const lettres = (indices: [number, number][], joueurId = ID) => ({
+      [CLE_LETTRES]: JSON.stringify({ joueurId, indices }),
+    });
+    const { s, m } = memoire({ ...ouvert(1), ...lettres([[4, 5]]) });
+    const i = new Indices(s, ID);
+    expect([i.recevoirLettres(), i.recevoirLettres(), i.nombre]).toEqual([5, 0, 5]);
+    // Le cadeau du jour ne les reprend pas.
+    expect([i.recevoir(), i.nombre]).toEqual([0, 5]);
+    m.set(
+      CLE_LETTRES,
+      lettres([
+        [9, 1],
+        [4, 5],
+      ])[CLE_LETTRES]!,
+    );
+    expect([i.recevoirLettres(), i.nombre]).toEqual([1, 6]);
+    expect(new Indices(memoire(lettres([[1, 1]], 'autre')).s, ID).recevoirLettres()).toBe(0);
   });
   it('le cadeau d’un autre joueur n’est pas pour moi', () => {
     const { s } = memoire(ouvert(1, 'autre'));
