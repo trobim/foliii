@@ -41,6 +41,22 @@ function jouer(numero: number, c: Caractere | null): Partie {
 const bilan = (p: Partie): string =>
   `${p.etat} ${Math.round(p.temps)}s popcorn ${p.popcorn} poche ${p.poche} machines ${p.machines.map((m) => m.taille).join('')}`;
 
+describe('Popcorn', () => {
+  it.each(TERRAINS)('$nom : monte jusqu’en haut de la route', ({ routes }) => {
+    const p = commencer(creerNiveau(TERRAINS.findIndex((t) => t.routes === routes) + 1));
+    for (const { x, y } of routes.map((r) => r.sur(0, 0))) {
+      allerVers(p, x, y);
+      for (let i = 0; i < 150; i++) {
+        // La route est libre : rien ne l'arrête.
+        p.zombies = [];
+        avancer(p, { x: 0, y: 0 }, DT);
+      }
+      expect(p.heros.y).toBeLessThanOrEqual(150);
+      expect(Math.abs(p.heros.x - x)).toBeLessThan(20);
+    }
+  });
+});
+
 describe('les zombies en chemin', () => {
   it('se montrent au-dessus du départ, puis entrent sans sauter', () => {
     const p = commencer(creerNiveau(1));

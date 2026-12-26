@@ -8,16 +8,18 @@ export const DEMI_LARGEUR = 58;
 
 export const USINE = { x: 1376, y: 1330, rayon: 120, popcorn: 20 } as const;
 
-/** On ne tire sur un zombie qu'une fois bien entré : la colonne se voit, et ses rouages se ramassent. */
-export const LISIERE = 215;
+/** Les machines ne tirent sur un zombie qu'une fois bien entré : la colonne se voit, Popcorn sert en premier. */
+export const LISIERE = 240;
 
 export const POPCORN = {
   vitesse: 360,
   portee: 310,
   /** Secondes entre deux popcorns. */
   cadence: 0.2,
-  /** Où il peut marcher. */
-  zone: { gauche: 960, droite: 1792, haut: 300, bas: 1470 },
+  /** Lui tire dès le haut de l'écran : il peut monter à leur rencontre. */
+  lisiere: 100,
+  /** Où il peut marcher : du haut de la route, sous les boutons, à la porte de l'usine. */
+  zone: { gauche: 960, droite: 1792, haut: 150, bas: 1470 },
   /** Un zombie le touche : il voit des étoiles, puis on le laisse tranquille. */
   etourdi: 0.8,
   tranquille: 2,

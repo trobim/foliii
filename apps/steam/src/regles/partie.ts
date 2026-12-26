@@ -369,7 +369,7 @@ function avancerHeros(p: Partie, manette: Manette, dt: number): void {
     h.etourdi > 0
       ? undefined
       : plusProche(
-          p.zombies.filter((z) => z.y > LISIERE),
+          p.zombies.filter((z) => z.y > POPCORN.lisiere),
           h,
           POPCORN.portee,
         );
