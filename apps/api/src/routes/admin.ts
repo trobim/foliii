@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { AMIS, ANNONCE, COMPTE, JEUX, OBJETS_CADEAU, STATISTIQUES } from '@foliii/content';
 import {
   clePseudo,
+  EffacerJoueurSchema,
   EnvoyerCadeauSchema,
+  PartieMetalSchema,
+  ReglerPauseSchema,
   IdJoueurSchema,
   PublierAnnonceSchema,
   ReglerAccesSchema,
@@ -18,14 +21,17 @@ import {
   type ListeInvitations,
   type ListeJoueurs,
   type Ok,
+  type Sauvegardes,
   type Statistiques,
 } from '@foliii/protocol';
+import { niveauDe } from '@foliii/game-core';
 import { emailTechnique } from '../auth.ts';
 import { jourDe, joursAvant } from '../classement.ts';
 import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
 import { erreur, exigerAdmin, exigerJoueur, idLigne, lireJson, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
 import { lireNiveauxGagnes } from '../niveaux.ts';
+import { validerFerme } from '../validerFerme.ts';
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 /** Une réservation plus vieille est abandonnée (même durée que dans utiliser_invitation). */
@@ -229,6 +235,87 @@ admin.delete('/joueurs/:id/amis/:autre', async (c) => {
   if (id === null || autre === null || !(await c.get('deps').depot.retirerAmi(id, autre))) {
     return erreur(c, 'pasAmis', 404);
   }
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/* ---------- Revenir en arrière, pause, effacer ---------- */
+
+admin.get('/joueurs/:id/sauvegardes', async (c) => {
+  const { depot } = c.get('deps');
+  const id = idDe(c.req.param('id'));
+  if (id === null) return erreur(c, 'joueurInconnu', 404);
+  const [ferme, copies] = await Promise.all([depot.lireFerme(id), depot.listerSauvegardes(id)]);
+  const reponse: Sauvegardes = {
+    ferme: { niveau: niveauDeFerme(ferme?.donnees), jours: [] },
+    metal: [],
+  };
+  for (const { id: numero, jeu, faiteLe, donnees } of copies) {
+    if (jeu === 'farm') {
+      // Une copie illisible ne se propose pas.
+      const niveau = niveauDeFerme(donnees);
+      if (niveau !== null) reponse.ferme.jours.push({ id: numero, faiteLe, niveau });
+    } else {
+      const lue = PartieMetalSchema.safeParse(donnees);
+      if (!lue.success) continue;
+      const finis = Object.keys(lue.data.niveaux).length;
+      // Une partie jamais commencée ne manque à personne.
+      if (finis > 0) reponse.metal.push({ id: numero, faiteLe, finis });
+    }
+  }
+  return c.json(reponse, 200);
+});
+
+function niveauDeFerme(donnees: unknown): number | null {
+  const ferme = donnees === undefined ? null : validerFerme(donnees);
+  return ferme && niveauDe(ferme.xp).niveau;
+}
+
+/** La ferme redevient celle de ce jour-là, ou la partie de Popcorn Metal effacée revient. */
+admin.post('/joueurs/:id/sauvegardes/:sauvegarde', async (c) => {
+  const { depot } = c.get('deps');
+  const id = idDe(c.req.param('id'));
+  const numero = idLigne(c.req.param('sauvegarde'));
+  if (id === null) return erreur(c, 'joueurInconnu', 404);
+  const copie = (await depot.listerSauvegardes(id)).find((s) => s.id === numero);
+  if (!copie) return erreur(c, 'interne', 404);
+  if (copie.jeu === 'farm') {
+    const ferme = validerFerme(copie.donnees);
+    if (!ferme) return erreur(c, 'fermeInvalide', 400);
+    await depot.revenirFerme(id, ferme, ferme.version);
+  } else {
+    const r = await depot.rendrePartieMetal(id, copie.id);
+    if (r === 'inconnue') return erreur(c, 'interne', 404);
+    if (r === 'plein') return erreur(c, 'placesPrises', 400);
+  }
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/** Un compte en pause ne joue plus en ligne et n'entre plus dans les jeux ; rien n'est perdu. */
+admin.put('/joueurs/:id/pause', async (c) => {
+  const { depot } = c.get('deps');
+  const lu = ReglerPauseSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const id = idDe(c.req.param('id'));
+  const joueur = id === null ? null : await depot.joueurParId(id);
+  if (!joueur) return erreur(c, 'joueurInconnu', 404);
+  if (joueur.admin) return erreur(c, 'pasAdmin', 403);
+  await depot.reglerPause(joueur.id, lu.data.pause);
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/** Efface un compte pour de bon. Son pseudo recopié doit être le bon ; jamais un compte admin. */
+admin.delete('/joueurs/:id', async (c) => {
+  const { depot, auth } = c.get('deps');
+  const id = idDe(c.req.param('id'));
+  const lu = EffacerJoueurSchema.safeParse(await lireJson(c));
+  const joueur = id === null ? null : await depot.joueurParId(id);
+  if (!joueur) return erreur(c, 'joueurInconnu', 404);
+  if (joueur.admin) return erreur(c, 'pasAdmin', 403);
+  if (!lu.success || clePseudo(lu.data.pseudo) !== clePseudo(joueur.pseudo)) {
+    return erreur(c, 'pseudoInvalide', 400);
+  }
+  await depot.effacerEchecs(clePseudo(joueur.pseudo));
+  if (!(await auth.effacerUtilisateur(joueur.id))) return erreur(c, 'interne', 500);
   return c.json({ ok: true } satisfies Ok, 200);
 });
 

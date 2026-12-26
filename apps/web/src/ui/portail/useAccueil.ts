@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { JEUX } from '@foliii/content';
 import { garderFermes, lireFermes, type JeuxFermes } from '@foliii/navigateur/acces';
 import type { Accueil } from '@foliii/protocol';
 import type { Api } from '../api';
@@ -17,24 +18,41 @@ export function useAccueil(
   stockage: Stockage,
   joueurId: string | null,
   actif: boolean,
-): { annonce: Accueil['annonce']; fermes: JeuxFermes; fermerAnnonce: () => void } {
-  const [lu, setLu] = useState<{ de: string; accueil: Accueil } | null>(null);
+): {
+  annonce: Accueil['annonce'];
+  fermes: JeuxFermes;
+  enPause: boolean;
+  fermerAnnonce: () => void;
+} {
+  const [lu, setLu] = useState<{
+    de: string;
+    annonce: Accueil['annonce'];
+    fermes: JeuxFermes;
+  } | null>(null);
   const [vue, setVue] = useState(() => stockage.getItem(CLE_ANNONCE));
   const retour = useRetour();
   useEffect(() => {
     if (joueurId === null || !actif) return;
     let parti = false;
     void api.accueil().then((r) => {
-      if (parti || !r.ok) return;
+      if (parti) return;
+      if (!r.ok) {
+        if (r.erreur !== 'enPause') return;
+        const fermes: JeuxFermes = Object.fromEntries(JEUX.map((j) => [j.id, 'pause']));
+        garderFermes(stockage, joueurId, fermes);
+        setLu({ de: joueurId, annonce: null, fermes });
+        return;
+      }
       garderFermes(stockage, joueurId, r.donnees.fermes);
-      setLu({ de: joueurId, accueil: r.donnees });
+      setLu({ de: joueurId, ...r.donnees });
     });
     return () => {
       parti = true;
     };
   }, [api, stockage, joueurId, actif, retour]);
 
-  const accueil = lu !== null && lu.de === joueurId ? lu.accueil : null;
+  const accueil = lu !== null && lu.de === joueurId ? lu : null;
+  const fermes = accueil?.fermes ?? (joueurId === null ? {} : lireFermes(stockage, joueurId));
   const annonce = accueil?.annonce ?? null;
   const cle = annonce && `${joueurId}:${annonce.id}`;
   const fermerAnnonce = useCallback(() => {
@@ -48,7 +66,8 @@ export function useAccueil(
   }, [stockage, cle]);
   return {
     annonce: cle === vue ? null : annonce,
-    fermes: accueil?.fermes ?? (joueurId === null ? {} : lireFermes(stockage, joueurId)),
+    fermes,
+    enPause: Object.values(fermes).includes('pause'),
     fermerAnnonce,
   };
 }
