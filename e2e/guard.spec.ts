@@ -86,7 +86,7 @@ test('Popcorn Guard : le menu et la pause', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.goto('/guard/?niveau=61');
   await bouton(page, 'Pause').click();
-  await expect(page.getByRole('dialog')).toContainText('Niveau 13');
+  await expect(page.getByRole('dialog')).toContainText('Niveau 61');
   await page.screenshot({ path: 'test-results/guard-pause.png' });
   await bouton(page, 'Reprendre').click();
   await expect(page.getByRole('dialog')).toBeHidden();
