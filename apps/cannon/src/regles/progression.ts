@@ -34,6 +34,12 @@ export const prixDe = (a: Ameliorations, quoi: Amelioration): number | null => {
   const { max, prix } = AMELIORATIONS[quoi];
   return a[quoi] >= max ? null : Math.round((prix * 1.7 ** a[quoi]) / 10) * 10;
 };
+/** Tout ce que ces améliorations ont coûté. */
+export const depenseDe = (a: Ameliorations): number =>
+  (Object.keys(AMELIORATIONS) as Amelioration[]).reduce((total, quoi) => {
+    for (let k = 0; k < a[quoi]; k++) total += prixDe({ ...a, [quoi]: k }, quoi) ?? 0;
+    return total;
+  }, 0);
 export function acheter(p: Progression, quoi: Amelioration): Progression {
   const prix = prixDe(p.ameliorations, quoi);
   if (prix === null || prix > p.pieces) return p;

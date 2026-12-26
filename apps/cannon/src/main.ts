@@ -15,10 +15,10 @@ import {
   piece,
   recentrer,
 } from './ecrans';
+import { Compte } from './compte';
 import { adresse, charger, type Images } from './images';
 import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
-import { garder, lire } from './progres';
 import {
   OBUS_DES,
   SORTES,
@@ -45,12 +45,13 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 const tout = adresseEssai.has('tout');
-let progression: Progression = lire();
+const compte = new Compte(stockage, (...a) => fetch(...a));
+let progression: Progression = compte.progression;
 if (essai || tout)
   progression = { ...progression, niveau: Math.max(essai ?? 33, progression.niveau), pieces: 3000 };
 function changer(p: Progression): void {
   progression = p;
-  if (!essai && !tout) garder(p);
+  if (!essai && !tout) compte.garder(p);
 }
 
 const sons = new Sons();
@@ -62,6 +63,7 @@ if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un combat, seulement au chargement ou sur la carte. */
 const version = garderAJour({
   calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  avant: () => compte.synchroniser(),
 });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
@@ -423,7 +425,21 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) arreter();
+  else if (!essai && !tout) void compte.synchroniser();
 });
+
+if (!essai && !tout) {
+  // Un autre appareil est allé plus loin.
+  compte.change = () => {
+    ({ progression } = compte);
+    if (!$('#carte').hidden) {
+      bourse();
+      dessinerCarte($('#chemin'), progression, lancer);
+    } else if (!$('#base').hidden) peindreBase();
+  };
+  window.addEventListener('online', () => void compte.synchroniser());
+  void compte.synchroniser();
+}
 
 if (essai) lancer(essai);
 else voirCarte();
