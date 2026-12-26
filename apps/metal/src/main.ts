@@ -257,6 +257,12 @@ function ajuster(): void {
 window.addEventListener('resize', ajuster);
 // La même règle que #tourner dans style.css : téléphone debout, le jeu est caché, donc en pause.
 const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+/** « Changer de jeu » n'y apparaît qu'une fois le jeu vu couché : en arrivant, on demande juste de tourner. */
+const montrerSortie = (): void => {
+  if (!debout.matches) $('#tourner a').hidden = false;
+};
+montrerSortie();
+debout.addEventListener('change', montrerSortie);
 debout.addEventListener('change', () => debout.matches && pause());
 
 // --- Écrans ---------------------------------------------------------------------------------------

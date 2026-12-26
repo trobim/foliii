@@ -178,12 +178,26 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
   expect(await temps()).toBe(avant);
+  // Il est déjà entré dans le jeu : il peut en changer d'ici.
+  const sortie = page.locator('#tourner a');
+  await expect(sortie).toBeVisible();
   await page.screenshot({ path: 'test-results/guard-debout.png' });
   await page.setViewportSize({ width: 860, height: 400 });
   await expect(tourner).toBeHidden();
   await bouton(page, 'Reprendre').click();
   await expect(bouton(page, 'Pause')).toBeVisible();
   await page.screenshot({ path: 'test-results/guard-couche.png' });
+  // En arrivant debout, on demande juste de tourner.
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.reload();
+  await expect(tourner).toBeVisible();
+  await page.waitForFunction(() => 'popcornGuard' in window);
+  await expect(sortie).toBeHidden();
+  await page.screenshot({ path: 'test-results/guard-debout-arrivee.png' });
+  await page.setViewportSize({ width: 860, height: 400 });
+  await expect(tourner).toBeHidden();
+  await page.setViewportSize({ width: 412, height: 839 });
+  await expect(sortie).toBeVisible();
 });
 
 test('Popcorn Guard : la carte défile au doigt', async ({ page }) => {
