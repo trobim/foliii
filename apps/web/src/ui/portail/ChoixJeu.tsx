@@ -33,7 +33,7 @@ import { AvisPortail } from './AvisPortail';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
-import { Prairie } from './Prairie';
+import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
 import { useNiveaux } from './useNiveaux';
@@ -130,8 +130,8 @@ interface Props {
 
 /**
  * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
- * et des icônes : le cadeau s'il attend, l'avis, les champions, le menu. Une scène par jeu au milieu
- * de l'écran, et la prairie où se promènent Popcorn et Chocolat. Pas de titre écrit.
+ * et des icônes : le cadeau s'il attend, l'avis, les champions, le menu. Les jeux défilent
+ * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -167,6 +167,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   return (
     <>
       <main className="portail" data-testid="choix-jeu" inert={course || compteOuvert || avis}>
+        <Decor />
         <header className="portail-haut">
           <h1 className="portail-titre">
             <img className="portail-logo" src={logo} alt={T.titre} />
@@ -210,18 +211,22 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             </div>
           )}
         </header>
-        <div className="portail-jeux" inert={depart}>
-          {JEUX.map((jeu) => (
-            <SceneJeu
-              key={jeu.id}
-              jeu={jeu}
-              joignable={horsLigne.joignable(jeu)}
-              niveau={niveaux[jeu.id]}
-              stockage={stockage}
-            />
-          ))}
+        <div className="portail-defile">
+          <div className="portail-page">
+            <div className="portail-jeux" inert={depart}>
+              {JEUX.map((jeu) => (
+                <SceneJeu
+                  key={jeu.id}
+                  jeu={jeu}
+                  joignable={horsLigne.joignable(jeu)}
+                  niveau={niveaux[jeu.id]}
+                  stockage={stockage}
+                />
+              ))}
+            </div>
+            <Prairie />
+          </div>
         </div>
-        <Prairie />
       </main>
       {compteOuvert && joueur !== null && (
         <Dialogue

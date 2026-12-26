@@ -379,7 +379,9 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   await expect(carte).toBeHidden();
 });
 
-test('page des jeux : niveaux, « Nouveau ! » et cartes au milieu @fumee', async ({ page }) => {
+test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le logo @fumee', async ({
+  page,
+}) => {
   await fauxServeur(page);
   await dejaConnecte(page);
   await page.route('**/api/champions', (r) =>
@@ -394,22 +396,30 @@ test('page des jeux : niveaux, « Nouveau ! » et cartes au milieu @fumee', asyn
   // Dans le coin de la carte : le niveau où l'on en est, rien pour un jeu pas commencé.
   await expect(page.getByRole('link', { name: 'Jouer : Popcorn Farm, niveau 23' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Jouer : Popcorn Pop', exact: true })).toBeVisible();
-  // Rien ne dépasse, les cartes sont au milieu, et les cochons d'Inde restent dessous.
-  await page.getByRole('button', { name: 'Caresser Chocolat' }).click();
-  const tient = await page.evaluate(() => {
-    const boite = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-    const portail = document.querySelector('.portail')!;
-    const jeux = boite('.portail-jeux');
-    return {
-      large: portail.scrollWidth <= portail.clientWidth,
-      milieu: Math.abs((jeux.top + jeux.bottom) / 2 - window.innerHeight / 2) <= 8,
-      dessous:
-        boite('.cochon-popcorn').top >= jeux.bottom &&
-        boite('.cochon-popcorn').bottom <= window.innerHeight,
-    };
-  });
-  expect(tient).toEqual({ large: true, milieu: true, dessous: true });
+  // Tout en haut, la première carte est bien sous la ligne du logo, qui ne bouge pas ensuite.
+  const mesure = () =>
+    page.evaluate(() => {
+      const boite = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      const defile = document.querySelector('.portail-defile')!;
+      return {
+        logo: boite('.portail-logo').top,
+        sousLeLogo: boite('.portail-jeux').top - boite('.portail-haut').bottom,
+        large: defile.scrollWidth <= defile.clientWidth,
+        cochonsSousLesJeux: boite('.cochon-popcorn').top >= boite('.portail-jeux').bottom,
+        reste: Math.round(window.innerHeight - boite('.cochon-popcorn').bottom),
+      };
+    });
+  const haut = await mesure();
+  expect(haut.sousLeLogo).toBeGreaterThan(0);
+  expect(haut).toMatchObject({ large: true, cochonsSousLesJeux: true });
   await page.screenshot({ path: 'test-results/page-des-jeux.png' });
+  // En bas de la page : Popcorn et Chocolat, en entier.
+  await page.getByRole('button', { name: 'Caresser Chocolat' }).click();
+  await page.locator('.portail-defile').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  const bas = await mesure();
+  expect(bas.logo).toBe(haut.logo);
+  expect(bas.reste).toBeGreaterThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/page-des-jeux-bas.png' });
 
   // « Nouveau ! » s'en va dès qu'on est entré dans le jeu.
   const metal = page.getByRole('link', { name: /^Jouer : Popcorn Metal/ });
