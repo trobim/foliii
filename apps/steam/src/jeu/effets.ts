@@ -32,6 +32,12 @@ interface Vapeur {
   age: number;
   vie: number;
 }
+interface Onde {
+  x: number;
+  y: number;
+  loin: number;
+  age: number;
+}
 interface Foudre {
   points: { x: number; y: number }[];
   age: number;
@@ -47,6 +53,7 @@ export class Effets {
   private taches: Tache[] = [];
   private vapeurs: Vapeur[] = [];
   private foudres: Foudre[] = [];
+  private ondes: Onde[] = [];
   private temps = 0;
   private tremble = 0;
   private readonly prochains = new Map<string, number>();
@@ -62,6 +69,7 @@ export class Effets {
     this.taches = [];
     this.vapeurs = [];
     this.foudres = [];
+    this.ondes = [];
     this.tremble = 0;
   }
   /** Vrai au plus une fois toutes les `ecart` secondes. */
@@ -128,6 +136,10 @@ export class Effets {
   foudre(points: { x: number; y: number }[]): void {
     this.foudres.push({ points, age: 0 });
   }
+  /** Un grand rond doré qui s'ouvre au sol. */
+  onde(x: number, y: number, loin: number): void {
+    this.ondes.push({ x, y, loin, age: 0 });
+  }
   secouer(duree: number): void {
     this.tremble = Math.max(this.tremble, duree);
   }
@@ -156,6 +168,8 @@ export class Effets {
     }
     for (const t of this.taches) t.age += dt;
     for (const f of this.foudres) f.age += dt;
+    for (const o of this.ondes) o.age += dt;
+    this.ondes = this.ondes.filter((o) => o.age < 0.7);
     this.envols = this.envols.filter((e) => e.age < e.vie);
     this.vapeurs = this.vapeurs.filter((v) => v.age < v.vie);
     this.taches = this.taches.filter((t) => t.age < SECHE);
@@ -167,6 +181,15 @@ export class Effets {
     for (const t of this.taches) {
       ctx.globalAlpha = Math.min(0.85, (SECHE - t.age) / 2);
       this.p.poser(t.nom, t.x, t.y + t.taille / 2, t.taille, t.angle);
+    }
+    for (const o of this.ondes) {
+      const part = 1 - (1 - o.age / 0.7) ** 3;
+      ctx.globalAlpha = 1 - o.age / 0.7;
+      ctx.beginPath();
+      ctx.ellipse(o.x, o.y, o.loin * part, o.loin * part * 0.8, 0, 0, 7);
+      ctx.strokeStyle = '#ffe08a';
+      ctx.lineWidth = 26 * (1 - part) + 6;
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }

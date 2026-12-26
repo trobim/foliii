@@ -50,7 +50,7 @@ const nombre = poche.querySelector('b')!;
 poche.addEventListener('animationend', () => poche.classList.remove('gagne'));
 let avant = -1;
 
-const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, sons, {
+const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   compteur(n) {
     if (n === avant) return;
     if (n > avant) poche.classList.add('gagne');

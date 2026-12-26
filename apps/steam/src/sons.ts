@@ -108,10 +108,16 @@ export class Sons {
   verse(n: number): void {
     this.note(300 + n * 14, 0.05, 0.09, 380 + n * 14);
   }
-  construit(): void {
-    [0, 4, 7, 12, 16].forEach((n, k) =>
-      this.note(392 * 2 ** (n / 12), 0.2, 0.15, undefined, k * 0.06),
-    );
+  /** Plus la machine est grande, plus la fanfare monte. */
+  construit(taille: number): void {
+    this.note(90, 0.3, 0.3, 50);
+    [0, 4, 7, 12, 16, 19, 24]
+      .slice(0, 3 + taille * 1.4)
+      .forEach((n, k) => this.note(392 * 2 ** (n / 12), 0.22, 0.15, undefined, k * 0.07));
+    if (taille === 3) this.bruit('bravo', 0.35);
+  }
+  vise(): void {
+    this.note(560, 0.05, 0.05, 700);
   }
   eclair(): void {
     this.note(1400, 0.16, 0.08, 180);

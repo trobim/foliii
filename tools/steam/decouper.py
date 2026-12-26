@@ -96,12 +96,15 @@ for nom, h, dessin in zip(
     ecrire(dessin, nom, h)
 ecrire(morceaux(detourer("ST-boss"), [1])[0], "citrouille", 620)
 
-# Les machines : trois tailles chacune. La toute petite tour n'a pas Chocolat : on ne s'en sert pas.
+# Les machines : trois tailles chacune. La tour a sa propre planche, avec Chocolat à chaque taille.
 machines = morceaux(detourer("ST-machines"), [4, 4, 4])
 for rang in range(3):
     for genre, dessin in zip(["tour", "theiere", "eclair", "atelier"], machines[rang * 4 :]):
-        if (genre, rang) != ("tour", 0):
+        if genre != "tour":
             ecrire(dessin, f"{genre}-{rang + 1}", dessin.height * 0.7)
+
+for rang, dessin in enumerate(morceaux(detourer("ST-tours"), [3])):
+    ecrire(dessin, f"tour-{rang + 1}", 330 + rang * 110)
 
 OBJETS = "rouage rouage-penche cle mais-1 mais-2 mais-3 soupe-orange soupe-verte prix prix-vide"
 for nom, dessin in zip(

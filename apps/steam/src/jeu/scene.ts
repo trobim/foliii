@@ -1,5 +1,6 @@
 import type { NomImage, Planche } from '../images';
 import {
+  allerVers,
   avancer,
   CHANTIER,
   commencer,
@@ -26,8 +27,10 @@ import { Pinceau } from './pinceau';
 const BANDE = { gauche: 944, droite: 1808 } as const;
 /** Téléphone couché : on ne montre pas toute la hauteur, sinon tout serait minuscule. */
 const COUCHE = { hauteur: 500, vue: 1080 } as const;
-/** Du centre de la manette à la pousser à fond, en pixels. */
-const COURSE = 44;
+/** Le doigt a bougé d'autant de pixels : il ne touche plus, il guide. */
+const GLISSE = 14;
+/** La fête d'une machine qui grandit, en secondes. */
+const EVEIL = 1;
 /** Assez net sur tous les écrans, sans en demander trop aux grandes tablettes. */
 const PIXELS = 2_400_000;
 const PAS = 1 / 60;
@@ -45,15 +48,12 @@ const HAUTEURS: Readonly<Record<GenreZombie, number>> = {
   citrouille: 330,
 };
 const MACHINES: Readonly<Record<Machine['genre'], readonly [number, number, number]>> = {
-  tour: [200, 250, 285],
-  theiere: [140, 185, 225],
-  eclair: [170, 220, 275],
-  atelier: [120, 140, 215],
+  tour: [185, 260, 340],
+  theiere: [130, 190, 260],
+  eclair: [160, 230, 315],
+  atelier: [110, 155, 240],
 };
-const image = (m: Machine): NomImage =>
-  m.genre === 'tour'
-    ? `tour-${m.taille === 3 ? 3 : 2}`
-    : `${m.genre}-${Math.max(1, m.taille) as 1 | 2 | 3}`;
+const image = (m: Machine): NomImage => `${m.genre}-${Math.max(1, m.taille) as 1 | 2 | 3}`;
 
 export interface Suivi {
   compteur(rouages: number): void;
@@ -80,13 +80,14 @@ export class Scene {
   /** Quand chaque machine a grandi, pour qu'elle rebondisse. */
   private readonly pousses = new Map<Machine, number>();
   private suite = 0;
-  private doigt: { id: number; x: number; y: number } | null = null;
-  private pousse: Manette = { x: 0, y: 0 };
+  /** Le doigt posé : là où il a touché, et s'il a glissé depuis. */
+  private doigt: { id: number; x: number; y: number; guide: boolean } | null = null;
+  /** Quand l'endroit visé a été touché, pour le rond qui rebondit. */
+  private vise = 0;
   private readonly touches = new Set<string>();
 
   constructor(
     private readonly toile: HTMLCanvasElement,
-    private readonly manette: HTMLElement,
     images: Planche,
     private readonly sons: Sons,
     private readonly suivi: Suivi,
@@ -133,12 +134,17 @@ export class Scene {
       this.sons.reveiller();
       if (this.doigt) return;
       toile.setPointerCapture(e.pointerId);
-      this.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      this.manette.hidden = false;
-      this.suivreDoigt(e);
+      this.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, guide: false };
+      this.viser(e, true);
+      this.vise = this.temps;
+      this.sons.vise();
     });
+    // Le doigt reste posé et glisse : Popcorn le suit.
     toile.addEventListener('pointermove', (e) => {
-      if (this.doigt?.id === e.pointerId) this.suivreDoigt(e);
+      const d = this.doigt;
+      if (d?.id !== e.pointerId) return;
+      d.guide ||= Math.hypot(e.clientX - d.x, e.clientY - d.y) > GLISSE;
+      if (d.guide) this.viser(e, false);
     });
     for (const fin of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
       toile.addEventListener(fin, (e) => {
@@ -153,24 +159,24 @@ export class Scene {
     window.addEventListener('keyup', (e) => this.touches.delete(e.code));
     window.addEventListener('blur', () => this.touches.clear());
   }
-  private suivreDoigt(e: PointerEvent): void {
-    const d = this.doigt!;
-    let [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
-    const l = Math.hypot(dx, dy);
-    if (l > COURSE) {
-      // Le doigt va plus loin : la manette le suit, il n'a jamais à revenir en arrière.
-      d.x += dx * (1 - COURSE / l);
-      d.y += dy * (1 - COURSE / l);
-      [dx, dy] = [(dx * COURSE) / l, (dy * COURSE) / l];
-    }
-    this.pousse = { x: dx / COURSE, y: dy / COURSE };
-    this.manette.style.transform = `translate(${d.x}px, ${d.y}px)`;
-    (this.manette.firstElementChild as HTMLElement).style.transform = `translate(${dx}px, ${dy}px)`;
+  private viser(e: PointerEvent, touche: boolean): void {
+    const p = this.partie;
+    if (!p || p.etat !== 'joue') return;
+    const x = this.vue.x + (e.offsetX * this.dpr) / this.k;
+    const y = this.vue.y + (e.offsetY * this.dpr) / this.k;
+    // Une machine se touche en entier, de sa pointe à son prix.
+    const machine = touche
+      ? p.machines
+          .filter((m) => {
+            const h = m.taille ? MACHINES[m.genre][m.taille - 1]! : 130;
+            return m.ouvert && Math.abs(x - m.x) < 88 && y > m.y + 50 - h && y < m.y + 135;
+          })
+          .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0]
+      : undefined;
+    allerVers(p, x, y, machine);
   }
   private lacher(): void {
     this.doigt = null;
-    this.pousse = { x: 0, y: 0 };
-    this.manette.hidden = true;
   }
   private diriger(): Manette {
     if (this.robot && this.partie) return this.joueur.jouer(this.partie, PAS);
@@ -178,7 +184,7 @@ export class Scene {
     const x = tient('ArrowRight', 'KeyD') - tient('ArrowLeft', 'KeyA');
     const y = tient('ArrowDown', 'KeyS') - tient('ArrowUp', 'KeyW');
     const l = Math.hypot(x, y);
-    return l ? { x: x / l, y: y / l } : this.pousse;
+    return l ? { x: x / l, y: y / l } : { x: 0, y: 0 };
   }
 
   // --- La vue -------------------------------------------------------------------------------------
@@ -258,8 +264,10 @@ export class Scene {
         sons.verse(p.machines.find((m) => m.x === e.x && m.y === e.y)?.verse ?? 0);
       } else if (e.quoi === 'construit') {
         this.pousses.set(e.machine, this.temps);
-        effets.fete(e.machine.x, e.machine.y - 60, 18);
-        sons.construit();
+        effets.fete(e.machine.x, e.machine.y - 90, 14 + e.machine.taille * 14);
+        effets.onde(e.machine.x, e.machine.y, 190 + e.machine.taille * 110);
+        effets.secouer(this.calme ? 0 : 0.12 + e.machine.taille * 0.06);
+        sons.construit(e.machine.taille);
       } else if (e.quoi === 'eclair') {
         const [m, ...cibles] = e.points;
         const taille = p.machines.find((q) => q.genre === 'eclair')!.taille;
@@ -303,6 +311,7 @@ export class Scene {
     this.p.fond('village', MONDE.largeur, MONDE.hauteur, vue);
     effets.auSol();
     for (const m of p.machines) if (m.ouvert) this.carre(p, m);
+    this.but(p);
     for (const r of p.rouages) {
       // Avant de disparaître, il clignote.
       if (r.vie < 3 && Math.sin(r.vie * 14) < -0.2) continue;
@@ -396,12 +405,23 @@ export class Scene {
       this.effets.vapeur(USINE.x - 60, USINE.y - 60, -1.6, 120, 40);
   }
 
+  /** Où en est la fête de cette machine : de 0 à 1, ou 1 quand elle est finie. */
+  private eveil(m: Machine): number {
+    return Math.min(1, (this.temps - (this.pousses.get(m) ?? -9)) / EVEIL);
+  }
   private machine(m: Machine): void {
-    const age = this.temps - (this.pousses.get(m) ?? -9);
-    const elan = this.calme || age > 0.7 ? 1 : 1 + Math.sin(age * 16) * 0.22 * (1 - age / 0.7);
-    this.p.poser(image(m), m.x, m.y + 62, MACHINES[m.genre][m.taille - 1]!, {
+    const t = this.eveil(m);
+    const h = MACHINES[m.genre][m.taille - 1]!;
+    if (t < 1) this.p.rayons(m.x, m.y + 40 - h / 2, h * 0.95, this.temps, 1 - t);
+    // Elle jaillit du sol toute blanche, dépasse sa taille, puis se pose en rebondissant.
+    const elan =
+      t === 1 || this.calme
+        ? 1
+        : 1 - Math.exp(-7 * t) * Math.cos(t * 15) * (m.taille > 1 ? 0.5 : 1);
+    this.p.poser(image(m), m.x, m.y + 62, h, {
       haut: elan,
-      large: 2 - elan,
+      large: 0.5 + elan / 2,
+      blanc: Math.max(0, 1 - t * 2.2),
     });
   }
 
@@ -413,9 +433,29 @@ export class Scene {
     if (!m.taille)
       this.p.poser(image(m), m.x, m.y + 26, MACHINES[m.genre][0] * 0.62, { voile: 0.55 });
   }
+  /** Sous la machine : trois petits rouages pour sa taille, et le prix de la suivante. */
   private prix(p: Partie, m: Machine): void {
     const n = reste(m);
-    if (n !== null) this.p.etiquette(m.x, m.y + (m.taille ? 88 : 54), n, p.poche >= n);
+    const y = m.y + (m.taille ? 84 : 54);
+    if (m.taille) this.p.tailles(m.x, y, m.taille, this.eveil(m));
+    if (n === null) return;
+    const assez = p.poche >= n;
+    const bat = assez && !this.calme ? 1 + Math.sin(this.temps * 7) * 0.07 : 1;
+    this.p.etiquette(m.x, y + (m.taille ? 44 : 0), n, assez, bat);
+    // De quoi la faire grandir : une flèche verte saute au-dessus d'elle.
+    if (assez && m.taille && !dessus(p.heros, m) && this.eveil(m) === 1)
+      this.p.grandir(
+        m.x,
+        m.y + 40 - MACHINES[m.genre][m.taille - 1]! - Math.abs(Math.sin(this.temps * 4)) * 16,
+      );
+  }
+
+  /** L'endroit touché, et le chemin jusqu'à lui. */
+  private but(p: Partie): void {
+    const { but, x, y } = p.heros;
+    if (!but || p.etat !== 'joue') return;
+    this.p.chemin(x, y, but.x, but.y, this.temps);
+    this.p.cible(but.x, but.y, this.temps - this.vise);
   }
 
   /** Tant que rien n'est construit, une flèche montre où dépenser. */

@@ -1,8 +1,5 @@
 {
-  "Glisse ton doigt": "Desliza o dedo",
-  "Popcorn court, et tire tout seul sur les légumes zombies !": "O Popcorn corre e dispara sozinho contra os legumes zombies!",
   "Ramasse et construis": "Apanha e constrói",
-  "Arrête-toi sur un carré : tes rouages deviennent une machine.": "Para num quadrado: as tuas engrenagens viram uma máquina.",
   "L’usine est sauvée !": "A fábrica está salva!",
   "Ils ont tout mangé !": "Eles comeram tudo!",
   "Construis la tour plus tôt, et reste près de la colonne.": "Constrói a torre mais cedo e fica perto da fila.",
@@ -17,5 +14,8 @@
   "Son": "Som",
   "Musique": "Música",
   "{n} sur {total}": "{n} de {total}",
-  "Popcorn Steam": "Popcorn Steam"
+  "Popcorn Steam": "Popcorn Steam",
+  "Touche un endroit": "Toca num sítio",
+  "Popcorn y court, et tire tout seul sur les légumes zombies !": "O Popcorn corre para lá e dispara sozinho contra os legumes zombies!",
+  "Touche un carré : Popcorn y bâtit une machine. Touche-la encore pour la faire grandir !": "Toca num quadrado: o Popcorn constrói lá uma máquina. Toca-lhe outra vez para ela crescer!"
 }

@@ -9,13 +9,14 @@ export const LECONS: readonly {
 }[] = traduireListe([
   {
     image: 'popcorn-face-1',
-    titre: 'Glisse ton doigt',
-    texte: 'Popcorn court, et tire tout seul sur les légumes zombies !',
+    titre: 'Touche un endroit',
+    texte: 'Popcorn y court, et tire tout seul sur les légumes zombies !',
   },
   {
     image: 'rouage',
     titre: 'Ramasse et construis',
-    texte: 'Arrête-toi sur un carré : tes rouages deviennent une machine.',
+    texte:
+      'Touche un carré : Popcorn y bâtit une machine. Touche-la encore pour la faire grandir !',
   },
 ]);
 

@@ -75,7 +75,8 @@ export const EMPLACEMENTS: readonly {
 export const CHANTIER = { cote: 150, parSeconde: 26, attente: 0.25 } as const;
 
 /** Une valeur par taille de machine. */
-export const TOUR = { portee: [430, 470, 520], cadence: [0.42, 0.26, 0.15] } as const;
+/** Une taille de plus : un popcorn de plus à chaque salve. */
+export const TOUR = { portee: [430, 470, 520], cadence: 0.42, salve: [1, 2, 3] } as const;
 export const THEIERE = {
   portee: [300, 340, 390],
   frein: [0.6, 0.5, 0.4],

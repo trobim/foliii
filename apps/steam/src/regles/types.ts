@@ -80,6 +80,8 @@ export interface Heros {
   tranquille: number;
   /** Secondes passées sans bouger. */
   immobile: number;
+  /** L'endroit touché du doigt : il y court tout seul. */
+  but: { readonly x: number; readonly y: number } | null;
 }
 
 /** Ce qui vient d'arriver, pour l'image et le son. */

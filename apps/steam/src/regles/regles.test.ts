@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allerVers,
   avancer,
   commencer,
   DEBUTANT,
@@ -59,5 +60,29 @@ describe('une partie', () => {
     expect(reste(tour)).toBe(25);
     expect(p.machines.every((m) => m.ouvert)).toBe(true);
     expect(p.poche).toBeLessThanOrEqual(100 - 6 + 10);
+  });
+
+  it('court là où on touche, en contournant l’usine', () => {
+    const p = commencer({
+      numero: 1,
+      vagues: [{ genre: 'tomate', rangs: 1, large: 1, ecart: 99 }],
+    });
+    allerVers(p, USINE.x + 5, 1465);
+    for (let t = 0; t < 4; t += DT) {
+      avancer(p, { x: 0, y: 0 }, DT);
+      expect(Math.hypot(p.heros.x - USINE.x, p.heros.y - USINE.y)).toBeGreaterThan(USINE.rayon - 1);
+    }
+    expect(p.heros.but).toBeNull();
+    expect(p.heros.y).toBeCloseTo(1465, 0);
+  });
+  it('toucher encore une machine demande la taille suivante', () => {
+    const p = commencer(NIVEAUX[0]!);
+    const tour = p.machines[0]!;
+    p.poche = 40;
+    for (const taille of [1, 2]) {
+      allerVers(p, 0, 0, tour);
+      for (let t = 0; t < 4; t += DT) avancer(p, { x: 0, y: 0 }, DT);
+      expect(tour.taille).toBe(taille);
+    }
   });
 });

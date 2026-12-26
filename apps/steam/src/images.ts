@@ -8,8 +8,7 @@ const adresses = import.meta.glob<string>('./images/*.webp', {
 
 export type NomImage =
   | GenreZombie
-  | `${Exclude<GenreMachine, 'tour'>}-${1 | 2 | 3}`
-  | `tour-${2 | 3}`
+  | `${GenreMachine}-${1 | 2 | 3}`
   | `popcorn-${'face' | 'cote' | 'dos'}-${1 | 2}`
   | `mais-${1 | 2 | 3}`
   | `soupe-${'orange' | 'verte'}`

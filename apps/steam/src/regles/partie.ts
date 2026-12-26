@@ -49,6 +49,7 @@ export function commencer(niveau: Niveau): Partie {
       etourdi: 0,
       tranquille: 0,
       immobile: 0,
+      but: null,
     },
     zombies: [],
     tirs: [],
@@ -129,13 +130,6 @@ function tirer(p: Partie, x: number, y: number, z: Zombie): number {
   return angle;
 }
 
-/** Le zombie le plus avancé à portée, celui qui presse. */
-function premier(p: Partie, ou: { x: number; y: number }, portee: number): Zombie | undefined {
-  let mieux: Zombie | undefined;
-  for (const z of p.zombies)
-    if (z.y > LISIERE && ecart(z, ou) < portee && (!mieux || z.d > mieux.d)) mieux = z;
-  return mieux;
-}
 function plusProche<T extends { x: number; y: number }>(
   liste: readonly T[],
   ou: { x: number; y: number },
@@ -150,24 +144,68 @@ function plusProche<T extends { x: number; y: number }>(
   return mieux;
 }
 
+/** Où Popcorn peut poser les pieds, au plus près de (x, y). */
+function permis(x: number, y: number): { x: number; y: number } {
+  const { zone } = POPCORN;
+  const ou = {
+    x: Math.max(zone.gauche, Math.min(zone.droite, x)),
+    y: Math.max(zone.haut, Math.min(zone.bas, y)),
+  };
+  // L'usine est un gros rond : on s'arrête au bord.
+  const l = ecart(ou, USINE);
+  if (l >= USINE.rayon) return ou;
+  const [dx, dy] = l ? [(ou.x - USINE.x) / l, (ou.y - USINE.y) / l] : [0, -1];
+  return { x: USINE.x + dx * USINE.rayon, y: USINE.y + dy * USINE.rayon };
+}
+
+/** Le doigt a touché (x, y) : Popcorn y court. Sur une machine, il va au milieu pour construire. */
+export function allerVers(p: Partie, x: number, y: number, machine?: Machine): void {
+  const h = p.heros;
+  h.but = machine ? { x: machine.x, y: machine.y } : permis(x, y);
+  // Déjà dessus : la toucher encore, c'est demander la taille suivante.
+  if (machine && dessus(h, machine)) h.immobile = Math.max(0, h.immobile);
+}
+
+/** La direction à prendre pour rejoindre le but, en contournant l'usine. */
+function versLeBut(p: Partie, dt: number): Manette | null {
+  const h = p.heros;
+  if (!h.but) return null;
+  const [dx, dy] = [h.but.x - h.x, h.but.y - h.y];
+  const l = Math.hypot(dx, dy);
+  if (l <= POPCORN.vitesse * dt) {
+    if (h.etourdi === 0) {
+      h.x = h.but.x;
+      h.y = h.but.y;
+      h.but = null;
+    }
+    return null;
+  }
+  const [ux, uy] = [dx / l, dy / l];
+  const [cx, cy] = [USINE.x - h.x, USINE.y - h.y];
+  const devant = cx * ux + cy * uy;
+  const cote = cx * uy - cy * ux;
+  const large = USINE.rayon + 6;
+  if (devant <= 0 || devant >= l || Math.abs(cote) >= large) return { x: ux, y: uy };
+  // Il longe le rond, du côté le plus court.
+  const loin = Math.hypot(cx, cy);
+  const sens = cote >= 0 ? 1 : -1;
+  const angle = Math.atan2(cy, cx) + sens * Math.asin(Math.min(1, large / loin));
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+}
+
 function avancerHeros(p: Partie, manette: Manette, dt: number): void {
   const h = p.heros;
   h.etourdi = Math.max(0, h.etourdi - dt);
   h.tranquille = Math.max(0, h.tranquille - dt);
-  const force = Math.min(1, Math.hypot(manette.x, manette.y));
-  h.marche = force > 0.12 && h.etourdi === 0;
-  if (h.marche) {
-    const { zone, vitesse } = POPCORN;
-    h.x = Math.max(zone.gauche, Math.min(zone.droite, h.x + manette.x * vitesse * dt));
-    h.y = Math.max(zone.haut, Math.min(zone.bas, h.y + manette.y * vitesse * dt));
-    // Il fait le tour de l'usine.
-    const l = ecart(h, USINE);
-    if (l < USINE.rayon) {
-      const [dx, dy] = l ? [(h.x - USINE.x) / l, (h.y - USINE.y) / l] : [0, -1];
-      h.x = USINE.x + dx * USINE.rayon;
-      h.y = USINE.y + dy * USINE.rayon;
-    }
-  }
+  // Le clavier passe avant l'endroit touché.
+  if (Math.hypot(manette.x, manette.y) > 0.12) h.but = null;
+  else manette = versLeBut(p, dt) ?? manette;
+  h.marche = Math.hypot(manette.x, manette.y) > 0.12 && h.etourdi === 0;
+  if (h.marche)
+    Object.assign(
+      h,
+      permis(h.x + manette.x * POPCORN.vitesse * dt, h.y + manette.y * POPCORN.vitesse * dt),
+    );
   h.immobile = h.marche ? 0 : h.immobile + dt;
 
   h.recharge -= dt;
@@ -340,10 +378,14 @@ function avancerMachines(p: Partie, dt: number): void {
     if (m.recharge > 0) continue;
     const k = m.taille - 1;
     if (m.genre === 'tour') {
-      const z = premier(p, m, TOUR.portee[k]!);
-      if (!z) continue;
-      m.recharge = TOUR.cadence[k]!;
-      tirer(p, m.x, m.y - 90, z);
+      // Les plus avancés d'abord ; seul devant elle, un zombie reçoit toute la salve.
+      const tous = p.zombies
+        .filter((z) => z.y > LISIERE && z.pv > 0 && ecart(z, m) < TOUR.portee[k]!)
+        .sort((a, b) => b.d - a.d);
+      if (!tous.length) continue;
+      m.recharge = TOUR.cadence;
+      for (let i = 0; i < TOUR.salve[k]!; i++)
+        tirer(p, m.x + (i - k / 2) * 34, m.y - 90 - k * 40, tous[i % tous.length]!);
     } else if (m.genre === 'eclair') {
       const tous = p.zombies
         .filter((z) => z.pv > 0 && z.y > LISIERE && ecart(z, m) < ECLAIR.portee[k]!)

@@ -1,8 +1,5 @@
 {
-  "Glisse ton doigt": "Slide your finger",
-  "Popcorn court, et tire tout seul sur les légumes zombies !": "Popcorn runs, and shoots the zombie veggies all by himself!",
   "Ramasse et construis": "Collect and build",
-  "Arrête-toi sur un carré : tes rouages deviennent une machine.": "Stop on a square: your cogs turn into a machine.",
   "L’usine est sauvée !": "The factory is saved!",
   "Ils ont tout mangé !": "They ate it all!",
   "Construis la tour plus tôt, et reste près de la colonne.": "Build the tower sooner, and stay close to the line.",
@@ -17,5 +14,8 @@
   "Son": "Sound",
   "Musique": "Music",
   "{n} sur {total}": "{n} out of {total}",
-  "Popcorn Steam": "Popcorn Steam"
+  "Popcorn Steam": "Popcorn Steam",
+  "Touche un endroit": "Touch a spot",
+  "Popcorn y court, et tire tout seul sur les légumes zombies !": "Popcorn runs there, and shoots the zombie veggies all by himself!",
+  "Touche un carré : Popcorn y bâtit une machine. Touche-la encore pour la faire grandir !": "Touch a square: Popcorn builds a machine there. Touch it again to make it grow!"
 }
