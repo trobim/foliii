@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5b3a1f" />
+    <!-- L'icône Foliii de l'écran d'accueil : une seule pour tous les jeux (apps/web/public). -->
+    <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
+    <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
+    <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
+    <title>Popcorn Steam</title>
+  </head>
+  <body>
+    <section id="chargement" class="ecran">
+      <picture>
+        <source srcset="./src/images/pages/accueil-large.webp" media="(min-aspect-ratio: 1/1)" />
+        <img class="paysage" src="./src/images/pages/accueil.webp" alt="Popcorn Steam" />
+      </picture>
+      <progress id="avance" max="1" value="0" aria-label="Chargement…"></progress>
+      <button id="encore" class="gros" type="button" hidden>Réessayer</button>
+    </section>
+
+    <main id="jeu" class="ecran" hidden>
+      <canvas
+        id="toile"
+        tabindex="0"
+        role="application"
+        aria-label="Le village"
+        aria-describedby="consigne"
+      ></canvas>
+      <p id="consigne" class="cache">
+        Au clavier : flèches pour courir. Popcorn tire tout seul. Arrête-toi sur un carré pour
+        construire.
+      </p>
+      <div id="manette" aria-hidden="true" hidden><i></i></div>
+      <header>
+        <p class="pastille" id="poche" role="img"></p>
+        <button class="rond" type="button" id="pause" aria-label="Pause">
+          <span class="pause" aria-hidden="true"></span>
+        </button>
+      </header>
+    </main>
+
+    <dialog id="fenetre" aria-label="Popcorn Steam"></dialog>
+    <script type="module" src="./src/depart.ts"></script>
+  </body>
+</html>

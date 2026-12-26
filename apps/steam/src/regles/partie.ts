@@ -1,0 +1,376 @@
+import { Hasard } from './hasard';
+import {
+  CHANTIER,
+  COPAIN,
+  ECLAIR,
+  EMPLACEMENTS,
+  LISIERE,
+  POPCORN,
+  PRIX,
+  ROUAGE,
+  SIFFLET,
+  THEIERE,
+  TIR,
+  TOUR,
+  USINE,
+  ZOMBIES,
+} from './reglages';
+import { LONGUEUR, surLaRoute } from './route';
+import type { Machine, Manette, Niveau, Partie, Zombie } from './types';
+
+const ecart = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
+  Math.hypot(a.x - b.x, a.y - b.y);
+
+export function commencer(niveau: Niveau): Partie {
+  let quand = 0;
+  const file = niveau.vagues.flatMap((v) => {
+    quand += v.pause ?? 0;
+    return Array.from({ length: v.rangs }, () => {
+      quand += v.ecart;
+      return Array.from({ length: v.large }, (_, i) => ({
+        genre: v.genre,
+        voie: v.large === 1 ? 0 : (2 * i) / (v.large - 1) - 1,
+        quand,
+      }));
+    }).flat();
+  });
+  return {
+    niveau,
+    etat: 'joue',
+    temps: 0,
+    hasard: new Hasard(niveau.numero * 7919),
+    suivant: 1,
+    file,
+    heros: {
+      ...POPCORN.depart,
+      angle: -Math.PI / 2,
+      marche: false,
+      recharge: 0,
+      etourdi: 0,
+      tranquille: 0,
+      immobile: 0,
+    },
+    zombies: [],
+    tirs: [],
+    rouages: [],
+    machines: EMPLACEMENTS.map((e, i) => ({
+      ...e,
+      taille: 0,
+      verse: 0,
+      recharge: 0,
+      ouvert: i === 0,
+    })),
+    copains: [],
+    poche: 0,
+    popcorn: USINE.popcorn,
+    sifflet: SIFFLET.attente / 2,
+    evenements: [],
+  };
+}
+
+/** Les rouages dorés gagnés : 0 si le popcorn est perdu, 3 s'il en reste presque tout. */
+export function prix(p: Partie): number {
+  if (p.etat !== 'gagne') return 0;
+  const part = p.popcorn / USINE.popcorn;
+  return part >= PRIX.trois ? 3 : part >= PRIX.deux ? 2 : 1;
+}
+
+/** Ce qu'il reste à verser, ou `null` quand la machine est au plus grand. */
+export function reste(m: Machine): number | null {
+  const prix = m.prix[m.taille];
+  return prix === undefined ? null : prix - m.verse;
+}
+export const dessus = (p: { x: number; y: number }, m: Machine): boolean =>
+  Math.max(Math.abs(p.x - m.x), Math.abs(p.y - m.y)) < CHANTIER.cote / 2 + 12;
+
+/** Le reste de rouage (0,4 pour une tomate) tombe au hasard : en moyenne, le compte est bon. */
+function laisserTomber(p: Partie, z: Zombie): void {
+  const { rouages } = ZOMBIES[z.genre];
+  let n = Math.floor(rouages);
+  if (p.hasard.tirer() < rouages - n) n++;
+  for (let i = 0; i < n; i++) {
+    const v = p.hasard.tirer();
+    const large = 18 + Math.sqrt(n) * 24 * p.hasard.tirer();
+    p.rouages.push({
+      id: p.suivant++,
+      x: z.x + Math.cos(v * 2 * Math.PI) * large,
+      y: z.y + Math.sin(v * 2 * Math.PI) * large * 0.8,
+      vie: ROUAGE.vie,
+      attire: false,
+    });
+  }
+}
+
+function blesser(p: Partie, z: Zombie, degats: number): void {
+  if (z.pv <= 0) return;
+  z.pv -= degats;
+  z.touche = 0;
+  if (z.pv > 0) {
+    p.evenements.push({ quoi: 'touche', zombie: z });
+    return;
+  }
+  p.evenements.push({ quoi: 'eclate', zombie: z });
+  laisserTomber(p, z);
+}
+
+function tirer(p: Partie, x: number, y: number, z: Zombie): number {
+  // On vise un peu devant lui : il marche.
+  const t = Math.hypot(z.x - x, z.y - y) / TIR.vitesse;
+  const plusLoin = surLaRoute(z.d + ZOMBIES[z.genre].vitesse * z.frein * t, z.voie);
+  const angle = Math.atan2(plusLoin.y - y, plusLoin.x - x);
+  p.tirs.push({
+    x,
+    y,
+    vx: Math.cos(angle) * TIR.vitesse,
+    vy: Math.sin(angle) * TIR.vitesse,
+    vie: TIR.vie,
+  });
+  p.evenements.push({ quoi: 'tir', x, y, angle });
+  return angle;
+}
+
+/** Le zombie le plus avancé à portée, celui qui presse. */
+function premier(p: Partie, ou: { x: number; y: number }, portee: number): Zombie | undefined {
+  let mieux: Zombie | undefined;
+  for (const z of p.zombies)
+    if (z.y > LISIERE && ecart(z, ou) < portee && (!mieux || z.d > mieux.d)) mieux = z;
+  return mieux;
+}
+function plusProche<T extends { x: number; y: number }>(
+  liste: readonly T[],
+  ou: { x: number; y: number },
+  portee = Infinity,
+): T | undefined {
+  let mieux: T | undefined;
+  let loin = portee;
+  for (const e of liste) {
+    const l = ecart(e, ou);
+    if (l < loin) [mieux, loin] = [e, l];
+  }
+  return mieux;
+}
+
+function avancerHeros(p: Partie, manette: Manette, dt: number): void {
+  const h = p.heros;
+  h.etourdi = Math.max(0, h.etourdi - dt);
+  h.tranquille = Math.max(0, h.tranquille - dt);
+  const force = Math.min(1, Math.hypot(manette.x, manette.y));
+  h.marche = force > 0.12 && h.etourdi === 0;
+  if (h.marche) {
+    const { zone, vitesse } = POPCORN;
+    h.x = Math.max(zone.gauche, Math.min(zone.droite, h.x + manette.x * vitesse * dt));
+    h.y = Math.max(zone.haut, Math.min(zone.bas, h.y + manette.y * vitesse * dt));
+    // Il fait le tour de l'usine.
+    const l = ecart(h, USINE);
+    if (l < USINE.rayon) {
+      const [dx, dy] = l ? [(h.x - USINE.x) / l, (h.y - USINE.y) / l] : [0, -1];
+      h.x = USINE.x + dx * USINE.rayon;
+      h.y = USINE.y + dy * USINE.rayon;
+    }
+  }
+  h.immobile = h.marche ? 0 : h.immobile + dt;
+
+  h.recharge -= dt;
+  const cible =
+    h.etourdi > 0
+      ? undefined
+      : plusProche(
+          p.zombies.filter((z) => z.y > LISIERE),
+          h,
+          POPCORN.portee,
+        );
+  if (cible) {
+    h.angle = Math.atan2(cible.y - h.y, cible.x - h.x);
+    if (h.recharge <= 0) {
+      h.recharge = POPCORN.cadence;
+      h.angle = tirer(p, h.x, h.y - 30, cible);
+    }
+  } else if (h.marche) h.angle = Math.atan2(manette.y, manette.x);
+
+  if (h.tranquille === 0 && p.zombies.some((z) => ecart(z, h) < POPCORN.contact)) {
+    h.etourdi = POPCORN.etourdi;
+    h.tranquille = POPCORN.tranquille;
+    p.evenements.push({ quoi: 'etourdi' });
+  }
+}
+
+function avancerZombies(p: Partie, dt: number): void {
+  while (p.file[0] && p.file[0].quand <= p.temps) {
+    const { genre, voie } = p.file.shift()!;
+    p.zombies.push({
+      id: p.suivant++,
+      genre,
+      d: 0,
+      voie,
+      ...{ x: 0, y: -80, sens: -1, pv: ZOMBIES[genre].pv, touche: 9, frein: 1, elan: 0 },
+    });
+    if (genre === 'citrouille') p.evenements.push({ quoi: 'patron' });
+  }
+  const patron = p.zombies.find((z) => z.genre === 'citrouille');
+  if (patron && patron.y > 60) {
+    p.sifflet -= dt;
+    if (p.sifflet <= 0) {
+      p.sifflet = SIFFLET.attente;
+      p.evenements.push({ quoi: 'sifflet' });
+      for (const z of p.zombies)
+        if (z !== patron && ecart(z, patron) < SIFFLET.rayon) z.elan = SIFFLET.duree;
+    }
+  }
+  const theiere = p.machines.find((m) => m.genre === 'theiere' && m.taille > 0);
+  for (const z of p.zombies) {
+    z.touche += dt;
+    z.elan = Math.max(0, z.elan - dt);
+    z.frein = 1;
+    if (theiere && ecart(z, theiere) < THEIERE.portee[theiere.taille - 1]!) {
+      // La citrouille est lourde : la vapeur la gêne moitié moins.
+      const f = THEIERE.frein[theiere.taille - 1]!;
+      z.frein = z.genre === 'citrouille' ? (1 + f) / 2 : f;
+      const avant = z.pv;
+      z.pv -= THEIERE.chaleur[theiere.taille - 1]! * dt;
+      if (avant > 0 && z.pv <= 0) {
+        p.evenements.push({ quoi: 'eclate', zombie: z });
+        laisserTomber(p, z);
+      }
+    }
+    z.d += ZOMBIES[z.genre].vitesse * z.frein * (z.elan ? SIFFLET.elan : 1) * dt;
+    const ou = surLaRoute(z.d, z.voie);
+    z.x = ou.x;
+    z.y = ou.y;
+    if (Math.abs(ou.dx) > 0.25) z.sens = Math.sign(ou.dx);
+    if (z.d >= LONGUEUR && z.pv > 0) {
+      z.pv = 0;
+      p.popcorn = Math.max(0, p.popcorn - ZOMBIES[z.genre].mange);
+      p.evenements.push({ quoi: 'mange', zombie: z });
+    }
+  }
+}
+
+function avancerTirs(p: Partie, dt: number): void {
+  for (const t of p.tirs) {
+    t.x += t.vx * dt;
+    t.y += t.vy * dt;
+    t.vie -= dt;
+    // La citrouille est quatre fois plus grosse : on la touche de plus loin.
+    const touche = p.zombies.find(
+      (z) =>
+        z.pv > 0 &&
+        Math.hypot(z.x - t.x, z.y - 30 - t.y) < TIR.contact * (z.genre === 'citrouille' ? 2 : 1),
+    );
+    if (!touche) continue;
+    t.vie = 0;
+    blesser(p, touche, 1);
+    // Le popcorn éclate : le plus proche voisin en prend aussi.
+    const voisin = plusProche(
+      p.zombies.filter((z) => z !== touche && z.pv > 0),
+      touche,
+      TIR.eclat,
+    );
+    if (voisin) blesser(p, voisin, 1);
+  }
+  p.tirs = p.tirs.filter((t) => t.vie > 0);
+}
+
+function avancerRouages(p: Partie, dt: number): void {
+  const h = p.heros;
+  const atelier = p.machines.find((m) => m.genre === 'atelier')!;
+  while (p.copains.length < atelier.taille)
+    p.copains.push({ x: atelier.x, y: atelier.y + 80, sens: 1 });
+  // Chacun le sien : un copain ne court pas après le rouage d'un autre.
+  const libres = p.rouages.filter((r) => !r.attire);
+  for (const c of p.copains) {
+    const but = plusProche(libres, c);
+    if (but) libres.splice(libres.indexOf(but), 1);
+    const vers = but ?? { x: atelier.x + 90 * p.copains.indexOf(c) - 60, y: atelier.y + 100 };
+    const l = ecart(vers, c);
+    if (l > 6) {
+      const pas = Math.min(l, COPAIN.vitesse * dt);
+      c.x += ((vers.x - c.x) / l) * pas;
+      c.y += ((vers.y - c.y) / l) * pas;
+      if (Math.abs(vers.x - c.x) > 4) c.sens = Math.sign(vers.x - c.x);
+    }
+    if (but && ecart(but, c) < COPAIN.contact) prendre(p, but);
+  }
+  for (const r of p.rouages) {
+    r.vie -= dt;
+    const l = ecart(r, h);
+    if (l < ROUAGE.aimant) r.attire = true;
+    if (!r.attire || r.vie <= 0) continue;
+    if (l < ROUAGE.contact) prendre(p, r);
+    else {
+      const pas = Math.min(l, ROUAGE.vitesse * dt);
+      r.x += ((h.x - r.x) / l) * pas;
+      r.y += ((h.y - r.y) / l) * pas;
+    }
+  }
+  p.rouages = p.rouages.filter((r) => r.vie > 0);
+}
+function prendre(p: Partie, r: { x: number; y: number; vie: number }): void {
+  r.vie = 0;
+  p.poche++;
+  p.evenements.push({ quoi: 'rouage', x: r.x, y: r.y });
+}
+
+/** Popcorn s'arrête sur un emplacement : ses rouages y tombent, et la machine pousse. */
+function construire(p: Partie, dt: number): void {
+  if (p.heros.immobile < CHANTIER.attente || p.heros.etourdi > 0) return;
+  const m = p.machines.find((q) => q.ouvert && dessus(p.heros, q));
+  const manque = m && reste(m);
+  if (!m || !manque) return;
+  // Un compte entier de rouages par tranche de temps, sans rien garder entre deux pas.
+  const t = p.heros.immobile * CHANTIER.parSeconde;
+  const n = Math.min(manque, p.poche, Math.floor(t) - Math.floor(t - dt * CHANTIER.parSeconde));
+  if (n <= 0) return;
+  p.poche -= n;
+  m.verse += n;
+  p.evenements.push({ quoi: 'verse', x: m.x, y: m.y });
+  if (m.verse < m.prix[m.taille]!) return;
+  m.taille++;
+  m.verse = 0;
+  m.recharge = 0.3;
+  // Il faut s'éloigner et revenir pour l'étape suivante : on ne dépense pas sans le vouloir.
+  p.heros.immobile = -Infinity;
+  for (const q of p.machines) q.ouvert = true;
+  p.evenements.push({ quoi: 'construit', machine: m });
+}
+
+function avancerMachines(p: Partie, dt: number): void {
+  for (const m of p.machines) {
+    if (!m.taille) continue;
+    m.recharge -= dt;
+    if (m.recharge > 0) continue;
+    const k = m.taille - 1;
+    if (m.genre === 'tour') {
+      const z = premier(p, m, TOUR.portee[k]!);
+      if (!z) continue;
+      m.recharge = TOUR.cadence[k]!;
+      tirer(p, m.x, m.y - 90, z);
+    } else if (m.genre === 'eclair') {
+      const tous = p.zombies
+        .filter((z) => z.pv > 0 && z.y > LISIERE && ecart(z, m) < ECLAIR.portee[k]!)
+        .sort((a, b) => b.d - a.d)
+        .slice(0, ECLAIR.cibles[k]);
+      if (!tous.length) continue;
+      m.recharge = ECLAIR.cadence[k]!;
+      p.evenements.push({
+        quoi: 'eclair',
+        points: [m, ...tous].map(({ x, y }) => ({ x, y })),
+      });
+      for (const z of tous) blesser(p, z, ECLAIR.degats[k]!);
+    }
+  }
+}
+
+export function avancer(p: Partie, manette: Manette, dt: number): void {
+  if (p.etat !== 'joue') return;
+  p.temps += dt;
+  avancerZombies(p, dt);
+  avancerHeros(p, manette, dt);
+  construire(p, dt);
+  avancerMachines(p, dt);
+  avancerTirs(p, dt);
+  avancerRouages(p, dt);
+  p.zombies = p.zombies.filter((z) => z.pv > 0);
+  if (p.popcorn === 0) p.etat = 'perdu';
+  else if (!p.file.length && !p.zombies.length) p.etat = 'gagne';
+  if (p.etat !== 'joue') p.evenements.push({ quoi: p.etat });
+}

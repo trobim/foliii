@@ -24,6 +24,7 @@
   "guard": ["apps/guard/", "tools/guard/"],
   "tricycle": ["apps/tricycle/", "tools/tricycle/"],
   "machine": ["apps/machine/", "tools/machine/"],
+  "steam": ["apps/steam/", "tools/steam/"],
   "devops": [
     ".github/",
     "vercel.json",
