@@ -1,7 +1,7 @@
 import { t } from '@foliii/langues';
 import { adresse, paysage } from './images';
-import { NIVEAUX_PAR_MONDE, aBoss, mondeDe, tourDe, type Progression } from './regles';
-import { MONDES } from './textes';
+import { NIVEAUX_PAR_MONDE, aBoss, genreDe, mondeDe, tourDe, type Progression } from './regles';
+import { EPREUVES, MONDES } from './textes';
 
 /** Où se tient le niveau en cours à l'écran, en part de la largeur : on voit ce qui attend. */
 const ICI = 0.42;
@@ -15,6 +15,14 @@ const place = (k: number): [number, number] => {
   return [x, 0.485 - 0.17 * Math.sin(4 * Math.PI * (x + 0.005))];
 };
 
+/** Ce qui attend à ce niveau, posé sur son rondin : le Méga-Aspi, ou une épreuve. */
+function tete(n: number): string {
+  const genre = genreDe(n);
+  const image = aBoss(n) ? 'boss' : genre !== 'garde' ? EPREUVES[genre].image : null;
+  if (!image) return '';
+  return `<img class="tete${image === 'boss' ? '' : ' epreuve'}" src="${adresse(image)}" alt="" />`;
+}
+
 function rondin(n: number, p: Progression): string {
   const ici = n === p.niveau;
   const etoiles = p.etoiles[n - 1] ?? 0;
@@ -23,7 +31,7 @@ function rondin(n: number, p: Progression): string {
   return `<button type="button" class="rondin${ici ? ' ici' : ''}" data-n="${n}"
     data-x="${x * 100}" data-y="${y * 100}" aria-label="${t('Niveau {n}', { n })}" ${n > p.niveau ? 'disabled' : ''}>
     ${ici ? `<img class="heros" src="${adresse('popcorn')}" alt="" />` : ''}
-    ${!ici && aBoss(n) ? `<img class="tete" src="${adresse('boss')}" alt="" />` : ''}
+    ${ici ? '' : tete(n)}
     <b>${n}</b>
     ${etoiles ? `<span class="gains">${grains}</span>` : ''}
   </button>`;

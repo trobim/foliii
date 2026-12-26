@@ -20,6 +20,27 @@ Date : 25 décembre 2026.
 
 **Essayer vite** : `/guard/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n'est sauvegardé avec `?niveau=`.
 
+## Un niveau sur deux se joue autrement
+
+Demande de Fabio (26 décembre 2026) : « les joueurs disent que c'est toujours la même chose ». Il a
+choisi, sur images, de tout faire : d'abord les épreuves et les imprévus, ensuite un terrain et une
+règle par monde (forêt et rivière, minuit et noir, neige et glace, volcan et geysers, espace et portails).
+
+- **Épreuves** : à partir du niveau 6, les niveaux pairs (sauf les boss) sont l'une des quatre, chacune à
+  son tour (`genreDe`). Même simulation, mêmes cinq vies (`partie.bottes`), donc mêmes étoiles et même
+  classement ; seules les règles de `epreuves.ts` changent.
+  - _Bowling_ : on touche un rang, la première boule de la file y roule. Une botte part en biais à chaque
+    choc, Grosse Touffe traverse tout, le gros grain éclate.
+  - _Petit train_ : rien à payer, on pose qui arrive dans les wagons.
+  - _Pastèque géante_ : ils viennent des deux côtés sur les trois rangs du milieu ; un garde regarde le
+    côté où il est posé. Cinq bouchées et elle est finie.
+  - _Cache-cache_ : on tape ceux qui sortent des terriers, pas la taupe. Trois ratés coûtent une botte.
+- **Imprévus** : le vent repousse tout le monde, Piquou lâche un cadeau à toucher, un renard doré passe
+  avec du popcorn. Ils aident toujours, ils ne punissent jamais, et le robot gagne sans y toucher.
+- Là où le popcorn n'achète rien, l'aide après un échec devient des boules, des wagons ou des ratés
+  pardonnés en plus, et le cadeau du jour attend le niveau suivant.
+- Sur la carte, une petite image annonce chaque épreuve.
+
 ## La carte des niveaux
 
 Demande de Fabio (25 décembre 2026) : plus colorée, comme celle de Popcorn Pop. Six mondes peints se

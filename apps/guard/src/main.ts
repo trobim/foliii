@@ -17,16 +17,18 @@ import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
+  aPopcorn,
   creerNiveau,
   etoilesDe,
   popcornEnPlus,
   type Defenseur,
+  type Genre,
   type Niveau,
   type Partie,
 } from './regles';
 import { stockage } from './stockage';
 import { Sons } from './sons';
-import { MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
+import { EPREUVES, MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -79,9 +81,45 @@ let ecrit = '';
 /** Le premier niveau montre les gestes, un à la fois. */
 let ramasse = false;
 
-function peindreBarre(p: Partie, choix: Defenseur | null): void {
+/** Les wagons du train, ou les boules du bowling : chacun garde son bouton et glisse à sa place. */
+function peindreFile(p: Partie, choisi: number | null): void {
+  const train = p.niveau.genre === 'train';
+  const etat = `${p.wagons.map((w) => w.id).join()}|${choisi}`;
+  if (etat === ecrit) return;
+  ecrit = etat;
+  const vieux = new Map(
+    [...cartes.querySelectorAll<HTMLElement>('[data-wagon]')].map((b) => [b.dataset.wagon, b]),
+  );
+  const place = (i: number): string =>
+    train
+      ? `translateX(calc(var(--carte) * ${1.12 * i}))`
+      : `translateX(calc((var(--carte) + 6px) * ${i}))`;
+  p.wagons.forEach((w, i) => {
+    let b = vieux.get(String(w.id));
+    vieux.delete(String(w.id));
+    if (!b) {
+      b = document.createElement('button');
+      Object.assign(b, { type: 'button', className: 'wagon' });
+      b.dataset.wagon = String(w.id);
+      b.setAttribute('aria-label', NOMS[w.qui]);
+      b.innerHTML = `${image(w.qui, 'passager')}${train ? image('wagon', 'caisse') : ''}`;
+      // Il arrive par la droite.
+      b.style.transform = place(i + 3);
+      cartes.append(b);
+      void b.offsetWidth;
+    }
+    b.style.transform = place(train ? i + 1 : i);
+    b.classList.toggle('premier', i === 0);
+    b.setAttribute('aria-pressed', String(w.id === choisi));
+  });
+  for (const b of vieux.values()) b.remove();
+}
+
+function peindreBarre(p: Partie, choix: Defenseur | null, wagon: number | null): void {
+  if (p.niveau.genre === 'train' || p.niveau.genre === 'quilles') peindreFile(p, wagon);
+
   const etat = `${p.popcorn}|${choix}|${p.niveau.equipe.map((q) => Math.ceil((p.recharge[q] ?? 0) * 8)).join()}`;
-  if (etat !== ecrit) {
+  if (aPopcorn(p.niveau) && etat !== ecrit) {
     ecrit = etat;
     $('#compteur b').textContent = String(p.popcorn);
     for (const c of cartes.querySelectorAll<HTMLElement>('[data-carte]')) {
@@ -166,18 +204,20 @@ reglerCalme();
 calme.addEventListener('change', reglerCalme);
 
 cartes.addEventListener('pointerdown', (e) => {
-  const c = (e.target as Element).closest<HTMLElement>('[data-carte]');
+  const c = (e.target as Element).closest<HTMLElement>('[data-carte], [data-wagon]');
   if (!c) return;
   sons.reveiller();
   // Le doigt peut continuer jusqu'au jardin : la carte se glisse aussi.
   c.releasePointerCapture?.(e.pointerId);
-  scene.prendre(c.dataset.carte as Defenseur, e);
+  if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon), e);
+  else scene.prendre(c.dataset.carte as Defenseur, e);
 });
 // Au clavier, un clic arrive sans doigt.
 cartes.addEventListener('click', (e) => {
-  const c = (e.target as Element).closest<HTMLElement>('[data-carte]');
+  const c = (e.target as Element).closest<HTMLElement>('[data-carte], [data-wagon]');
   if (c && e.detail === 0) {
-    scene.choisir(c.dataset.carte as Defenseur);
+    if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon));
+    else scene.choisir(c.dataset.carte as Defenseur);
     $('#toile').focus();
   }
 });
@@ -267,6 +307,21 @@ function voirClassement(): void {
   void classement.montrer(() => compte.classement());
 }
 
+/** Les épreuves déjà expliquées sur cet appareil. En essai, on explique toujours. */
+const cleVues = 'popcorn-guard.epreuves-vues';
+function aPresenter(genre: Genre): Nouveaute[] {
+  if (genre === 'garde') return [];
+  const vues = (stockage.getItem(cleVues) ?? '').split(',');
+  if (!essai && vues.includes(genre)) return [];
+  if (!essai)
+    try {
+      stockage.setItem(cleVues, [...vues.filter(Boolean), genre].join());
+    } catch {
+      // Plus de place sur l'appareil : on réexpliquera.
+    }
+  return [EPREUVES[genre]];
+}
+
 function lancer(numero: number): void {
   sons.reveiller();
   niveau = creerNiveau(numero);
@@ -274,12 +329,16 @@ function lancer(numero: number): void {
   dernierGuide = '';
   ramasse = false;
   $('#compteur').innerHTML = `${image('seau')}<b>0</b>`;
-  cartes.innerHTML = niveau.equipe
+  const { genre } = niveau;
+  $('#jeu').classList.toggle('sans-popcorn', !aPopcorn(niveau));
+  cartes.className = { quilles: 'file boules', train: 'file train' }[genre as string] ?? '';
+  const debut = genre === 'train' ? image('loco', 'loco') : '';
+  cartes.innerHTML = `${debut}${niveau.equipe
     .map(
       (q) => `<button type="button" class="carte" data-carte="${q}"
         aria-label="${NOMS[q]}, ${GARDES[q].prix} popcorns">${image(q)}<b>${GARDES[q].prix}</b></button>`,
     )
-    .join('');
+    .join('')}`;
   $('#avancee').classList.toggle(
     'chef',
     niveau.arrivees.some((a) => a.qui === 'boss'),
@@ -287,11 +346,16 @@ function lancer(numero: number): void {
   montrer('jeu');
   dire('');
   // Le premier niveau montre les gestes : le cadeau attend le suivant.
-  const cadeau = essai || numero === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  // Là où le popcorn n'achète rien, il attend aussi.
+  const cadeau =
+    essai || numero === 1 || !aPopcorn(niveau) ? 0 : prendreCadeau(stockage, compte.joueurId);
   scene.ouvrir(niveau, essai ? 0 : cadeau + popcornEnPlus(compte.progression, numero));
-  const surprise = SURPRISES[niveau.surprise];
+  const surprise = genre === 'garde' ? SURPRISES[niveau.surprise] : EPREUVES[genre].titre;
   expliquer(
-    numero === compte.progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : [],
+    [
+      ...aPresenter(genre),
+      ...(numero === compte.progression.niveau || essai ? (NOUVEAUTES[numero] ?? []) : []),
+    ],
     () => {
       if (cadeau) dire(MOTS.cadeauDuJour(cadeau));
       else if (numero > 1)
@@ -316,7 +380,8 @@ function expliquer(reste: Nouveaute[], apres: () => void): void {
 }
 
 function fini(p: Partie): void {
-  const numero = p.niveau.numero;
+  const { numero, genre } = p.niveau;
+  const pasteque = genre === 'pasteque';
   if (!essai) {
     compte.noter(p);
     carnet.noter(numero, p.fin === 'gagne');
@@ -337,7 +402,7 @@ function fini(p: Partie): void {
        ]
          .map((k) => image('grain', k > n ? 'vide' : ''))
          .join('')}</div>
-       <p>${MOTS.bottes(p.bottes.filter((b) => !b.partie).length)}</p>`,
+       <p>${(pasteque ? MOTS.pasteque : MOTS.bottes)(p.bottes.filter((b) => !b.partie).length)}</p>`,
       [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
       voirCarte,
     );
@@ -345,8 +410,8 @@ function fini(p: Partie): void {
     const cadeau = essai ? 0 : popcornEnPlus(compte.progression, numero);
     ouvrir(
       `${image('popcorn-assis', 'vedette')}
-       <h2>${MOTS.perdu}</h2>
-       <p>${cadeau ? MOTS.cadeau(cadeau) : MOTS.encore}</p>`,
+       <h2>${pasteque ? MOTS.pastequePerdue : MOTS.perdu}</h2>
+       <p>${!cadeau ? MOTS.encore : aPopcorn(p.niveau) ? MOTS.enPlus(cadeau) : MOTS.aide}</p>`,
       [{ ...rejouer, gros: true }, versCarte],
       voirCarte,
     );
@@ -364,9 +429,13 @@ const reglages = (): string =>
 
 /** Pause : ce qu'il faut faire, puis reprendre, rejouer ou retourner à la carte. */
 function pause(n: Niveau): void {
+  const but: Nouveaute =
+    n.genre === 'garde'
+      ? { image: 'botte', titre: SURPRISES[n.surprise] || MOTS.but, texte: MOTS.butTexte }
+      : EPREUVES[n.genre];
   ouvrir(
     `<h2>${MOTS.niveau(n.numero)}</h2>
-     <div class="rappel">${image('botte')}<p><b>${SURPRISES[n.surprise] || MOTS.but}</b>${MOTS.butTexte}</p></div>
+     <div class="rappel">${image(but.image)}<p><b>${but.titre}</b>${but.texte}</p></div>
      ${reglages()}`,
     [
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },

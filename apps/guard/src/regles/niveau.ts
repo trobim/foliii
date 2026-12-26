@@ -1,103 +1,133 @@
 import { Hasard, graine } from './hasard';
-import { COLONNES, ENNEMIS, RANGS, RECETTE } from './reglages';
+import { ecartSorties } from './epreuves';
+import {
+  CACHE,
+  COLONNES,
+  ENNEMIS,
+  EPREUVE_MAX,
+  IMPREVUS_DES,
+  PASTEQUE,
+  QUILLES,
+  RANGS,
+  RECETTE,
+  TRAIN,
+} from './reglages';
 import { DEBUTANT, VIF, jouerSeul } from './robot';
-import type { Ambiance, Arrivee, Defenseur, Ennemi, Niveau, Surprise } from './types';
+import type {
+  Ambiance,
+  Arrivee,
+  Defenseur,
+  Ennemi,
+  Genre,
+  Imprevu,
+  Niveau,
+  Surprise,
+} from './types';
 
 const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const a = (t: number, qui: Ennemi, rang: number): Arrivee => ({ t, qui, rang });
 
 /** Les cinq premiers niveaux, faits à la main : un nouveau cochon et un nouvel ennemi à la fois. */
-const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'rochers' | 'surprise'>[] = [
-  {
-    ambiance: 'jour',
-    equipe: ['mais', 'bebe'],
-    arrivees: [
-      a(20, 'carotte', 2),
-      a(34, 'carotte', 1),
-      a(45, 'carotte', 3),
-      a(55, 'carotte', 2),
-      a(66, 'carotte', 1),
-      a(67, 'carotte', 3),
-      a(70, 'carotte', 2),
-    ],
-    vagues: [64],
-  },
-  {
-    ambiance: 'jour',
-    equipe: ['mais', 'bebe', 'geant'],
-    arrivees: [
-      a(18, 'carotte', 1),
-      a(30, 'robot', 3),
-      a(42, 'carotte', 0),
-      a(50, 'robot', 2),
-      a(58, 'carotte', 4),
-      a(70, 'robot', 1),
-      a(71, 'carotte', 3),
-      a(74, 'robot', 3),
-      a(76, 'carotte', 2),
-      a(78, 'carotte', 0),
-    ],
-    vagues: [68],
-  },
-  {
-    ambiance: 'jour',
-    equipe: ['mais', 'bebe', 'geant', 'mimou'],
-    arrivees: [
-      a(17, 'carotte', 3),
-      a(26, 'carotte', 1),
-      a(36, 'robot', 0),
-      a(44, 'carotte', 4),
-      a(46, 'carotte', 4),
-      a(55, 'carotte', 2),
-      a(56, 'robot', 2),
-      a(72, 'carotte', 0),
-      a(73, 'carotte', 1),
-      a(74, 'carotte', 2),
-      a(75, 'carotte', 3),
-      a(76, 'carotte', 4),
-      a(80, 'robot', 1),
-      a(81, 'robot', 3),
-    ],
-    vagues: [70],
-  },
-  {
-    ambiance: 'soir',
-    equipe: ['mais', 'bebe', 'geant', 'mimou', 'chocolat'],
-    arrivees: [
-      a(20, 'carotte', 2),
-      a(34, 'renard', 1),
-      a(46, 'robot', 3),
-      a(57, 'carotte', 0),
-      a(66, 'renard', 2),
-      a(74, 'carotte', 4),
-      a(90, 'renard', 3),
-      a(92, 'carotte', 1),
-      a(95, 'robot', 0),
-      a(98, 'carotte', 2),
-      a(101, 'carotte', 4),
-    ],
-    vagues: [88],
-  },
-  {
-    ambiance: 'nuit',
-    equipe: TOUS,
-    arrivees: [
-      a(17, 'carotte', 1),
-      a(25, 'robot', 3),
-      a(36, 'renard', 2),
-      a(44, 'carotte', 0),
-      a(46, 'robot', 4),
-      a(68, 'boss', 2),
-      a(82, 'carotte', 0),
-      a(94, 'robot', 4),
-    ],
-    vagues: [66],
-  },
-];
+const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'genre' | 'rochers' | 'surprise' | 'imprevus'>[] =
+  [
+    {
+      ambiance: 'jour',
+      equipe: ['mais', 'bebe'],
+      arrivees: [
+        a(20, 'carotte', 2),
+        a(34, 'carotte', 1),
+        a(45, 'carotte', 3),
+        a(55, 'carotte', 2),
+        a(66, 'carotte', 1),
+        a(67, 'carotte', 3),
+        a(70, 'carotte', 2),
+      ],
+      vagues: [64],
+    },
+    {
+      ambiance: 'jour',
+      equipe: ['mais', 'bebe', 'geant'],
+      arrivees: [
+        a(18, 'carotte', 1),
+        a(30, 'robot', 3),
+        a(42, 'carotte', 0),
+        a(50, 'robot', 2),
+        a(58, 'carotte', 4),
+        a(70, 'robot', 1),
+        a(71, 'carotte', 3),
+        a(74, 'robot', 3),
+        a(76, 'carotte', 2),
+        a(78, 'carotte', 0),
+      ],
+      vagues: [68],
+    },
+    {
+      ambiance: 'jour',
+      equipe: ['mais', 'bebe', 'geant', 'mimou'],
+      arrivees: [
+        a(17, 'carotte', 3),
+        a(26, 'carotte', 1),
+        a(36, 'robot', 0),
+        a(44, 'carotte', 4),
+        a(46, 'carotte', 4),
+        a(55, 'carotte', 2),
+        a(56, 'robot', 2),
+        a(72, 'carotte', 0),
+        a(73, 'carotte', 1),
+        a(74, 'carotte', 2),
+        a(75, 'carotte', 3),
+        a(76, 'carotte', 4),
+        a(80, 'robot', 1),
+        a(81, 'robot', 3),
+      ],
+      vagues: [70],
+    },
+    {
+      ambiance: 'soir',
+      equipe: ['mais', 'bebe', 'geant', 'mimou', 'chocolat'],
+      arrivees: [
+        a(20, 'carotte', 2),
+        a(34, 'renard', 1),
+        a(46, 'robot', 3),
+        a(57, 'carotte', 0),
+        a(66, 'renard', 2),
+        a(74, 'carotte', 4),
+        a(90, 'renard', 3),
+        a(92, 'carotte', 1),
+        a(95, 'robot', 0),
+        a(98, 'carotte', 2),
+        a(101, 'carotte', 4),
+      ],
+      vagues: [88],
+    },
+    {
+      ambiance: 'nuit',
+      equipe: TOUS,
+      arrivees: [
+        a(17, 'carotte', 1),
+        a(25, 'robot', 3),
+        a(36, 'renard', 2),
+        a(44, 'carotte', 0),
+        a(46, 'robot', 4),
+        a(68, 'boss', 2),
+        a(82, 'carotte', 0),
+        a(94, 'robot', 4),
+      ],
+      vagues: [66],
+    },
+  ];
 export const FAITS_MAIN = A_LA_MAIN.length;
 
 export const aBoss = (numero: number): boolean => numero === 5 || numero % 10 === 0;
 export const respire = (numero: number): boolean => numero > 5 && numero % 10 === 5;
+
+/** Les épreuves tournent, une par niveau pair ; tous les deux mondes, elles changent de place. */
+const EPREUVES: readonly Exclude<Genre, 'garde'>[] = ['cache', 'pasteque', 'quilles', 'train'];
+export function genreDe(numero: number): Genre {
+  if (numero <= FAITS_MAIN || numero % 2 || numero % 10 === 0) return 'garde';
+  const tour = Math.floor(numero / 20);
+  return EPREUVES[((numero % 10) / 2 - 1 + tour) % EPREUVES.length]!;
+}
 
 /** Dix niveaux par monde ; après le dernier, on refait le tour. Chacun a sa lumière au jardin. */
 export const NIVEAUX_PAR_MONDE = 10;
@@ -130,7 +160,25 @@ const BANDES: Partial<Record<Surprise, readonly Ennemi[]>> = {
 };
 
 /** L'ennemi présenté à ce niveau (voir NOUVEAUTES) : il vient à coup sûr. */
-const PRESENTES: Readonly<Record<number, Ennemi>> = { 6: 'pot', 7: 'traineau', 11: 'geante' };
+const PRESENTES: Readonly<Record<number, Ennemi>> = { 7: 'pot', 9: 'traineau', 11: 'geante' };
+
+/** Un ou deux imprévus par niveau, jamais au tout début ni pendant la dernière vague. */
+function imprevusDe(numero: number, genre: Genre): Niveau['imprevus'] {
+  if (genre === 'quilles' || genre === 'cache') return [];
+  const h = new Hasard(graine(numero, 23));
+  const possibles = (Object.keys(IMPREVUS_DES) as Imprevu[]).filter(
+    (q) =>
+      IMPREVUS_DES[q] <= numero &&
+      // Le vent pousserait vers la pastèque, et le train ne se paie pas en popcorn.
+      (genre === 'garde' || q === 'cadeau') &&
+      (!aBoss(numero) || q !== 'vent'),
+  );
+  // Le premier niveau de chacun le montre à coup sûr.
+  const premier = possibles.find((q) => IMPREVUS_DES[q] === numero);
+  const choix = h.melanger(possibles.filter((q) => q !== premier));
+  const liste = (premier ? [premier, ...choix] : choix).slice(0, numero < 10 ? 1 : 2);
+  return liste.map((quoi, i) => ({ t: 30 + i * 28 + h.entier(14), quoi }));
+}
 
 function budgetDe(n: number): number {
   const doux = Math.min(n, RECETTE.douceur);
@@ -139,6 +187,8 @@ function budgetDe(n: number): number {
 }
 
 function essayer(numero: number, essai: number): Niveau {
+  const genre = genreDe(numero);
+  if (genre !== 'garde') return epreuve(numero, genre, essai);
   const h = new Hasard(graine(numero, 11));
   const nouveau = PRESENTES[numero];
   const surprise = respire(numero)
@@ -188,6 +238,8 @@ function essayer(numero: number, essai: number): Niveau {
   if (aBoss(numero)) arrivees.push(a(vagues[0]! + 2, 'boss', 2));
   return {
     numero,
+    genre,
+    imprevus: imprevusDe(numero, genre),
     surprise,
     ambiance: LUMIERES[mondeDe(numero)],
     rochers,
@@ -195,6 +247,65 @@ function essayer(numero: number, essai: number): Niveau {
     arrivees: arrivees.sort((x, y) => x.t - y.t),
     vagues,
   };
+}
+
+/** Des ennemis répartis sur toute la durée, de plus en plus serrés, avec un bouquet final. */
+function epreuve(numero: number, genre: Exclude<Genre, 'garde'>, essai: number): Niveau {
+  const h = new Hasard(graine(numero, 31));
+  const base = {
+    numero,
+    genre,
+    surprise: 'aucune',
+    ambiance: LUMIERES[mondeDe(numero)],
+    rochers: [],
+    equipe: genre === 'pasteque' ? TOUS : [],
+    imprevus: imprevusDe(numero, genre),
+  } as const;
+  if (genre === 'cache') return { ...base, arrivees: sorties(numero, h, essai), vagues: [] };
+  const { budget, parNiveau, duree } = { quilles: QUILLES, train: TRAIN, pasteque: PASTEQUE }[
+    genre
+  ];
+  const total = (budget + Math.min(numero, EPREUVE_MAX) * parNiveau) * RECETTE.rabot ** essai;
+  const bande = (Object.keys(ENNEMIS) as Ennemi[]).filter((e) => ENNEMIS[e].des <= numero);
+  const debut = genre === 'quilles' ? 3 : genre === 'train' ? 12 : 18;
+  const arrivees: Arrivee[] = [];
+  let dernier = -1;
+  for (let mis = 0; mis < total;) {
+    const part = mis / total;
+    const qui = h.choisir(bande.filter((e) => ENNEMIS[e].prix <= 1 + part * 8));
+    mis += ENNEMIS[qui].prix;
+    // Le temps file plus vite que le budget : ils arrivent de plus en plus serrés.
+    const t = debut + duree * Math.sqrt(part) + h.tirer();
+    let rang = genre === 'pasteque' ? h.choisir<number>(PASTEQUE.rangs) : h.entier(RANGS);
+    if (rang === dernier && genre !== 'pasteque') rang = (rang + 1 + h.entier(RANGS - 1)) % RANGS;
+    dernier = rang;
+    arrivees.push(
+      genre === 'pasteque' && arrivees.length % 2
+        ? { ...a(t, qui, rang), gauche: true }
+        : a(t, qui, rang),
+    );
+  }
+  arrivees.sort((x, y) => x.t - y.t);
+  return { ...base, arrivees, vagues: [debut + duree * 0.8] };
+}
+/** Le cache-cache : qui sort, de quel terrier, à quel moment. Jamais deux fois de suite du même. */
+function sorties(numero: number, h: Hasard, essai: number): Arrivee[] {
+  const ecart = ecartSorties(numero) * (1 + essai * 0.12);
+  const arrivees: Arrivee[] = [];
+  let recents: number[] = [];
+  for (let k = 0, t = 2.5; k < CACHE.nombre; k++) {
+    const trou = h.choisir([...CACHE.trous.keys()].filter((i) => !recents.includes(i)));
+    recents = [trou, ...recents].slice(0, 4);
+    const [rang, col] = CACHE.trous[trou]!;
+    const qui: Ennemi =
+      k > 3 && k % 9 === 5
+        ? 'taupe'
+        : h.choisir<Ennemi>(k < 4 ? ['carotte'] : ['carotte', 'carotte', 'robot', 'renard', 'pot']);
+    arrivees.push({ ...a(t, qui, rang), col });
+    // Des petits groupes, puis une respiration.
+    t += k % 6 === 5 ? ecart * 1.9 : ecart * (0.55 + h.tirer() * 0.7);
+  }
+  return arrivees;
 }
 
 const gagnable = (niveau: Niveau): boolean =>
@@ -206,7 +317,15 @@ const gagnable = (niveau: Niveau): boolean =>
  */
 export function creerNiveau(numero: number): Niveau {
   const main = A_LA_MAIN[numero - 1];
-  if (main) return { numero, surprise: 'aucune', rochers: [], ...main };
+  if (main)
+    return {
+      numero,
+      genre: 'garde',
+      surprise: 'aucune',
+      rochers: [],
+      imprevus: imprevusDe(numero, 'garde'),
+      ...main,
+    };
   let niveau = essayer(numero, 0);
   for (let e = 1; e <= RECETTE.essais && !gagnable(niveau); e++) niveau = essayer(numero, e);
   return niveau;

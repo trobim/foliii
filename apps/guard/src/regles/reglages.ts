@@ -1,4 +1,4 @@
-import type { Defenseur, Ennemi } from './types';
+import type { Boulet, Colis, Contenu, Defenseur, Ennemi } from './types';
 
 /** Tous les chiffres de Popcorn Guard. Distances en cases, durées en secondes. */
 export const RANGS = 5;
@@ -59,11 +59,12 @@ export const ENNEMIS: Readonly<Record<Ennemi, FicheEnnemi>> = {
   carotte: { pv: 9, vitesse: 0.24, pousse: 1, prix: 1, des: 1 },
   robot: { pv: 15, vitesse: 0.3, pousse: 1.2, prix: 2, des: 1 },
   renard: { pv: 12, vitesse: 0.42, pousse: 1.2, prix: 3, des: 1 },
-  pot: { pv: 9, casque: 18, vitesse: 0.24, pousse: 1, prix: 3, des: 6 },
-  traineau: { pv: 45, vitesse: 0.2, pousse: 3, prix: 5, des: 7 },
+  pot: { pv: 9, casque: 18, vitesse: 0.24, pousse: 1, prix: 3, des: 7 },
+  traineau: { pv: 45, vitesse: 0.2, pousse: 3, prix: 5, des: 9 },
   geante: { pv: 85, vitesse: 0.15, pousse: 6, prix: 8, des: 11 },
   carottine: { pv: 3, vitesse: 0.45, pousse: 0.6, prix: 1, des: Infinity },
   boss: { pv: 260, vitesse: 0.075, pousse: 8, prix: 0, des: Infinity },
+  taupe: { pv: 1, vitesse: 0, pousse: 0, prix: 0, des: Infinity },
 };
 /** Le renard retombe derrière le défenseur. */
 export const BOND = { duree: 0.7, distance: 1.45 } as const;
@@ -105,3 +106,87 @@ export const RECETTE = {
   rabot: 0.85,
   essais: 30,
 } as const;
+
+// --- Les épreuves : un niveau sur deux à partir du 6 -------------------------------------------------
+
+/** Ce qui roule. La botte part en biais à chaque choc ; Grosse Touffe ne s'arrête pour personne. */
+export const BOULES: Readonly<Record<Boulet, { vitesse: number; degats: number }>> = {
+  botte: { vitesse: 5.5, degats: 15 },
+  touffe: { vitesse: 4.2, degats: 45 },
+  petard: { vitesse: 5, degats: 40 },
+};
+/** `biais` : rangs par seconde après un choc. `eclat` : jusqu'où le gros grain éclate, en cases. */
+export const BOULE = { rayon: 0.55, biais: 3.6, eclat: 1.4 } as const;
+
+export const QUILLES = {
+  /** Secondes entre deux boules, et combien peuvent attendre. */
+  cadence: 1.7,
+  file: 5,
+  depart: 4,
+  /** Une grosse boule toutes les tant de bottes. */
+  grosse: 4,
+  budget: 44,
+  parNiveau: 0.9,
+  duree: 58,
+} as const;
+export const TRAIN = {
+  cadence: 4.6,
+  file: 5,
+  depart: 2,
+  colis: ['bebe', 'geant', 'mimou', 'botte', 'bebe', 'chocolat', 'popcorn', 'bebe', 'petard'],
+  budget: 22,
+  parNiveau: 0.5,
+  duree: 88,
+} as const satisfies { colis: readonly Colis[] } & Record<string, unknown>;
+export const PASTEQUE = {
+  col: 4,
+  rangs: [1, 2, 3],
+  /** Assez près pour croquer. */
+  bouche: 0.95,
+  /** Popcorn en plus au départ : il faut garder des deux côtés. */
+  depart: 8,
+  budget: 17,
+  parNiveau: 0.45,
+  duree: 92,
+} as const;
+export const CACHE = {
+  /** Les terriers (rang, colonne). */
+  trous: [
+    [0, 1],
+    [0, 4],
+    [0, 7],
+    [1, 2.5],
+    [1, 5.5],
+    [2, 1],
+    [2, 4],
+    [2, 7],
+    [3, 2.5],
+    [3, 5.5],
+    [4, 1],
+    [4, 4],
+    [4, 7],
+  ],
+  /** Combien sortent, et le temps dehors, au premier cache-cache puis au plus rapide. */
+  nombre: 34,
+  dehors: { debut: 2.3, fin: 1.35 },
+  ecart: { debut: 1.45, fin: 0.85 },
+  /** Un pot de fleurs demande un deuxième coup : il reste un peu plus longtemps. */
+  deuxieme: 0.9,
+  /** Tant de ratés coûtent une botte de foin. */
+  rates: 3,
+} as const;
+/** La difficulté des épreuves ne monte plus après ce niveau. */
+export const EPREUVE_MAX = 60;
+
+// --- Les imprévus : ils aident, ils ne punissent jamais ------------------------------------------
+
+export const VENT = { duree: 4.5, recul: 0.42 } as const;
+export const CADEAU = {
+  reste: 14,
+  popcorn: 6,
+  lianes: 6,
+  contenus: ['popcorn', 'lianes', 'bottes'] as readonly Contenu[],
+} as const;
+export const DORE = { vitesse: 0.95, coups: 4, popcorn: 2 } as const;
+/** Le premier niveau où chacun peut venir. */
+export const IMPREVUS_DES = { cadeau: 3, vent: 4, dore: 7 } as const;
