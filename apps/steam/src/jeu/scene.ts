@@ -37,6 +37,8 @@ const GLISSE = 14;
 const EVEIL = 1;
 /** Assez net sur tous les écrans, sans en demander trop aux grandes tablettes. */
 const PIXELS = 2_400_000;
+/** De combien, sur la route, on voit les légumes avant leur départ : de quoi dépasser le haut de l'écran. */
+const APERCU = 800;
 /** Entre la dernière soupe et la fenêtre de fin. */
 const FETE = 1.6;
 
@@ -417,7 +419,7 @@ export class Scene {
     for (const m of p.machines)
       if (m.taille) debout.push({ y: m.y + 40, peindre: () => this.machine(m) });
     // Au-dessus du départ de la route, on voit déjà arriver les suivants.
-    for (const z of [...enChemin(p, DEBOUT.haut), ...p.zombies])
+    for (const z of [...enChemin(p, APERCU), ...p.zombies])
       debout.push({ y: z.y, peindre: () => this.zombie(z) });
     for (const c of p.copains)
       debout.push({

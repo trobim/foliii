@@ -50,10 +50,9 @@ describe('les zombies en chemin', () => {
       avancer(p, { x: 0, y: 0 }, DT);
       if (p.file[0] === premier) continue;
       const entre = p.zombies.find((z) => z.id === premier.id)!;
-      expect(vu!.y).toBeLessThan(entre.y);
-      expect(entre.y - vu!.y).toBeLessThan(12);
+      expect(Math.hypot(entre.x - vu!.x, entre.y - vu!.y)).toBeLessThan(14);
     }
-    expect(enChemin(p, 440).every((z) => z.y < -80)).toBe(true);
+    expect(enChemin(p, 440).every((z) => z.y < 0)).toBe(true);
   });
 });
 
@@ -67,8 +66,8 @@ describe('la route', () => {
   });
   it.each(TERRAINS)('$nom : vient d’au-dessus de l’écran, sans saut', ({ routes }) => {
     for (const route of routes) {
-      expect(route.sur(-600, 0).y).toBeLessThan(-400);
-      for (let d = -600; d < 100; d += 8) {
+      expect(route.sur(-800, 0).y).toBeLessThan(-440);
+      for (let d = -800; d < 100; d += 8) {
         const [a, b] = [route.sur(d, 0), route.sur(d + 8, 0)];
         expect(Math.hypot(a.x - b.x, a.y - b.y), `à ${d}`).toBeLessThan(20);
       }

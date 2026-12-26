@@ -86,7 +86,8 @@ test('Popcorn Steam : tout le champ de bataille se voit, debout et couché', asy
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const { vue, partie } = (window as unknown as Fenetre).popcornSteam;
+          const { vue, partie } = (window as unknown as Partial<Fenetre>).popcornSteam ?? {};
+          if (!vue || !partie) return false;
           // Les deux routes, les carrés et la jauge de l'usine.
           const lieux = [...partie.machines, { x: 960, y: 10 }, { x: 1792, y: 1490 }];
           return lieux.every(

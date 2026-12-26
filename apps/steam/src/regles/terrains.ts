@@ -120,8 +120,8 @@ const DEUX_BAS: Plan = {
 
 /** Là où la route peinte au-dessus du départ (tools/steam/bords.py) ne va pas tout droit. */
 const APPROCHES: { readonly [nom in NomTerrain]?: readonly Point[] } = {
-  village: [p(1590, -640), p(1590, -440), p(1615, -240)],
-  ciel: [p(1620, -640), p(1610, -440), p(1530, -345), p(1350, -260), p(1180, -170)],
+  village: [p(1590, -900), p(1590, -440), p(1615, -280)],
+  ciel: [p(1620, -900), p(1610, -440), p(1530, -345), p(1350, -260), p(1180, -170)],
 };
 const terrain = (nom: NomTerrain, plan: Plan): Terrain => ({
   force: 1,

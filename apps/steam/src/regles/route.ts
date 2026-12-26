@@ -53,9 +53,11 @@ export class Route {
   constructor(points: readonly Point[], approche: readonly Point[] = []) {
     this.trace = tracer(points);
     this.longueur = (this.trace.length - 1) * PAS;
-    const depart = points[0]!;
-    const loin = approche.length ? approche : [{ x: depart.x, y: depart.y - 600 }];
-    this.approche = tracer([...loin, depart]).reverse();
+    const { x, y, dx, dy } = this.trace[0]!;
+    // Juste avant le départ, déjà dans le sens de la route : le rang n'y tourne pas d'un coup.
+    const elan = { x: x - dx * 60, y: y - dy * 60 };
+    const loin = approche.length ? approche : [{ x: elan.x, y: y - 800 }];
+    this.approche = tracer([...loin, elan, { x, y }]).reverse();
   }
   /** Où on est après `d` pas sur la route (moins de 0 : pas encore au départ), à `voie` (de -1 à 1) de son milieu. */
   sur(d: number, voie: number): Pas {
