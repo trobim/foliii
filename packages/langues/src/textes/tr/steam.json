@@ -66,5 +66,9 @@
   "Choisis !": "Seç!",
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} çark",
   "Il manque un décor": "Bir dekor eksik",
-  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Bu bölüm ilk seferinde internet ister. Yeniden bağlan, sonra tekrar dene."
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Bu bölüm ilk seferinde internet ister. Yeniden bağlan, sonra tekrar dene.",
+  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "Yolun tamamı ekranına sığıyor. Bütün altın çarkların sende kalıyor!",
+  "Vue d’en haut": "Yukarıdan bakış",
+  "Tu les vois venir": "Geldiklerini görürsün",
+  "De la place pour courir": "Koşmak için daha çok yer"
 }

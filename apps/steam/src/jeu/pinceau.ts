@@ -1,4 +1,5 @@
-import type { NomImage, Planche } from '../images';
+import { COUCHE, DEBOUT, type NomImage, type Paysage, type Planche } from '../images';
+import { MONDE } from '../regles';
 
 interface Pose {
   angle?: number;
@@ -54,21 +55,53 @@ export class Pinceau {
     return c;
   }
 
+  /** Le paysage : le dessin du niveau, puis ce qui le prolonge du côté où l'écran est long. */
   fond(
-    image: HTMLImageElement,
-    large: number,
-    haut: number,
+    { base, debout, couche }: Paysage,
+    tient: boolean,
     vue: { x: number; y: number; large: number; haut: number },
   ): void {
+    const { ctx } = this;
     // Un peu plus que la vue : la secousse ne montre jamais le bord.
     const m = 14;
-    const x = Math.max(0, vue.x - m);
-    const y = Math.max(0, vue.y - m);
-    const l = Math.min(large - x, vue.large + 2 * m);
-    const h = Math.min(haut - y, vue.haut + 2 * m);
-    this.ctx.fillStyle = '#7fa54a';
-    this.ctx.fillRect(vue.x - m, vue.y - m, vue.large + 2 * m, vue.haut + 2 * m);
-    this.ctx.drawImage(image, x, y, l, h, x, y, l, h);
+    ctx.fillStyle = '#7fa54a';
+    ctx.fillRect(vue.x - m, vue.y - m, vue.large + 2 * m, vue.haut + 2 * m);
+    /** La part visible d'un morceau, posé en (x, y) et pris en (sx, sy). */
+    const poser = (
+      img: HTMLImageElement,
+      [sx, sy, l, h]: readonly [number, number, number, number],
+      x: number,
+      y: number,
+    ): void => {
+      const gauche = Math.max(x, vue.x - m);
+      const haut = Math.max(y, vue.y - m);
+      const large = Math.min(x + l, vue.x + vue.large + m) - gauche;
+      const grand = Math.min(y + h, vue.y + vue.haut + m) - haut;
+      if (large > 0 && grand > 0)
+        ctx.drawImage(
+          img,
+          sx + gauche - x,
+          sy + haut - y,
+          large,
+          grand,
+          gauche,
+          haut,
+          large,
+          grand,
+        );
+    };
+    const { largeur, hauteur } = MONDE;
+    poser(base, [0, 0, largeur, hauteur], 0, 0);
+    if (tient) {
+      const { large, haut, bas, fondu } = DEBOUT;
+      const x = (largeur - large) / 2;
+      poser(debout, [0, 0, large, haut + fondu], x, -haut);
+      poser(debout, [0, haut + fondu, large, fondu + bas], x, hauteur - fondu);
+    } else {
+      const { cote, large } = COUCHE;
+      poser(couche, [0, 0, large, hauteur], -cote, 0);
+      poser(couche, [large, 0, large, hauteur], largeur + cote - large, 0);
+    }
   }
 
   /** Une image debout : (x, y) est le milieu de son pied, `h` sa hauteur. */

@@ -118,11 +118,16 @@ const DEUX_BAS: Plan = {
   places: [p(1376, 780), p(1272, 540), p(1480, 540), p(1272, 300), p(1480, 300)],
 };
 
+/** Là où la route peinte au-dessus du départ (tools/steam/bords.py) ne va pas tout droit. */
+const APPROCHES: { readonly [nom in NomTerrain]?: readonly Point[] } = {
+  village: [p(1590, -900), p(1590, -440), p(1615, -280)],
+  ciel: [p(1620, -900), p(1610, -440), p(1530, -345), p(1350, -260), p(1180, -170)],
+};
 const terrain = (nom: NomTerrain, plan: Plan): Terrain => ({
   force: 1,
   ...plan,
   nom,
-  routes: plan.routes.map((r) => new Route(r)),
+  routes: plan.routes.map((r) => new Route(r, APPROCHES[nom])),
 });
 /** Dans l'ordre du voyage ; après le dernier, on recommence. */
 export const MONDES: readonly NomMonde[] = ['village', 'ciel', 'serre'];

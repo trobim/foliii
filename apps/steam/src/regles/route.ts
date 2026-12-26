@@ -47,15 +47,24 @@ function tracer(points: readonly Point[]): Pas[] {
 
 export class Route {
   private readonly trace: readonly Pas[];
+  /** Ce qui est peint au-dessus du départ, du départ vers le haut de l'écran. */
+  private readonly approche: readonly Pas[];
   readonly longueur: number;
-  constructor(points: readonly Point[]) {
+  constructor(points: readonly Point[], approche: readonly Point[] = []) {
     this.trace = tracer(points);
     this.longueur = (this.trace.length - 1) * PAS;
+    const { x, y, dx, dy } = this.trace[0]!;
+    // Juste avant le départ, déjà dans le sens de la route : le rang n'y tourne pas d'un coup.
+    const elan = { x: x - dx * 60, y: y - dy * 60 };
+    const loin = approche.length
+      ? approche
+      : [800, 600, 400, 200].map((h) => ({ x: elan.x, y: y - h }));
+    this.approche = tracer([...loin, elan, { x, y }]).reverse();
   }
-  /** Où on est après `d` pas sur la route, à `voie` (de -1 à 1) de son milieu. */
+  /** Où on est après `d` pas sur la route (moins de 0 : pas encore au départ), à `voie` (de -1 à 1) de son milieu. */
   sur(d: number, voie: number): Pas {
-    const { trace } = this;
-    const p = trace[Math.max(0, Math.min(trace.length - 1, Math.round(d / PAS)))]!;
+    const trace = d < 0 ? this.approche : this.trace;
+    const p = trace[Math.min(trace.length - 1, Math.round(Math.abs(d) / PAS))]!;
     const e = voie * DEMI_LARGEUR;
     return { ...p, x: p.x - p.dy * e, y: p.y + p.dx * e };
   }

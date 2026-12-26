@@ -39,33 +39,37 @@ import type {
 const ecart = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
+const PLUS_VITE = Math.max(...Object.values(ZOMBIES).map((f) => f.vitesse));
+
 export function commencer(niveau: Niveau): Partie {
   const terrain = terrainDe(niveau.numero);
   const { routes } = terrain;
   let quand = 0;
   let rang = 0;
-  const file = niveau.vagues.flatMap((v) => {
-    quand += v.pause ?? 0;
-    return Array.from({ length: v.rangs }, () => {
-      quand += v.ecart;
-      // Deux routes : un rang sur l'une, le suivant sur l'autre.
-      const route = routes[rang++ % routes.length]!;
-      return Array.from({ length: v.large }, (_, i) => ({
-        genre: v.genre,
-        geant: v.geant ?? false,
-        voie: v.large === 1 ? 0 : (2 * i) / (v.large - 1) - 1,
-        route,
-        quand,
-      }));
-    }).flat();
-  });
+  const file = niveau.vagues
+    .flatMap((v) => {
+      quand += v.pause ?? 0;
+      return Array.from({ length: v.rangs }, () => {
+        quand += v.ecart;
+        // Deux routes : un rang sur l'une, le suivant sur l'autre.
+        const route = routes[rang++ % routes.length]!;
+        return Array.from({ length: v.large }, (_, i) => ({
+          genre: v.genre,
+          geant: v.geant ?? false,
+          voie: v.large === 1 ? 0 : (2 * i) / (v.large - 1) - 1,
+          route,
+          quand,
+        }));
+      }).flat();
+    })
+    .map((z, i) => ({ ...z, id: i + 1 }));
   return {
     niveau,
     terrain,
     etat: 'joue',
     temps: 0,
     hasard: new Hasard(niveau.numero * 7919),
-    suivant: 1,
+    suivant: file.length + 1,
     file,
     heros: {
       ...terrain.depart,
@@ -182,18 +186,41 @@ function laisserTomber(p: Partie, z: Zombie): void {
 
 function arriver(
   p: Partie,
-  z: Pick<Zombie, 'genre' | 'geant' | 'voie' | 'route'> & { readonly d?: number },
+  z: Pick<Zombie, 'genre' | 'geant' | 'voie' | 'route'> & {
+    readonly d?: number;
+    readonly id?: number;
+  },
 ): void {
+  p.zombies.push(naitre({ id: p.suivant++, ...z }));
+}
+function naitre(
+  z: Pick<Zombie, 'id' | 'genre' | 'geant' | 'voie' | 'route'> & { readonly d?: number },
+): Zombie {
   const fiche = z.geant ? GEANT : ZOMBIES[z.genre];
-  const { d = 0, ...qui } = z;
-  p.zombies.push({
-    ...qui,
-    id: p.suivant++,
+  const { id, genre, geant, voie, route, d = 0 } = z;
+  return {
+    id,
+    genre,
+    geant,
+    voie,
+    route,
     fiche,
     d,
     ...z.route.sur(d, z.voie),
     ...{ sens: -1, pv: fiche.pv, touche: 9, frein: 1, elan: 0, recul: 0, resiste: 0 },
-  });
+  };
+}
+/** Les prochains zombies, encore à moins de `loin` au-dessus du départ : ils ne font que se montrer. */
+export function enChemin(p: Partie, loin: number): readonly Zombie[] {
+  const proches: Zombie[] = [];
+  for (const z of p.file) {
+    const attend = z.quand - (p.temps - p.retard);
+    // Le plus rapide des légumes ne serait pas encore là : les suivants non plus.
+    if (attend * PLUS_VITE > loin) break;
+    const d = -attend * (z.geant ? GEANT : ZOMBIES[z.genre]).vitesse;
+    if (d > -loin) proches.push(naitre({ ...z, d }));
+  }
+  return proches;
 }
 
 /** Un zombie n'a plus de vie : sa soupe, ses rouages, et ce qui sort de lui. */
@@ -367,10 +394,10 @@ function avancerHeros(p: Partie, manette: Manette, dt: number): void {
 function avancerZombies(p: Partie, dt: number): void {
   if (p.gel) p.retard += dt;
   while (!p.gel && p.file[0] && p.file[0].quand <= p.temps - p.retard) {
-    const { genre, geant, voie, route } = p.file.shift()!;
-    arriver(p, { genre, geant, voie, route });
-    if (geant || genre === 'citrouille') p.evenements.push({ quoi: 'patron' });
-    if (genre === 'radis') p.evenements.push({ quoi: 'tresor' });
+    const z = p.file.shift()!;
+    arriver(p, z);
+    if (z.geant || z.genre === 'citrouille') p.evenements.push({ quoi: 'patron' });
+    if (z.genre === 'radis') p.evenements.push({ quoi: 'tresor' });
   }
   const patron = p.zombies.find((z) => z.genre === 'citrouille');
   if (patron && patron.y > 60) {
