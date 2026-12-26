@@ -5,6 +5,7 @@
   --espace-portail: clamp(12px, 2vw, 24px);
   /* Hauteur de la ligne du haut : le logo ou les boutons, le plus grand des deux. */
   --ligne-haut: 56px;
+  --bord-haut: calc(var(--haut-ecran) + var(--ligne-haut));
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -17,18 +18,12 @@
  * fait la page elle-même, et ses barres bougent avec.
  */
 .portail-defile {
-  --bord-haut: calc(var(--haut-ecran) + var(--ligne-haut));
   position: absolute;
   inset: 0 0 -1px;
   overflow: hidden auto;
   overscroll-behavior: none;
   scroll-padding-block: calc(var(--bord-haut) + 48px) var(--espace-4);
-  scrollbar-width: none;
   mask-image: linear-gradient(transparent var(--bord-haut), #000 calc(var(--bord-haut) + 30px));
-}
-
-.portail-defile::-webkit-scrollbar {
-  display: none;
 }
 
 /* Au moins tout l'écran : les cartes au milieu s'il reste de la place, les cochons d'Inde en bas. */
@@ -66,6 +61,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-2);
+}
+
+/* Une carte effacée sous la ligne ne se touche plus, même au bord de l'écran. */
+.portail-haut::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--bord-haut);
 }
 
 .portail-titre {
@@ -343,13 +347,16 @@
 
 /* ---------- La prairie : Popcorn et Chocolat ---------- */
 
-/* Tout en bas de la page, en grand, avec de quoi sauter au-dessus d'eux. */
+/*
+ * Tout en bas de la page, en grand. Peu de vide au-dessus : leur tête dépasse déjà quand on arrive,
+ * quitte à ce qu'un saut cache un instant le bas d'une carte.
+ */
 .prairie {
   --cochon: min(46vw, 310px, 52dvh);
   flex: none;
   width: 100%;
   max-width: min(760px, 150dvh);
-  height: calc(var(--cochon) * 1.05);
+  height: calc(var(--cochon) * 1.02);
   container-type: size;
 }
 
@@ -877,6 +884,11 @@
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   .portail {
     --ligne-haut: 76px;
+  }
+
+  /* Deux rangées, et la tête des cochons d'Inde qui dépasse : on voit que la page continue. */
+  .portail-jeux {
+    max-width: min(1000px, max(560px, calc((100dvh - 300px) * 1.52 + 48px)));
   }
 
   .portail-logo {

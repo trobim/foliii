@@ -503,6 +503,7 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
         sousLeLogo: boite('.portail-jeux').top - boite('.portail-haut').bottom,
         large: defile.scrollWidth <= defile.clientWidth,
         cochonsSousLesJeux: boite('.cochon-popcorn').top >= boite('.portail-jeux').bottom,
+        defile: defile.scrollTop,
         reste: Math.round(window.innerHeight - boite('.cochon-popcorn').bottom),
       };
     });
@@ -515,6 +516,14 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
   await page.locator('.portail-defile').evaluate((e) => e.scrollTo(0, e.scrollHeight));
   const bas = await mesure();
   expect(bas.logo).toBe(haut.logo);
+  // Sur téléphone, les cartes passent sous la ligne du haut : effacées, elles ne se touchent plus.
+  if (page.viewportSize()!.width < 600) {
+    expect(bas.defile).toBeGreaterThan(0);
+    const touche = await page.evaluate(
+      () => document.elementFromPoint(window.innerWidth / 4, 4)?.closest('a') ?? null,
+    );
+    expect(touche).toBeNull();
+  }
   expect(bas.reste).toBeGreaterThanOrEqual(0);
   await page.screenshot({ path: 'test-results/page-des-jeux-bas.png' });
 
