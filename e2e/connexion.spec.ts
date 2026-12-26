@@ -410,6 +410,12 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
   await expect(menu).toBeFocused();
+
+  // Ils ont quitté le menu de la ferme.
+  await entrerDansLaFerme(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByTestId('pseudo-connecte')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
 });
 
 test('un joueur qui n’est pas admin ne voit pas les outils', async ({ page }) => {
