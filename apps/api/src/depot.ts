@@ -5,6 +5,8 @@ import type {
   EnvoyerCadeau,
   Humeur,
   Lettre,
+  PartieFinie,
+  Statistiques,
 } from '@foliii/protocol';
 
 /**
@@ -232,6 +234,13 @@ export interface Depot {
   enregistrerMachine(joueurId: string, finis: number, lundi: string): Promise<number>;
   /** Qui n'a jamais joué est absent. */
   rangsMachineDe(ids: readonly string[]): Promise<Map<string, RangMachineLigne>>;
+
+  /* ---------- Statistiques (migration 20261226140000_statistiques.sql) ---------- */
+
+  /** Une partie déjà connue ne compte qu'une fois ; celles d'avant ce jour sont oubliées. */
+  noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string): Promise<void>;
+  /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
+  statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 }
 
 export type RangMachineLigne = {

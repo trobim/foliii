@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { COMPTE, OBJETS_CADEAU } from '@foliii/content';
+import { COMPTE, OBJETS_CADEAU, STATISTIQUES } from '@foliii/content';
 import {
   clePseudo,
   EnvoyerCadeauSchema,
@@ -11,8 +11,10 @@ import {
   type ListeInvitations,
   type ListeJoueurs,
   type Ok,
+  type Statistiques,
 } from '@foliii/protocol';
 import { emailTechnique } from '../auth.ts';
+import { jourDe, joursAvant } from '../classement.ts';
 import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
 import { erreur, exigerAdmin, exigerJoueur, idLigne, lireJson, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
@@ -75,6 +77,20 @@ admin.get('/joueurs', async (c) => {
   const reponse: ListeJoueurs = {
     joueurs: joueurs.map((j) => ({ ...j, niveaux: niveaux(j.id) })),
   };
+  return c.json(reponse, 200);
+});
+
+/** Combien de joueurs, dans quels jeux, et où ils bloquent : des nombres, aucun nom. */
+admin.get('/statistiques', async (c) => {
+  const jours = STATISTIQUES.jours.find((n) => String(n) === c.req.query('jours'));
+  if (!jours) return erreur(c, 'interne', 400);
+  const { depot, maintenant } = c.get('deps');
+  // Aujourd'hui compte : 7 jours, c'est lui et les 6 d'avant.
+  const jour = jourDe(maintenant());
+  const reponse: Statistiques = await depot.statistiques(
+    joursAvant(jour, jours - 1),
+    joursAvant(jour, STATISTIQUES.garderJours),
+  );
   return c.json(reponse, 200);
 });
 

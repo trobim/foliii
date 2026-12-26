@@ -1,5 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { DIFFICULTES_METAL, HumeurSchema, type Lettre } from '@foliii/protocol';
+import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
+import {
+  DIFFICULTES_METAL,
+  HumeurSchema,
+  JeuANiveauxSchema,
+  StatistiquesSchema,
+  type Lettre,
+} from '@foliii/protocol';
 import type {
   AmitieLigne,
   AvisLigne,
@@ -445,6 +452,31 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           },
         ]),
       );
+    },
+
+    async noterParties(joueurId, parties, oublierAvant) {
+      const { error } = await db.rpc('noter_parties', {
+        p_joueur: joueurId,
+        p_parties: parties,
+        p_oublier_avant: oublierAvant,
+        p_max: STATISTIQUES.partiesMax,
+      });
+      if (error) echec('noter les parties', error);
+    },
+
+    async statistiques(depuis, oublierAvant) {
+      const { data, error } = await db.rpc('statistiques', {
+        p_depuis: depuis,
+        // Quelques heures de plus ou de moins selon le fuseau : sans importance ici.
+        p_instant: `${depuis}T00:00:00Z`,
+        p_echecs: Object.fromEntries(
+          JeuANiveauxSchema.options.map((jeu) => [jeu, echecsPourBloquer(jeu)]),
+        ),
+        p_max: STATISTIQUES.niveauxMontres,
+        p_oublier_avant: oublierAvant,
+      });
+      if (error) echec('statistiques', error);
+      return StatistiquesSchema.parse(data);
     },
 
     async noterTentative(pseudoCle, ip, depuis) {

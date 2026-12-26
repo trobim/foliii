@@ -219,5 +219,16 @@
   "Ajoute cette page à tes favoris pour la retrouver d’un clic.": "Bu sayfayı yer imlerine ekle, tek tıkla bul.",
   "Viens jouer à Foliii avec nous, sur téléphone, tablette ou ordinateur !": "Gel, bizimle Foliii oyna: telefonda, tablette ya da bilgisayarda!",
   "Ton invitation marche une seule fois, pendant {jours} jours.": "Davetin bir kez, {jours} gün boyunca geçerli.",
-  "Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».": "Adres çubuğunun sonundaki yükleme simgesine, sonra “Yükle”ye tıkla."
+  "Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».": "Adres çubuğunun sonundaki yükleme simgesine, sonra “Yükle”ye tıkla.",
+  "Statistiques": "İstatistikler",
+  "{n} jours": "{n} gün",
+  "{n|joueur venu|joueurs venus}": "{n|oyuncu geldi|oyuncu geldi}",
+  "{n|niveau gagné|niveaux gagnés}": "{n|seviye kazanıldı|seviye kazanıldı}",
+  "Joueurs dans chaque jeu": "Her oyundaki oyuncular",
+  "Où les joueurs bloquent": "Oyuncular nerede takılıyor",
+  "Personne n’est bloqué pour l’instant.": "Şu anda takılan yok.",
+  "Monde {monde}, niveau {n}": "Dünya {monde}, seviye {n}",
+  "Niveau {n}": "Seviye {n}",
+  "{n} sur {total} {n|l’a|l’ont} raté {fois} fois ou plus": "{total} oyuncudan {n} tanesi {fois} kez veya daha çok kaybetti",
+  "{n} {n|ne l’a|ne l’ont} pas encore gagné": "{n} oyuncu henüz kazanamadı"
 }

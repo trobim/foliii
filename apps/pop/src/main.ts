@@ -27,6 +27,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { stockage } from './stockage';
 import {
   LOTO,
@@ -51,6 +52,7 @@ const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'jeu', 'loto', 'classement'] as const;
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'pop');
 let niveau: Niveau | null = null;
 /** Le jour du puzzle en cours ; null : un niveau de la carte. */
 let puzzle: string | null = null;
@@ -323,6 +325,8 @@ const consigne = ({ mission }: Niveau) =>
     ? [MISSIONS_TEXTES[mission]]
     : [];
 let titreNiveau = '';
+/** Un goûter prolonge la partie : à court de coups deux fois, elle n'est ratée qu'une. */
+let rateNote = false;
 function entrer(
   n: Niveau,
   titre: string,
@@ -340,6 +344,7 @@ function entrer(
   // Derrière le cageot, le monde où l'on joue, un peu flou.
   $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
+  rateNote = false;
   scene.ouvrir(n, enPlus, cadeau);
 }
 const relancer = (n: Niveau): void => (puzzle ? lancerPuzzle(puzzle) : lancer(n.numero));
@@ -368,7 +373,11 @@ function conclu(partie: Partie): void {
     return;
   }
   record = compte.progression.scores[partie.niveau.numero - 1] ?? 0;
-  if (!essai) compte.noter(partie);
+  if (essai) return;
+  compte.noter(partie);
+  const gagne = partie.fin === 'gagne';
+  if (!carteEssai && (gagne || !rateNote)) carnet.noter(partie.niveau.numero, gagne);
+  rateNote = !gagne;
 }
 
 /** Plus de coups, mais un goûter en réserve : la partie repart où elle en était. */

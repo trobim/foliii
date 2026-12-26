@@ -78,4 +78,12 @@ test('Popcorn Machine : le compte, les copains, un indice par jour et par niveau
   await bouton(page, 'Niveau 8').click();
   await bouton(page, 'Indice (1)').click();
   await expect(page.locator('#indice')).toBeHidden();
+
+  // Un essai raté part, un peu plus tard, pour les statistiques de l'admin.
+  const envoi = page.waitForRequest('**/api/parties');
+  await page.route('**/api/parties', (route) => route.fulfill({ json: { ok: true } }));
+  await bouton(page, 'Lancer').click();
+  expect((await envoi).postDataJSON()).toMatchObject({
+    parties: [{ jeu: 'machine', niveau: '8', gagne: false }],
+  });
 });

@@ -541,6 +541,13 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (chemin.endsWith('/statistiques')) {
+      const venus = new URL(r.request().url()).searchParams.get('jours') === '30' ? 9 : 4;
+      const bloque = { jeu: 'metal', niveau: 'pirates', joueurs: 6, bloques: 5, pasGagne: 1 };
+      return r.fulfill({
+        json: { joueurs: venus, gagnes: 64, jeux: { metal: 3 }, bloques: [bloque] },
+      });
+    }
     if (chemin.includes('/avis/')) {
       lu = true;
       return r.fulfill({ json: { ok: true } });
@@ -651,6 +658,17 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await expect(outils.getByTestId('admin-avis')).toContainText('Ta réponse');
   await outils.getByRole('button', { name: 'Fait', exact: true }).click();
   await expect(outils.getByText('Aucun avis ici.')).toBeVisible();
+
+  // Les statistiques.
+  const stats = outils.getByRole('button', { name: 'Statistiques' });
+  if (!(await stats.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
+  await stats.click();
+  await expect(outils.getByText('joueurs venus')).toBeVisible();
+  await expect(outils.getByText('Monde 2, niveau 2')).toBeVisible();
+  await expect(outils.getByText('5 sur 6 l’ont raté 3 fois ou plus')).toBeVisible();
+  await outils.getByRole('button', { name: '30 jours' }).click();
+  await expect(outils.getByRole('definition').first()).toHaveText('9');
+  await page.screenshot({ path: 'test-results/admin-statistiques.png' });
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
   // Plus rien n'attend : le chiffre est parti.
