@@ -2,41 +2,31 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "SP2-carte",
+   "id": "SP3-carte",
    "ratio": "9:16",
    "references": [
-    "rendus/SP-A-village.png",
-    "rendus/SP-B-ciel.png",
-    "rendus/SP-C-serre.png"
+    "rendus/SP2-carte.png"
    ],
-   "texte": "LEVEL MAP screen of the same game, tall upright, seen from high above, same style as the images. One continuous painted landscape in which three worlds melt softly into each other without any border line: at the BOTTOM the warm clockwork village of image 1; in the MIDDLE the ground breaks up into floating islands among pink and white clouds, with balloons and an airship, as in image 2; at the TOP the clouds turn into the teal night greenhouse with glowing plants and glass arches of image 3. One single copper railway track winds in wide S curves from the bottom edge to the top edge, through the three worlds. On the track, well spaced, exactly nine round brass level buttons shaped like gears, numbered in order from bottom to top 1, 2, 3, 4, 5, 6, 7, 8, 9 with big clear cream numbers. Under buttons 1, 2 and 3: three small golden cogs as stars. Buttons 5 to 9 are darker, still asleep, with their number readable. POPCORN (the guinea pig of image 1 with top hat) stands in a tiny steam locomotive right beside button 4, which glows. Button 5 and button 9 are bigger, with a small pumpkin on top: boss levels. The scenery never covers the track or the buttons. No zombies on the road, no building spots. Top left a small brass counter with a golden cog and 9. Top right one round brass menu button with three lines. No other text."
+   "texte": "Edit image 1. Keep the style, the top part, the balloon, airship, the railway and the camera. Changes: 1) REMOVE completely the big guinea pig with the popcorn blower and the popcorn factory with the glass dome in the middle right; put soft pink clouds and one small floating island with a tiny brass windmill there instead. Only the small guinea pig in the little locomotive remains. 2) All round gear buttons on the track become completely BLANK smooth brass discs: no numbers, no text. Keep exactly the same nine buttons in the same places, and the small cogs under the first four. The two boss buttons keep their small pumpkin. 3) The three worlds melt softly: glowing plants and vines grow down into the clouds at the top, clouds drift over the grass of the village at the bottom, no hard border line. The counter top left keeps its cog and the number 9."
   },
   {
-   "id": "SP2-batiments",
-   "ratio": "4:3",
+   "id": "SP3-chargement",
+   "ratio": "9:16",
    "references": [
-    "rendus/SP-later.png",
+    "rendus/SP2-chargement.png",
+    "vrai-popcorn.png"
+   ],
+   "texte": "Edit image 1. POPCORN's fur is WRONG in image 1 (orange). Repaint it exactly like image 2: white body and white stripe down the face, BLUE-GREY patches on the top of the head and around both eyes, NO orange, NO brown fur anywhere on him. Change nothing else at all: same title, pose, clothes, zombies, factory, sky, popcorn tube."
+  },
+  {
+   "id": "SP3-victoire",
+   "ratio": "9:16",
+   "references": [
+    "rendus/SP2-victoire.png",
+    "vrai-popcorn.png",
     "vrai-chocolat.png"
    ],
-   "texte": "Picture board on a plain warm cream background, same style as image 1: the machines the player can build, in a tidy grid of exactly 4 columns and 3 rows, generous space, nothing touching. Each column is ONE machine, shown growing: small and simple in the top row, bigger in the middle row, gigantic and magnificent in the bottom row. All seen from slightly above, three-quarter view, each on a small round stone base. Column 1: a wooden and brass watchtower with CHOCOLAT on top (the dark brown and red swirly guinea pig of image 2, with a leather aviator cap) and a popcorn catapult. Column 2: a copper teapot tower that blows white steam. Column 3: a lightning machine with a glass ball and blue electric sparks. Column 4: a cog workshop where little guinea pig helpers with caps carry brass cogs. No text, no numbers, no arrows."
-  },
-  {
-   "id": "SP2-chargement",
-   "ratio": "9:16",
-   "references": [
-    "rendus/SP-A-village.png",
-    "rendus/SP-zombies.png"
-   ],
-   "texte": "LOADING SCREEN of the same game, same style, tall upright, spectacular poster. In the middle POPCORN (the guinea pig of image 1, same face, top hat, goggles, waistcoat, brass popcorn blower) stands proudly on top of the big glass dome of the steam popcorn factory. Behind him the sky at sunset with balloons and an airship; below him a sea of funny zombie vegetables of image 2 with wind-up keys looks up at him with silly faces. At the top the title in two lines, big playful riveted brass letters: POPCORN and below it STEAM, spelled exactly like this, with one gear and one popcorn. At the very bottom a horizontal glass tube with brass ends, two thirds filled with popcorn, as the progress bar. No other text."
-  },
-  {
-   "id": "SP2-victoire",
-   "ratio": "9:16",
-   "references": [
-    "rendus/SP-A-village.png",
-    "vrai-chocolat.png"
-   ],
-   "texte": "END OF LEVEL screen of the same game, same style, tall upright. The village of image 1 is peaceful again, blurred softly in the background. In the middle POPCORN (image 1, top hat) and CHOCOLAT (the dark brown and red swirly guinea pig of image 2, leather aviator cap) jump for joy, eating popcorn from a big striped bucket; beside them the giant pumpkin boss, not a zombie any more, sleeps smiling with its wind-up key lying on the ground. Popcorn rains down like confetti. Above them three big golden cogs in an arc, the prize. Below them one brass plate with a small brass cog and the number 86. At the bottom one single big round green and brass button with the text OK. No other text, no other interface."
+   "texte": "Edit image 1. POPCORN's fur is WRONG in image 1 (orange). Repaint it exactly like image 2: white body and white stripe down the face, BLUE-GREY patches on the top of the head and around both eyes, NO orange, NO brown fur anywhere on him. The right guinea pig is CHOCOLAT: repaint her fur exactly like image 3: caramel brown face, dark brown and rusty red swirls, no white stripe. Change nothing else at all: same poses, clothes, bucket, sleeping pumpkin, cogs, plate with 86, OK button."
   }
  ]
 }
