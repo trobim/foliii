@@ -128,20 +128,27 @@ async function entrerDansLaFerme(page: Page, bienvenue?: string) {
 }
 
 /** Un compte déjà ouvert sur l'appareil (une seule fois : « Se déconnecter » l'efface pour de bon). */
-async function dejaConnecte(page: Page) {
-  await page.addInitScript((cle) => {
-    if (sessionStorage.getItem('deja')) return;
-    sessionStorage.setItem('deja', '1');
-    localStorage.setItem(
-      cle,
-      JSON.stringify({
-        session: { accessToken: 'acces-x', refreshToken: 'refresh-x', expireLe: Date.now() + 3e6 },
-        joueur: { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false },
-        revision: 0,
-        enAttente: false,
-      }),
-    );
-  }, CLE_COMPTE);
+async function dejaConnecte(page: Page, admin = false) {
+  await page.addInitScript(
+    ([cle, admin]) => {
+      if (sessionStorage.getItem('deja')) return;
+      sessionStorage.setItem('deja', '1');
+      localStorage.setItem(
+        cle,
+        JSON.stringify({
+          session: {
+            accessToken: 'acces-x',
+            refreshToken: 'refresh-x',
+            expireLe: Date.now() + 3e6,
+          },
+          joueur: { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin },
+          revision: 0,
+          enAttente: false,
+        }),
+      );
+    },
+    [CLE_COMPTE, admin] as const,
+  );
 }
 
 test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ page }) => {
@@ -377,6 +384,41 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   await expect(carte).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(carte).toBeHidden();
+});
+
+test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @fumee', async ({
+  page,
+}) => {
+  await fauxServeur(page);
+  await page.route('**/api/admin/**', (r) =>
+    r.fulfill(
+      r.request().method() === 'POST'
+        ? { status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } }
+        : { json: { invitations: [], avis: [] } },
+    ),
+  );
+  await dejaConnecte(page, true);
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Compte de Trobim', exact: true });
+  await menu.click();
+  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  const outils = page.getByTestId('admin');
+  await outils.getByRole('button', { name: /^Générer/ }).click();
+  await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
+  await outils.getByRole('tab', { name: 'Avis' }).click();
+  await expect(outils.getByText('Aucun avis')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(outils).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+test('un joueur qui n’est pas admin ne voit pas les outils', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Compte de Trobim', exact: true }).click();
+  await expect(page.getByTestId('pseudo-connecte')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
 });
 
 test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le logo @fumee', async ({
