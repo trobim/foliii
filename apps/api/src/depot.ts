@@ -235,7 +235,7 @@ export interface Depot {
   /** Qui n'a jamais joué est absent. */
   rangsMachineDe(ids: readonly string[]): Promise<Map<string, RangMachineLigne>>;
 
-  /* ---------- Statistiques (migration 20261226130000_statistiques.sql) ---------- */
+  /* ---------- Statistiques (migration 20261226140000_statistiques.sql) ---------- */
 
   /** Une partie déjà connue ne compte qu'une fois ; celles d'avant ce jour sont oubliées. */
   noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string): Promise<void>;

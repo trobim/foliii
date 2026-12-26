@@ -443,7 +443,7 @@ export class FauxDepot implements Depot {
       }),
     );
   }
-  /* Statistiques : imite les fonctions SQL de 20261226130000_statistiques.sql. */
+  /* Statistiques : imite les fonctions SQL de 20261226140000_statistiques.sql. */
   parties: (PartieFinie & { joueurId: string })[] = [];
   async noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string) {
     this.parties = this.parties.filter((p) => p.jour >= oublierAvant);

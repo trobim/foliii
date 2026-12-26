@@ -6,7 +6,7 @@
 create table public.parties_finies (
   id uuid primary key,
   joueur_id uuid not null references public.joueurs (id) on delete cascade,
-  jeu text not null check (jeu in ('metal', 'pop', 'guard', 'tricycle', 'machine')),
+  jeu text not null check (char_length(jeu) between 1 and 20),
   niveau text not null check (char_length(niveau) between 1 and 20),
   gagne boolean not null,
   jour date not null
