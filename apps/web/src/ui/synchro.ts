@@ -285,7 +285,8 @@ export class Synchro {
     } else if (r.erreur === 'nonConnecte') {
       if (!this.sessionRefusee(c)) this.planifier(DELAI_ENVOI_MS);
     } else if (r.erreur === 'reseau' || r.erreur === 'interne' || r.erreur === 'enPause') {
-      // Pas de réseau, panne du serveur, compte en pause : tout reste sur l'appareil, nouvel essai plus tard.
+      // Pas de réseau, panne du serveur, compte en pause : tout reste sur l'appareil, nouvel essai
+      // plus tard.
       this.horsLigne = true;
       this.planifier(RELANCE_MS);
     } else {
@@ -500,6 +501,28 @@ export class Synchro {
     }
     this.signaler();
     return envoi;
+  }
+
+  /**
+   * « Se déconnecter » d'un compte en pause : le serveur ne prend plus rien. Ce qui n'est pas parti
+   * reste sur l'appareil, au nom de ce joueur, comme après une session expirée : à son retour,
+   * « Quelle ferme garder ? ». Sinon, comme `sortir`.
+   */
+  async sortirEnPause(): Promise<void> {
+    await this.attendreEnvoi();
+    const c = this.compte;
+    if (!c) return;
+    if (!c.enAttente && c.revision !== null) {
+      await this.sortir({ viderAppareil: true });
+      return;
+    }
+    ecrireDernierJoueur(this.d.stockage, c.joueur.id);
+    this.annulerMinuteur();
+    effacerCompte(this.d.stockage);
+    this.choix = null;
+    this.horsLigne = false;
+    this.refuse = false;
+    this.signaler();
   }
 
   /** Attend la fin de l'envoi en cours (s'il y en a un). */

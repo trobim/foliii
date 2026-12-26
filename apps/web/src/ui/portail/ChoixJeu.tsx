@@ -143,7 +143,8 @@ interface Props {
     ApiAdmin &
     ApiLettres;
   stockage: Stockage;
-  onDeconnecter: () => void;
+  /** `enPause` : l'admin a mis le compte en pause. */
+  onDeconnecter: (enPause?: boolean) => void;
 }
 
 /**
@@ -299,7 +300,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               disabled={depart}
               onClick={() => {
                 setDepart(true);
-                onDeconnecter();
+                onDeconnecter(true);
               }}
             >
               {T.deconnecter}

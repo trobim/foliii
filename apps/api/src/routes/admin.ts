@@ -314,8 +314,8 @@ admin.delete('/joueurs/:id', async (c) => {
   if (!lu.success || clePseudo(lu.data.pseudo) !== clePseudo(joueur.pseudo)) {
     return erreur(c, 'pseudoInvalide', 400);
   }
-  if (!(await auth.effacerUtilisateur(joueur.id))) return erreur(c, 'interne', 500);
   await depot.effacerEchecs(clePseudo(joueur.pseudo));
+  if (!(await auth.effacerUtilisateur(joueur.id))) return erreur(c, 'interne', 500);
   return c.json({ ok: true } satisfies Ok, 200);
 });
 

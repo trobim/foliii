@@ -382,6 +382,30 @@ describe('synchro : hors ligne', () => {
     expect(m.minuteurs.map((x) => x.ms)).toEqual([RELANCE_MS]);
   });
 
+  it('déconnecté pendant une pause : ce qui n’est pas parti attend le retour du joueur', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'enPause' });
+    m.jouer({ ...m.locale(), pieces: 64, xp: 20 });
+    await m.sonner();
+    const { session, joueur } = lireCompte(m.stockage)!;
+    await m.synchro.sortirEnPause();
+    expect(lireCompte(m.stockage)).toBeNull();
+    expect(m.locale().pieces).toBe(64);
+    // Il rentre alors que la pause dure encore, puis ressort : toujours rien de perdu.
+    m.synchro.noterEntree(session, joueur);
+    await m.synchro.sortirEnPause();
+    expect(m.locale().pieces).toBe(64);
+    // La pause est finie : c'est lui qui choisit la ferme à garder.
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: { ...m.locale(), pieces: 10 }, revision: 9 },
+    });
+    m.synchro.noterEntree(session, joueur);
+    await m.synchro.relire();
+    expect(m.synchro.choix?.revision).toBe(9);
+    expect(m.locale().pieces).toBe(64);
+  });
+
   it('session refusée : compte effacé, la ferme reste, Piquou prévient', async () => {
     const m = monter();
     m.reponsesPut.push({ ok: false, erreur: 'nonConnecte' });
