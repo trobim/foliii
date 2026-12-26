@@ -1,5 +1,7 @@
 import type { Joueur, Niveau, Tir } from '../regles';
 import { SOL, SOUFFLE } from '../regles';
+import { MOTO } from './neon';
+import { TAPIS_VOLANT } from './pyramides';
 import type { Planches } from './sprites';
 import { poser } from './sprites';
 
@@ -22,29 +24,35 @@ export function dessinerGeyser(
   poser(ctx, p, 'geyser-bleu', x, SOL + 6);
 }
 
-/** Le petit dinosaure : il attend, galope sous le héros, puis s'assied, tout content. */
+const PETIT_DINO = {
+  assis: 'monture-assis',
+  saute: 'monture-saute',
+  a: 'monture-a',
+  b: 'monture-b',
+} as const;
+/** Le petit dinosaure (ou la moto) : il attend, galope sous le héros, puis s'assied, tout content. */
 export function dessinerMonture(
   ctx: CanvasRenderingContext2D,
   p: Planches,
-  { de, a }: NonNullable<Niveau['monture']>,
+  { de, a, engin }: NonNullable<Niveau['monture']>,
   j: Joueur,
   t: number,
 ): void {
+  const nom = engin ? { moto: MOTO, tapis: TAPIS_VOLANT }[engin] : PETIT_DINO;
   if (!j.selle || j.ko) {
-    const content = t % 40 < 8 ? 3 : 0;
-    poser(
-      ctx,
-      p,
-      'monture-assis',
-      (j.x >= a ? a : j.x > de ? j.x - 30 : de) + 6,
-      SOL + 3 - content,
-    );
+    const content = !engin && t % 40 < 8 ? 3 : 0;
+    poser(ctx, p, nom.assis, (j.x >= a ? a : j.x > de ? j.x - 30 : de) + 6, SOL + 3 - content);
     return;
   }
   if (j.invincible > 14 && t % 6 < 2) return;
   const pas = Math.floor(t / 5) % 2;
-  const nom = !j.auSol ? 'monture-saute' : pas ? 'monture-a' : 'monture-b';
-  poser(ctx, p, nom, j.x + 4, j.y + 4 - (j.auSol && pas ? 2 : 0));
+  poser(
+    ctx,
+    p,
+    !j.auSol ? nom.saute : pas ? nom.a : nom.b,
+    j.x + 4,
+    j.y + 4 - (j.auSol && pas ? 2 : 0),
+  );
 }
 
 /** Un trait épais, en pixels francs, de l'arrière vers la pointe. */

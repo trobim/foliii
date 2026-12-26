@@ -64,19 +64,21 @@ export interface Niveau {
   gravite?: number;
   /** Barrières d'énergie, du sol au plafond ; `decalage` (en pas) les désaccorde. */
   barrieres?: { x: number; decalage: number }[];
+  /** Boules à pics au bout d'une chaîne ; `decalage` (en pas) les désaccorde. */
+  balanciers?: { x: number; decalage: number }[];
   /** Le vent des rafales pousse surtout les sauts. */
   ventEnLair?: boolean;
   /** Positions des bouches d'air qui soulèvent. */
   souffles?: number[];
   /** De `de` à `a`, le héros pilote l'avion (ou le sous-marin) et l'écran avance tout seul. */
   vol?: { de: number; a: number; engin?: 'avion' | 'sous-marin' };
-  /** De `de` à `a`, un petit dinosaure nous porte et l'écran avance tout seul. */
-  monture?: { de: number; a: number };
+  /** De `de` à `a`, un petit dinosaure (une moto, un tapis volant) nous porte et l'écran avance tout seul. */
+  monture?: { de: number; a: number; engin?: 'moto' | 'tapis' };
   /** Là où des poutres de signal balaient le toit : on ne saute pas. */
   poutres?: { x: number; l: number }[];
   /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */
   meteores?: { x: number; l: number }[];
-  pluie?: 'meteore' | 'boulet-fer' | 'meteorite' | 'grenade';
+  pluie?: 'meteore' | 'boulet-fer' | 'meteorite' | 'grenade' | 'pousse' | 'caillou';
   /** Positions des champignons ressorts. */
   ressorts?: number[];
   /** Là où des tonneaux dévalent vers le héros. */

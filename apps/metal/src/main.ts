@@ -30,6 +30,7 @@ import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
+  bossBattu,
   commence,
   creerMonde,
   difficulteDe,
@@ -37,7 +38,6 @@ import {
   estOuvert,
   finir,
   finirMission,
-  aUnBoss,
   forceArme,
   HAUTEUR_VUE,
   HEROS_A_GAGNER,
@@ -52,6 +52,7 @@ import {
   niveauActuel,
   niveauApres,
   noter,
+  oublier,
   noteGagnee,
   nouvellePartie,
   ouvrir,
@@ -304,8 +305,8 @@ function partie(): PartieMetal | null {
   if (!p || !niveauEssai) return p;
   // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
   const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
-  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0 }]));
-  return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
+  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0, boss: true }]));
+  return { ...p, enCours: null, enPause: undefined, niveaux: { ...finis, ...p.niveaux } };
 }
 
 /** La partie choisie reçoit ses cadeaux et la mission d'aujourd'hui, s'il y a du nouveau. */
@@ -371,10 +372,7 @@ function montrer(): void {
       ? MISSION_REUSSIE
       : !butin || !p
         ? ''
-        : (FINS[niveauVu] ??
-          (aUnBoss(niveauVu)
-            ? phraseArme(p.heros, forceArme(p))
-            : t('Un copain de plus est libre !')));
+        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
     $('#bilan').innerHTML = htmlBilan(monde, noteGagnee(monde));
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
   }
@@ -476,8 +474,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   }
   if (ailleurs()) return;
   niveauVu = niveau;
-  if (debut && courante && !BROUILLON)
-    parties.modifier(courante, (p) => (p.enCours?.niveau === niveau ? { ...p, enCours: null } : p));
+  if (debut && courante && !BROUILLON) parties.modifier(courante, (p) => oublier(p, niveau));
   const p = partie();
   if (!p) return;
   demo = false;
@@ -503,7 +500,8 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
 /** Le niveau commencé tout de suite, sinon la carte. */
 function ouvrirPartie(): void {
   const p = partie();
-  if (!p?.enCours || !commence(p, p.enCours.niveau)) return aller('carte');
+  if (!p?.enCours || !commence(p, p.enCours.niveau) || !estOuvert(p, p.enCours.niveau))
+    return aller('carte');
   niveauVu = p.enCours.niveau;
   void jouer();
 }
@@ -808,7 +806,7 @@ function pas(c: Commande): void {
   if (monde.phase === 'jeu') return;
   if (monde.phase === 'gagne') {
     const avant = partie();
-    butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
+    butin = !BROUILLON && avant !== null && !bossBattu(avant, niveauVu);
     const reussies = avant ? jourDe(avant).reussies : 0;
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
     retenirHeros();

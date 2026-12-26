@@ -40,6 +40,22 @@ export const NIVEAUX_METAL = [
   'falaise',
   'goudron',
   'cratere',
+  'ruelle',
+  'toits',
+  'marche',
+  'metro',
+  'autoroute',
+  'atelier',
+  'tour',
+  'gratteciel',
+  'dunes',
+  'oasis',
+  'souk',
+  'temple',
+  'tombeau',
+  'fleuve',
+  'tresor',
+  'pyramide',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
@@ -85,6 +101,17 @@ export const JourMetalSchema = z.object({
 });
 export type JourMetal = z.infer<typeof JourMetalSchema>;
 
+const NiveauCommenceSchema = z.object({
+  niveau: NiveauMetalSchema,
+  reprise: z.number().int().min(0).max(50),
+  score: Score,
+  legumes: Compteur,
+  chutes: Compteur,
+  /** Pas de jeu (60 par seconde) depuis le début du niveau. */
+  t: z.number().int().min(0).max(100_000_000),
+  difficulte: DifficulteMetalSchema.optional(),
+});
+
 export const PartieMetalSchema = z.object({
   /** Tiré au sort à la création : deux parties d'un même emplacement ne se confondent jamais. */
   id: z.uuid(),
@@ -104,21 +131,14 @@ export const PartieMetalSchema = z.object({
       score: Score,
       /** La plus dure où ce niveau a été fini. */
       difficulte: DifficulteMetalSchema.optional(),
+      /** Son boss battu, pour un niveau qui n'en avait pas au début (absent : fini avant lui). */
+      boss: z.boolean().optional(),
     }),
   ),
   /** Un niveau commencé, à reprendre au dernier point de passage. */
-  enCours: z
-    .object({
-      niveau: NiveauMetalSchema,
-      reprise: z.number().int().min(0).max(50),
-      score: Score,
-      legumes: Compteur,
-      chutes: Compteur,
-      /** Pas de jeu (60 par seconde) depuis le début du niveau. */
-      t: z.number().int().min(0).max(100_000_000),
-      difficulte: DifficulteMetalSchema.optional(),
-    })
-    .nullable(),
+  enCours: NiveauCommenceSchema.nullable(),
+  /** Un autre niveau commencé, mis de côté le temps d'aller battre un nouveau boss. */
+  enPause: NiveauCommenceSchema.optional(),
   /** Cadeau et mission du jour ; absent d'une partie d'avant le 26 décembre 2026. */
   jour: JourMetalSchema.optional(),
 });

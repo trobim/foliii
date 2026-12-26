@@ -5,7 +5,7 @@
 Ses huit niveaux partagent tout. Sorties : dinos.png, ciel-dinos.png, ciel-dinos-nuit.png et ../dinos.json.
 """
 
-from planches import bande, cadres, centrer, ecrire_atlas, ecrire_ciel, lot, nettoyer, sprites, teinter
+from planches import bande, cadres, centrer, ecrire_atlas, ecrire_ciel, lot, nettoyer, sans_voisin, sprites, teinter
 
 VIOLET = {"limite": 170, "seuil": 90}
 
@@ -27,6 +27,21 @@ lot("W8-epave", [1], {"trex-epave": 132}, 64, "centre", mini=6)
 hauts = {f"trice-{p}": 0.36 for p in ("repos", "gratte", "galop", "epave")}
 hauts |= {f"reine-{p}": 0.36 for p in ("repos", "bat", "pique", "epave")}
 lot("W8-boss2", [4, 4], hauts, 112, "centre", mini=6, **VIOLET)
+# Les cinq boss arrivés ensuite, un au bout de chaque niveau qui n'en avait pas.
+hauts = {f"rhubarbe-{p}": 0.3 for p in ("repos", "pret", "bond", "epave")}
+lot("B8-boss3", [4, 4], hauts | {f"rien-{k}": 0.1 for k in range(4)}, 112, "centre", mini=6)
+poses = ("repos", "lance", "court", "frappe", "furieux", "epave")
+lot("B8-maman", [3, 3], {f"maman-{p}": 0.29 for p in poses}, 96, "centre", mini=6)
+hauts = {f"diplo-{p}": 0.34 for p in ("repos", "pret", "frappe", "epave")}
+hauts |= {f"spino-{p}": 0.37 for p in ("repos", "court", "rugit", "epave")}
+lot("B8-boss4", [4, 4], hauts, 128, "centre", mini=6)
+poses = ("repos", "souffle", "crache", "leve", "furieux", "epave")
+lot("B8-mammouth", [3, 3], {f"mammouth-{p}": 0.32 for p in poses}, 96, "centre", mini=6)
+for k in range(4):
+    del sprites[f"rien-{k}"]
+sans_voisin("rhubarbe-pret", "rhubarbe-bond", "rhubarbe-epave", "maman-frappe", "mammouth-crache")
+sans_voisin("spino-repos", "spino-court", "spino-rugit", "spino-epave", "diplo-epave")
+sans_voisin("diplo-repos", "diplo-pret", "diplo-frappe", pieds=True)
 lot(
     "W8-proche",
     [5, 5],

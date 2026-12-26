@@ -102,6 +102,7 @@ export type EtatEnnemi =
   | 'perce'
   | 'remonte'
   | 'aspire'
+  | 'souffle'
   | 'saute'
   | 'tombe'
   | 'pose'
@@ -197,7 +198,31 @@ export type TypeTir =
   | 'crachat'
   | 'vinaigre'
   | 'pointe'
-  | 'cornichon';
+  | 'cornichon'
+  | 'feuille'
+  | 'ancre'
+  | 'goudron'
+  | 'etoile'
+  | 'balle'
+  | 'pousse'
+  | 'missile'
+  | 'petit-roulant'
+  | 'pneu'
+  | 'boulon'
+  | 'vinyle'
+  | 'faisceau'
+  | 'bandelette'
+  | 'caillou'
+  | 'fleche'
+  | 'dard'
+  | 'larme'
+  | 'machoire'
+  | 'pot'
+  | 'rune'
+  | 'venin'
+  | 'boule-or'
+  | 'or'
+  | 'cuillere';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -218,6 +243,8 @@ export interface Tir {
   vie?: number;
   /** La clé du mécano : ce qui la ramène, en pixels par pas et par pas. */
   rappel?: number;
+  /** Une dalle de l'énigme : sa largeur. Avec `gros`, c'est la bonne : elle ne brûle pas. */
+  large?: number;
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
 }

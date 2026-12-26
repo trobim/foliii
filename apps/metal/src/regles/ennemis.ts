@@ -24,6 +24,7 @@ import {
   avancerSoucoupe,
   enBoule,
 } from './legumesEspace';
+import { avancerFiche } from './bossEnPlus';
 import {
   avancerBallon,
   avancerCommandant,
@@ -44,9 +45,28 @@ import {
   avancerTrex,
   avancerTrice,
 } from './legumesDinos';
+import {
+  avancerEmeutier,
+  avancerHelico,
+  avancerNinja,
+  avancerRobodis,
+  avancerSkateur,
+  avancerViseur,
+  efface,
+} from './legumesNeon';
+import {
+  avancerGardien,
+  avancerJarre,
+  avancerMomie,
+  avancerOkra,
+  avancerScarabee,
+  avancerVautour,
+} from './legumesPyramides';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
+  ATTAQUES,
+  TORTUE,
   AIL,
   AUBERGINE,
   BANDIT,
@@ -88,14 +108,18 @@ export function passer(e: Ennemi, etat: EtatEnnemi): void {
 
 /** Ce qu'on peut toucher : de la foreuse qui perce, seule la pointe dépasse. */
 export const boite = (e: Ennemi): { l: number; h: number } =>
-  e.etat === 'perce' ? BARON.foret : enBoule(e) ? EMPEREUR.boule : ENNEMIS[e.type];
+  e.etat === 'perce'
+    ? BARON.foret
+    : enBoule(e)
+      ? (e.type === 'tortue' ? TORTUE : EMPEREUR).boule
+      : ENNEMIS[e.type];
 /** Le Baron sous terre ou le frigo plus haut que l'écran : rien ne l'atteint. */
 export const absent = (e: Ennemi): boolean =>
   (e.etat === 'creuse' && e.y > SOL + 60) ||
   ((e.type === 'frigo' || e.type === 'fantome') && e.y < 0) ||
   e.etat === 'enterre' ||
   // Le temps de s'effacer ou de réapparaître, on peut encore le toucher.
-  (e.etat === 'disparait' && e.t > 12);
+  (e.etat === 'disparait' && (e.type === 'sensei' ? efface(e) >= 1 : e.t > 12));
 
 /** Ceux qui repoussent sans blesser tant qu'ils n'attaquent pas. */
 const boss = (e: Ennemi): boolean =>
@@ -114,6 +138,10 @@ const inoffensif = (e: Ennemi): boolean =>
   (e.type === 'commandant' &&
     !(e.etat === 'charge' && e.t > COMMANDANT.suit + COMMANDANT.signal)) ||
   (e.type === 'reine' && !(e.etat === 'charge' && e.t > REINE.suit + REINE.signal)) ||
+  (e.type === 'helichou' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
+  (e.type === 'baudroie' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
+  // Le scarabée d'or passe au-dessus : c'est son or qui fait mal.
+  (e.type === 'scarabor' && e.etat === 'rugit') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -147,6 +175,35 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   trice: avancerTrice,
   reine: avancerReine,
   trex: avancerTrex,
+  tortue: avancerFiche,
+  murene: avancerFiche,
+  rutabaga: avancerFiche,
+  baleine: avancerFiche,
+  baudroie: avancerFiche,
+  rhubarbe: avancerFiche,
+  maman: avancerFiche,
+  diplo: avancerFiche,
+  spino: avancerFiche,
+  mammouth: avancerFiche,
+  sensei: avancerFiche,
+  helichou: avancerFiche,
+  sumo: avancerFiche,
+  metro: avancerFiche,
+  dragster: avancerFiche,
+  araignee: avancerFiche,
+  dj: avancerFiche,
+  robochou: avancerFiche,
+  scorpion: avancerFiche,
+  croco: avancerFiche,
+  genie: avancerFiche,
+  sphinx: avancerFiche,
+  momiarque: avancerFiche,
+  cobra: avancerFiche,
+  scarabor: avancerFiche,
+  pharaon: avancerFiche,
+  scarabee: avancerScarabee,
+  vautour: avancerVautour,
+  helico: avancerHelico,
   meduse: avancerMeduse,
   ballon: avancerBallon,
   mine: avancerMine,
@@ -179,6 +236,15 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   ankylo: avancerAnkylo,
   cracheur: avancerCracheur,
   stego: avancerStego,
+  robodis: avancerRobodis,
+  ninja: avancerNinja,
+  emeutier: avancerEmeutier,
+  viseur: avancerViseur,
+  skateur: avancerSkateur,
+  momie: avancerMomie,
+  jarre: avancerJarre,
+  okra: avancerOkra,
+  gardien: avancerGardien,
   plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
@@ -260,6 +326,10 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'mine',
       'ptero',
       'oeuf',
+      'helico',
+      'scarabee',
+      'vautour',
+      'jarre',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -267,7 +337,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     blesser(m, boss ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
 }
 
-function solSous(m: Monde, e: Ennemi): number {
+/** Le premier appui sous ce point : la terre, ou une plateforme. */
+export function solSous(m: Monde, e: { x: number; y: number }): number {
   let sol = SOL;
   for (const p of m.plateformes)
     if (porte(p) && e.x > p.x && e.x < p.x + p.l && e.y <= p.y + 0.01) sol = Math.min(sol, p.y);
@@ -697,7 +768,15 @@ export function lancer(
     | 'crachat'
     | 'vinaigre'
     | 'pointe'
-    | 'cornichon',
+    | 'cornichon'
+    | 'feuille'
+    | 'goudron'
+    | 'etoile'
+    | 'pousse'
+    | 'boulon'
+    | 'caillou'
+    | 'or'
+    | 'venin',
   x: number,
   y: number,
   cible: number,

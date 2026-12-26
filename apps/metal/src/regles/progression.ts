@@ -7,7 +7,7 @@ import {
   type NiveauMetal,
   type PartieMetal,
 } from '@foliii/protocol';
-import { ENNEMIS, type Heros } from './reglages';
+import type { Heros } from './reglages';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
@@ -16,6 +16,8 @@ import { SERRE } from './serre';
 import { CIEL } from './ciel';
 import { ESPACE } from './espace';
 import * as mer from './mer';
+import * as neon from './neon';
+import * as pyramides from './pyramides';
 import * as dinos from './dinos';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
@@ -55,13 +57,31 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   falaise: dinos.FALAISE,
   goudron: dinos.GOUDRON,
   cratere: dinos.CRATERE,
+  ruelle: neon.RUELLE,
+  toits: neon.TOITS,
+  marche: neon.MARCHE,
+  metro: neon.METRO,
+  autoroute: neon.AUTOROUTE,
+  atelier: neon.ATELIER,
+  tour: neon.TOUR,
+  gratteciel: neon.GRATTECIEL,
+  dunes: pyramides.DUNES,
+  oasis: pyramides.OASIS,
+  souk: pyramides.SOUK,
+  temple: pyramides.TEMPLE,
+  tombeau: pyramides.TOMBEAU,
+  fleuve: pyramides.FLEUVE,
+  tresor: pyramides.TRESOR,
+  pyramide: pyramides.PYRAMIDE,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [
   NIVEAUX_METAL.slice(0, 5),
   NIVEAUX_METAL.slice(5, 11),
   NIVEAUX_METAL.slice(11, 19),
-  NIVEAUX_METAL.slice(19),
+  NIVEAUX_METAL.slice(19, 27),
+  NIVEAUX_METAL.slice(27, 35),
+  NIVEAUX_METAL.slice(35),
 ];
 export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));
 
@@ -73,35 +93,71 @@ export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   enCours: null,
 });
 
+/** Les niveaux sortis avec une cage au bout, et qui ont reçu leur boss ensuite. */
+const BOSS_ARRIVES_APRES: readonly NiveauMetal[] = [
+  'recif',
+  'algues',
+  'epave',
+  'courants',
+  'abysses',
+  'fougeres',
+  'nids',
+  'geysers',
+  'cavalcade',
+  'goudron',
+];
+/** Le boss de ce niveau est-il battu ? Un niveau fini avant l'arrivée de son boss l'attend encore. */
+export const bossBattu = (partie: PartieMetal, niveau: NiveauMetal): boolean => {
+  const fini = partie.niveaux[niveau];
+  return fini !== undefined && (fini.boss === true || !BOSS_ARRIVES_APRES.includes(niveau));
+};
+/** Un niveau déjà fini, avec un nouveau boss à battre. */
+export const bossNouveau = (partie: PartieMetal, niveau: NiveauMetal): boolean =>
+  niveau in partie.niveaux && !bossBattu(partie, niveau);
+
+/** Le premier monde où il reste des boss à battre, et combien ; null quand ils le sont tous. */
+export function bossRestants(partie: PartieMetal): { monde: number; reste: number } | null {
+  const reste = MONDES.map((m) => m.filter((n) => !bossBattu(partie, n)).length);
+  const monde = reste.findIndex((r) => r > 0);
+  return monde < 0 ? null : { monde, reste: reste[monde]! };
+}
+
 /**
- * Un niveau s'ouvre quand il existe et que le précédent est fini, ou un plus loin : un niveau
- * ajouté au milieu d'un vieux monde ne ferme rien à ceux qui l'avaient déjà passé.
+ * Un monde s'ouvre quand tous les boss des mondes d'avant sont battus (règle de Fabio, 25 décembre
+ * 2026). Dans un monde, un niveau s'ouvre quand le précédent est fini, ou un plus loin. Un niveau
+ * fini se rejoue toujours, même si son monde attend de nouveaux boss.
  */
 export function estOuvert(partie: PartieMetal, niveau: NiveauMetal): boolean {
-  const i = NIVEAUX_METAL.indexOf(niveau);
-  return (
-    niveau in NIVEAUX && (i === 0 || NIVEAUX_METAL.slice(i - 1).some((n) => n in partie.niveaux))
-  );
+  if (!(niveau in NIVEAUX)) return false;
+  if (niveau in partie.niveaux) return true;
+  const monde = mondeDe(niveau);
+  if ((bossRestants(partie)?.monde ?? monde) < monde) return false;
+  const i = MONDES[monde]!.indexOf(niveau);
+  return i === 0 || MONDES[monde]!.slice(i - 1).some((n) => n in partie.niveaux);
 }
 
-/** Ce niveau finit-il par un boss ? Sinon, par une cage à ouvrir. */
-export const aUnBoss = (niveau: NiveauMetal): boolean =>
-  NIVEAUX[niveau]?.arenes
-    .at(-1)
-    ?.vagues.flat()
-    .some((r) => ENNEMIS[r.type].boss) ?? false;
-
-/** Où en est la partie : le niveau commencé, sinon le premier pas fini, sinon le dernier ouvert. */
+/** Où en est la partie : le niveau commencé, sinon le premier boss à battre, sinon le dernier ouvert. */
 export function niveauActuel(partie: PartieMetal): NiveauMetal {
-  if (partie.enCours && partie.enCours.niveau in NIVEAUX) return partie.enCours.niveau;
+  if (partie.enCours && estOuvert(partie, partie.enCours.niveau)) return partie.enCours.niveau;
   const ouverts = NIVEAUX_METAL.filter((n) => estOuvert(partie, n));
-  return ouverts.find((n) => !(n in partie.niveaux)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
+  return ouverts.find((n) => !bossBattu(partie, n)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
 }
 
-/** Le niveau proposé après une victoire : celui d'après, même en rejouant un ancien niveau. */
+/**
+ * Le niveau proposé après une victoire : celui d'après, même en rejouant un ancien niveau. S'il est
+ * fermé, un boss attend encore quelque part : c'est lui qu'on propose.
+ */
 export function niveauApres(partie: PartieMetal, fini: NiveauMetal): NiveauMetal {
   const suivant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(fini) + 1];
-  return suivant && estOuvert(partie, suivant) ? suivant : fini;
+  // Les nouveaux boss d'abord : inutile de repasser par un niveau où tout est fait.
+  if (suivant && bossBattu(partie, suivant)) {
+    const nouveaux = NIVEAUX_METAL.filter((n) => bossNouveau(partie, n));
+    const vers =
+      nouveaux.find((n) => NIVEAUX_METAL.indexOf(n) > NIVEAUX_METAL.indexOf(fini)) ?? nouveaux[0];
+    if (vers) return vers;
+  }
+  if (suivant && estOuvert(partie, suivant)) return suivant;
+  return suivant && fini in partie.niveaux ? niveauActuel(partie) : fini;
 }
 
 /** Les héros à gagner : chacun rejoint la bande quand le boss de ce niveau est battu. */
@@ -130,7 +186,7 @@ export function scoreTotal(partie: PartieMetal): number {
 
 /** L'arme grandit d'un cran par boss battu, et le garde partout, même dans les anciens niveaux. */
 export const forceArme = (partie: PartieMetal): number =>
-  NIVEAUX_METAL.filter((n) => n in partie.niveaux && aUnBoss(n)).length;
+  NIVEAUX_METAL.filter((n) => bossBattu(partie, n)).length;
 
 /** La difficulté choisie ; une partie d'avant ce choix se joue en moyen, comme toujours. */
 export const difficulteDe = (partie: {
@@ -141,8 +197,16 @@ const plusDure = (a?: DifficulteMetal, b?: DifficulteMetal): DifficulteMetal =>
 
 /** Le niveau commencé là, si c'est bien dans la difficulté choisie : sinon on repart du début. */
 export function commence(partie: PartieMetal, niveau: NiveauMetal): PartieMetal['enCours'] {
-  const c = partie.enCours;
-  return c?.niveau === niveau && difficulteDe(c) === difficulteDe(partie) ? c : null;
+  const c = [partie.enCours, partie.enPause].find((x) => x?.niveau === niveau);
+  return c && difficulteDe(c) === difficulteDe(partie) ? c : null;
+}
+
+/** Ce niveau n'est plus commencé ; celui qui attendait de côté reprend sa place. */
+export function oublier(partie: PartieMetal, niveau: NiveauMetal): PartieMetal {
+  const { enPause, ...reste } = partie;
+  const cote = enPause?.niveau === niveau ? undefined : enPause;
+  if (partie.enCours?.niveau === niveau) return { ...reste, enCours: cote ?? null };
+  return { ...reste, ...(cote && { enPause: cote }) };
 }
 
 /** De la plus petite à la plus grande : une, deux, trois citrouilles, puis trois et en difficile. */
@@ -186,13 +250,21 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
 
 /**
  * Point de passage : ce qu'il faut pour reprendre ici plus tard. Rejouer un ancien niveau ne touche
- * pas au niveau commencé ailleurs.
+ * pas au niveau commencé ailleurs ; aller y battre un nouveau boss le met de côté.
  */
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
-  const ailleurs = partie.enCours?.niveau === niveau ? null : partie.enCours;
-  if (niveau in partie.niveaux && ailleurs && !(ailleurs.niveau in partie.niveaux)) return partie;
+  const utile = (n: NiveauMetal): boolean => !bossBattu(partie, n);
+  const { enPause, ...reste } = partie;
+  const ailleurs = [partie.enCours, enPause].find(
+    (c) => c && c.niveau !== niveau && utile(c.niveau),
+  );
+  if (!utile(niveau) && ailleurs) return partie;
   const { reprise, score, legumes, chutes, t, difficulte } = m;
-  return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t, difficulte } };
+  return {
+    ...reste,
+    enCours: { niveau, reprise, score, legumes, chutes, t, difficulte },
+    ...(ailleurs && { enPause: ailleurs }),
+  };
 }
 
 /** Niveau fini : on garde le meilleur score et toutes les citrouilles déjà gagnées. */
@@ -205,9 +277,16 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
   const score = Math.max(m.score, avant?.score ?? 0);
   const difficulte = avant ? plusDure(avant.difficulte, m.difficulte) : m.difficulte;
   return {
-    ...partie,
-    enCours: partie.enCours?.niveau === niveau ? null : partie.enCours,
-    niveaux: { ...partie.niveaux, [niveau]: { medailles, score, difficulte } },
+    ...oublier(partie, niveau),
+    niveaux: {
+      ...partie.niveaux,
+      [niveau]: {
+        medailles,
+        score,
+        difficulte,
+        ...(BOSS_ARRIVES_APRES.includes(niveau) && { boss: true }),
+      },
+    },
   };
 }
 
@@ -235,6 +314,15 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
   return m;
 }
 
+/** Un appareil pas encore à jour ne connaît pas les nouveaux boss : ceux battus ici le restent. */
+export function garderBoss(recue: PartieMetal, ici: PartieMetal): PartieMetal {
+  const perdus = NIVEAUX_METAL.filter((n) => bossNouveau(recue, n) && bossBattu(ici, n));
+  if (recue.id !== ici.id || perdus.length === 0) return recue;
+  const niveaux = { ...recue.niveaux };
+  for (const n of perdus) niveaux[n] = { ...niveaux[n]!, boss: true };
+  return { ...recue, niveaux };
+}
+
 /**
  * La même partie jouée sur deux appareils : rien de gagné ne se perd. `a` est la plus récente :
  * son héros et son niveau commencé restent.
@@ -248,6 +336,7 @@ export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
       medailles: MEDAILLES_METAL.filter((m) => x?.medailles.includes(m) || y.medailles.includes(m)),
       score: Math.max(x?.score ?? 0, y.score),
       difficulte: x ? plusDure(x.difficulte, y.difficulte) : difficulteDe(y),
+      ...((x?.boss || y.boss) && { boss: true }),
     };
   }
   const jour = fusionnerJour(a.jour, b.jour);
