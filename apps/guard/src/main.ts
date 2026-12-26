@@ -326,7 +326,7 @@ function direLesNouveautes(): void {
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
       IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
-      pret ? NEUF.texte : NEUF.plusTard,
+      ou > PREMIERE_EPREUVE ? NEUF.texte : NEUF.plusTard,
     ),
     [
       pret

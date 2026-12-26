@@ -119,6 +119,8 @@ test('Popcorn Guard : gagner ouvre le niveau suivant', async ({ page }) => {
   await page.screenshot({ path: 'test-results/guard-victoire.png' });
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+  // Il vient de commencer : rien n'est nouveau pour lui.
+  await expect(page.locator('#fenetre')).toBeHidden();
 });
 
 test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau attend', async ({
