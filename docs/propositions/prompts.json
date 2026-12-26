@@ -2,13 +2,38 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST-M-serre2",
+   "id": "ST-M-serre3",
    "ratio": "9:16",
    "references": [
-    "plan-carte.png",
-    "rendus/ST-M-serre.png"
+    "rendus/ST-M-ciel.png",
+    "rendus/ST-serre.png"
    ],
-   "texte": "Repaint the SECOND picture (giant glass greenhouse at night, emerald and teal, steampunk) with a new path. The FIRST picture is the exact plan of the path: one single wide S-shaped path of flagstones edged by two thin copper pipes, clearly LIGHTER than the ground, entering at the MIDDLE of the bottom edge, always the same width, never hidden, and leaving the picture at the MIDDLE of the TOP edge. Everything is seen from above, at the same steep angle from bottom to top: no horizon, no sky, no moon, no back wall. Landmarks nestled in the curves: small glowing glasshouse, brass alembics, big luminous flowers, glowing turquoise and amber bottles, large leaves, iron arches with hanging bottles at the left and right edges only, fireflies. No village houses, no blue roofs. No buttons, no numbers, no characters, no text."
+   "texte": "Repaint the FIRST picture as another world of the same level map. Keep its camera and keep its winding path EXACTLY: same curve, same width, same place on the bottom edge and same place on the top edge. Change everything else: the clouds, islands, balloons and flying ship all disappear, no sky at all. New world, with the look and colours of the SECOND picture: the garden inside a giant greenhouse at night, emerald and teal. The wooden railway becomes the ONLY path of the picture, made of grey-green flagstones edged by two copper pipes, softly lit so it stands out from the darker ground, lying on the ground, without pillars. The ground everywhere is dark mossy tiles and lush plants. In the curves of the path, on the ground: a glowing teal glasshouse with a copper frame, a big group of brass alembics, a giant luminous flower; around them glowing turquoise and amber bottles, big leaves, copper pipes with valves, glowing mushrooms, fireflies. Seen from above from bottom to top: no horizon, no moon, no back wall. No village houses, no floating islands, no buttons, no numbers, no characters, no text."
+  },
+  {
+   "id": "ST-M-serre4",
+   "ratio": "9:16",
+   "references": [
+    "rendus/ST-M-ciel.png",
+    "rendus/SP-C-serre.png"
+   ],
+   "texte": "Repaint the FIRST picture as another world of the same level map. Keep its camera and keep its winding path EXACTLY: same curve, same width, same place on the bottom edge and same place on the top edge. Change everything else: the clouds, islands, balloons and flying ship all disappear, no sky at all. New world, with the look and colours of the SECOND picture: the garden inside a giant greenhouse at night, emerald and teal. The wooden railway becomes the ONLY path of the picture, made of grey-green flagstones edged by two copper pipes, softly lit so it stands out from the darker ground, lying on the ground, without pillars. The ground everywhere is dark mossy tiles and lush plants. In the curves of the path, on the ground: a glowing teal glasshouse with a copper frame, a big group of brass alembics, a giant luminous flower; around them glowing turquoise and amber bottles, big leaves, copper pipes with valves, glowing mushrooms, fireflies. Seen from above from bottom to top: no horizon, no moon, no back wall. No village houses, no floating islands, no buttons, no numbers, no characters, no text."
+  },
+  {
+   "id": "ST-L-village",
+   "ratio": "4:3",
+   "references": [
+    "rendus/ST-M-village.png"
+   ],
+   "texte": "OUTPAINT: a wide 4:3 landscape picture whose middle vertical strip IS the reference picture, unchanged, at full height, same scale, same camera, same light: the path stays exactly in the middle strip. Only paint what lies to the left and to the right of it, continuing naturally the same world, richly detailed, same size of objects, no second path, no visible join. No characters, no buttons, no text. World: clockwork village in a green valley, more houses, trees, fences, ponds, lamps."
+  },
+  {
+   "id": "ST-L-ciel",
+   "ratio": "4:3",
+   "references": [
+    "rendus/ST-M-ciel.png"
+   ],
+   "texte": "OUTPAINT: a wide 4:3 landscape picture whose middle vertical strip IS the reference picture, unchanged, at full height, same scale, same camera, same light: the path stays exactly in the middle strip. Only paint what lies to the left and to the right of it, continuing naturally the same world, richly detailed, same size of objects, no second path, no visible join. No characters, no buttons, no text. World: sea of lilac and pink clouds, more floating islands, balloons and flying ships."
   }
  ]
 }
