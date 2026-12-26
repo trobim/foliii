@@ -1,10 +1,19 @@
-import type { GenreMachine, GenreZombie } from './regles';
+import { TERRAINS, type GenreMachine, type GenreZombie, type NomTerrain } from './regles';
 
 const adresses = import.meta.glob<string>('./images/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 });
+
+/** Les mondes de la carte, dans l'ordre du voyage. Ils ne servent pas pendant un niveau. */
+const paysages = import.meta.glob<string>('./images/carte/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+export const paysage = (monde: number, large: boolean): string =>
+  paysages[`./images/carte/${TERRAINS[monde]!.nom}${large ? '-large' : ''}.webp`]!;
 
 export type NomImage =
   | GenreZombie
@@ -18,7 +27,7 @@ export type NomImage =
   | 'prix'
   | 'prix-vide'
   | 'usine'
-  | 'village'
+  | NomTerrain
   | 'fete';
 
 export const adresse = (nom: NomImage): string => adresses[`./images/${nom}.webp`]!;

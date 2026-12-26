@@ -1,12 +1,22 @@
 import type { Hasard } from './hasard';
+import type { Terrain } from './terrains';
 
 export type GenreZombie =
   'tomate' | 'petit-pois' | 'carotte' | 'oignon' | 'aubergine' | 'patate' | 'citrouille';
 export type GenreMachine = 'tour' | 'theiere' | 'eclair' | 'atelier';
 
+/** Ce que vaut un zombie : sa vie, son pas, ce qu'il laisse, ce qu'il mange. */
+export interface Fiche {
+  readonly pv: number;
+  readonly vitesse: number;
+  readonly rouages: number;
+  readonly mange: number;
+}
+
 /** Un bout de la colonne : `rangs` rangées de `large` zombies, une toutes les `ecart` secondes. */
 export interface Vague {
   readonly genre: GenreZombie;
+  readonly geant?: boolean;
   readonly rangs: number;
   readonly large: number;
   readonly ecart: number;
@@ -21,6 +31,8 @@ export interface Niveau {
 export interface Zombie {
   readonly id: number;
   readonly genre: GenreZombie;
+  readonly geant: boolean;
+  readonly fiche: Fiche;
   /** Distance parcourue sur la route. */
   d: number;
   readonly voie: number;
@@ -96,12 +108,18 @@ export type Evenement =
 
 export interface Partie {
   readonly niveau: Niveau;
+  readonly terrain: Terrain;
   etat: 'joue' | 'gagne' | 'perdu';
   temps: number;
   readonly hasard: Hasard;
   suivant: number;
   /** Les zombies encore à venir, du plus proche au plus lointain. */
-  readonly file: { readonly genre: GenreZombie; readonly voie: number; readonly quand: number }[];
+  readonly file: {
+    readonly genre: GenreZombie;
+    readonly geant: boolean;
+    readonly voie: number;
+    readonly quand: number;
+  }[];
   readonly heros: Heros;
   zombies: Zombie[];
   tirs: Tir[];

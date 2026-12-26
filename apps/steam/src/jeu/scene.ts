@@ -5,13 +5,13 @@ import {
   CHANTIER,
   commencer,
   dessus,
+  gros,
   EXPERT,
   MONDE,
   reste,
   Robot,
   THEIERE,
   USINE,
-  ZOMBIES,
   type GenreZombie,
   type Machine,
   type Manette,
@@ -47,6 +47,9 @@ const HAUTEURS: Readonly<Record<GenreZombie, number>> = {
   patate: 116,
   citrouille: 330,
 };
+/** Un géant est un légume ordinaire, vu de très près. */
+const hauteur = (z: Zombie): number =>
+  z.geant ? 190 + HAUTEURS[z.genre] * 0.75 : HAUTEURS[z.genre];
 const MACHINES: Readonly<Record<Machine['genre'], readonly [number, number, number]>> = {
   tour: [185, 260, 340],
   theiere: [130, 190, 260],
@@ -112,6 +115,11 @@ export class Scene {
     this.touches.clear();
     this.mesurer();
     this.suivi.compteur(rouages);
+  }
+  /** Le niveau est fini ou quitté : on revient à la carte. */
+  fermer(): void {
+    this.gele = true;
+    this.partie = null;
   }
   /** Figé, plus rien ne tourne : une pause ne coûte rien au téléphone. */
   set gele(oui: boolean) {
@@ -251,10 +259,10 @@ export class Scene {
         effets.souffle(e.x, e.y, e.angle);
       } else if (e.quoi === 'eclate') {
         const { x, y, genre } = e.zombie;
-        const gros = genre === 'citrouille';
-        effets.soupe(x, y, genre === 'petit-pois' ? 'verte' : 'orange', gros ? 5 : 1);
-        effets.cle(x, y - HAUTEURS[genre] / 2, gros ? 110 : 44);
-        if (gros) effets.fete(x, y - 120, 40);
+        const enorme = gros(e.zombie);
+        effets.soupe(x, y, genre === 'petit-pois' ? 'verte' : 'orange', enorme ? 5 : 1);
+        effets.cle(x, y - hauteur(e.zombie) / 2, enorme ? 110 : 44);
+        if (enorme) effets.fete(x, y - 120, 40);
         sons.eclate();
       } else if (e.quoi === 'rouage') {
         effets.brille(e.x, e.y);
@@ -308,7 +316,7 @@ export class Scene {
     const { ctx, vue, k, effets } = this;
     const [sx, sy] = effets.secousse();
     this.p.placer(-vue.x * k + sx * k, -vue.y * k + sy * k);
-    this.p.fond('village', MONDE.largeur, MONDE.hauteur, vue);
+    this.p.fond(p.terrain.nom, MONDE.largeur, MONDE.hauteur, vue);
     effets.auSol();
     for (const m of p.machines) if (m.ouvert) this.carre(p, m);
     this.but(p);
@@ -349,31 +357,26 @@ export class Scene {
     effets.enLAir();
     for (const m of p.machines) if (m.ouvert) this.prix(p, m);
     for (const z of p.zombies)
-      if (z.genre === 'citrouille')
-        this.p.jauge(
-          z.x,
-          Math.max(this.vue.y + 34, z.y - HAUTEURS.citrouille - 26),
-          190,
-          z.pv / ZOMBIES.citrouille.pv,
-        );
+      if (gros(z))
+        this.p.jauge(z.x, Math.max(this.vue.y + 34, z.y - hauteur(z) - 26), 190, z.pv / z.fiche.pv);
     this.p.jauge(USINE.x + 18, USINE.y + 128, 190, p.popcorn / USINE.popcorn, 'mais-1');
     this.fleche(p);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   private zombie(z: Zombie): void {
-    const h = HAUTEURS[z.genre];
-    const gros = z.genre === 'citrouille';
-    const rythme = this.temps * (gros ? 4 : z.elan ? 15 : 7.5) + z.id * 1.7;
+    const h = hauteur(z);
+    const enorme = gros(z);
+    const rythme = this.temps * (enorme ? 4 : z.elan ? 15 : 7.5) + z.id * 1.7;
     // Un coup reçu : il s'aplatit un instant.
     const coup = z.touche < 0.12 ? 1 - z.touche / 0.12 : 0;
     this.p.ombre(z.x, z.y, h * 0.62);
     this.p.poser(z.genre, z.x, z.y - Math.abs(Math.sin(rythme)) * h * 0.05, h, {
-      angle: Math.sin(rythme) * (gros ? 0.04 : 0.1),
+      angle: Math.sin(rythme) * (enorme ? 0.04 : 0.1),
       // Le petit pois est dessiné dans l'autre sens.
       miroir: z.sens > 0 !== (z.genre === 'petit-pois'),
-      large: 1 + coup * (gros ? 0.05 : 0.22),
-      haut: 1 - coup * (gros ? 0.04 : 0.18),
+      large: 1 + coup * (enorme ? 0.05 : 0.22),
+      haut: 1 - coup * (enorme ? 0.04 : 0.18),
     });
   }
 

@@ -5,22 +5,44 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { Carte, preparerCarte } from './carte';
 import { adresse, charger, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
-import { NIVEAUX, prix, type Partie } from './regles';
+import {
+  creerNiveau,
+  lire,
+  niveauEnCours,
+  noter,
+  prix,
+  type Partie,
+  type Progression,
+} from './regles';
 import { Sons } from './sons';
+import { stockage } from './stockage';
 import { LECONS, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-/** Essais : ?robot joue tout seul, ?rouages=200 remplit la poche au départ. */
+/** Essais, sans rien sauvegarder : ?niveau=7 ouvre ce niveau, ?robot le joue tout seul,
+ * ?rouages=200 remplit la poche au départ, ?carte=12 montre la carte comme si on en était là. */
 const essai = new URLSearchParams(location.search);
+const nombreEssai = (nom: string, max = 9999): number =>
+  Math.min(max, Math.trunc(Math.max(0, Number(essai.get(nom)) || 0)));
+const niveauEssai = nombreEssai('niveau') || Number(essai.has('robot') || essai.has('rouages'));
+const carteEssai = nombreEssai('carte');
+
+const CLE = 'popcorn-steam';
+let progression: Progression = carteEssai
+  ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
+  : lire(stockage.getItem(CLE));
+/** Le niveau en cours ; 0 sur la carte. */
+let numero = 0;
 
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau. */
-const version = garderAJour({ calme: () => $('#jeu').hidden === true });
+const version = garderAJour({ calme: () => !fenetre.open && $('#jeu').hidden === true });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Planche> {
@@ -39,6 +61,7 @@ async function chargerOuReessayer(): Promise<Planche> {
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
+  niveauEssai ? undefined : preparerCarte(niveauEnCours(progression)),
   document.fonts.load("900 20px 'Nunito Variable'", '0123').catch(() => undefined),
 ]);
 const image = (nom: NomImage, classe = ''): string =>
@@ -61,6 +84,7 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   fini,
 });
 scene.robot = essai.has('robot');
+const carte = new Carte($('#chemin'), $('#etages'), lancer);
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
@@ -73,29 +97,42 @@ let actions: Bouton[] = [];
 /** Ce que fait Échap ou le geste retour. */
 let echap: () => void = fermer;
 
-function ouvrir(html: string, boutons: Bouton[], quitter: () => void = fermer): void {
+/**
+ * `croix` : une croix en haut à droite, qui ferme tout ; et, si `quitter` mène à une autre fenêtre,
+ * une flèche en haut à gauche pour y revenir (même règle que les autres jeux).
+ */
+function ouvrir(
+  html: string,
+  boutons: Bouton[],
+  quitter: () => void = fermer,
+  croix = false,
+): void {
   actions = boutons;
   echap = quitter;
   scene.gele = true;
-  fenetre.innerHTML = `${html}<div class="boutons">${boutons
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
         `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
-  fenetre.querySelector<HTMLElement>('.gros')?.focus();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
   scene.gele = false;
-  $('#toile').focus({ preventScroll: true });
+  if (numero) $('#toile').focus({ preventScroll: true });
 }
 fenetre.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
-  if (!b) return;
+  const cible = e.target as Element;
+  const b = cible.closest<HTMLButtonElement>('[data-i]');
+  const sujet = cible.closest<HTMLElement>('[data-aide]');
   sons.reveiller();
-  actions[Number(b.dataset.i)]?.fait();
+  if (b) actions[Number(b.dataset.i)]?.fait();
+  else if (sujet) aide(Number(sujet.dataset.aide));
+  else if (cible.closest('[data-ferme]')) fermer();
+  else if (cible.closest('[data-retour]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -104,18 +141,39 @@ fenetre.addEventListener('cancel', (e) => {
 
 const changer: Bouton = { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') };
 
-function lancer(): void {
-  avant = -1;
-  scene.ouvrir(NIVEAUX[0]!, Math.min(999, Math.max(0, Number(essai.get('rouages')) || 0)));
-  fermer();
+// --- Écrans ---------------------------------------------------------------------------------------
+
+function montrer(ecran: 'carte' | 'jeu'): void {
+  for (const e of ['chargement', 'carte', 'jeu']) $(`#${e}`).hidden = e !== ecran;
 }
-function expliquer(k = 0): void {
-  const l = LECONS[k];
+function voirCarte(): void {
+  numero = 0;
+  fermer();
+  scene.fermer();
+  montrer('carte');
+  carte.montrer(progression);
+  const total = progression.etoiles.reduce((a, b) => a + b, 0);
+  $('#points').innerHTML = `${image('prix')}<b>${total}</b>`;
+  $('#points').setAttribute('aria-label', MOTS.gagnes(total));
+  version.arrivee();
+}
+function lancer(n: number): void {
+  numero = n;
+  avant = -1;
+  sons.reveiller();
+  montrer('jeu');
+  scene.ouvrir(creerNiveau(n), nombreEssai('rouages', 999));
+  // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
+  const neuf = niveauEssai || n > progression.etoiles.length;
+  expliquer(neuf && !scene.robot ? [...(LECONS[n] ?? [])] : []);
+}
+function expliquer(reste: (typeof LECONS)[number][number][]): void {
+  const l = reste.shift();
   if (!l) {
     fermer();
     return;
   }
-  const suite = (): void => expliquer(k + 1);
+  const suite = (): void => expliquer(reste);
   ouvrir(
     `${image(l.image, 'vedette')}<h2>${l.titre}</h2><p>${l.texte}</p>`,
     [{ mot: MOTS.ok, gros: true, fait: suite }],
@@ -129,19 +187,25 @@ function fini(p: Partie): void {
     sons.perdu();
     ouvrir(
       `${image('citrouille', 'vedette')}<h2>${MOTS.miam}</h2><p>${MOTS.miamTexte}</p>`,
-      [{ mot: MOTS.rejouer, icone: 'recommencer', gros: true, fait: lancer }, changer],
-      lancer,
+      [
+        { mot: MOTS.rejouer, icone: 'recommencer', gros: true, fait: () => lancer(numero) },
+        { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+      ],
+      voirCarte,
     );
     return;
   }
   sons.gagne();
+  if (!niveauEssai && !carteEssai) {
+    progression = noter(progression, numero, n);
+    stockage.setItem(CLE, JSON.stringify(progression));
+  }
   ouvrir(
     `<div class="moisson" role="img" aria-label="${MOTS.sur(n, 3)}">${[1, 2, 3]
       .map((k) => image(k > n ? 'prix-vide' : 'prix'))
       .join('')}</div>${image('fete', 'fete')}<h2>${MOTS.bravo}</h2>`,
-    // La carte n'existe pas encore : OK relance le même niveau.
-    [{ mot: MOTS.ok, gros: true, fait: lancer }],
-    lancer,
+    [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
+    voirCarte,
   );
 }
 
@@ -159,29 +223,57 @@ brancherVolumes(fenetre, sons.volumes, (quoi, fini) => {
 
 function pause(): void {
   ouvrir(
-    `<h2>${MOTS.pause}</h2>
+    `<h2>${MOTS.niveau(numero)}</h2>
      <div class="rappel">${image('usine')}<p><b>${MOTS.but}</b>${MOTS.butTexte}</p></div>
      ${reglages()}`,
     [
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
-      { mot: MOTS.rejouer, icone: 'recommencer', fait: lancer },
+      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(numero) },
+      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
       changer,
     ],
   );
 }
-$('#pause').addEventListener('click', () => {
+/** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
+function menu(): void {
+  ouvrir(
+    `<h2>${MOTS.menu}</h2>${reglages()}`,
+    [{ mot: MOTS.aide, icone: 'aide', fait: () => aide(0) }, changer],
+    fermer,
+    true,
+  );
+}
+/** L'aide : toutes les consignes du jeu, une image à toucher pour chacune. */
+const AIDE = Object.values(LECONS).flat();
+function aide(k: number): void {
+  const { image: dessin, titre, texte } = AIDE[k]!;
+  ouvrir(
+    `<div class="aide"><div class="lecon">${image(dessin, 'vedette')}<h2>${titre}</h2><p>${texte}</p></div>
+     <div class="sujets">${AIDE.map(
+       (a, i) =>
+         `<button type="button" data-aide="${i}" aria-label="${a.titre}" aria-pressed="${i === k}">${image(a.image)}</button>`,
+     ).join('')}</div></div>`,
+    [],
+    menu,
+    true,
+  );
+  fenetre.querySelector<HTMLElement>(`[data-aide="${k}"]`)?.focus();
+}
+
+document.addEventListener('click', (e) => {
+  const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
+  if (!fait) return;
   sons.reveiller();
-  pause();
+  if (fait === 'jouer') lancer(niveauEnCours(progression));
+  else if (fait === 'pause') pause();
+  else menu();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !fenetre.open && scene.partie?.etat === 'joue') pause();
 });
 
-version.arrivee();
-$('#chargement').hidden = true;
-$('#jeu').hidden = false;
-lancer();
-if (!scene.robot) expliquer();
+if (niveauEssai) lancer(niveauEssai);
+else voirCarte();
 
 // Les essais automatiques lisent l'état de la partie au lieu de deviner les images.
 if (location.search) Object.assign(window, { popcornSteam: scene });

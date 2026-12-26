@@ -122,9 +122,12 @@ usine[..., :3] = np.where(plein[..., None], usine[..., :3] * part + verre * (1 -
 usine[..., 3] = np.where(plein, np.maximum(usine[..., 3], 120), usine[..., 3])
 ecrire(Image.fromarray(usine.astype(np.uint8), "RGBA"), "usine", 620)
 
-Image.open(SOURCE / "ST-village.png").convert("RGB").save(
-    IMAGES / "village.webp", quality=84, method=6
-)
+# Le ciel est peint avec la même voie que le village : on le retourne (regles/terrains.ts).
+for monde in ["village", "ciel", "serre"]:
+    fond = Image.open(SOURCE / f"ST-{monde}.png").convert("RGB")
+    if monde == "ciel":
+        fond = fond.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    fond.save(IMAGES / f"{monde}.webp", quality=84, method=6)
 fete = detourer("ST-fin", partout=True)
 fete = fete.crop(fete.getbbox())
 fete.resize((720, round(720 * fete.height / fete.width)), Image.LANCZOS).save(

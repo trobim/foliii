@@ -3,10 +3,11 @@ import {
   CHANTIER,
   COPAIN,
   ECLAIR,
-  EMPLACEMENTS,
+  GEANT,
   LISIERE,
   POPCORN,
   PRIX,
+  PRIX_MACHINES,
   ROUAGE,
   SIFFLET,
   THEIERE,
@@ -15,13 +16,14 @@ import {
   USINE,
   ZOMBIES,
 } from './reglages';
-import { LONGUEUR, surLaRoute } from './route';
+import { terrainDe } from './terrains';
 import type { Machine, Manette, Niveau, Partie, Zombie } from './types';
 
 const ecart = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
 export function commencer(niveau: Niveau): Partie {
+  const terrain = terrainDe(niveau.numero);
   let quand = 0;
   const file = niveau.vagues.flatMap((v) => {
     quand += v.pause ?? 0;
@@ -29,6 +31,7 @@ export function commencer(niveau: Niveau): Partie {
       quand += v.ecart;
       return Array.from({ length: v.large }, (_, i) => ({
         genre: v.genre,
+        geant: v.geant ?? false,
         voie: v.large === 1 ? 0 : (2 * i) / (v.large - 1) - 1,
         quand,
       }));
@@ -36,13 +39,14 @@ export function commencer(niveau: Niveau): Partie {
   });
   return {
     niveau,
+    terrain,
     etat: 'joue',
     temps: 0,
     hasard: new Hasard(niveau.numero * 7919),
     suivant: 1,
     file,
     heros: {
-      ...POPCORN.depart,
+      ...terrain.depart,
       angle: -Math.PI / 2,
       marche: false,
       recharge: 0,
@@ -54,8 +58,9 @@ export function commencer(niveau: Niveau): Partie {
     zombies: [],
     tirs: [],
     rouages: [],
-    machines: EMPLACEMENTS.map((e, i) => ({
+    machines: terrain.machines.map((e, i) => ({
       ...e,
+      prix: PRIX_MACHINES[e.genre],
       taille: 0,
       verse: 0,
       recharge: 0,
@@ -84,9 +89,11 @@ export function reste(m: Machine): number | null {
 export const dessus = (p: { x: number; y: number }, m: Machine): boolean =>
   Math.max(Math.abs(p.x - m.x), Math.abs(p.y - m.y)) < CHANTIER.cote / 2 + 12;
 
+export const gros = (z: Zombie): boolean => z.geant || z.genre === 'citrouille';
+
 /** Le reste de rouage (0,4 pour une tomate) tombe au hasard : en moyenne, le compte est bon. */
 function laisserTomber(p: Partie, z: Zombie): void {
-  const { rouages } = ZOMBIES[z.genre];
+  const { rouages } = z.fiche;
   let n = Math.floor(rouages);
   if (p.hasard.tirer() < rouages - n) n++;
   for (let i = 0; i < n; i++) {
@@ -117,7 +124,7 @@ function blesser(p: Partie, z: Zombie, degats: number): void {
 function tirer(p: Partie, x: number, y: number, z: Zombie): number {
   // On vise un peu devant lui : il marche.
   const t = Math.hypot(z.x - x, z.y - y) / TIR.vitesse;
-  const plusLoin = surLaRoute(z.d + ZOMBIES[z.genre].vitesse * z.frein * t, z.voie);
+  const plusLoin = p.terrain.route.sur(z.d + z.fiche.vitesse * z.frein * t, z.voie);
   const angle = Math.atan2(plusLoin.y - y, plusLoin.x - x);
   p.tirs.push({
     x,
@@ -234,15 +241,18 @@ function avancerHeros(p: Partie, manette: Manette, dt: number): void {
 
 function avancerZombies(p: Partie, dt: number): void {
   while (p.file[0] && p.file[0].quand <= p.temps) {
-    const { genre, voie } = p.file.shift()!;
+    const { genre, geant, voie } = p.file.shift()!;
+    const fiche = geant ? GEANT : ZOMBIES[genre];
     p.zombies.push({
       id: p.suivant++,
       genre,
+      geant,
+      fiche,
       d: 0,
       voie,
-      ...{ x: 0, y: -80, sens: -1, pv: ZOMBIES[genre].pv, touche: 9, frein: 1, elan: 0 },
+      ...{ x: 0, y: -80, sens: -1, pv: fiche.pv, touche: 9, frein: 1, elan: 0 },
     });
-    if (genre === 'citrouille') p.evenements.push({ quoi: 'patron' });
+    if (geant || genre === 'citrouille') p.evenements.push({ quoi: 'patron' });
   }
   const patron = p.zombies.find((z) => z.genre === 'citrouille');
   if (patron && patron.y > 60) {
@@ -260,9 +270,9 @@ function avancerZombies(p: Partie, dt: number): void {
     z.elan = Math.max(0, z.elan - dt);
     z.frein = 1;
     if (theiere && ecart(z, theiere) < THEIERE.portee[theiere.taille - 1]!) {
-      // La citrouille est lourde : la vapeur la gêne moitié moins.
+      // Les géants sont lourds : la vapeur les gêne moitié moins.
       const f = THEIERE.frein[theiere.taille - 1]!;
-      z.frein = z.genre === 'citrouille' ? (1 + f) / 2 : f;
+      z.frein = gros(z) ? (1 + f) / 2 : f;
       const avant = z.pv;
       z.pv -= THEIERE.chaleur[theiere.taille - 1]! * dt;
       if (avant > 0 && z.pv <= 0) {
@@ -270,14 +280,14 @@ function avancerZombies(p: Partie, dt: number): void {
         laisserTomber(p, z);
       }
     }
-    z.d += ZOMBIES[z.genre].vitesse * z.frein * (z.elan ? SIFFLET.elan : 1) * dt;
-    const ou = surLaRoute(z.d, z.voie);
+    z.d += z.fiche.vitesse * z.frein * (z.elan ? SIFFLET.elan : 1) * dt;
+    const ou = p.terrain.route.sur(z.d, z.voie);
     z.x = ou.x;
     z.y = ou.y;
     if (Math.abs(ou.dx) > 0.25) z.sens = Math.sign(ou.dx);
-    if (z.d >= LONGUEUR && z.pv > 0) {
+    if (z.d >= p.terrain.route.longueur && z.pv > 0) {
       z.pv = 0;
-      p.popcorn = Math.max(0, p.popcorn - ZOMBIES[z.genre].mange);
+      p.popcorn = Math.max(0, p.popcorn - z.fiche.mange);
       p.evenements.push({ quoi: 'mange', zombie: z });
     }
   }
@@ -288,11 +298,9 @@ function avancerTirs(p: Partie, dt: number): void {
     t.x += t.vx * dt;
     t.y += t.vy * dt;
     t.vie -= dt;
-    // La citrouille est quatre fois plus grosse : on la touche de plus loin.
+    // Un géant se touche de plus loin.
     const touche = p.zombies.find(
-      (z) =>
-        z.pv > 0 &&
-        Math.hypot(z.x - t.x, z.y - 30 - t.y) < TIR.contact * (z.genre === 'citrouille' ? 2 : 1),
+      (z) => z.pv > 0 && Math.hypot(z.x - t.x, z.y - 30 - t.y) < TIR.contact * (gros(z) ? 2 : 1),
     );
     if (!touche) continue;
     t.vie = 0;

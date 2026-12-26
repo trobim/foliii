@@ -1,4 +1,4 @@
-import { ROUTE } from './reglages';
+import { DEMI_LARGEUR } from './reglages';
 
 export interface Point {
   readonly x: number;
@@ -45,12 +45,18 @@ function tracer(points: readonly Point[]): Pas[] {
   return pas;
 }
 
-const TRACE = tracer(ROUTE.points);
-export const LONGUEUR = (TRACE.length - 1) * PAS;
-
-/** Où on est après `d` pas sur la route, à `voie` (de -1 à 1) de son milieu. */
-export function surLaRoute(d: number, voie: number): Pas {
-  const p = TRACE[Math.max(0, Math.min(TRACE.length - 1, Math.round(d / PAS)))]!;
-  const e = voie * ROUTE.demiLargeur;
-  return { ...p, x: p.x - p.dy * e, y: p.y + p.dx * e };
+export class Route {
+  private readonly trace: readonly Pas[];
+  readonly longueur: number;
+  constructor(points: readonly Point[]) {
+    this.trace = tracer(points);
+    this.longueur = (this.trace.length - 1) * PAS;
+  }
+  /** Où on est après `d` pas sur la route, à `voie` (de -1 à 1) de son milieu. */
+  sur(d: number, voie: number): Pas {
+    const { trace } = this;
+    const p = trace[Math.max(0, Math.min(trace.length - 1, Math.round(d / PAS)))]!;
+    const e = voie * DEMI_LARGEUR;
+    return { ...p, x: p.x - p.dy * e, y: p.y + p.dx * e };
+  }
 }

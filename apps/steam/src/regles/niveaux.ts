@@ -1,22 +1,88 @@
-import type { Niveau } from './types';
+import { Hasard } from './hasard';
+import { COLONNE, ZOMBIES } from './reglages';
+import { mondeDe, PAR_MONDE } from './terrains';
+import type { GenreZombie, Niveau, Vague } from './types';
 
-/** Fait à la main. Les niveaux suivants viendront après l'essai de Fabio. */
-export const NIVEAUX: readonly Niveau[] = [
-  {
-    numero: 1,
-    vagues: [
-      { genre: 'tomate', rangs: 14, large: 2, ecart: 1.05, pause: 1 },
-      { genre: 'tomate', rangs: 26, large: 3, ecart: 0.85, pause: 0.5 },
-      { genre: 'petit-pois', rangs: 12, large: 2, ecart: 0.45, pause: 2.5 },
-      { genre: 'tomate', rangs: 18, large: 3, ecart: 0.8 },
-      { genre: 'carotte', rangs: 8, large: 2, ecart: 1.2 },
-      { genre: 'tomate', rangs: 28, large: 3, ecart: 0.75 },
-      { genre: 'aubergine', rangs: 3, large: 1, ecart: 2.4, pause: 0.5 },
-      { genre: 'petit-pois', rangs: 18, large: 3, ecart: 0.42, pause: 1.5 },
-      { genre: 'carotte', rangs: 9, large: 3, ecart: 1.2 },
-      { genre: 'tomate', rangs: 30, large: 3, ecart: 0.7 },
-      { genre: 'citrouille', rangs: 1, large: 1, ecart: 1, pause: 2.5 },
-      { genre: 'tomate', rangs: 36, large: 3, ecart: 0.75, pause: 2.5 },
-    ],
-  },
+/** Fait à la main : il apprend le jeu. */
+const PREMIER: Niveau = {
+  numero: 1,
+  vagues: [
+    { genre: 'tomate', rangs: 14, large: 2, ecart: 1.05, pause: 1 },
+    { genre: 'tomate', rangs: 26, large: 3, ecart: 0.85, pause: 0.5 },
+    { genre: 'petit-pois', rangs: 12, large: 2, ecart: 0.45, pause: 2.5 },
+    { genre: 'tomate', rangs: 18, large: 3, ecart: 0.8 },
+    { genre: 'carotte', rangs: 8, large: 2, ecart: 1.2 },
+    { genre: 'tomate', rangs: 28, large: 3, ecart: 0.75 },
+    { genre: 'aubergine', rangs: 3, large: 1, ecart: 2.4, pause: 0.5 },
+    { genre: 'petit-pois', rangs: 18, large: 3, ecart: 0.42, pause: 1.5 },
+    { genre: 'carotte', rangs: 9, large: 3, ecart: 1.2 },
+    { genre: 'tomate', rangs: 30, large: 3, ecart: 0.7 },
+    { genre: 'citrouille', rangs: 1, large: 1, ecart: 1, pause: 2.5 },
+    { genre: 'tomate', rangs: 36, large: 3, ecart: 0.75, pause: 2.5 },
+  ],
+};
+
+/** Ceux qui marchent en colonne, et le niveau où on les rencontre. */
+const COLONNES: readonly (readonly [genre: GenreZombie, des: number])[] = [
+  ['tomate', 1],
+  ['petit-pois', 1],
+  ['carotte', 1],
+  ['oignon', 2],
+  ['patate', 3],
+  ['aubergine', 1],
 ];
+/** Le géant qui ferme la marche ; un niveau sur cinq, c'est la citrouille. */
+const GEANTS: readonly GenreZombie[] = ['carotte', 'tomate', 'oignon', 'patate', 'aubergine'];
+
+export const aCitrouille = (numero: number): boolean => numero === 1 || numero % PAR_MONDE === 0;
+
+/** Combien de vie de zombie arrive par seconde : de plus en plus, puis ça se calme en haut. */
+function force(numero: number): number {
+  const monte = 1 - Math.exp(-(numero - 1) / COLONNE.lenteur);
+  // Chaque monde commence plus doucement qu'il ne finit.
+  const dansLeMonde = ((numero - 1) % PAR_MONDE) / (PAR_MONDE - 1) - 0.5;
+  return COLONNE.depart + (COLONNE.sommet - COLONNE.depart) * monte + dansLeMonde * COLONNE.houle;
+}
+
+/** Tous les niveaux existent : le même numéro donne toujours le même. */
+export function creerNiveau(numero: number): Niveau {
+  if (numero === 1) return PREMIER;
+  const h = new Hasard(numero * 6151 + 17);
+  const connus = COLONNES.filter(([, des]) => numero >= des).map(([genre]) => genre);
+  const neuf = COLONNES.find(([, des]) => des === numero && des > 1)?.[0];
+  const vagues: Vague[] = [
+    { genre: 'tomate', rangs: 13, large: 2, ecart: 1.05, pause: 1 },
+    { genre: 'tomate', rangs: 14, large: 3, ecart: 0.9, pause: 0.5 },
+  ];
+  const f = force(numero);
+  const { nombre, secondes } = COLONNE;
+  let avant: GenreZombie = 'tomate';
+  for (let i = 0; i < nombre; i++) {
+    const choix = connus.filter((g) => g !== avant);
+    const genre: GenreZombie =
+      i === 0 && neuf ? neuf : i % 3 === 1 && avant !== 'tomate' ? 'tomate' : h.parmi(choix);
+    avant = genre;
+    const { pv } = ZOMBIES[genre];
+    const large = genre === 'aubergine' ? 1 : pv > 4 ? h.parmi([2, 3]) : 3;
+    // Ça monte pendant le niveau.
+    const ecart = Math.max(0.34, (large * pv) / (f * (0.72 + (0.4 * i) / (nombre - 1))));
+    vagues.push({
+      genre,
+      large,
+      ecart,
+      rangs: Math.max(genre === 'aubergine' ? 2 : 5, Math.round(secondes / ecart)),
+      pause: 0.5 + h.tirer() * 1.5,
+    });
+  }
+  vagues.push(
+    aCitrouille(numero)
+      ? { genre: 'citrouille', rangs: 1, large: 1, ecart: 1, pause: 2.5 }
+      : {
+          genre: GEANTS[(mondeDe(numero) + (numero % PAR_MONDE)) % GEANTS.length]!,
+          geant: true,
+          ...{ rangs: 1, large: 1, ecart: 1, pause: 2.5 },
+        },
+    { genre: 'tomate', rangs: 26, large: 3, ecart: 6 / f, pause: 2.5 },
+  );
+  return { numero, vagues };
+}

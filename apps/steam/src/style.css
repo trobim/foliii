@@ -147,6 +147,9 @@ header :is(button, a) {
     font-size: 0.9rem;
   }
 }
+#carte header .pastille {
+  margin-right: auto;
+}
 /* ---------- Chargement ---------- */
 #chargement .paysage {
   position: absolute;
@@ -188,6 +191,131 @@ header :is(button, a) {
   display: block;
 }
 
+/* ---------- Carte ---------- */
+#chemin {
+  position: absolute;
+  inset: 0;
+  /* Un pixel de trop, exprès : sur Android, Chrome prend une zone qui remplit exactement l'écran
+     pour la page elle-même. Ses barres bougent alors avec le doigt, et les boutons avec elles. */
+  bottom: -1px;
+  isolation: isolate;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+#etages {
+  position: relative;
+  overflow: hidden;
+}
+/* Un monde peint. La couleur se voit seulement si le paysage n'est pas encore là. */
+.terre {
+  position: absolute;
+  left: 50%;
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
+  background: #a9bd6c;
+}
+.terre-1 {
+  background: #b9a8dd;
+}
+.terre-2 {
+  background: #1f4a40;
+}
+/* Un pixel sur le voisin du dessus : aucun trait entre deux mondes, quelle que soit la densité. */
+.terre .paysage {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 1px);
+}
+.terre .paysage.large {
+  left: -70%;
+  width: 240%;
+}
+/* Popcorn attend sur la voie, juste avant le niveau à jouer. */
+.attend {
+  position: absolute;
+  width: 58px;
+  filter: drop-shadow(0 5px 4px rgba(40, 30, 40, 0.45));
+  pointer-events: none;
+  translate: -50% -62%;
+  scale: var(--k);
+  animation: attend 1.6s ease-in-out infinite;
+}
+@keyframes attend {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+/* Une roue dentée de laiton par niveau. */
+.plaque {
+  position: absolute;
+  width: 76px;
+  height: 80px;
+  padding: 0 0 5px;
+  font-size: 1.45rem;
+  font-weight: 900;
+  background: url('./images/plaque.svg') center / contain no-repeat;
+  border: 0;
+  border-radius: 50%;
+  filter: drop-shadow(0 6px 5px rgba(40, 25, 10, 0.4));
+  translate: -50% -50%;
+  scale: var(--k);
+}
+.plaque:disabled {
+  color: #4b4038;
+  cursor: default;
+  filter: grayscale(0.85) brightness(0.92) drop-shadow(0 5px 4px rgba(40, 25, 10, 0.35));
+}
+.plaque.ici {
+  width: 92px;
+  height: 97px;
+  font-size: 1.8rem;
+  filter: drop-shadow(0 0 7px #fff3b0) drop-shadow(0 0 16px #ffd34d);
+}
+.plaque .boss {
+  position: absolute;
+  bottom: 72%;
+  left: 50%;
+  width: 44px;
+  translate: -50% 0;
+}
+.gagnes {
+  position: absolute;
+  top: 84%;
+  left: 50%;
+  display: flex;
+  translate: -50% 0;
+}
+.gagnes img {
+  width: 25px;
+  margin-inline: -1px;
+}
+.gagnes img:nth-child(2) {
+  margin-top: 5px;
+}
+#carte footer {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#carte footer button {
+  min-width: 200px;
+  min-height: 68px;
+  font-size: 1.5rem;
+  pointer-events: auto;
+}
+/* Téléphone couché : la route est au milieu, le bouton lui laisse la place. */
+@media (max-height: 500px) and (min-width: 600px) {
+  #carte footer {
+    right: max(16px, env(safe-area-inset-right));
+    place-items: end;
+  }
+}
+
 /* ---------- Jeu ---------- */
 #jeu {
   overflow: hidden;
@@ -200,6 +328,7 @@ header :is(button, a) {
   touch-action: none;
   outline: none;
 }
+#points,
 #poche {
   display: flex;
   gap: 8px;
@@ -208,6 +337,7 @@ header :is(button, a) {
   padding-block: 0;
   font-size: 1.4rem;
 }
+#points img,
 #poche img {
   height: 34px;
 }
@@ -318,6 +448,42 @@ dialog h2 {
   top: 12px;
   right: 12px;
   z-index: 1;
+}
+.retour {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+/* Aide : la leçon en haut, les sujets à toucher en dessous. */
+.lecon {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 270px;
+}
+.sujets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.sujets button {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  padding: 0;
+  background: #fff;
+  border-radius: 18px;
+}
+.sujets button[aria-pressed='true'] {
+  background: #ffe08a;
+  border-color: #f0a01e;
+}
+.sujets img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
 }
 /* Pause : ce qu'il faut faire dans ce niveau. */
 .rappel {
@@ -487,6 +653,22 @@ dialog h2 {
   .reglage + .reglage {
     border-top: 0;
     border-left: 2px solid var(--creme);
+  }
+  .aide {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 16px;
+    align-items: center;
+    padding-inline: 52px;
+  }
+  .aide h2 {
+    font-size: 1.3rem;
+  }
+  .lecon {
+    min-height: 0;
+  }
+  .sujets {
+    margin: 0;
   }
   .vedette {
     height: 84px;

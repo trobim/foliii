@@ -1,6 +1,5 @@
 import { POPCORN, USINE } from './reglages';
 import { dessus, reste } from './partie';
-import { surLaRoute } from './route';
 import type { Manette, Partie } from './types';
 
 export interface Caractere {
@@ -56,7 +55,7 @@ export class Robot {
       .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
     if (rouage) return rouage;
     // Devant la colonne, d'assez loin pour ne pas se faire marcher dessus.
-    const devant = surLaRoute(tete + POPCORN.portee * 0.7, 0);
+    const devant = p.terrain.route.sur(tete + POPCORN.portee * 0.7, 0);
     return { x: devant.x, y: Math.min(devant.y, USINE.y - 180) };
   }
 }
