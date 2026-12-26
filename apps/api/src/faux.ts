@@ -155,7 +155,7 @@ export class FauxDepot implements Depot {
   steamJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcritureSteam: (() => Promise<unknown>) | null = null;
-  /* Popcorn Cannon : imite la fonction SQL de 20261226190000_cannon.sql. */
+  /* Popcorn Cannon : imite la fonction SQL de 20261226200000_cannon.sql. */
   cannonJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcritureCannon: (() => Promise<unknown>) | null = null;

@@ -1,4 +1,4 @@
-# 0016 : Popcorn Cannon
+# 0017 : Popcorn Cannon
 
 Date : 26 décembre 2026. Décidé avec Fabio, sur images puis sur un premier aperçu.
 
@@ -14,11 +14,11 @@ Deux bases face à face, une montagne entre les deux. Chacun tire à son tour, p
 - `apps/cannon`, sur le modèle de Popcorn Steam : règles pures dans `src/regles`, combat sur un `canvas` de 480 × 270 pixels agrandi sans lissage. Un écran plus large ou plus haut montre plus de décor, jamais moins de combat.
 - Le relief est une grille de pixels : une explosion en enlève, un morceau détaché tombe. Chaque monde a son tour (sable qui se creuse plus, glace qui fait rebondir, plafond, air chaud du volcan, gravité de la lune).
 - Les renards calculent leurs tirs avec les mêmes règles que le joueur, puis se trompent un peu ; de moins en moins au fil des tirs et des niveaux. Deux robots, un bon joueur et un débutant, vérifient les niveaux.
-- Compte : étoiles, pièces gagnées depuis toujours et achats vont dans `cannon_joueurs` ; les pièces restantes se déduisent. Entre deux appareils, le meilleur de chacun gagne.
+- Compte : étoiles, pièces gagnées depuis toujours et achats vont dans `cannon_joueurs` ; les pièces restantes se déduisent. Entre deux appareils, le meilleur de chacun gagne : des pièces gagnées sur deux appareils hors ligne en même temps ne s’additionnent pas. Le numéro du dernier cadeau reçu est dans le compte, il ne se donne qu’une fois.
 - Un niveau gagné vaut 3 points de Champions ; le cadeau du jour donne de 20 à 100 pièces.
 - Les obus se rangent sur la terre, sous les bases, pour ne jamais cacher le jeu.
 - Liens d'essai, sans sauvegarde : `/cannon/?tout`, `/cannon/?niveau=9`, `/cannon/?niveau=9&robot`.
 
 ## Pas encore
 
-Les duels entre copains.
+Les duels entre copains. Les étoiles et les achats viennent du navigateur, comme dans les autres jeux (voir 0006) : sans importance seul, à vérifier côté serveur avant les duels.

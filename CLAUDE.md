@@ -64,7 +64,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | tricycle       | `apps/tricycle`, `tools/tricycle` (le jeu Popcorn Tricycle, voir `docs/decisions/0013-popcorn-tricycle.md`)                                                                                |
 | machine        | `apps/machine`, `tools/machine` (le jeu Popcorn Machine, voir `docs/decisions/0014-popcorn-machine.md`)                                                                                    |
 | steam          | `apps/steam`, `tools/steam` (le jeu Popcorn Steam, voir `docs/decisions/0015-popcorn-steam.md`)                                                                                            |
-| cannon         | `apps/cannon`, `tools/cannon` (le jeu Popcorn Cannon, voir `docs/decisions/0016-popcorn-cannon.md`)                                                                                        |
+| cannon         | `apps/cannon`, `tools/cannon` (le jeu Popcorn Cannon, voir `docs/decisions/0017-popcorn-cannon.md`)                                                                                        |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                                       |
 | testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                                             |
 | chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                                               |

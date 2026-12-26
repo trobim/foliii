@@ -20,6 +20,7 @@ export const versCompte = (p: Progression): ProgressionCannon => ({
   gagnees: p.pieces + depenseDe(p.ameliorations),
   ameliorations: p.ameliorations,
   equipe: p.equipe,
+  cadeau: p.cadeau,
 });
 export const depuisCompte = (s: ProgressionCannon): Progression => ({
   niveau: s.etoiles.length + 1,
@@ -27,6 +28,7 @@ export const depuisCompte = (s: ProgressionCannon): Progression => ({
   pieces: Math.max(0, s.gagnees - depenseDe(s.ameliorations)),
   ameliorations: s.ameliorations,
   equipe: s.equipe,
+  cadeau: s.cadeau,
 });
 
 function lire(texte: string | null): ProgressionCannon | null {

@@ -1,3 +1,4 @@
+import { cadeauNumero } from '@foliii/content/cadeauJour';
 import {
   brancherVolumes,
   garderAJour,
@@ -7,7 +8,7 @@ import {
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { t } from '@foliii/langues';
-import { prendreCadeau } from './cadeau';
+import { cadeauOuvert } from './cadeau';
 import { Classement } from './classement';
 import {
   dessinerAchats,
@@ -218,6 +219,10 @@ fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
   if (!debout.matches) echap();
 });
+// Deux Échap de suite : le navigateur ferme sans demander. Le combat ne reste pas figé.
+fenetre.addEventListener('close', () => {
+  if (!fenetre.open && scene.gele) echap();
+});
 
 // --- La carte et la base --------------------------------------------------------------------------
 
@@ -247,9 +252,10 @@ function voirCarte(): void {
 let relu = false;
 function offrir(): void {
   if (!relu || fenetre.open || $('#carte').hidden || progression.niveau === 1) return;
-  const n = prendreCadeau(stockage, compte.joueurId);
-  if (!n) return;
-  changer({ ...progression, pieces: progression.pieces + n });
+  const cadeau = cadeauOuvert(stockage, compte.joueurId);
+  if (cadeau <= progression.cadeau) return;
+  const n = cadeauNumero(cadeau).cannon.pieces;
+  changer({ ...progression, pieces: progression.pieces + n, cadeau });
   bourse();
   sons.piece();
   ouvrir(
@@ -474,8 +480,14 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) arreter();
-  else if (!essai && !tout) void compte.synchroniser();
+  else if (!essai && !tout) void relire();
 });
+/** Le compte d'abord : les pièces du cadeau s'ajoutent à ce qu'il a gagné ailleurs. */
+async function relire(): Promise<void> {
+  if (!(await compte.synchroniser())) return;
+  relu = true;
+  offrir();
+}
 
 if (!essai && !tout) {
   // Un autre appareil est allé plus loin.
@@ -486,12 +498,10 @@ if (!essai && !tout) {
       dessinerCarte($('#chemin'), progression, lancer);
     } else if (!$('#base').hidden) peindreBase();
   };
-  window.addEventListener('online', () => void compte.synchroniser());
-  // Le compte d'abord : les pièces du cadeau s'ajoutent à ce qu'il a gagné ailleurs.
-  void compte.synchroniser().then(() => {
-    relu = true;
-    offrir();
-  });
+  // Le compte a pu répondre pendant le chargement des images.
+  ({ progression } = compte);
+  window.addEventListener('online', () => void relire());
+  void relire();
 }
 
 if (essai) lancer(essai);

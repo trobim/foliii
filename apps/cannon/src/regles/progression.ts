@@ -21,6 +21,8 @@ export interface Progression {
   pieces: number;
   ameliorations: Ameliorations;
   equipe: Heros[];
+  /** Le dernier cadeau du jour reçu. */
+  cadeau: number;
 }
 export const DEBUT: Progression = {
   niveau: 1,
@@ -28,6 +30,7 @@ export const DEBUT: Progression = {
   pieces: 0,
   ameliorations: AMELIORATIONS_VIDES,
   equipe: ['popcorn', 'chocolat'],
+  cadeau: 0,
 };
 
 export const prixDe = (a: Ameliorations, quoi: Amelioration): number | null => {

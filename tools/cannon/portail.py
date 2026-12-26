@@ -61,3 +61,8 @@ for x, y in ((3, 19), (13, 19), (8, 13), (8, 8)):
     d.line((x + 4, y + 2, x + 8, y + 2), fill="#fff3b0")
     d.line((x + 3, y + 6, x + 10, y + 6), fill="#e09a1c")
 pile.resize((120, 120), Image.NEAREST).save(SORTIE / "cadeau/cannon-pieces.webp", quality=90)
+
+# L'icône des notifications, opaque.
+scene.crop((120, 205, 280, 365)).convert("RGB").resize((192, 192), Image.LANCZOS).quantize(256).save(
+    "apps/web/public/icones/jeu-cannon-192.png"
+)

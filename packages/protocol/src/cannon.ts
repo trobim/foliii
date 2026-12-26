@@ -23,7 +23,10 @@ export const ProgressionCannonSchema = z.object({
   equipe: z
     .array(z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']))
     .min(1)
-    .max(2),
+    .max(2)
+    .refine((e) => new Set(e).size === e.length),
+  /** Le numéro du dernier cadeau du jour reçu : une seule fois, quel que soit l'appareil. */
+  cadeau: Entier.default(0),
 });
 export type ProgressionCannon = z.infer<typeof ProgressionCannonSchema>;
 
@@ -53,6 +56,7 @@ export function fusionnerCannon(
       munitions: Math.max(a.munitions, b.munitions),
     },
     equipe: recente.equipe,
+    cadeau: Math.max(autre.cadeau, recente.cadeau),
   };
 }
 

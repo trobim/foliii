@@ -15,6 +15,7 @@ const progression = (...etoiles: number[]): ProgressionCannon => ({
   gagnees: 100 * etoiles.length,
   ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
   equipe: ['popcorn'],
+  cadeau: 0,
 });
 
 /** Samedi 12 décembre 2026, 16 h à Zurich. */
