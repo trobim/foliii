@@ -124,11 +124,14 @@ export class Partie {
       };
     }
     // Debout : le tiroir est sous le plateau, à portée de pouce.
-    const haut = 84;
+    const court = h < 740;
+    const haut = court ? 78 : 84;
+    // Sur un petit écran, le bouton rétrécit et la place va au plateau.
+    const pied = court ? 112 : 176;
     const c = (this.c = Math.floor(
-      Math.min((l - 24) / largeur, (h - haut - 176) / (hauteur + 1.35), 110),
+      Math.min((l - 24) / largeur, (h - haut - pied) / (hauteur + 1.35), 110),
     ));
-    const libreEnHaut = Math.max(0, h - haut - 176 - c * (hauteur + 1.35));
+    const libreEnHaut = Math.max(0, h - haut - pied - c * (hauteur + 1.35));
     const y = haut + libreEnHaut * 0.35;
     this.coin = { x: (l - largeur * c) / 2, y };
     const large = largeur * c;
@@ -146,7 +149,7 @@ export class Partie {
       bouton: { x: l / 2, y: bas + (h - bas) * 0.46 },
       cochon: { x: Math.max(62, l * 0.17), y: h - 14, l: Math.min(h - bas - 22, l * 0.28, 210) },
       mot: { x: l / 2, y: 14 },
-      taille: 84,
+      taille: court ? 68 : 84,
       largeurMot: Math.min(l - 164, 400),
     };
   }
