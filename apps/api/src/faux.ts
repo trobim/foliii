@@ -1163,6 +1163,7 @@ export function mondeDeTest() {
     auth,
     maintenant: horloge,
     site: 'https://foliii.test',
+    apercu: false,
     pousser: async ({ endpoint }, message) => {
       const { notification: n } = JSON.parse(message) as { notification: Record<string, string> };
       poussees.push({ endpoint, titre: n.title!, texte: n.body!, adresse: n.navigate! });

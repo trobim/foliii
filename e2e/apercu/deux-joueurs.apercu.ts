@@ -84,6 +84,25 @@ async function creerCompte(api: APIRequestContext, j: typeof A, avecBebe: boolea
   return { session: cree.session, joueur: cree.joueur, ferme, revision };
 }
 
+/** Un appareil qui n'existe pas : le service d'envoi le refuse, et le jeu n'en souffre pas. */
+async function inscrireAppareil(api: APIRequestContext, compte: Corps, nom: string) {
+  const headers = { authorization: `Bearer ${compte.session.accessToken}` };
+  const { cle } = await json(await api.get('/api/notifications/cle', { headers }));
+  expect(cle).toMatch(/^B[\w-]{86}$/);
+  const abonnement = {
+    endpoint: `https://fcm.googleapis.com/fcm/send/essai-${nom}`,
+    // La clé publique du serveur est aussi un point valable de la courbe.
+    keys: { p256dh: cle, auth: 'A'.repeat(22) },
+  };
+  const choix = ['amis', 'messages', 'nouveau', 'records', 'cadeau'];
+  await json(
+    await api.put('/api/notifications/appareil', {
+      data: { abonnement, choix, langue: 'fr', fuseau: 'Europe/Zurich' },
+      headers,
+    }),
+  );
+}
+
 async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 'iPad (gen 7)') {
   const contexte = await browser.newContext({
     ...devices[appareil],
@@ -182,6 +201,8 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
 
   const compteA = await creerCompte(request, A, true);
   const compteB = await creerCompte(request, B, false);
+  await inscrireAppareil(request, compteA, A.pseudo);
+  await inscrireAppareil(request, compteB, B.pseudo);
   const a = await ouvrirJeu(browser, compteA, 'Pixel 7');
   const b = await ouvrirJeu(browser, compteB, 'iPad (gen 7)');
   await capture(a.page, '01-A-ferme-telephone');
@@ -288,6 +309,7 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   const niveaux = (pseudo: string) => lignes.find((l: Corps) => l.pseudo === pseudo)?.niveaux;
   expect(niveaux(B.pseudo)).toMatchObject({ metal: 0, pop: 3 });
   expect(niveaux(A.pseudo)).toMatchObject({ metal: 0, pop: 0 });
+  await json(await request.get('/api/notifications/tournee'));
   await a.page.goto('/');
   await a.page.getByRole('button', { name: 'Champions', exact: true }).click();
   const course = carte(a.page, 'Champions');

@@ -23,6 +23,8 @@ import { nouvellesCles } from './pousse.ts';
  * (toutes les dix minutes) l'envoie le matin. Rien ici ne fait jamais échouer le geste d'un joueur.
  */
 
+/** Sur un aperçu. */
+const SANS_LIMITE = 1000;
 /** Deux tournées sont espacées d'au moins ce temps, même appelées par n'importe qui. */
 const ENTRE_TOURNEES_MS = 4 * 60 * 1000;
 
@@ -140,7 +142,8 @@ async function envoyerUne(deps: Deps, { id, etiquette, message, appareil }: Atte
   // Retirée d'abord : deux tournées au même moment ne l'envoient pas deux fois.
   if (!(await depot.retirerNotification(id))) return;
   const jour = jourDansFuseau(deps.maintenant(), appareil.fuseau);
-  if (!(await depot.compterNotification(appareil.id, jour, NOTIFICATIONS.parJour))) return;
+  const parJour = deps.apercu ? SANS_LIMITE : NOTIFICATIONS.parJour;
+  if (!(await depot.compterNotification(appareil.id, jour, parJour))) return;
   const { endpoint, p256dh, auth } = appareil;
   const r = await deps.pousser(
     { endpoint, keys: { p256dh, auth } },
@@ -154,7 +157,7 @@ async function envoyerAttente(deps: Deps, joueurs: string[] | null): Promise<voi
   const t = deps.maintenant();
   const parAppareil = new Map<number, AttenteLigne[]>();
   for (const n of await deps.depot.notificationsEnAttente(joueurs)) {
-    if (faitNuit(heureLocale(t, n.appareil.fuseau))) continue;
+    if (!deps.apercu && faitNuit(heureLocale(t, n.appareil.fuseau))) continue;
     parAppareil.set(n.appareil.id, [...(parAppareil.get(n.appareil.id) ?? []), n]);
   }
   // Un appareil qui échoue n'empêche jamais les autres.

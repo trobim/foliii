@@ -120,6 +120,7 @@ describe('creerAuthSupabase : refus ou panne', () => {
       depot,
       auth: a,
       site: '',
+      apercu: false,
       pousser: async () => 'ok',
       maintenant: () => t,
     });

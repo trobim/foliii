@@ -254,6 +254,15 @@ describe('les limites', () => {
     expect(m.titres()).toEqual(['Tom t’a envoyé un dessin']);
   });
 
+  it('sur un aperçu, tout part tout de suite', async () => {
+    const m = await monde();
+    m.deps.apercu = true;
+    await m.inscrire(m.lina, 'lina', ['amis']);
+    m.avancer(5 * HEURE); // 21 h
+    for (let i = 0; i < 5; i++) await m.dessiner(m.tom, m.lina);
+    expect(m.poussees).toHaveLength(5);
+  });
+
   it('la nuit est celle de l’appareil', async () => {
     const m = await monde();
     await m.inscrire(m.lina, 'tokyo', ['amis'], { fuseau: 'Asia/Tokyo' });

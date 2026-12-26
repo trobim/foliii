@@ -14,6 +14,8 @@ export type Deps = {
   pousser: Pousser;
   /** L'adresse du site (« https://… ») où mènent les notifications. */
   site: string;
+  /** Un aperçu, pour essayer : tout part tout de suite, sans nuit ni limite par jour. */
+  apercu: boolean;
 };
 
 export type Env = { Variables: { deps: Deps; joueur: JoueurLigne } };

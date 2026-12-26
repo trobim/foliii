@@ -129,6 +129,7 @@ function depsReelles(): Deps | null {
           maintenant: () => Date.now(),
           pousser: creerPousser(site()),
           site: site(),
+          apercu: process.env.VERCEL_ENV === 'preview',
         }
       : null;
   return reelles;
