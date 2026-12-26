@@ -289,8 +289,8 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await a.page.goto('/');
   await a.page.getByRole('button', { name: 'Champions', exact: true }).click();
   const course = carte(a.page, 'Champions');
-  await expect(course.locator('.couloir')).toHaveCount(2);
-  await expect(course.locator('.couloir.moi')).toContainText(A.pseudo);
+  await expect(course.locator('.champions-ligne')).toHaveCount(2);
+  await expect(course.locator('.champions-ligne.moi')).toContainText(A.pseudo);
   await capture(a.page, '11-A-champions');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);

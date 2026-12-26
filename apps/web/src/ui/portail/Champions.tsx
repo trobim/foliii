@@ -1,64 +1,64 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { JEUX, POINTS_CHAMPIONS, POINTS_METAL, TEXTES_CHAMPIONS } from '@foliii/content';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  JEUX,
+  POINTS_CHAMPIONS,
+  POINTS_METAL,
+  TEXTES_CHAMPIONS,
+  type JeuId,
+} from '@foliii/content';
+import type { LigneChampions } from '@foliii/protocol';
 import { cleAvatar } from '../amis';
 import type { Api } from '../api';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { IconeFermer } from '../Icones';
 import { remplir } from '../textes';
-import { courseDesChampions, type Coureur } from './course';
+import { classerChampions } from './course';
 import { IconeJeu } from './IconeJeu';
 
 const T = TEXTES_CHAMPIONS;
 
-/** Part de la piste sous laquelle une couleur est trop courte pour porter l'image de son jeu. */
-const PART_ICONE = 0.12;
-
 type Etat =
   | { etat: 'chargement' }
   | { etat: 'erreur' }
-  | { etat: 'pret'; coureurs: Coureur[]; amis: { id: string; pseudo: string }[] };
+  | { etat: 'pret'; lignes: LigneChampions[]; amis: { id: string; pseudo: string }[] };
 
-function Couloir({ coureur, cle, trophee }: { coureur: Coureur; cle: string; trophee: boolean }) {
-  const { pseudo, moi, rang, points, total, avance } = coureur;
-  const gagnes = points.filter((p) => p.points > 0);
-  const detail = points
-    .map((p) =>
-      remplir(T.detail, { jeu: JEUX.find((j) => j.id === p.jeu)!.nom, n: String(p.points) }),
-    )
-    .join(', ');
+/** Un onglet : tous les jeux (`null`), ou un seul. */
+type Onglet = JeuId | null;
+
+function regleDe(jeu: Onglet): string {
+  if (jeu === null) return T.regleTous;
+  if (jeu === 'metal')
+    return remplir(T.regleMetal, { min: POINTS_METAL.facile, max: POINTS_METAL.difficile });
+  return remplir(T.regle, { n: POINTS_CHAMPIONS[jeu] });
+}
+
+/** « Popcorn Farm » : le nom de la collection ne tient pas dans un onglet, et n'aide pas à choisir. */
+const nomCourt = (nom: string) => nom.replace(/^Popcorn /, '');
+
+function Onglets({ choisi, onChoisir }: { choisi: Onglet; onChoisir: (jeu: Onglet) => void }) {
+  const bouton = (jeu: Onglet, nom: string, dessin: ReactNode) => (
+    <button
+      key={nom}
+      type="button"
+      className="champions-onglet"
+      aria-pressed={choisi === jeu}
+      onClick={(e) => {
+        onChoisir(jeu);
+        // Un onglet à moitié caché au bord vient en entier, avec son voisin.
+        e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }}
+    >
+      {dessin}
+      <span>{nom}</span>
+    </button>
+  );
   return (
-    <li className={moi ? 'couloir moi' : 'couloir'}>
-      <div className="couloir-haut">
-        <span className="top-rang">{rang}</span>
-        <span className="top-pseudo">
-          {pseudo}
-          {moi && <span className="top-moi">{T.moi}</span>}
-        </span>
-        {trophee && <Trophee classe="couloir-trophee" />}
-        <span className="couloir-total">{total}</span>
-      </div>
-      <div
-        className="couloir-piste"
-        role="img"
-        aria-label={detail}
-        style={{ '--avance': avance } as CSSProperties}
-      >
-        <div className={`couloir-chemin jeu-couleur-${gagnes.at(-1)?.jeu ?? 'aucun'}`}>
-          {gagnes.map((p) => (
-            <span
-              key={p.jeu}
-              className={`couloir-part jeu-couleur-${p.jeu}`}
-              style={{ flexGrow: p.points }}
-            >
-              {(p.points / total) * avance >= PART_ICONE && (
-                <IconeJeu jeu={p.jeu} classe="champions-icone" />
-              )}
-            </span>
-          ))}
-          <AvatarCochon cle={cle} classe="couloir-coureur" />
-        </div>
-      </div>
-    </li>
+    <div className="champions-onglets">
+      {bouton(null, T.tous, <Trophee classe="champions-onglet-dessin" />)}
+      {JEUX.map(({ id, nom }) =>
+        bouton(id, nomCourt(nom), <IconeJeu jeu={id} classe="champions-onglet-dessin" />),
+      )}
+    </div>
   );
 }
 
@@ -70,13 +70,17 @@ interface Props {
 }
 
 /**
- * Champions Foliii (rendu « B, la course », choisi par Fabio le 25 décembre 2026) : un couloir
- * par joueur, dont les couleurs montrent de quels jeux viennent les points. Entre amis seulement.
+ * Champions Foliii (rendu « C, un onglet par jeu », choisi par Fabio le 26 décembre 2026) : une ligne
+ * courte par joueur, tous les jeux ensemble ou un seul, avec ce que rapporte un niveau écrit
+ * au-dessus. Entre amis seulement.
  */
 export function Champions({ api, moi, onFermer }: Props) {
   const idTitre = useId();
   const titre = useRef<HTMLHeadingElement>(null);
   const [etat, setEtat] = useState<Etat>({ etat: 'chargement' });
+
+  const [jeu, setJeu] = useState<Onglet>(null);
+  const defile = useRef<HTMLDivElement>(null);
 
   /** Une lecture par essai (« Réessayer » en lance une autre). */
   const [essai, setEssai] = useState(0);
@@ -93,7 +97,7 @@ export function Champions({ api, moi, onFermer }: Props) {
         course.ok
           ? {
               etat: 'pret',
-              coureurs: courseDesChampions(course.donnees.lignes),
+              lignes: course.donnees.lignes,
               amis: liste.ok ? liste.donnees.amis : [],
             }
           : { etat: 'erreur' },
@@ -111,6 +115,8 @@ export function Champions({ api, moi, onFermer }: Props) {
     document.addEventListener('keydown', echap);
     return () => document.removeEventListener('keydown', echap);
   }, [onFermer]);
+
+  const classes = etat.etat === 'pret' ? classerChampions(etat.lignes, jeu ?? undefined) : [];
 
   return (
     <section
@@ -134,7 +140,16 @@ export function Champions({ api, moi, onFermer }: Props) {
           <IconeFermer />
         </button>
       </header>
-      <div className="courrier-defile">
+      {etat.etat === 'pret' && (
+        <Onglets
+          choisi={jeu}
+          onChoisir={(j) => {
+            setJeu(j);
+            defile.current?.scrollTo(0, 0);
+          }}
+        />
+      )}
+      <div ref={defile} className="courrier-defile">
         <div className="courrier-contenu">
           {etat.etat === 'chargement' && (
             <p className="champions-mot" role="status">
@@ -158,33 +173,30 @@ export function Champions({ api, moi, onFermer }: Props) {
           )}
           {etat.etat === 'pret' && (
             <>
-              {etat.coureurs.length <= 1 && <p className="champions-mot">{T.seul}</p>}
-              <ol className="champions-course">
-                {etat.coureurs.map((c) => (
-                  <Couloir
-                    key={c.pseudo}
-                    coureur={c}
-                    cle={cleAvatar(c, etat.amis, moi)}
-                    trophee={etat.coureurs.length > 1 && c.rang === 1 && c.total > 0}
-                  />
-                ))}
-              </ol>
-              <div className="champions-regle">
-                <p>{T.regle}</p>
-                <ul>
-                  {JEUX.map(({ id, nom }) => (
-                    <li key={id}>
-                      <IconeJeu jeu={id} nom={nom} classe="champions-icone" />
-                      {remplir(T.points, {
-                        n:
-                          id === 'metal'
-                            ? Object.values(POINTS_METAL).join(' / ')
-                            : String(POINTS_CHAMPIONS[id]),
-                      })}
+              <p className="champions-regle" role="status">
+                {regleDe(jeu)}
+              </p>
+              {classes.some((c) => c.points > 0) || jeu === null ? (
+                <ol className="champions-liste">
+                  {classes.map((c) => (
+                    <li
+                      key={c.pseudo}
+                      className={c.moi ? 'champions-ligne moi' : 'champions-ligne'}
+                    >
+                      <span className="top-rang">{c.rang}</span>
+                      <AvatarCochon cle={cleAvatar(c, etat.amis, moi)} classe="champions-avatar" />
+                      <span className="top-pseudo">
+                        {c.pseudo}
+                        {c.moi && <span className="top-moi">{T.moi}</span>}
+                      </span>
+                      <span className="champions-points">{c.points}</span>
                     </li>
                   ))}
-                </ul>
-              </div>
+                </ol>
+              ) : (
+                <p className="champions-mot">{T.personne}</p>
+              )}
+              {etat.lignes.length <= 1 && <p className="champions-mot">{T.seul}</p>}
             </>
           )}
         </div>
