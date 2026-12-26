@@ -1,4 +1,7 @@
 import {
+  CleNotificationsSchema,
+  type CleNotifications,
+  type InscrireAppareil,
   AccesJeuxSchema,
   AccueilSchema,
   AmisDuJoueurSchema,
@@ -344,6 +347,15 @@ export function creerApi(options: OptionsApi) {
       ),
     lettreLue: (id: number): Promise<Reponse<Ok>> =>
       appel({ methode: 'POST', chemin: `/lettres/${id}/lue`, auth: true }, OkSchema),
+    cleNotifications: (): Promise<Reponse<CleNotifications>> =>
+      appel({ methode: 'GET', chemin: '/notifications/cle', auth: true }, CleNotificationsSchema),
+    inscrireAppareil: (corps: InscrireAppareil): Promise<Reponse<Ok>> =>
+      appel({ methode: 'PUT', chemin: '/notifications/appareil', corps, auth: true }, OkSchema),
+    oublierAppareil: (endpoint: string): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'POST', chemin: '/notifications/oublier', corps: { endpoint }, auth: true },
+        OkSchema,
+      ),
     redonnerCode: (pseudo: string): Promise<Reponse<CodeTemporaire>> =>
       appel(
         {

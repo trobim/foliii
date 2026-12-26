@@ -31,6 +31,7 @@ import {
 import { jourDe, retenirClassement } from '../classement.ts';
 import { pseudoAutorise } from '../codes.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { prevenir } from '../notifications.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /**
@@ -163,7 +164,8 @@ amis.get('/', async (c) => {
 
 /** Demande par pseudo exact. Si l'autre m'avait déjà demandé : amis tout de suite. */
 amis.post('/demandes', async (c) => {
-  const { depot, maintenant } = c.get('deps');
+  const deps = c.get('deps');
+  const { depot, maintenant } = deps;
   const moi = c.get('joueur');
   const lu = DemandeAmiSchema.safeParse(await lireJson(c));
   if (!lu.success) return erreur(c, 'joueurInconnu', 404);
@@ -181,7 +183,16 @@ amis.post('/demandes', async (c) => {
     case 'joueurInconnu':
       return erreur(c, 'joueurInconnu', 404);
     case 'demande':
-    case 'amis':
+    case 'amis': {
+      const autre = await depot.joueurParCle(clePseudo(lu.data.pseudo));
+      if (autre)
+        await prevenir(deps, [autre.id], {
+          message: r === 'amis' ? 'accepte' : 'demande',
+          de: moi.id,
+          valeurs: { pseudo: moi.pseudo },
+        });
+      return ok(c);
+    }
     case 'dejaDemande':
       return ok(c);
     case 'dejaAmis':
@@ -198,9 +209,16 @@ amis.post('/demandes', async (c) => {
 amis.post('/demandes/:id/accepter', async (c) => {
   const autre = idJoueur(c);
   if (!autre) return erreur(c, 'joueurInconnu', 404);
-  const r = await c.get('deps').depot.accepterAmi(c.get('joueur').id, autre, AMIS.maxAmis);
+  const deps = c.get('deps');
+  const moi = c.get('joueur');
+  const r = await deps.depot.accepterAmi(moi.id, autre, AMIS.maxAmis);
   if (r === 'pasDeDemande') return erreur(c, 'joueurInconnu', 404);
   if (r === 'tropDAmis') return erreur(c, 'tropDAmis', 400);
+  await prevenir(deps, [autre], {
+    message: 'accepte',
+    de: moi.id,
+    valeurs: { pseudo: moi.pseudo },
+  });
   return ok(c);
 });
 
@@ -265,13 +283,15 @@ amis.post('/emojis/vider', async (c) => {
 });
 
 amis.post('/:id/emoji', async (c) => {
-  const { depot, maintenant } = c.get('deps');
+  const deps = c.get('deps');
+  const { depot, maintenant } = deps;
+  const moi = c.get('joueur');
   const autre = idJoueur(c);
   if (!autre) return erreur(c, 'pasAmis', 403);
   const lu = EnvoyerEmojiSchema.safeParse(await lireJson(c));
   if (!lu.success) return erreur(c, 'interne', 400);
   const r = await depot.envoyerEmoji(
-    c.get('joueur').id,
+    moi.id,
     autre,
     lu.data.emoji,
     jourDe(maintenant()),
@@ -279,6 +299,12 @@ amis.post('/:id/emoji', async (c) => {
   );
   if (r === 'pasAmis') return erreur(c, 'pasAmis', 403);
   if (r === 'tropDEmojis') return erreur(c, 'tropDEmojis', 429);
+  await prevenir(deps, [autre], {
+    message: 'dessin',
+    de: moi.id,
+    valeurs: { pseudo: moi.pseudo },
+    jeu: 'farm',
+  });
   return ok(c);
 });
 
@@ -329,6 +355,12 @@ amis.post('/:id/cadeau', async (c) => {
   if (ecrit === 'conflit') return conflit(c, moi);
 
   await retenirClassement(deps, moi, nouvelle as unknown as Ferme);
+  await prevenir(deps, [autre], {
+    message: 'cadeauAmi',
+    de: moi,
+    valeurs: { pseudo: c.get('joueur').pseudo },
+    jeu: 'farm',
+  });
   const reponse: CadeauReponse = { ferme: nouvelle, revision: ecrit.revision };
   return c.json(reponse, 200);
 });

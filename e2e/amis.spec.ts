@@ -436,6 +436,15 @@ test.describe('Les copains', () => {
     expect(serveur.appels.filter((a) => a.chemin.startsWith('/amis'))).toEqual([]);
   });
 
+  test('la notification d’un ami ouvre le Courrier', async ({ page }) => {
+    const serveur = new FauxCopains();
+    await serveur.installer(page);
+    await monter(page, serveur);
+    await page.evaluate(() => (location.hash = '#courrier'));
+    await expect(carte(page, 'Courrier')).toHaveAttribute('data-vue', 'lettres');
+    expect(new URL(page.url()).hash).toBe('');
+  });
+
   test('le bouton Courrier (coin bas gauche) : sans compte, la petite carte ; pas de pastille', async ({
     page,
   }) => {

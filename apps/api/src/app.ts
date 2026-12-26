@@ -4,6 +4,7 @@ import type { Sante } from '@foliii/protocol';
 import { AuthIndisponible, creerAuthSupabase } from './auth.ts';
 import { LIMITES, erreur, type Deps, type Env } from './contexte.ts';
 import { creerDepotSupabase } from './depotSupabase.ts';
+import { creerPousser } from './pousse.ts';
 import { accueil } from './routes/accueil.ts';
 import { admin } from './routes/admin.ts';
 import { amis, cadeaux } from './routes/amis.ts';
@@ -13,6 +14,7 @@ import { champions } from './routes/champions.ts';
 import { cadeauJour } from './routes/cadeauJour.ts';
 import { compte } from './routes/compte.ts';
 import { ferme } from './routes/ferme.ts';
+import { notifications } from './routes/notifications.ts';
 import { metal } from './routes/metal.ts';
 import { pop } from './routes/pop.ts';
 import { guard } from './routes/guard.ts';
@@ -26,6 +28,15 @@ export type { Deps } from './contexte.ts';
 function environnement(): Sante['env'] {
   const v = process.env.VERCEL_ENV;
   return v === 'production' || v === 'preview' ? v : 'development';
+}
+
+/** Le site de ce déploiement : le vrai en production, celui de la branche sur un aperçu. */
+function site(): string {
+  const hote =
+    environnement() === 'production'
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : (process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL);
+  return hote ? `https://${hote}` : 'http://localhost:5173';
 }
 
 /**
@@ -75,6 +86,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/ferme', ferme);
   app.route('/avis', avis);
   app.route('/lettres', lettres);
+  app.route('/notifications', notifications);
   app.route('/admin', admin);
   app.route('/accueil', accueil);
   app.route('/amis', amis);
@@ -115,6 +127,8 @@ function depsReelles(): Deps | null {
           depot: creerDepotSupabase(url, cle),
           auth: creerAuthSupabase(url, cle),
           maintenant: () => Date.now(),
+          pousser: creerPousser(site()),
+          site: site(),
         }
       : null;
   return reelles;

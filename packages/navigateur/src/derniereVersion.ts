@@ -86,12 +86,23 @@ export function garderAJour({ calme, avant }: Options): { arrivee: () => void; f
   const retour = (): void => {
     if (document.visibilityState === 'visible') void verifier();
   };
+  // Une notification touchée (sw.js) : on y va, sauf au milieu d'un niveau, où rien ne se perd.
+  const aller = (e: MessageEvent): void => {
+    const { type, adresse } = (e.data ?? {}) as { type?: unknown; adresse?: unknown };
+    if (type === 'aller' && typeof adresse === 'string' && calme()) location.assign(adresse);
+  };
+  const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+  sw?.addEventListener('message', aller);
+  sw?.startMessages();
   document.addEventListener('visibilitychange', retour);
   void verifier();
   return {
     arrivee: () => {
       if (Date.now() - derniere > REPOS_MS) void verifier();
     },
-    fin: () => document.removeEventListener('visibilitychange', retour),
+    fin: () => {
+      sw?.removeEventListener('message', aller);
+      document.removeEventListener('visibilitychange', retour);
+    },
   };
 }

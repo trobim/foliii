@@ -116,7 +116,13 @@ describe('creerAuthSupabase : refus ou panne', () => {
     const t = Date.UTC(2026, 11, 12, 15);
     const depot = new FauxDepot(() => t);
     const { auth: a } = auth(() => erreurAuth(500, 'unexpected_failure'));
-    const app = creerApp({ depot, auth: a, maintenant: () => t });
+    const app = creerApp({
+      depot,
+      auth: a,
+      site: '',
+      pousser: async () => 'ok',
+      maintenant: () => t,
+    });
     const r = await appeler(app, 'POST', '/api/compte/entrer', {
       corps: { pseudo: 'Zoe', codeSecret: 'secret1' },
     });

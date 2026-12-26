@@ -4,6 +4,7 @@
   "installCommand": "pnpm install --frozen-lockfile && pnpm build:api",
   "buildCommand": "pnpm build",
   "outputDirectory": "apps/web/dist",
+  "crons": [{ "path": "/api/notifications/tournee", "schedule": "*/10 * * * *" }],
   "rewrites": [
     {
       "source": "/api/:path*",
