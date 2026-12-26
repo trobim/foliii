@@ -5,8 +5,7 @@ import { CLIENTS, type Chose, type Client, type Niveau } from './types';
 /**
  * Un parcours se lit de gauche à droite, une lettre par bout de route :
  * `g` `d` client à gauche, à droite ; `(` `o` `)` trois popcorns à ramasser à gauche, au milieu, à
- * droite ; `=` bûche en travers, il faut sauter ; `^` la même avec du popcorn au-dessus ;
- * `[` `]` bûche qui laisse passer à droite, à gauche ; `f` `F` `q` flaque à gauche, à droite, au
+ * droite ; `[` `]` bûche qui laisse passer à droite, à gauche ; `f` `F` `q` flaque à gauche, à droite, au
  * milieu ; `p` `P` `n` pigeon à gauche, à droite, au milieu ; `t` `T` pigeon qui traverse vers la
  * droite, vers la gauche ; `s` sac de popcorn ; `.` rien.
  */
@@ -16,43 +15,44 @@ interface Plan {
   readonly parcours: string;
 }
 
-/** Le village, réglé à la main : une nouveauté par niveau. */
+/**
+ * Le village, réglé à la main : une nouveauté par niveau, un seul souci à la fois, et toujours un
+ * bout de route libre avant et après une bûche.
+ */
 const VILLAGE: readonly Plan[] = [
   {
-    vitesse: [260, 330],
-    virages: 34,
-    parcours: 'o.g.)d.(g.oo.d.g(.d).g.oo.d.q.g.)d.o.g.d',
+    vitesse: [165, 195],
+    virages: 30,
+    parcours: 'o.g.).d.o.g.(.d.o..g.d.).g.o.q.(.d.g.o.d',
   },
   {
-    vitesse: [280, 350],
-    virages: 44,
-    parcours: 'o.^.g.)d.oo.(g.o^.d.g.q.oo.=.d.g.(..)d.q.g.o^.d.g',
+    vitesse: [180, 215],
+    virages: 38,
+    parcours: 'o.g.).d..[..g.o.d.(.g..]..d.).g.q.o.d..[..g.o.d',
   },
   {
-    vitesse: [315, 400],
-    virages: 54,
-    parcours: 'oo.g.d.^.g.d)=.(g.[.)d.oo.n.g.].(.d.g.^.d.oo.[.d.=.g.p.)d.o^.g.d',
+    vitesse: [195, 235],
+    virages: 46,
+    parcours: 'o.g.).d..[.).g.o.d..]..g.(.d.n.o.g..].(.d.).g..[..d.o.g.P.).d',
   },
   {
-    vitesse: [340, 430],
-    virages: 62,
-    parcours: 'oo.d.g.=.d.g.)[.)d.s.^.g.F.d.].(g.oo.=.d.q.g.oo[.d.^.g.d.s.].g.=.d.f.oo.d.^.g.d',
+    vitesse: [210, 255],
+    virages: 52,
+    parcours: 'oo.g.d..]..g.).d.s.g..[.).d.(.g.f.o.d..]..g.d.o..].(.g.d.s..[..g.o.d.F.g',
   },
   {
-    vitesse: [365, 460],
-    virages: 68,
+    vitesse: [225, 275],
+    virages: 58,
     parcours:
-      'oo.g.t.d.^.g.d.oo.].g.=.d.T.s.g.[.)d.^.g.q.d.oo=.g.t.d.].(g.s.^.d.F.g.=.d.oo.[.d.T.g.^.d.oo.g.=.d.g',
+      'oo.g.t.d..[..g.o.d..].(.g.T.d.s.g..[..d.).g..].(.d.q.g.o.d..[..g.t.(.d.s..]..g.d.o.T.g.d',
   },
 ];
 export const DERNIER_NIVEAU = VILLAGE.length;
 
-const court = { genre: 'buche', demi: BUCHE.courte } as const;
+const buche = { genre: 'buche', demi: BUCHE.demi } as const;
 const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
-  '=': { genre: 'buche', dx: 0, demi: BUCHE.entiere },
-  '^': { genre: 'buche', dx: 0, demi: BUCHE.entiere },
-  '[': { ...court, dx: BUCHE.courte - ROUTE.demi + 4 },
-  ']': { ...court, dx: ROUTE.demi - 4 - BUCHE.courte },
+  '[': { ...buche, dx: BUCHE.demi - ROUTE.demi + 4 },
+  ']': { ...buche, dx: ROUTE.demi - 4 - BUCHE.demi },
   f: { genre: 'flaque', dx: -52 },
   F: { genre: 'flaque', dx: 52 },
   q: { genre: 'flaque', dx: 0 },
@@ -64,7 +64,7 @@ const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
   s: { genre: 'sac', dx: 0 },
 };
 /** Où se pose une ligne de popcorn. */
-const GRAINS: Readonly<Record<string, number>> = { '(': -58, o: 0, ')': 58, '^': 0 };
+const GRAINS: Readonly<Record<string, number>> = { '(': -58, o: 0, ')': 58 };
 
 export function creerNiveau(numero: number): Niveau {
   const plan = VILLAGE[Math.min(DERNIER_NIVEAU, Math.max(1, numero)) - 1]!;

@@ -336,7 +336,7 @@ header :is(button, a) {
 }
 /* Les deux pouces, chacun dans son coin. La toile reçoit les gestes, ceci ne fait que montrer. */
 #manette,
-#saut {
+#lancer {
   position: absolute;
   bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px));
   display: grid;
@@ -349,50 +349,51 @@ header :is(button, a) {
 }
 #manette {
   left: max(16px, env(safe-area-inset-left));
-  width: 148px;
+  width: 132px;
+  height: 132px;
 }
-#manette::before,
-#manette::after,
-#saut b {
+/* Quatre flèches : tourner à gauche et à droite, foncer en haut, freiner en bas. */
+#manette b {
   width: 14px;
   height: 14px;
-  content: '';
   border: solid var(--encre);
   border-width: 5px 0 0 5px;
   border-radius: 3px;
-}
-#manette::before,
-#manette::after {
   position: absolute;
-  left: 14px;
   opacity: 0.6;
-  transform: rotate(-45deg);
+  transform: rotate(var(--sens)) translateY(-47px) rotate(45deg);
 }
-#manette::after {
-  right: 14px;
-  left: auto;
-  transform: rotate(135deg);
+#manette b:nth-child(1) {
+  --sens: 0deg;
+}
+#manette b:nth-child(2) {
+  --sens: 90deg;
+}
+#manette b:nth-child(3) {
+  --sens: 180deg;
+}
+#manette b:nth-child(4) {
+  --sens: 270deg;
 }
 #manette i {
-  width: 66px;
-  height: 66px;
+  width: 58px;
+  height: 58px;
   background: linear-gradient(180deg, #5f9228, var(--vert));
   border: 4px solid #fff;
   border-radius: 50%;
   box-shadow: var(--ombre);
-  transform: translateX(var(--braque, 0));
+  transform: translate(var(--braque, 0), var(--pousse, 0));
 }
-#saut {
+#lancer {
   right: max(16px, env(safe-area-inset-right));
   width: 104px;
   background: rgba(255, 224, 138, 0.8);
 }
-#saut b {
-  width: 30px;
-  height: 30px;
-  margin-top: 14px;
-  border-width: 9px 0 0 9px;
-  transform: rotate(45deg);
+#lancer img {
+  width: 58px;
+}
+#lancer.vide {
+  opacity: 0.45;
 }
 
 /* ---------- Fenêtres ---------- */

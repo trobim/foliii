@@ -34,7 +34,7 @@ export interface Niveau {
 export type Evenement =
   | { quoi: 'servi'; client: number; suite: number }
   | { quoi: 'rate'; client: number }
-  | { quoi: 'vide'; client: number }
+  | { quoi: 'perdu'; x: number; s: number }
   | { quoi: Chose['genre']; chose: number }
   | {
       quoi:
@@ -43,11 +43,19 @@ export type Evenement =
         | 'panne'
         | 'repart'
         | 'arrive'
-        | 'saute'
-        | 'atterrit'
+        | 'lance'
+        | 'vide'
         | 'turbo'
         | 'turbo-fini';
     };
+
+/** Un cornet lancé : où il est, et sa vitesse. */
+export interface Cornet {
+  x: number;
+  s: number;
+  readonly cote: -1 | 1;
+  readonly vs: number;
+}
 
 export interface Partie {
   readonly niveau: Niveau;
@@ -58,12 +66,15 @@ export interface Partie {
   vx: number;
   /** Part de la vitesse normale : on repart doucement. */
   elan: number;
+  /** L'allure voulue par le pouce, de -1 (il freine) à 1 (il fonce), et celle où il en est. */
+  pousse: number;
+  allure: number;
   /** De -1 (à gauche) à 1 : au-delà, il bascule. */
   penche: number;
   /** Où le doigt veut aller. */
   cible: number;
   popcorn: number;
-  /** Clients servis, passés, ou vides (il n'y avait plus de popcorn). */
+  /** Clients qui attendent, servis, ou passés. */
   clients: ('attend' | 'servi' | 'rate')[];
   /** Choses déjà touchées. */
   touchees: boolean[];
@@ -75,8 +86,9 @@ export interface Partie {
   suite: number;
   /** Temps qu'il reste en turbo. */
   turbo: number;
-  /** Temps passé en l'air ; -1 : il roule. */
-  air: number;
+  /** Les cornets en vol, et le temps à attendre avant le prochain. */
+  cornets: Cornet[];
+  recharge: number;
   abri: number;
   glisse: number;
   /** Temps passé dans l'état en cours. */

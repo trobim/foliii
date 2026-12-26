@@ -100,8 +100,12 @@ export class Sons {
     const hz = 520 * 2 ** (GAMME[n % 5]! / 12);
     this.note(hz, 0.07, 0.08, hz * 1.3);
   }
-  saute(): void {
+  lance(): void {
     this.note(300, 0.22, 0.14, 720);
+  }
+  /** Plus de popcorn : rien ne part. */
+  vide(): void {
+    this.note(200, 0.1, 0.12, 150);
   }
   buche(): void {
     this.note(170, 0.16, 0.24, 80);

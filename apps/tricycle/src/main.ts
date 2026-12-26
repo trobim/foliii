@@ -98,12 +98,14 @@ function compter(ou: string, nom: NomImage, nombre: string, phrase: string): voi
   p.innerHTML = `${image(nom)}<b>${nombre}</b>`;
   p.setAttribute('aria-label', phrase);
 }
+$('#lancer').innerHTML = image('cornet');
 const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, sons, {
   compteurs(p) {
     const n = servis(p);
     const total = p.niveau.clients.length;
     compter('#reserve', 'popcorn-1', String(p.popcorn), MOTS.reserve(p.popcorn));
-    $('#reserve').classList.toggle('vide', p.popcorn < POPCORN.cornet);
+    for (const ou of ['#reserve', '#lancer'])
+      $(ou).classList.toggle('vide', p.popcorn < POPCORN.cornet);
     montrerEtat(p);
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
   },

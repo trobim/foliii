@@ -9,19 +9,20 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = trad
     {
       image: 'avant',
       titre: 'Un pouce dans le coin',
-      texte: 'À gauche, la manette fait tourner. Le tricycle pédale tout seul.',
+      texte: 'Sur le côté, tu tournes. En haut, tu fonces. En bas, tu freines !',
     },
     {
-      image: 'herisson',
-      titre: 'Ramasse, livre',
-      texte: 'Attrape le popcorn sur la route. Un cornet en prend 2. Passe dans les ronds jaunes !',
+      image: 'cornet',
+      titre: 'Ramasse, lance !',
+      texte:
+        'Un cornet prend 2 popcorns. Touche à droite pour le lancer quand le rond devient vert !',
     },
   ],
   2: [
     {
       image: 'buche',
-      titre: 'Saute !',
-      texte: 'Touche à droite pour passer au-dessus. Trois chutes, et c’est à refaire.',
+      titre: 'Attention, bûche !',
+      texte: 'Passe du côté libre. Quatre chutes, et c’est à refaire.',
     },
     {
       image: 'etoile',
@@ -33,19 +34,19 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = trad
     {
       image: 'pigeon',
       titre: 'Pigeon gourmand',
-      texte: 'Si tu le touches, il te pique 3 popcorns. Tu peux sauter par-dessus.',
+      texte: 'Contourne-le, sinon il te pique 2 popcorns.',
     },
   ],
   4: [
     {
       image: 'chute',
       titre: 'Tout doux',
-      texte: 'Gauche, droite, gauche trop vite : la carriole bascule !',
+      texte: 'Zigzaguer en fonçant renverse la carriole. Freine avant de tourner !',
     },
     {
       image: 'sac',
       titre: 'Un sac !',
-      texte: 'Roule dessus : 6 popcorns d’un coup.',
+      texte: 'Roule dessus : 8 popcorns d’un coup.',
     },
   ],
   5: [
@@ -81,7 +82,7 @@ export const MOTS = traduire({
   presque: 'Presque !',
   presqueTexte: (n: number): string =>
     t('Encore {n} {n|client|clients} à servir pour gagner.', { n }),
-  panne: 'Trois chutes !',
+  panne: 'Quatre chutes !',
   panneTexte: 'Popcorn a mal au ventre… de rire. On recommence ?',
   etat: (coeurs: number, serie: number, total: number): string =>
     t('Cœurs : {coeurs}. Turbo : {serie} sur {total}', { coeurs, serie, total }),
