@@ -4094,6 +4094,12 @@ body,
   padding: var(--espace-2) var(--espace-3);
 }
 
+/* Le titre est parfois un pseudo : un long mot passe à la ligne au lieu d'aller sous les boutons. */
+.admin .fenetre-titre span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .admin-tuile {
   position: relative;
   display: flex;
