@@ -1,8 +1,11 @@
+import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import {
   brancherVolumes,
   garderAJour,
   garderHorsLigne,
   icone,
+  Nouveautes,
+  pageNouveautes,
   type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
@@ -27,7 +30,7 @@ import {
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
-import { BONUS, LECONS, MACHINES, MOTS } from './textes';
+import { BONUS, IMAGES_NEUF, LECONS, MACHINES, MOTS, NEUF } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais, sans rien sauvegarder : ?niveau=7 ouvre ce niveau, ?robot le joue tout seul,
@@ -40,6 +43,7 @@ const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'steam');
+const nouveautes = new Nouveautes(stockage, 'steam', nouveauDe('steam'));
 const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
   : null;
@@ -207,6 +211,35 @@ function voirCarte(): void {
   montrer('carte');
   peindreCarte();
   version.arrivee();
+  direLesNouveautes();
+}
+/** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
+function direLesNouveautes(): void {
+  if (carteEssai || fenetre.open || !nouveautes.aMontrer(progression().etoiles.length > 0)) return;
+  const vu = (): void => {
+    nouveautes.noter();
+    fermer();
+  };
+  ouvrir(
+    pageNouveautes(
+      TEXTES_NOUVEAUTES.titre,
+      IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
+      NEUF,
+    ),
+    [
+      {
+        mot: TEXTES_NOUVEAUTES.essayer,
+        icone: 'jouer',
+        gros: true,
+        fait: () => {
+          vu();
+          void lancer(niveauEnCours(progression()));
+        },
+      },
+    ],
+    vu,
+    true,
+  );
 }
 function peindreCarte(): void {
   carte.montrer(progression());
@@ -218,7 +251,9 @@ function peindreCarte(): void {
 }
 // Un autre appareil est allé plus loin.
 compte.change = () => {
-  if (!$('#carte').hidden) peindreCarte();
+  if ($('#carte').hidden) return;
+  peindreCarte();
+  direLesNouveautes();
 };
 
 const classement = new Classement($('#classement'));
@@ -292,6 +327,8 @@ async function lancer(n: number): Promise<void> {
   montrer('jeu');
   // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
   const essaie = niveauEssai || carteEssai;
+  // Pour un nouveau joueur, rien n'est nouveau : il découvre tout en jouant.
+  if (!essaie && !progression().etoiles.length) nouveautes.noter();
   const cadeau = essaie || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
   scene.ouvrir(creerNiveau(n), paysage, nombreEssai('rouages', 999) + cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.

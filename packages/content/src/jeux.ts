@@ -58,7 +58,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Steam',
     adresse: '/steam/',
     ouvert: true,
-    nouveau: 'sortie',
+    nouveau: 'vue-large',
   },
 ];
 

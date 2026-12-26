@@ -66,5 +66,9 @@
   "Choisis !": "Pick one!",
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|cog|cogs}",
   "Il manque un décor": "A backdrop is missing",
-  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "This level needs the internet the first time. Reconnect, then try again."
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "This level needs the internet the first time. Reconnect, then try again.",
+  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "The whole road fits on your screen. You keep all your golden cogs!",
+  "Vue d’en haut": "View from above",
+  "Tu les vois venir": "You see them coming",
+  "De la place pour courir": "More room to run"
 }

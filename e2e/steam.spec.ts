@@ -163,6 +163,8 @@ test('Popcorn Steam : gagner ouvre le niveau suivant, même après un retour', a
   await page.goto('/steam/');
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
   await expect(bouton(page, 'Niveau 3')).toBeDisabled();
+  // Il vient de commencer : rien n'est nouveau pour lui.
+  await expect(page.locator('#fenetre')).toBeHidden();
 });
 
 test('Popcorn Steam : partir pendant la fête ne perd pas la victoire', async ({ page }) => {
@@ -223,6 +225,13 @@ test('Popcorn Steam : la progression vient du compte, et le classement des copai
   // Le vrai site refuse les styles écrits dans le HTML : chaque niveau doit quand même être à sa place.
   await expect(page.locator('.attend')).toBeInViewport({ ratio: 0.9 });
   await expect(page.locator('#points')).toHaveText('20');
+  // Il jouait déjà : la mise à jour se raconte une fois, puis plus jamais.
+  await expect(page.getByRole('heading', { name: 'Du nouveau !' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/steam-nouveautes.png' });
+  await bouton(page, 'Fermer').click();
+  await page.reload();
+  await expect(page.locator('#points')).toHaveText('20');
+  await expect(page.locator('#fenetre')).toBeHidden();
 
   await bouton(page, 'Classement').click();
   await expect(page.getByText('Encore 5 rouages dorés pour doubler Tom.')).toBeVisible();

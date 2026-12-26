@@ -66,5 +66,9 @@
   "Choisis !": "Wähle aus!",
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|Zahnrad|Zahnräder}",
   "Il manque un décor": "Eine Kulisse fehlt",
-  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Dieses Level braucht beim ersten Mal Internet. Verbinde dich wieder und versuch es noch einmal."
+  "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Dieses Level braucht beim ersten Mal Internet. Verbinde dich wieder und versuch es noch einmal.",
+  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "Die ganze Straße passt auf deinen Bildschirm. Du behältst alle goldenen Zahnräder!",
+  "Vue d’en haut": "Blick von oben",
+  "Tu les vois venir": "Du siehst sie kommen",
+  "De la place pour courir": "Mehr Platz zum Laufen"
 }

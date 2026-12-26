@@ -912,6 +912,29 @@ dialog h2 {
   max-height: 34dvh;
   object-fit: contain;
 }
+/* Du nouveau : trois images et leur titre. */
+dialog:has(.nouveautes) {
+  width: min(440px, calc(100vw - 32px));
+}
+.nouveautes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+.nouveautes img {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+.nouveautes b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
 /* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
 @media (max-height: 480px) {
   dialog {
@@ -988,6 +1011,12 @@ dialog h2 {
   }
   .vedette {
     height: 84px;
+  }
+  .nouveautes {
+    margin: 2px 0 6px;
+  }
+  .nouveautes img {
+    height: clamp(36px, calc(100dvh - 282px), 64px);
   }
   .moisson img,
   .moisson img:nth-child(2) {
