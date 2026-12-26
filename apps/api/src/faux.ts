@@ -8,8 +8,11 @@ import {
   type DifficulteMetal,
   type EnvoyerCadeau,
   type Lettre,
+  type PartieFinie,
   type Session,
+  type Statistiques,
 } from '@foliii/protocol';
+import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
@@ -474,6 +477,50 @@ export class FauxDepot implements Depot {
         return l ? [[id, l] as const] : [];
       }),
     );
+  }
+  /* Statistiques : imite les fonctions SQL de 20261226140000_statistiques.sql. */
+  parties: (PartieFinie & { joueurId: string })[] = [];
+  async noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string) {
+    this.parties = this.parties.filter((p) => p.jour >= oublierAvant);
+    if (this.parties.filter((p) => p.joueurId === joueurId).length >= STATISTIQUES.partiesMax)
+      return;
+    for (const p of parties) {
+      if (p.jour < oublierAvant || this.parties.some((x) => x.id === p.id)) continue;
+      this.parties.push({ ...p, joueurId });
+    }
+  }
+  /** Les venues ne viennent ici que des parties notées (la vraie base lit aussi les sauvegardes). */
+  async statistiques(depuis: string, oublierAvant: string): Promise<Statistiques> {
+    this.parties = this.parties.filter((p) => p.jour >= oublierAvant);
+    const parties = this.parties.filter((p) => p.jour >= depuis);
+    const compter = (x: unknown[]) => new Set(x).size;
+    const jeux = [...new Set(parties.map((p) => p.jeu))];
+    const niveaux = [...new Set(parties.map((p) => `${p.jeu} ${p.niveau}`))].map((cle) => {
+      const ici = parties.filter((p) => `${p.jeu} ${p.niveau}` === cle);
+      const { jeu, niveau } = ici[0]!;
+      const ids = [...new Set(ici.map((p) => p.joueurId))];
+      const rates = (id: string) => ici.filter((p) => p.joueurId === id && !p.gagne).length;
+      return {
+        jeu,
+        niveau,
+        joueurs: ids.length,
+        bloques: ids.filter((id) => rates(id) >= echecsPourBloquer(jeu)).length,
+        pasGagne: ids.filter((id) => !ici.some((p) => p.joueurId === id && p.gagne)).length,
+      };
+    });
+    return {
+      joueurs: compter(parties.map((p) => p.joueurId)),
+      gagnes: compter(
+        parties.filter((p) => p.gagne).map((p) => `${p.joueurId} ${p.jeu} ${p.niveau}`),
+      ),
+      jeux: Object.fromEntries(
+        jeux.map((j) => [j, compter(parties.filter((p) => p.jeu === j).map((p) => p.joueurId))]),
+      ),
+      bloques: niveaux
+        .filter((n) => n.bloques > 0)
+        .sort((a, b) => b.bloques - a.bloques || b.pasGagne - a.pasGagne)
+        .slice(0, STATISTIQUES.niveauxMontres),
+    };
   }
   async noterTentative(cle: string, ip: string | null, depuis: Date) {
     const t = this.horloge();

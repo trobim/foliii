@@ -5,6 +5,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
@@ -36,6 +37,7 @@ const essai = nombreEssai('niveau');
 const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'tricycle');
 const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
   : null;
@@ -113,7 +115,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, s
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
   },
   conclu(p) {
-    if (!essai && !carteEssai) compte.noter(p.niveau.numero, etoiles(p));
+    if (essai || carteEssai) return;
+    compte.noter(p.niveau.numero, etoiles(p));
+    // Tout de suite : la page peut se fermer pendant la fête.
+    if (etoiles(p)) carnet.noter(p.niveau.numero, true);
   },
   fini,
 });
@@ -232,6 +237,7 @@ function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): 
 function fini(p: Partie): void {
   const e = etoiles(p);
   const n = servis(p);
+  if (!e && !essai && !carteEssai) carnet.noter(p.niveau.numero, false);
   if (e) {
     sons.gagne();
     ouvrir(

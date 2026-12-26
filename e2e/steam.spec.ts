@@ -12,6 +12,7 @@ type Fenetre = Window & {
     vue: Lieu & { large: number; haut: number };
     partie: {
       temps: number;
+      etat: string;
       popcorn: number;
       heros: Lieu;
       machines: (Lieu & { taille: number })[];
@@ -102,6 +103,23 @@ test('Popcorn Steam : gagner ouvre le niveau suivant, même après un retour', a
   await page.goto('/steam/');
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
   await expect(bouton(page, 'Niveau 3')).toBeDisabled();
+});
+
+test('Popcorn Steam : partir pendant la fête ne perd pas la victoire', async ({ page }) => {
+  await page.goto('/steam/?essai');
+  await bouton(page, 'Jouer').click();
+  await bouton(page, 'OK').click();
+  await bouton(page, 'OK').click();
+  // Plus aucun zombie : c'est gagné, et on s'en va tout de suite.
+  await page.evaluate(async () => {
+    const { partie: p } = (window as unknown as Fenetre).popcornSteam;
+    p.file.length = 0;
+    while (p.etat !== 'gagne') await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    document.querySelector<HTMLElement>('[data-fait="pause"]')!.click();
+  });
+  await bouton(page, 'Carte').click();
+  await expect(bouton(page, 'Niveau 2')).toBeEnabled();
 });
 
 test('Popcorn Steam : la carte continue sans fin', async ({ page }) => {

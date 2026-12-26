@@ -65,7 +65,6 @@ export const PRIX_MACHINES: Readonly<Record<GenreMachine, readonly [number, numb
 /** Un emplacement est un carré ; les rouages y tombent un par un, vite. */
 export const CHANTIER = { cote: 150, parSeconde: 26, attente: 0.25 } as const;
 
-/** Une valeur par taille de machine. */
 /** Une taille de plus : un popcorn de plus à chaque salve. */
 export const TOUR = { portee: [430, 470, 520], cadence: 0.42, salve: [1, 2, 3] } as const;
 export const THEIERE = {

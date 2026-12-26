@@ -21,6 +21,7 @@ import {
 } from '../regles';
 import type { Sons } from '../sons';
 import { Effets } from './effets';
+import { compterPas, PAS } from './pas';
 import { Pinceau } from './pinceau';
 
 /** La bande du dessin où l'on joue : sur un téléphone étroit, la vue y reste. */
@@ -33,7 +34,6 @@ const GLISSE = 14;
 const EVEIL = 1;
 /** Assez net sur tous les écrans, sans en demander trop aux grandes tablettes. */
 const PIXELS = 2_400_000;
-const PAS = 1 / 60;
 /** Entre la dernière soupe et la fenêtre de fin. */
 const FETE = 1.6;
 
@@ -60,6 +60,9 @@ const image = (m: Machine): NomImage => `${m.genre}-${Math.max(1, m.taille) as 1
 
 export interface Suivi {
   compteur(rouages: number): void;
+  /** Gagné, tout de suite : la page peut se fermer pendant la fête. */
+  gagne(partie: Partie): void;
+  /** Gagné ou perdu, une fois la fête finie. */
   fini(partie: Partie): void;
 }
 
@@ -80,6 +83,8 @@ export class Scene {
   private boucle = 0;
   private fin = 0;
   private annoncee = false;
+  /** Le temps écoulé qui ne fait pas encore un pas. */
+  private reste = 0;
   /** Quand chaque machine a grandi, pour qu'elle rebondisse. */
   private readonly pousses = new Map<Machine, number>();
   private suite = 0;
@@ -131,6 +136,7 @@ export class Scene {
     cancelAnimationFrame(this.boucle);
     if (oui || !this.partie) return;
     this.avant = performance.now();
+    this.reste = 0;
     this.boucle = requestAnimationFrame(this.image);
   }
 
@@ -230,12 +236,11 @@ export class Scene {
     this.boucle = requestAnimationFrame(this.image);
     const p = this.partie;
     if (!p) return;
-    // Au plus quatre pas : après un à-coup, le jeu ralentit au lieu de sauter.
-    let retard = Math.min(PAS * 4, (maintenant - this.avant) / 1000);
-    if (retard < PAS * 0.6) return;
+    const { n, reste } = compterPas(this.reste, Math.max(0, maintenant - this.avant) / 1000);
     this.avant = maintenant;
-    const n = Math.max(1, Math.round(retard / PAS));
-    retard = n * PAS;
+    this.reste = reste;
+    if (!n) return;
+    const retard = n * PAS;
     for (let i = 0; i < n; i++) avancer(p, this.diriger(), PAS);
     this.temps += retard;
     this.raconter(p);
@@ -294,7 +299,10 @@ export class Scene {
         sons.sifflet();
       } else if (e.quoi === 'patron') sons.patron();
       else if (e.quoi === 'etourdi') sons.etourdi();
-      else if (e.quoi === 'gagne') effets.fete(USINE.x, USINE.y - 250, 50);
+      else if (e.quoi === 'gagne') {
+        effets.fete(USINE.x, USINE.y - 250, 50);
+        this.suivi.gagne(p);
+      }
     }
     p.evenements.length = 0;
     const theiere = p.machines.find((m) => m.genre === 'theiere' && m.taille);

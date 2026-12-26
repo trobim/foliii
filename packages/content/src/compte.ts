@@ -305,6 +305,20 @@ export const TEXTES_COMPTE = traduire({
     envoye: 'C’est parti ! {n} {n|joueur|joueurs}.',
     /** Bouton de la fiche d'un joueur. */
     redonnerCode: 'Nouveau code secret pour {pseudo}',
+    statistiques: {
+      titre: 'Statistiques',
+      jours: '{n} jours',
+      /** Sous un grand nombre. */
+      venus: '{n|joueur venu|joueurs venus}',
+      gagnes: '{n|niveau gagné|niveaux gagnés}',
+      parJeu: 'Joueurs dans chaque jeu',
+      bloques: 'Où les joueurs bloquent',
+      personne: 'Personne n’est bloqué pour l’instant.',
+      niveau: 'Niveau {n}',
+      mondeNiveau: 'Monde {monde}, niveau {n}',
+      rate: '{n} sur {total} {n|l’a|l’ont} raté {fois} fois ou plus',
+      pasGagne: '{n} {n|ne l’a|ne l’ont} pas encore gagné',
+    },
     codeTemporaireAide: 'À donner à {pseudo} en main propre. Montré une seule fois.',
   },
 });

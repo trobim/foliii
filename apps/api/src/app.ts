@@ -18,6 +18,7 @@ import { guard } from './routes/guard.ts';
 import { steam } from './routes/steam.ts';
 import { tricycle } from './routes/tricycle.ts';
 import { machine } from './routes/machine.ts';
+import { parties } from './routes/parties.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -84,6 +85,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/tricycle', tricycle);
   app.route('/steam', steam);
   app.route('/machine', machine);
+  app.route('/parties', parties);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).

@@ -1,6 +1,6 @@
 # 0015 : Popcorn Steam
 
-Date : 26 décembre 2026. Décidé avec Fabio, sur images. Niveaux sans fin, carte et trois mondes à l'essai, rien en ligne.
+Date : 26 décembre 2026. Décidé avec Fabio, sur images. En ligne avec son accord le même jour.
 
 ## Le jeu
 
@@ -23,7 +23,3 @@ Popcorn, en inventeur, défend son usine à popcorn contre une très longue colo
 - Page des jeux : à partir de sept jeux, quatre cartes par rangée sur un écran couché, pour tout voir sans défiler (`tools/steam/portail.py` coupe la scène).
 - Images : `tools/steam/decouper.py`, planches dans les fichiers du projet (`popcorn-steam/planches`).
 - Liens d'essai : `/steam/?robot` joue tout seul, `/steam/?rouages=200` remplit la poche, `/steam/?niveau=7` ouvre un niveau, `/steam/?carte=12` montre la carte plus loin. Aucun ne sauvegarde.
-
-## Pas encore fait
-
-L'accord de Fabio sur la scène de la page des jeux, puis la mise en ligne.

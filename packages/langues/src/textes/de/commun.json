@@ -220,5 +220,16 @@
   "Viens jouer à Foliii avec nous, sur téléphone, tablette ou ordinateur !": "Komm und spiel Foliii mit uns, auf Handy, Tablet oder Computer!",
   "Ton invitation marche une seule fois, pendant {jours} jours.": "Deine Einladung gilt einmal, {jours} Tage lang.",
   "Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».": "Klicke auf das Installieren-Symbol am Ende der Adressleiste, dann auf „Installieren“.",
-  "{n} rouages en poche": "{n} Zahnräder in der Tasche"
+  "{n} rouages en poche": "{n} Zahnräder in der Tasche",
+  "Statistiques": "Statistik",
+  "{n} jours": "{n} Tage",
+  "{n|joueur venu|joueurs venus}": "{n|Spieler war da|Spieler waren da}",
+  "{n|niveau gagné|niveaux gagnés}": "{n|Level geschafft|Level geschafft}",
+  "Joueurs dans chaque jeu": "Spieler in jedem Spiel",
+  "Où les joueurs bloquent": "Wo Spieler hängen bleiben",
+  "Personne n’est bloqué pour l’instant.": "Im Moment hängt niemand fest.",
+  "Monde {monde}, niveau {n}": "Welt {monde}, Level {n}",
+  "Niveau {n}": "Level {n}",
+  "{n} sur {total} {n|l’a|l’ont} raté {fois} fois ou plus": "{n} von {total} {n|ist|sind} {fois} Mal oder öfter gescheitert",
+  "{n} {n|ne l’a|ne l’ont} pas encore gagné": "{n} {n|hat|haben} es noch nicht geschafft"
 }

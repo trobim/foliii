@@ -5,6 +5,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
@@ -26,6 +27,7 @@ const niveauEssai = nombreEssai('niveau') || Number(essai.has('robot') || essai.
 const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'steam');
 const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
   : null;
@@ -79,6 +81,11 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     avant = n;
     nombre.textContent = String(n);
     poche.setAttribute('aria-label', MOTS.poche(n));
+  },
+  gagne(p) {
+    if (niveauEssai || carteEssai) return;
+    compte.noter(numero, prix(p));
+    carnet.noter(numero, true);
   },
   fini,
 });
@@ -205,6 +212,7 @@ function expliquer(reste: (typeof LECONS)[number][number][]): void {
 function fini(p: Partie): void {
   const n = prix(p);
   if (!n) {
+    if (!niveauEssai && !carteEssai) carnet.noter(numero, false);
     sons.perdu();
     ouvrir(
       `${image('citrouille', 'vedette')}<h2>${MOTS.miam}</h2><p>${MOTS.miamTexte}</p>`,
@@ -217,9 +225,6 @@ function fini(p: Partie): void {
     return;
   }
   sons.gagne();
-  if (!niveauEssai && !carteEssai) {
-    compte.noter(numero, n);
-  }
   ouvrir(
     `<div class="moisson" role="img" aria-label="${MOTS.sur(n, 3)}">${[1, 2, 3]
       .map((k) => image(k > n ? 'prix-vide' : 'prix'))

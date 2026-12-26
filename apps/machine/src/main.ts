@@ -5,6 +5,7 @@ import {
   icone,
   montrerVolumes,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { Indices } from './cadeau';
 import { HTML_CLASSEMENT, montrerClassement } from './classement';
 import { Compte } from './compte';
@@ -89,6 +90,7 @@ async function chargerOuReessayer(): Promise<Images> {
 let partie: Partie | null = null;
 let niveau = 0;
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'machine');
 const indices = new Indices(stockage, compte.joueurId);
 /** Les liens d'essai n'enregistrent rien : ils comptent dans leur coin, avec trois indices. */
 const horsCompte = robot || essai > 0;
@@ -271,11 +273,15 @@ function ouvrirNiveau(n: number): void {
     rate: (c) => {
       humeur('triste');
       dire(CAUSES[c]);
+      if (!horsCompte) carnet.noter(n, false);
     },
     gagne: () => {
       humeur('joie');
       if (horsCompte) finisEssai = Math.max(finisEssai, n);
-      else compte.noter(n);
+      else {
+        compte.noter(n);
+        carnet.noter(n, true);
+      }
       setTimeout(() => partie === celle && celle.lance && gagner(), 1500);
     },
   }));

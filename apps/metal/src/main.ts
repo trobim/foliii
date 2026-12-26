@@ -82,6 +82,7 @@ import {
   montrerVolumes,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import {
   DifficulteMetalSchema,
   NIVEAUX_METAL,
@@ -156,6 +157,7 @@ const leFetch: typeof fetch = (quoi, o) =>
     ? Promise.reject(new TypeError('essai'))
     : fetch(quoi, o);
 const parties = new Parties(stockage, leFetch, Date.now);
+const carnet = new CarnetParties(stockage, leFetch, 'metal');
 /** La partie choisie, celle que le jeu fait avancer. */
 let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
@@ -790,6 +792,8 @@ let mission = false;
 let arret = 0;
 
 function pas(c: Commande): void {
+  // Une image lente fait plusieurs pas d'un coup : la fin d'un niveau ne se compte qu'une fois.
+  if (!demo && monde.phase !== 'jeu') return;
   avancer(monde, demo || essai.has('robot') ? robot(monde) : c);
   peintre.avancer(monde);
   if (demo) {
@@ -804,6 +808,7 @@ function pas(c: Commande): void {
     else if (e.type === 'aie' || (e.type === 'explosion' && e.rayon > 40)) arret = 2;
   }
   if (monde.phase === 'jeu') return;
+  if (!BROUILLON) carnet.noter(niveauVu, monde.phase === 'gagne');
   if (monde.phase === 'gagne') {
     const avant = partie();
     butin = !BROUILLON && avant !== null && !bossBattu(avant, niveauVu);

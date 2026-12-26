@@ -4524,6 +4524,94 @@ body,
   object-fit: contain;
 }
 
+.stats-totaux {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-2);
+  margin: 0;
+}
+
+.stats-totaux > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: var(--espace-2);
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  text-align: center;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.stats-totaux dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.stats-jeux {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.stats-jeux li {
+  display: grid;
+  grid-template-columns: 32px 1fr 2ch;
+  gap: var(--espace-2);
+  align-items: center;
+  font-size: var(--texte-normal);
+}
+
+.stats-jeux img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.stats-barre {
+  height: 16px;
+  overflow: hidden;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
+}
+
+.stats-barre > span {
+  display: block;
+  height: 100%;
+  background: var(--couleur-principal);
+  border-radius: inherit;
+}
+
+.stats-bloque {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-2) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.stats-bloque img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.stats-bloque strong,
+.stats-bloque .admin-date {
+  display: block;
+}
+
+.stats-bloque .admin-date {
+  font-size: var(--texte-petit);
+}
+
 .admin-champ {
   display: flex;
   flex-direction: column;
