@@ -243,6 +243,20 @@ export const ListeAvisSchema = z.object({
 });
 export type ListeAvis = z.infer<typeof ListeAvisSchema>;
 
+/** `GET /api/admin/joueurs` : les comptes, les plus récents d'abord. */
+export const ListeJoueursSchema = z.object({
+  joueurs: z.array(
+    JoueurSchema.extend({
+      creeLe: Horodatage,
+      /** Dernière sauvegarde dans un jeu ; null : aucune. */
+      vuLe: Horodatage.nullable(),
+      /** Niveaux gagnés par id de jeu, comme dans `LigneChampionsSchema`. */
+      niveaux: z.record(z.string(), z.number().int().min(0)),
+    }),
+  ),
+});
+export type ListeJoueurs = z.infer<typeof ListeJoueursSchema>;
+
 /** `POST /api/admin/joueurs/:pseudo/code-secret` : code temporaire à donner au joueur. */
 export const CodeTemporaireSchema = z.object({ codeTemporaire: CodeSecretSchema });
 export type CodeTemporaire = z.infer<typeof CodeTemporaireSchema>;

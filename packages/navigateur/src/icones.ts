@@ -13,6 +13,8 @@ export const TRAITS = {
   copains: '<path d="M4 20v-6h5V8h6v4h5v8zM9 14v6M15 12v8"/>',
   avis: '<path d="M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7L7.5 20v-3.5H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 10.8h.01M12 10.8h.01M16 10.8h.01"/>',
   compte: '<circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+  joueurs:
+    '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0M15.5 5.4a3.4 3.4 0 0 1 0 6.2M17.6 14a6.2 6.2 0 0 1 3.6 5.5"/>',
   cadenas: '<path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   sortir: '<path d="M13.5 4H6v16h7.5M10.5 12h10M16.8 8.2l3.8 3.8-3.8 3.8"/>',
   secousses: '<path d="M8.5 5h7v14h-7zM4.8 8.5v7M19.2 8.5v7"/>',

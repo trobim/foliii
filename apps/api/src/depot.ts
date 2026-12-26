@@ -47,6 +47,8 @@ export interface Depot {
   /** Ajoute l'avis si le joueur en a envoyé moins de `maxParJour` en 24 h (atomique). */
   ajouterAvis(joueurId: string, avis: Avis, maxParJour: number): Promise<boolean>;
 
+  /** Les comptes les plus récents, pour l'administration (200 au plus). */
+  listerJoueurs(): Promise<JoueurVuLigne[]>;
   creerInvitation(invitation: NouvelleInvitation): Promise<void>;
   listerInvitations(): Promise<InvitationLigne[]>;
   listerAvis(): Promise<AvisLigne[]>;
@@ -332,6 +334,9 @@ export type OuvrirLigne = {
 };
 
 export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
+
+/** `vuLe` : dernière sauvegarde dans un jeu, rien d'autre n'est noté ; null : aucune. ISO 8601. */
+export type JoueurVuLigne = JoueurLigne & { creeLe: string; vuLe: string | null };
 
 /** `sessionsDepuis` (ms) : jetons d'accès émis avant refusés ; null : aucun refus. */
 export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null };
