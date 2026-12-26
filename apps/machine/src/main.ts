@@ -81,11 +81,16 @@ function montrerCarte(): void {
   $('#jeu').hidden = true;
   const chemin = $('#chemin');
   chemin.style.backgroundImage = `url(${adresse('carte')})`;
-  chemin.innerHTML = ETAPES.map(([x, y], i) => {
+  chemin.innerHTML = ETAPES.map((_, i) => {
     const etat = i < finis ? 'fait' : i === finis ? 'courant' : 'ferme';
     const popcorn = etat === 'fait' ? `<img src="${adresse('popcorn')}" alt="" />` : '';
-    return `<button type="button" class="etape ${etat}" data-niveau="${i + 1}" style="left:${x}%;top:${y}%" aria-label="${MOTS.niveau} ${i + 1}"${etat === 'ferme' ? ' disabled' : ''}>${popcorn}<span>${i + 1}</span></button>`;
+    return `<button type="button" class="etape ${etat}" data-niveau="${i + 1}" aria-label="${MOTS.niveau} ${i + 1}"${etat === 'ferme' ? ' disabled' : ''}>${popcorn}<span>${i + 1}</span></button>`;
   }).join('');
+  // Le site interdit les styles écrits dans le HTML : les places se donnent d'ici.
+  chemin.querySelectorAll<HTMLElement>('.etape').forEach((e, i) => {
+    const [x, y] = ETAPES[i]!;
+    Object.assign(e.style, { left: `${x}%`, top: `${y}%` });
+  });
   const ici = ETAPES[Math.min(finis, ETAPES.length - 1)]!;
   // Le cochon attend sur l'herbe, du côté où il y a de la place ; tout en haut, dans la
   // neige, un peu plus bas que l'étape pour laisser les boutons des coins libres.
@@ -93,10 +98,11 @@ function montrerCarte(): void {
     finis >= ETAPES.length - 1
       ? ['74%', '18%']
       : [`calc(${ici[0]}% + ${ici[0] > 50 ? -1 : 1} * 1.32 * var(--rond))`, `${ici[1]}%`];
-  chemin.insertAdjacentHTML(
-    'beforeend',
-    `<img class="marcheur" src="${adresse('joie')}" alt="" style="left:${gauche};top:${haut}" />`,
-  );
+  const marcheur = new Image();
+  marcheur.className = 'marcheur';
+  marcheur.src = adresse('joie');
+  Object.assign(marcheur.style, { left: gauche, top: haut });
+  chemin.append(marcheur);
   const carte = $('#carte');
   carte.hidden = false;
   carte.scrollTop = (chemin.offsetHeight * ici[1]) / 100 - carte.clientHeight / 2;
