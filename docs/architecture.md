@@ -6,6 +6,7 @@ Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
          ──► Vercel : Popcorn Pop sous /pop/ (apps/pop, fichiers statiques ; progression, loto et classement via /api/pop)
          ──► Vercel : Popcorn Guard sous /guard/ (apps/guard, fichiers statiques ; progression et classement via /api/guard)
          ──► Vercel : Popcorn Tricycle sous /tricycle/ (apps/tricycle, fichiers statiques ; progression et classement via /api/tricycle)
+         ──► Vercel : Popcorn Machine sous /machine/ (apps/machine, fichiers statiques ; progression et classement via /api/machine)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
     ├──► Supabase Auth : connexion (pseudo + code d'invitation)            ▲

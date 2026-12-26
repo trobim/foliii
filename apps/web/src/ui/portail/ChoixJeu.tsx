@@ -21,6 +21,8 @@ import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
 import guardCarre from '../images/jeu-guard-carre.webp';
 import guardLarge from '../images/jeu-guard-large.webp';
+import machineCarre from '../images/jeu-machine-carre.webp';
+import machineLarge from '../images/jeu-machine-large.webp';
 import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
@@ -45,6 +47,7 @@ const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
   pop: { carre: popCarre, large: popLarge },
   guard: { carre: guardCarre, large: guardLarge },
   tricycle: { carre: tricycleCarre, large: tricycleLarge },
+  machine: { carre: machineCarre, large: machineLarge },
 };
 
 /** Même condition que dans portail.css : pas assez de hauteur pour des scènes carrées. */

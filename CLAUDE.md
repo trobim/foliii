@@ -4,7 +4,7 @@ Lis ce fichier en entier avant toute tâche.
 
 ## Le jeu en 5 lignes
 
-**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`. **Popcorn Tricycle** (livrer du popcorn) sur `/tricycle/`. Chaque jeu ne charge que ses fichiers.
+**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`, **Popcorn Tricycle** (livrer du popcorn) sur `/tricycle/`, **Popcorn Machine** (casse-têtes de lumière et de chute) sur `/machine/`. Chaque jeu ne charge que ses fichiers.
 Popcorn Farm : jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
@@ -61,6 +61,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                                    |
 | guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                                            |
 | tricycle       | `apps/tricycle`, `tools/tricycle` (le jeu Popcorn Tricycle, voir `docs/decisions/0013-popcorn-tricycle.md`)                                                                                |
+| machine        | `apps/machine`, `tools/machine` (le jeu Popcorn Machine, voir `docs/decisions/0014-popcorn-machine.md`)                                                                                    |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                                       |
 | testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                                             |
 | chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                                               |

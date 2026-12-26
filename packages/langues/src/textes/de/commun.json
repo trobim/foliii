@@ -133,5 +133,6 @@
   "Menu": "Menü",
   "Nouveau !": "Neu!",
   "niveau {n}": "Level {n}",
-  "Caresser {nom}": "{nom} streicheln"
+  "Caresser {nom}": "{nom} streicheln",
+  "{n} {n|indice|indices} de plus": "{n} {n|Tipp|Tipps} mehr"
 }

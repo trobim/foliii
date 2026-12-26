@@ -11,6 +11,7 @@ import type {
   AvisLigne,
   ClassementLigne,
   Depot,
+  RangMachineLigne,
   RangTricycleLigne,
   RecordMetalLigne,
   JoueurLigne,
@@ -120,6 +121,8 @@ export class FauxDepot implements Depot {
   >();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcritureTricycle: (() => Promise<unknown>) | null = null;
+  /* Popcorn Machine : imite la fonction SQL de 20261226100000_machine.sql. */
+  machineJoueurs = new Map<string, RangMachineLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -408,6 +411,24 @@ export class FauxDepot implements Depot {
     return new Map(
       ids.flatMap((id) => {
         const l = this.tricycleJoueurs.get(id);
+        return l ? [[id, l] as const] : [];
+      }),
+    );
+  }
+  async enregistrerMachine(id: string, finis: number, lundi: string) {
+    const l = this.machineJoueurs.get(id) ?? { finis: 0, semaine: 0, lundi: null };
+    const neuf = {
+      finis: Math.max(l.finis, finis),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, finis - l.finis),
+      lundi,
+    };
+    this.machineJoueurs.set(id, neuf);
+    return neuf.finis;
+  }
+  async rangsMachineDe(ids: readonly string[]) {
+    return new Map(
+      ids.flatMap((id) => {
+        const l = this.machineJoueurs.get(id);
         return l ? [[id, l] as const] : [];
       }),
     );

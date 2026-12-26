@@ -82,6 +82,7 @@ describe('/api/champions', () => {
           pop: 0,
           guard: 0,
           tricycle: 0,
+          machine: 0,
         },
       },
     ]);
@@ -102,6 +103,7 @@ describe('/api/champions', () => {
         pop: 30,
         guard: 0,
         tricycle: 0,
+        machine: 0,
       },
     };
     await m.demander();
@@ -123,6 +125,7 @@ describe('/api/champions', () => {
             pop: 0,
             guard: 0,
             tricycle: 0,
+            machine: 0,
           },
         },
       ],
@@ -154,5 +157,12 @@ describe('/api/champions', () => {
     const { jeton } = m.zoe;
     await appeler(m.app, 'PUT', '/api/tricycle/progression', { jeton, corps: { progression } });
     expect((await m.lire())[0]?.niveaux.tricycle).toBe(3);
+  });
+
+  it('les casse-têtes de Popcorn Machine aussi', async () => {
+    const m = await deuxJoueurs();
+    const { jeton } = m.zoe;
+    await appeler(m.app, 'PUT', '/api/machine/progression', { jeton, corps: { finis: 4 } });
+    expect((await m.lire())[0]?.niveaux.machine).toBe(4);
   });
 });

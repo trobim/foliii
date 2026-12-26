@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffdf6b" />
+    <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
+    <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
+    <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <meta name="google" content="notranslate" />
+    <title>Popcorn Machine</title>
+  </head>
+  <body>
+    <section id="chargement">
+      <h1>Popcorn Machine</h1>
+      <p role="status">On allume la torche…</p>
+      <button id="recharger" class="large" type="button" hidden>Réessayer</button>
+    </section>
+    <main id="carte" hidden>
+      <div id="chemin"></div>
+    </main>
+    <main id="jeu" hidden>
+      <canvas id="toile" role="img" aria-label="Le plateau"></canvas>
+      <img class="champignons" alt="" />
+      <img id="cochon" alt="" />
+      <h1 id="numero"></h1>
+      <p id="mot" role="status"></p>
+      <button id="lancer" type="button"></button>
+      <button id="indice" type="button" aria-label="Indice" hidden></button>
+    </main>
+    <a id="retour" class="rond" href="/" aria-label="Retour" hidden></a>
+    <button id="roue" class="rond" type="button" aria-label="Menu" hidden></button>
+    <dialog id="fenetre" aria-label="Popcorn Machine"></dialog>
+    <script type="module" src="./src/depart.ts"></script>
+  </body>
+</html>

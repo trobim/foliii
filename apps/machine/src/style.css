@@ -1,0 +1,579 @@
+/* Popcorn Machine : dessin animé à l'encre, bois, ciel jaune et bleu. */
+:root {
+  --encre: #3a2012;
+  --creme: #fff8e4;
+  --bois: #c17c45;
+  --vert: #45a349;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--encre);
+  background: #ffdf6b;
+  -webkit-tap-highlight-color: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+a {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+  touch-action: manipulation;
+}
+:is(button, a):active {
+  translate: 0 2px;
+}
+:is(button, a, input):focus-visible {
+  outline: 4px solid #8fc4ff;
+  outline-offset: 2px;
+}
+#chargement {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 20px;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(circle, #fff6c9 0 18%, #ffdf6b 60%);
+}
+#chargement h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+
+/* La carte : un chemin peint qui remplit l'écran et défile. */
+#carte {
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+#carte::-webkit-scrollbar {
+  display: none;
+}
+#chemin {
+  --large: max(100vw, 100dvh * 1200 / 2150);
+  --rond: clamp(54px, var(--large) * 0.145, 104px);
+  position: relative;
+  left: calc((100vw - var(--large)) / 2);
+  width: var(--large);
+  background: 0 100% / 100% auto repeat-y;
+}
+.etape {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--rond);
+  height: calc(var(--rond) * 0.86);
+  padding: 0;
+  font-size: calc(var(--rond) * 0.4);
+  font-weight: 900;
+  background: #fff3d6;
+  border: 4px solid var(--encre);
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 #cfae7c,
+    0 6px 0 4px var(--encre);
+  transform: translate(-50%, -50%);
+}
+.etape.long {
+  font-size: calc(var(--rond) * 0.32);
+}
+.etape img {
+  position: absolute;
+  top: -44%;
+  width: 82%;
+  pointer-events: none;
+}
+.etape.fait {
+  background: #ffc24a;
+}
+.etape.fait span {
+  transform: translateY(16%);
+}
+.etape.courant {
+  background: #ffd93d;
+}
+.etape.courant::before {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  content: '';
+  border-radius: 50%;
+  box-shadow: 0 0 26px 12px #fff3a0;
+  animation: bat 1.2s infinite alternate ease-in-out;
+}
+.etape.ferme {
+  color: #8d8272;
+  cursor: default;
+  background: #e6dcc8;
+}
+.marcheur {
+  position: absolute;
+  width: calc(var(--rond) * 1.5);
+  pointer-events: none;
+  transform: translate(-50%, -62%);
+}
+
+/* Le plateau : la toile peint le monde et le jeu, le cochon et les boutons sont par-dessus. */
+#jeu {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #ffdf6b;
+}
+.champignons,
+#cochon {
+  pointer-events: none;
+}
+.champignons {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: 8px;
+  width: clamp(84px, 21vmin, 170px);
+}
+[data-monde='cuisine'] .champignons,
+[data-monde='machine'] .champignons,
+[data-monde='glace'] .champignons {
+  display: none;
+}
+#cochon {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+}
+#cochon.joie {
+  animation: saute 0.42s infinite alternate ease-out;
+}
+@keyframes saute {
+  to {
+    translate: 0 -16px;
+  }
+}
+#toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#numero {
+  paint-order: stroke;
+  -webkit-text-stroke: 7px #fff8e4;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 56px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+@media (orientation: landscape) {
+  #numero {
+    left: max(84px, calc(env(safe-area-inset-left) + 72px));
+    transform: none;
+  }
+}
+.rond {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  color: #fff;
+  background: var(--bois);
+  border: 4px solid var(--encre);
+  border-radius: 50%;
+  box-shadow: inset 0 -5px 0 rgb(58 32 18 / 0.25);
+}
+#retour {
+  left: max(12px, env(safe-area-inset-left));
+}
+#roue {
+  right: max(12px, env(safe-area-inset-right));
+}
+.icone,
+.roue {
+  width: 28px;
+  height: 28px;
+}
+.roue {
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+#mot {
+  position: absolute;
+  z-index: 1;
+  min-height: 52px;
+  padding: 6px 14px;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  background: var(--creme);
+  border: 4px solid var(--encre);
+  border-radius: 18px;
+  transform: translateX(-50%);
+}
+#mot:empty {
+  display: none;
+}
+#lancer {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  background: var(--vert);
+  border: 4px solid var(--encre);
+  border-radius: 50%;
+  box-shadow: inset 0 -7px 0 rgb(20 60 20 / 0.3);
+  transform: translate(-50%, -50%);
+}
+#lancer .icone {
+  width: 58%;
+  height: 58%;
+}
+#lancer.retour {
+  background: var(--bois);
+}
+#lancer.pret::after {
+  position: absolute;
+  inset: -12px;
+  content: '';
+  border-radius: 50%;
+  box-shadow: 0 0 24px 10px #fff3a0;
+  animation: bat 0.8s infinite alternate ease-in-out;
+}
+@keyframes bat {
+  from {
+    opacity: 0;
+  }
+}
+.large {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 28px;
+  color: var(--encre);
+  background: #ffd98a;
+  border: 4px solid var(--encre);
+  border-radius: 999px;
+  box-shadow: inset 0 -5px 0 rgb(58 32 18 / 0.2);
+}
+.large.fort {
+  color: #fff;
+  background: var(--vert);
+}
+dialog {
+  position: fixed;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 16px);
+  padding: 12px 20px 18px;
+  overflow: auto;
+  scrollbar-width: none;
+  color: inherit;
+  text-align: center;
+  background: var(--creme);
+  border: 5px solid var(--encre);
+  border-radius: 26px;
+  box-shadow: 0 14px 40px rgb(30 50 90 / 0.4);
+}
+dialog::backdrop {
+  background: rgb(30 50 90 / 0.4);
+}
+dialog h2 {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 56px;
+}
+dialog .rond {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.boutons > * {
+  flex: 1 1 170px;
+}
+.reglage {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+}
+.reglage span {
+  width: 84px;
+  text-align: left;
+}
+.reglage input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: #2f7f38;
+}
+[role='switch'] {
+  flex: none;
+  width: 60px;
+  height: 44px;
+  padding: 7px 0;
+  background: none;
+}
+[role='switch'] i {
+  display: block;
+  height: 30px;
+  background: radial-gradient(circle at 15px 15px, #fff 11px, transparent 12px) #a59680;
+  border-radius: 15px;
+}
+[role='switch'][aria-checked='true'] i {
+  background: radial-gradient(circle at calc(100% - 15px) 15px, #fff 11px, transparent 12px) #2f7f38;
+}
+.demo {
+  display: block;
+  width: min(100%, 350px);
+  margin: 0 auto;
+}
+.fete {
+  display: block;
+  width: 150px;
+  margin: -14px auto -10px;
+}
+/* L'indice : une ampoule, avec ce qu'il en reste. Elle prend la place des champignons. */
+#indice {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  background: var(--creme);
+  border: 4px solid var(--encre);
+  border-radius: 50%;
+  box-shadow: inset 0 -5px 0 rgb(58 32 18 / 0.15);
+  transform: translate(-50%, -50%);
+}
+#indice b {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-width: 28px;
+  padding: 0 5px;
+  font-size: 0.9rem;
+  line-height: 24px;
+  color: #fff;
+  background: var(--vert);
+  border: 2px solid var(--encre);
+  border-radius: 14px;
+}
+#indice svg {
+  width: 40px;
+  height: 40px;
+}
+:is(#indice, .ampoule) svg {
+  stroke: var(--encre);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.aide .champignons {
+  display: none;
+}
+.ampoule svg {
+  width: 110px;
+}
+
+/* Le classement : des boîtes de popcorn rayées pour le podium, puis la liste. */
+dialog .avant {
+  right: auto;
+  left: 12px;
+}
+#classement ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.onglets {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.onglets button {
+  flex: 0 1 150px;
+  min-height: 48px;
+  font-weight: 900;
+  background: #f1e2bf;
+  border: 3px solid var(--encre);
+  border-radius: 999px;
+}
+.onglets [aria-pressed='true'] {
+  color: #fff;
+  background: var(--vert);
+}
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 120px));
+  gap: 6px;
+  align-items: end;
+  justify-content: center;
+  min-height: min(230px, 48dvh);
+  margin-top: 10px !important;
+}
+.podium li {
+  --boite: 58px;
+  display: grid;
+  order: 1;
+  justify-items: center;
+}
+/* Le premier au milieu, sur la plus haute boîte. */
+.podium li:nth-child(1) {
+  --boite: 84px;
+  order: 2;
+}
+.podium li:nth-child(3) {
+  --boite: 42px;
+  order: 3;
+}
+.podium .tete {
+  width: 84%;
+  height: min(76px, 17dvh);
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+#classement .pseudo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#classement .total {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 900;
+}
+.total img {
+  height: 22px;
+}
+.podium .rang {
+  display: grid;
+  order: 9;
+  place-items: center;
+  width: 100%;
+  height: var(--boite);
+  background: repeating-linear-gradient(90deg, #d8433c 0 12.5%, #fff6e6 0 25%);
+  border: 3px solid var(--encre);
+  border-radius: 6px 6px 10px 10px;
+}
+.podium .rang b {
+  width: 1.8em;
+  line-height: 1.8em;
+  background: var(--creme);
+  border-radius: 50%;
+}
+.podium .moi .pseudo {
+  padding: 0 10px;
+}
+#classement .moi .pseudo {
+  background: #ffd93d;
+  border-radius: 999px;
+}
+.suite {
+  max-height: 156px;
+  margin-top: 10px !important;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.suite li {
+  display: grid;
+  grid-template-columns: 30px 46px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  height: 48px;
+  padding: 0 14px;
+  margin-bottom: 4px;
+  text-align: left;
+  background: #f7ebcd;
+  border-radius: 16px;
+}
+#classement .suite .moi {
+  background: #ffd93d;
+}
+.suite .tete {
+  width: 46px;
+  height: 42px;
+  object-fit: contain;
+}
+.astuce {
+  margin-top: 10px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+/* Téléphone couché : le podium à gauche, la liste à droite. */
+@media (max-height: 560px) and (orientation: landscape) {
+  dialog:has(#classement) {
+    width: min(680px, calc(100vw - 24px));
+  }
+  #classement {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    column-gap: 14px;
+    align-items: end;
+  }
+  .onglets,
+  .astuce {
+    grid-column: 1 / -1;
+  }
+  .podium {
+    min-height: 0;
+  }
+  .podium li:nth-child(1) {
+    --boite: 62px;
+  }
+  .podium li:nth-child(2) {
+    --boite: 42px;
+  }
+  .podium li:nth-child(3) {
+    --boite: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}

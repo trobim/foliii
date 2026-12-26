@@ -21,11 +21,14 @@ import paquetFerme from '../images/cadeau/ferme.webp';
 import paquetOuvert from '../images/cadeau/ouvert.webp';
 
 const T = TEXTES_CADEAU_JOUR;
-const IMAGES = import.meta.glob<string>('../images/cadeau/{arme,pop,guard,tricycle}-*.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const IMAGES = import.meta.glob<string>(
+  '../images/cadeau/{arme,pop,guard,tricycle,machine}-*.webp',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 const image = (nom: string) => IMAGES[`../images/cadeau/${nom}.webp`] ?? '';
 
 /** Le ruban se défait au moins ce temps, même si le serveur répond tout de suite. */
@@ -33,7 +36,7 @@ const RUBAN_MS = 700;
 
 /** Ce que donne un cadeau, jeu par jeu. */
 function Contenu({ numero }: { numero: number }) {
-  const { farm, metal, pop, guard, tricycle } = cadeauNumero(numero);
+  const { farm, metal, pop, guard, tricycle, machine } = cadeauNumero(numero);
   const parts: Record<JeuId, { dessins: ReactNode; texte: string }> = {
     farm: {
       dessins: (
@@ -62,6 +65,10 @@ function Contenu({ numero }: { numero: number }) {
     tricycle: {
       dessins: <img src={image('tricycle-popcorn')} alt="" />,
       texte: remplir(T.popcorns, { n: tricycle.popcorns }),
+    },
+    machine: {
+      dessins: <img src={image('machine-indice')} alt="" />,
+      texte: remplir(T.indices, { n: machine.indices }),
     },
   };
   return (

@@ -133,5 +133,6 @@
   "Menu": "Menu",
   "Nouveau !": "Novo!",
   "niveau {n}": "nível {n}",
-  "Caresser {nom}": "Fazer festinhas a {nom}"
+  "Caresser {nom}": "Fazer festinhas a {nom}",
+  "{n} {n|indice|indices} de plus": "Mais {n} {n|dica|dicas}"
 }

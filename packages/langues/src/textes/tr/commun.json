@@ -133,5 +133,6 @@
   "Menu": "Menü",
   "Nouveau !": "Yeni!",
   "niveau {n}": "seviye {n}",
-  "Caresser {nom}": "{nom} okşa"
+  "Caresser {nom}": "{nom} okşa",
+  "{n} {n|indice|indices} de plus": "{n} ipucu daha"
 }

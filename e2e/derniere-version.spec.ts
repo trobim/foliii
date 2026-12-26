@@ -24,7 +24,7 @@ async function publier(page: Page, adresse: string) {
 const revenir = (page: Page) =>
   page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-for (const adresse of ['/', '/farm/', '/metal/', '/pop/', '/guard/', '/tricycle/']) {
+for (const adresse of ['/', '/farm/', '/metal/', '/pop/', '/guard/', '/tricycle/', '/machine/']) {
   test(`@fumee ${adresse} se recharge une seule fois quand une version sort`, async ({ page }) => {
     const compteur = await publier(page, adresse);
     await page.goto(adresse);
