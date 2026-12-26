@@ -466,7 +466,13 @@ function arreter(): void {
 }
 // La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
 const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+/** À la première ouverture debout, on demande seulement de tourner ; « Changer de jeu » vient après. */
+function entrer(): void {
+  if (!debout.matches) $('#tourner a').hidden = false;
+}
+entrer();
 debout.addEventListener('change', () => {
+  entrer();
   if (fenetre.open) {
     fenetre.close();
     poser();

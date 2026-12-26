@@ -110,3 +110,24 @@ test('Popcorn Cannon : tout vient du compte, le cadeau, et le classement des cop
   await expect(page.locator('#podium .total')).toHaveText(['36', '27', '21']);
   await bouton(page, 'Fermer').click();
 });
+
+test('Popcorn Cannon : téléphone debout, « Changer de jeu » seulement après avoir vu le jeu', async ({
+  page,
+}) => {
+  const debout = { width: 360, height: 780 };
+  const couche = { width: 780, height: 360 };
+  const sortie = page.locator('#tourner a');
+  await page.setViewportSize(debout);
+  await page.goto('/cannon/?niveau=1');
+  await page.waitForFunction(() => 'popcornCannon' in window);
+  await expect(page.locator('#tourner p')).toBeVisible();
+  await expect(sortie).toBeHidden();
+  await page.screenshot({ path: 'test-results/cannon-tourner-debut.png' });
+  await page.setViewportSize(couche);
+  await expect(bouton(page, 'OK')).toBeVisible();
+  await page.setViewportSize(debout);
+  await expect(sortie).toBeVisible();
+  await page.screenshot({ path: 'test-results/cannon-tourner-apres.png' });
+  await sortie.click();
+  await expect(page).toHaveURL(/\/$/);
+});
