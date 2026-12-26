@@ -7,6 +7,7 @@ import { creerDepotSupabase } from './depotSupabase.ts';
 import { admin } from './routes/admin.ts';
 import { amis, cadeaux } from './routes/amis.ts';
 import { avis } from './routes/avis.ts';
+import { lettres } from './routes/lettres.ts';
 import { champions } from './routes/champions.ts';
 import { cadeauJour } from './routes/cadeauJour.ts';
 import { compte } from './routes/compte.ts';
@@ -70,6 +71,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/compte', compte);
   app.route('/ferme', ferme);
   app.route('/avis', avis);
+  app.route('/lettres', lettres);
   app.route('/admin', admin);
   app.route('/amis', amis);
   app.route('/cadeaux', cadeaux);

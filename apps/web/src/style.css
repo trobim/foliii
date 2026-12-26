@@ -4368,30 +4368,18 @@ body,
 }
 
 .admin-avis {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--espace-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
   padding: var(--espace-3);
   background: var(--couleur-creme-fonce);
   border: 2px solid var(--couleur-blanc);
   border-radius: var(--rayon-2);
 }
 
-.admin-avis.lu {
-  background: var(--couleur-cache);
-}
-
 .admin-humeur {
   width: 44px;
   height: 44px;
-}
-
-.admin-avis-corps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
 }
 
 .admin-avis-tete {
@@ -4429,10 +4417,97 @@ body,
   border-radius: var(--rayon-rond);
 }
 
-.admin-lu {
-  flex: none;
-  min-width: 72px;
-  min-height: var(--toucher-min);
+.admin-avis-tete .admin-date {
+  margin-left: auto;
+}
+
+.admin-avis-boutons {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.admin-avis-boutons .admin-fait {
+  flex: 0 1 112px;
+}
+
+/* Une ligne de choix (à qui, combien, quels avis) : des pastilles, une seule prise. */
+.admin-choix {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-choix > .bouton {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--espace-1) var(--espace-2);
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  color: inherit;
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.admin-choix > .bouton[aria-pressed='true'] {
+  background: var(--couleur-choisi-fond);
+  box-shadow: inset 0 -3px 0 var(--couleur-choisi-bord);
+}
+
+.admin-objets .admin-choix {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.admin-objets .bouton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  border-radius: 18px;
+}
+
+.admin-objets img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.admin-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+/* Une bulle : l'avis du joueur à gauche, le mot de l'admin en vert à droite. */
+.lettre-bulle {
+  margin: 0 28px 0 0;
+  padding: 10px 16px;
+  font-size: var(--texte-normal);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  background: var(--couleur-creme-fonce);
+  border-radius: 20px;
+}
+
+.lettre-admin {
+  margin: 0 0 0 28px;
+  background: #e4f3c8;
+}
+
+.lettre-mot {
+  margin: 0;
+  text-align: center;
+}
+
+.lettre-qui {
+  display: block;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
 }
 
 /* ---------- J5 : les copains (boîte aux lettres, carte Copains, Offrir, visite) ---------- */

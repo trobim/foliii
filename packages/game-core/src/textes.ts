@@ -9,6 +9,7 @@ import {
   TEXTES_CULTURES,
   TEXTES_CACHE_CACHE,
   TEXTES_CADEAU_JOUR,
+  TEXTES_LETTRES,
   TEXTES_MAISON,
   TEXTES_MARCHE,
   TEXTES_MONDES,
@@ -55,6 +56,8 @@ function modeleDe(message: Message): string {
       return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
     case 'cadeauJour':
       return TEXTES_CADEAU_JOUR[message.cle];
+    case 'lettres':
+      return TEXTES_LETTRES[message.cle];
     case 'cacheCache':
       return parChemin(TEXTES_CACHE_CACHE, message.cle);
     case 'placement':

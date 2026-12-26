@@ -339,9 +339,11 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   const serveur = await fauxServeur(page);
   await dejaConnecte(page);
   await page.goto('/');
-  const bouton = page.getByRole('button', { name: 'Ton avis', exact: true });
+  const bouton = page.getByRole('button', { name: 'Messages', exact: true });
   await page.screenshot({ path: 'test-results/avis-bouton.png' });
   await bouton.click();
+  const donner = page.getByRole('button', { name: 'Donner ton avis' });
+  await donner.click();
   const carte = page.getByRole('dialog', { name: 'Ton avis' });
   await carte.getByRole('radio', { name: 'J’adore' }).click();
   await carte.getByRole('button', { name: 'Popcorn Pop' }).click();
@@ -371,6 +373,7 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
 
   // Le jeu est facultatif : un second appui l'enlève, et l'avis vaut pour tout Foliii.
   await bouton.click();
+  await donner.click();
   await carte.getByRole('radio', { name: 'Bug' }).click();
   const metal = carte.getByRole('button', { name: 'Popcorn Metal' });
   await metal.click();
@@ -379,11 +382,73 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   await merci.getByRole('button', { name: 'OK', exact: true }).click();
   expect(serveur.avis[1]).toEqual({ humeur: 'bug', texte: '', ecran: 'accueil' });
 
-  // Échap referme aussi.
+  // Échap revient au menu, puis le referme.
   await bouton.click();
+  await donner.click();
   await expect(carte).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(carte).toBeHidden();
+  await expect(donner).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(donner).toBeHidden();
+  await expect(bouton).toBeFocused();
+});
+
+test('messages : la réponse et le cadeau de l’admin, puis le cadeau arrive à la ferme @fumee', async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await fauxServeur(page);
+  const creeLe = new Date().toISOString();
+  const lettre = { de: 'Trobim', creeLe, lue: false, avis: null, cadeau: null };
+  const lues: string[] = [];
+  await page.route('**/api/lettres**', (r) =>
+    r.fulfill({
+      json: {
+        lettres: [
+          { ...lettre, id: 3, texte: 'Bravo !', cadeau: { quoi: 'pieces', nombre: 200 } },
+          {
+            ...lettre,
+            id: 2,
+            texte: 'Réparé !',
+            avis: { humeur: 'bug', texte: 'Le nid clignote' },
+          },
+          { ...lettre, id: 1, texte: '', lue: true, cadeau: { quoi: 'indices', nombre: 2 } },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/lettres/*/lue', (r) => {
+    lues.push(new URL(r.request().url()).pathname);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Messages, 2 nouveaux' }).click();
+  const fenetre = page.getByRole('dialog');
+  await expect(fenetre.getByRole('listitem')).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.screenshot({ path: 'test-results/messages.png' });
+  const axe = await new AxeBuilder({ page }).include('.fenetre-messages').analyze();
+  expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+
+  await fenetre.getByRole('button', { name: /^Réponse/ }).click();
+  await expect(fenetre).toContainText('Le nid clignote');
+  await expect(fenetre).toContainText('Réparé !');
+  await page.screenshot({ path: 'test-results/messages-reponse.png' });
+  await fenetre.getByRole('button', { name: 'OK' }).click();
+  await fenetre.getByRole('button', { name: /^Cadeau.*Nouveau/ }).click();
+  await expect(fenetre).toContainText('200 pièces');
+  await page.screenshot({ path: 'test-results/messages-cadeau.png' });
+  await fenetre.getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('button', { name: 'Messages', exact: true })).toBeFocused();
+  expect(lues).toEqual(['/api/lettres/2/lue', '/api/lettres/3/lue']);
+  // Les indices sont notés pour Popcorn Machine.
+  const notes = await page.evaluate(() => localStorage.getItem('foliii.lettres.v1'));
+  expect(JSON.parse(notes!).indices).toEqual([[1, 2]]);
+
+  await entrerDansLaFerme(page);
+  await expect(page.getByText('Un cadeau pour toi : 200 pièces !')).toBeVisible();
 });
 
 test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @fumee', async ({
@@ -391,10 +456,16 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
 }) => {
   await fauxServeur(page);
   const LINA = '0b9f5a52-2f0e-4a55-9d0c-3f4b8a1c2d3e';
+  const cadeaux: unknown[] = [];
   await page.route('**/api/admin/**', (r) => {
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (chemin.includes('/avis/')) return r.fulfill({ json: { ok: true } });
+    if (chemin.endsWith('/cadeaux')) {
+      cadeaux.push(r.request().postDataJSON());
+      return r.fulfill({ status: 201, json: { joueurs: 1 } });
+    }
     if (r.request().method() === 'POST')
       return r.fulfill({ status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } });
     const maintenant = new Date().toISOString();
@@ -415,6 +486,8 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
             ecran: 'machine',
             version: null,
             lu: false,
+            fait: false,
+            reponse: null,
             creeLe: maintenant,
           },
         ],
@@ -447,6 +520,22 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   const axe = await new AxeBuilder({ page }).include('[data-testid=admin]').analyze();
   expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
 
+  // Lui offrir 200 pièces.
+  await fiche.getByRole('button', { name: 'Offrir un cadeau' }).click();
+  await outils.getByRole('button', { name: '200' }).click();
+  await outils.getByRole('textbox', { name: 'Un petit mot' }).fill('Bon anniversaire !');
+  await outils.getByRole('button', { name: 'Envoyer à Lina' }).click();
+  await expect(outils.getByText('C’est parti ! 1 joueur.')).toBeVisible();
+  expect(cadeaux).toEqual([
+    {
+      envoi: expect.any(String),
+      joueurId: LINA,
+      texte: 'Bon anniversaire !',
+      cadeau: { quoi: 'pieces', nombre: 200 },
+    },
+  ]);
+  await outils.getByRole('button', { name: 'Retour' }).click();
+
   // Inviter : un code tout neuf.
   await outils.getByRole('button', { name: 'Retour' }).click();
   await outils.getByRole('button', { name: 'Inviter' }).click();
@@ -460,6 +549,12 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   if (!(await avis.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
   await avis.click();
   await expect(outils.getByText('Trop bien')).toBeVisible();
+  await outils.getByRole('button', { name: 'Répondre' }).click();
+  await outils.getByRole('textbox', { name: 'Ta réponse' }).fill('Merci Lina !');
+  await outils.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(outils.getByTestId('admin-avis')).toContainText('Ta réponse');
+  await outils.getByRole('button', { name: 'Fait', exact: true }).click();
+  await expect(outils.getByText('Aucun avis ici.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(outils).toBeHidden();
   await expect(menu).toBeFocused();

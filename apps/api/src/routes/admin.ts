@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
-import { COMPTE } from '@foliii/content';
+import { COMPTE, OBJETS_CADEAU } from '@foliii/content';
 import {
   clePseudo,
+  EnvoyerCadeauSchema,
+  RepondreAvisSchema,
+  type CadeauEnvoye,
   type CodeTemporaire,
   type InvitationCreee,
   type ListeAvis,
@@ -11,7 +14,7 @@ import {
 } from '@foliii/protocol';
 import { emailTechnique } from '../auth.ts';
 import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
-import { erreur, exigerAdmin, exigerJoueur, type Env } from '../contexte.ts';
+import { erreur, exigerAdmin, exigerJoueur, idLigne, lireJson, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
 import { lireNiveauxGagnes } from '../niveaux.ts';
 
@@ -80,14 +83,40 @@ admin.get('/avis', async (c) => {
   return c.json(reponse, 200);
 });
 
-admin.post('/avis/:id/lu', async (c) => {
-  const brut = c.req.param('id');
-  const id = /^[1-9][0-9]{0,15}$/.test(brut) ? Number(brut) : null;
-  if (id === null || !(await c.get('deps').depot.marquerAvisLu(id))) {
+admin.post('/avis/:id/fait', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  if (id === null || !(await c.get('deps').depot.marquerAvisFait(id))) {
     return erreur(c, 'interne', 404);
   }
   const reponse: Ok = { ok: true };
   return c.json(reponse, 200);
+});
+
+/** La réponse à un avis : le joueur la lit sur la page des jeux. Une seule par avis. */
+admin.post('/avis/:id/reponse', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  const lu = RepondreAvisSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const { depot } = c.get('deps');
+  if (id === null || !(await depot.repondreAvis(c.get('joueur').id, id, lu.data.texte))) {
+    return erreur(c, 'interne', 404);
+  }
+  const reponse: Ok = { ok: true };
+  return c.json(reponse, 200);
+});
+
+/** Un cadeau pour un joueur, ou pour tous. */
+admin.post('/cadeaux', async (c) => {
+  const lu = EnvoyerCadeauSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const { cadeau } = lu.data;
+  if (cadeau.quoi === 'objet' && !OBJETS_CADEAU.some((o) => o.id === cadeau.objet)) {
+    return erreur(c, 'interne', 400);
+  }
+  const joueurs = await c.get('deps').depot.envoyerCadeau(c.get('joueur').id, lu.data);
+  if (joueurs === 0) return erreur(c, 'interne', 404);
+  const reponse: CadeauEnvoye = { joueurs };
+  return c.json(reponse, 201);
 });
 
 /**

@@ -9,7 +9,9 @@ import {
   ErreurSchema,
   FermeServeurSchema,
   InvitationCreeeSchema,
+  CadeauEnvoyeSchema,
   ListeAvisSchema,
+  ListeLettresSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
   MoiSchema,
@@ -28,7 +30,10 @@ import {
   type EntrerReponse,
   type FermeServeur,
   type InvitationCreee,
+  type CadeauEnvoye,
+  type EnvoyerCadeau,
   type ListeAvis,
+  type ListeLettres,
   type ListeInvitations,
   type ListeJoueurs,
   type Moi,
@@ -232,11 +237,34 @@ export function creerApi(options: OptionsApi) {
       appel({ methode: 'GET', chemin: '/admin/joueurs', auth: true }, ListeJoueursSchema),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
-    marquerLu: (id: string | number): Promise<Reponse<Ok>> =>
+    repondreAvis: (id: string | number, texte: string): Promise<Reponse<Ok>> =>
       appel(
-        { methode: 'POST', chemin: `/admin/avis/${encodeURIComponent(String(id))}/lu`, auth: true },
+        {
+          methode: 'POST',
+          chemin: `/admin/avis/${encodeURIComponent(String(id))}/reponse`,
+          corps: { texte },
+          auth: true,
+        },
         OkSchema,
       ),
+    avisFait: (id: string | number): Promise<Reponse<Ok>> =>
+      appel(
+        {
+          methode: 'POST',
+          chemin: `/admin/avis/${encodeURIComponent(String(id))}/fait`,
+          auth: true,
+        },
+        OkSchema,
+      ),
+    envoyerCadeau: (cadeau: EnvoyerCadeau): Promise<Reponse<CadeauEnvoye>> =>
+      appel(
+        { methode: 'POST', chemin: '/admin/cadeaux', corps: cadeau, auth: true },
+        CadeauEnvoyeSchema,
+      ),
+    listerLettres: (): Promise<Reponse<ListeLettres>> =>
+      appel({ methode: 'GET', chemin: '/lettres', auth: true }, ListeLettresSchema),
+    lettreLue: (id: number): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: `/lettres/${id}/lue`, auth: true }, OkSchema),
     redonnerCode: (pseudo: string): Promise<Reponse<CodeTemporaire>> =>
       appel(
         {

@@ -758,6 +758,77 @@
   }
 }
 
+/* « Messages » : le nombre de lettres pas encore lues, sur le bouton. */
+.portail-messages {
+  position: relative;
+}
+
+.portail-pastille {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  line-height: 24px;
+  color: var(--couleur-blanc);
+  text-align: center;
+  background: var(--couleur-nouveau);
+  border-radius: var(--rayon-rond);
+}
+
+.fenetre-messages {
+  width: min(100%, 440px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.messages-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.message-ligne {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 64px;
+  padding: var(--espace-1) var(--espace-4);
+  text-align: left;
+}
+
+.message-dessin {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.message-nom {
+  flex: 1;
+}
+
+.message-date {
+  display: block;
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+}
+
+.message-nouveau {
+  padding: 2px 12px;
+  font-size: var(--texte-petit);
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  border-radius: var(--rayon-rond);
+}
+
 .cadeau-fenetre {
   width: min(100%, 440px);
   max-height: 100%;
@@ -970,6 +1041,22 @@
   .cadeau-dessins > * {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Un cadeau de l'admin : une seule part, sur toute la largeur. */
+.fenetre-messages .cadeau-parts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-height: 559px) {
+  .fenetre-messages {
+    gap: var(--espace-1);
+    padding-block: var(--espace-2);
+  }
+
+  .fenetre-messages .cadeau-paquet {
+    height: 44px;
   }
 }
 

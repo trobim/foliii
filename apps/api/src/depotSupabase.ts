@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { DIFFICULTES_METAL, HumeurSchema } from '@foliii/protocol';
+import { DIFFICULTES_METAL, HumeurSchema, type Lettre } from '@foliii/protocol';
 import type {
   AmitieLigne,
   AvisLigne,
@@ -36,6 +36,10 @@ const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x }
 /** Instant renvoyé par la base → ISO 8601 en UTC (`…Z`). */
 const iso = (x: string) => new Date(x).toISOString();
 const isoOuNull = (x: string | null) => (x ? iso(x) : null);
+
+/** Une ligne jointe : PostgREST la rend seule ou dans un tableau, selon la clé étrangère. */
+const jointe = <T>(x: unknown): T | null =>
+  ((Array.isArray(x) ? x[0] : x) as T | undefined) ?? null;
 
 /** Une erreur de la base, sans les données de la ligne (rien de personnel dans les journaux). */
 function echec(quoi: string, error: { code?: string; message?: string }): never {
@@ -556,7 +560,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerAvis() {
       const { data, error } = await db
         .from('avis')
-        .select('id, joueur_id, humeur, texte, ecran, version, lu, cree_le')
+        .select('id, joueur_id, humeur, texte, ecran, version, lu, fait, cree_le, lettres (texte)')
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('avis', error);
@@ -570,13 +574,90 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         ecran: (l.ecran as string | null) ?? null,
         version: (l.version as string | null) ?? null,
         lu: l.lu as boolean,
+        fait: l.fait as boolean,
+        reponse: jointe<{ texte: string }>(l.lettres)?.texte ?? null,
         creeLe: iso(l.cree_le as string),
       }));
     },
 
-    async marquerAvisLu(id) {
-      const { data, error } = await db.from('avis').update({ lu: true }).eq('id', id).select('id');
-      if (error) echec('marquer lu', error);
+    async marquerAvisFait(id) {
+      const { data, error } = await db
+        .from('avis')
+        .update({ lu: true, fait: true })
+        .eq('id', id)
+        .select('id');
+      if (error) echec('marquer fait', error);
+      return (data ?? []).length > 0;
+    },
+
+    /* ---------- Lettres de l'admin ---------- */
+
+    async repondreAvis(adminId, id, texte) {
+      const { data, error } = await db.rpc('repondre_avis', {
+        p_admin: adminId,
+        p_avis: id,
+        p_texte: texte,
+      });
+      if (error) echec('répondre à un avis', error);
+      return data === true;
+    },
+
+    async envoyerCadeau(adminId, { envoi, joueurId, texte, cadeau }) {
+      const { data, error } = await db.rpc('envoyer_cadeau', {
+        p_admin: adminId,
+        p_envoi: envoi,
+        p_joueur: joueurId,
+        p_texte: texte,
+        p_pieces: cadeau.quoi === 'pieces' ? cadeau.nombre : null,
+        p_indices: cadeau.quoi === 'indices' ? cadeau.nombre : null,
+        p_objet: cadeau.quoi === 'objet' ? cadeau.objet : null,
+      });
+      if (error) echec('envoyer un cadeau', error);
+      return Number(data);
+    },
+
+    async lettresDe(joueurId) {
+      const { data, error } = await db
+        .from('lettres')
+        .select(
+          'id, cree_par, texte, pieces, indices, objet, cree_le, lue_le, avis (humeur, texte)',
+        )
+        .eq('joueur_id', joueurId)
+        .order('id', { ascending: false })
+        .limit(BOITE_MAX);
+      if (error) echec('lettres', error);
+      const lignes = data ?? [];
+      const auteurs = lignes.map((l) => l.cree_par as string | null).filter((x) => x !== null);
+      const pseudos = await pseudosDe([...new Set(auteurs)]);
+      return lignes.map((l): Lettre => {
+        const avis = jointe<{ humeur: string; texte: string }>(l.avis);
+        return {
+          id: Number(l.id),
+          de: pseudos.get(l.cree_par as string) ?? null,
+          texte: l.texte as string,
+          creeLe: iso(l.cree_le as string),
+          lue: l.lue_le !== null,
+          avis: avis && { humeur: HumeurSchema.parse(avis.humeur), texte: avis.texte },
+          cadeau:
+            l.pieces !== null
+              ? { quoi: 'pieces', nombre: Number(l.pieces) }
+              : l.indices !== null
+                ? { quoi: 'indices', nombre: Number(l.indices) }
+                : l.objet !== null
+                  ? { quoi: 'objet', objet: l.objet as string }
+                  : null,
+        };
+      });
+    },
+
+    async marquerLettreLue(joueurId, id) {
+      const { data, error } = await db
+        .from('lettres')
+        .update({ lue_le: new Date().toISOString() })
+        .eq('id', id)
+        .eq('joueur_id', joueurId)
+        .select('id');
+      if (error) echec('lettre lue', error);
       return (data ?? []).length > 0;
     },
 

@@ -250,3 +250,4 @@ export {
 
 /* Cadeau du jour de la page des jeux. */
 export { recevoirCadeauxJour } from './cadeauJour';
+export { recevoirLettres, type CadeauFerme } from './lettres';

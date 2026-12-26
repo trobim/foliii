@@ -7,6 +7,7 @@ import {
   ListeAvisSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
+  ListeLettresSchema,
 } from '@foliii/protocol';
 import { AuthIndisponible } from './auth.ts';
 import { empreinte } from './codes.ts';
@@ -27,7 +28,9 @@ async function monde() {
     );
   const papa = await creer('Papa', 'FOND-ATEU-R234');
   const zoe = await creer('Zoe', 'JOUE-URSI-MPLE');
-  return { ...m, papa, zoe, jetonAdmin: papa.session.accessToken };
+  const lettres = async (jeton: string) =>
+    ListeLettresSchema.parse((await appeler(m.app, 'GET', '/api/lettres', { jeton })).corps);
+  return { ...m, papa, zoe, lettres, jetonAdmin: papa.session.accessToken };
 }
 
 describe('POST /api/avis', () => {
@@ -72,7 +75,9 @@ describe('administration', () => {
     ['GET', '/api/admin/invitations'],
     ['GET', '/api/admin/avis'],
     ['GET', '/api/admin/joueurs'],
-    ['POST', '/api/admin/avis/1/lu'],
+    ['POST', '/api/admin/avis/1/fait'],
+    ['POST', '/api/admin/avis/1/reponse'],
+    ['POST', '/api/admin/cadeaux'],
     ['POST', '/api/admin/joueurs/Papa/code-secret'],
   ])('%s %s : 403 pasAdmin pour un joueur simple, 401 sans jeton', async (methode, chemin) => {
     const m = await monde();
@@ -145,32 +150,99 @@ describe('administration', () => {
     ]);
   });
 
-  it('lit les avis et les marque lus', async () => {
+  it('répond à un avis une seule fois : le joueur lit la réponse, puis l’avis est fait', async () => {
     const m = await monde();
+    const jeton = m.zoe.session.accessToken;
+    const admin = (chemin: string, corps?: object) =>
+      appeler(m.app, 'POST', `/api/admin/avis/${chemin}`, { jeton: m.jetonAdmin, corps });
     await appeler(m.app, 'POST', '/api/avis', {
-      jeton: m.zoe.session.accessToken,
+      jeton,
       corps: { humeur: 'bug', texte: 'Le nid clignote' },
     });
-    const liste = async () =>
+    const avis = async () =>
       ListeAvisSchema.parse(
         (await appeler(m.app, 'GET', '/api/admin/avis', { jeton: m.jetonAdmin })).corps,
-      ).avis;
-    const [avis] = await liste();
-    expect(avis).toMatchObject({
-      pseudo: 'Zoe',
-      humeur: 'bug',
-      texte: 'Le nid clignote',
-      lu: false,
+      ).avis[0]!;
+    const { id, ...neuf } = await avis();
+    expect(neuf).toMatchObject({ pseudo: 'Zoe', humeur: 'bug', lu: false, fait: false });
+    expect(neuf.reponse).toBeNull();
+
+    expect((await admin(`${id}/reponse`, { texte: '  ' })).statut).toBe(400);
+    expect((await admin(`${id}/reponse`, { texte: 'Réparé !' })).corps).toEqual({ ok: true });
+    expect((await admin(`${id}/reponse`, { texte: 'Encore' })).statut).toBe(404);
+    expect(await avis()).toMatchObject({ lu: true, fait: false, reponse: 'Réparé !' });
+
+    const { lettres } = await m.lettres(jeton);
+    expect(lettres).toHaveLength(1);
+    expect(lettres[0]).toMatchObject({
+      de: 'Papa',
+      texte: 'Réparé !',
+      lue: false,
+      avis: { humeur: 'bug', texte: 'Le nid clignote' },
+      cadeau: null,
     });
-    const lu = await appeler(m.app, 'POST', `/api/admin/avis/${avis!.id}/lu`, {
-      jeton: m.jetonAdmin,
-    });
-    expect(lu.corps).toEqual({ ok: true });
-    expect((await liste())[0]!.lu).toBe(true);
-    for (const id of ['999', 'abc', '-1']) {
-      const r = await appeler(m.app, 'POST', `/api/admin/avis/${id}/lu`, { jeton: m.jetonAdmin });
-      expect(r.statut).toBe(404);
+
+    expect((await admin(`${id}/fait`)).corps).toEqual({ ok: true });
+    expect((await avis()).fait).toBe(true);
+    for (const faux of ['999', 'abc', '-1']) {
+      expect((await admin(`${faux}/fait`)).statut).toBe(404);
+      expect((await admin(`${faux}/reponse`, { texte: 'x' })).statut).toBe(404);
     }
+  });
+
+  it('offre un cadeau à un joueur ou à tous, une seule fois par envoi', async () => {
+    const m = await monde();
+    const jeton = m.zoe.session.accessToken;
+    const offrir = (corps: object) =>
+      appeler(m.app, 'POST', '/api/admin/cadeaux', { jeton: m.jetonAdmin, corps });
+    const pieces = {
+      envoi: crypto.randomUUID(),
+      joueurId: m.zoe.joueur.id,
+      texte: 'Bravo',
+      cadeau: { quoi: 'pieces', nombre: 200 },
+    };
+    // Réponse perdue, puis renvoyé : rien de plus.
+    for (let i = 0; i < 2; i += 1) {
+      const r = await offrir(pieces);
+      expect([r.statut, r.corps]).toEqual([201, { joueurs: 1 }]);
+    }
+    const objet = { quoi: 'objet', objet: 'tunnel' };
+    const tous = { envoi: crypto.randomUUID(), joueurId: null, texte: '', cadeau: objet };
+    expect((await offrir(tous)).corps).toEqual({ joueurs: 2 });
+    expect((await m.lettres(jeton)).lettres.map((l) => l.cadeau)).toEqual([objet, pieces.cadeau]);
+    expect((await m.lettres(m.jetonAdmin)).lettres).toHaveLength(1);
+
+    for (const cadeau of [
+      { quoi: 'pieces', nombre: 5000 },
+      { quoi: 'objet', objet: 'cabane' },
+      { quoi: 'lune' },
+    ])
+      expect((await offrir({ ...pieces, envoi: crypto.randomUUID(), cadeau })).statut).toBe(400);
+    const personne = { ...pieces, envoi: crypto.randomUUID(), joueurId: crypto.randomUUID() };
+    expect((await offrir(personne)).statut).toBe(404);
+  });
+
+  it('les lettres : 401 sans session, et chacun ne marque lues que les siennes', async () => {
+    const m = await monde();
+    const jeton = m.zoe.session.accessToken;
+    expect((await appeler(m.app, 'GET', '/api/lettres')).statut).toBe(401);
+    await appeler(m.app, 'POST', '/api/admin/cadeaux', {
+      jeton: m.jetonAdmin,
+      corps: {
+        envoi: crypto.randomUUID(),
+        joueurId: m.zoe.joueur.id,
+        texte: '',
+        cadeau: { quoi: 'indices', nombre: 2 },
+      },
+    });
+    const { id } = (await m.lettres(jeton)).lettres[0]!;
+    const lire = (j: string, n: unknown) =>
+      appeler(m.app, 'POST', `/api/lettres/${String(n)}/lue`, { jeton: j });
+    expect((await lire(m.jetonAdmin, id)).statut).toBe(404);
+    expect((await lire(jeton, 'abc')).statut).toBe(404);
+    expect((await m.lettres(jeton)).lettres[0]!.lue).toBe(false);
+    expect((await lire(jeton, id)).statut).toBe(200);
+    expect((await m.lettres(jeton)).lettres[0]!.lue).toBe(true);
   });
 
   it('redonne un code secret temporaire (8 caractères) qui permet d’entrer', async () => {

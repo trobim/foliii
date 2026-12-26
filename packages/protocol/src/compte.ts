@@ -237,6 +237,10 @@ export const ListeAvisSchema = z.object({
       ecran: z.string().nullable(),
       version: z.string().nullable(),
       lu: z.boolean(),
+      /** Plus rien à y faire (`POST /api/admin/avis/:id/fait` → `OkSchema`). */
+      fait: z.boolean(),
+      /** La réponse envoyée au joueur (une seule par avis). */
+      reponse: z.string().nullable(),
       creeLe: Horodatage,
     }),
   ),

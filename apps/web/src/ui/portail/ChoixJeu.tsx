@@ -4,6 +4,7 @@ import {
   JEUX,
   TEXTES,
   TEXTES_CHAMPIONS,
+  TEXTES_LETTRES,
   TEXTES_PORTAIL,
   type Jeu,
   type JeuId,
@@ -30,13 +31,14 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import tricycleCarre from '../images/jeu-tricycle-carre.webp';
 import tricycleLarge from '../images/jeu-tricycle-large.webp';
-import { AvisPortail } from './AvisPortail';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { Messages } from './Messages';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
+import { useLettres, type ApiLettres } from './useLettres';
 import { useNiveaux } from './useNiveaux';
 
 const T = TEXTES_PORTAIL;
@@ -125,14 +127,15 @@ interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo' | 'admin'> | null;
   api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'> &
-    ApiAdmin;
+    ApiAdmin &
+    ApiLettres;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
 
 /**
  * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
- * et des icônes : le cadeau s'il attend, l'avis, les champions, le menu. Les jeux défilent
+ * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
@@ -144,10 +147,13 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const niveaux = useNiveaux(api, stockage, joueur?.id ?? null);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
-  const [avis, setAvis] = useState(false);
+  /** Le menu « Messages » : les lettres de l'admin et l'avis. */
+  const [messages, setMessages] = useState(false);
+  const { lettres, marquerLue } = useLettres(api, stockage, joueur?.id ?? null);
+  const nouvelles = lettres.filter((l) => !l.lue).length;
   const bulle = useRef<HTMLButtonElement>(null);
-  const fermerAvis = () => {
-    flushSync(() => setAvis(false));
+  const fermerMessages = () => {
+    flushSync(() => setMessages(false));
     bulle.current?.focus();
   };
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
@@ -162,23 +168,22 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
     compte.current?.focus();
   };
   useEffect(() => {
-    if (!(compteOuvert || avis || admin) || depart) return;
+    if (!(compteOuvert || admin) || depart) return;
     const echap = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (avis) fermerAvis();
-      else if (admin) fermerAdmin();
+      if (admin) fermerAdmin();
       else fermerCompte();
     };
     document.addEventListener('keydown', echap);
     return () => document.removeEventListener('keydown', echap);
-  }, [compteOuvert, avis, admin, depart]);
+  }, [compteOuvert, admin, depart]);
 
   return (
     <>
       <main
         className="portail"
         data-testid="choix-jeu"
-        inert={course || compteOuvert || avis || admin}
+        inert={course || compteOuvert || messages || admin}
       >
         <Decor />
         <header className="portail-haut">
@@ -191,13 +196,22 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               <button
                 ref={bulle}
                 type="button"
-                className="bouton rond"
-                aria-label={TEXTES.compte.avis.titre}
+                className="bouton rond portail-messages"
+                aria-label={
+                  nouvelles > 0
+                    ? remplir(TEXTES_LETTRES.nouvelles, { n: nouvelles })
+                    : TEXTES_LETTRES.titre
+                }
                 aria-haspopup="dialog"
                 disabled={depart}
-                onClick={() => setAvis(true)}
+                onClick={() => setMessages(true)}
               >
                 <BulleAvis classe="portail-bulle" />
+                {nouvelles > 0 && (
+                  <span className="portail-pastille" aria-hidden="true">
+                    {nouvelles}
+                  </span>
+                )}
               </button>
               <button
                 ref={trophee}
@@ -288,7 +302,9 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
         </Dialogue>
       )}
       {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
-      {avis && joueur !== null && <AvisPortail api={api} onFermer={fermerAvis} />}
+      {messages && joueur !== null && (
+        <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />
+      )}
       {course && joueur !== null && (
         <Champions
           api={api}
