@@ -73,5 +73,16 @@
   "Améliorer": "Geliştir",
   "Mon équipe": "Takımım",
   "Champ de bataille": "Savaş alanı",
-  "Vent": "Rüzgâr"
+  "Vent": "Rüzgâr",
+  "Les scores arrivent…": "Puanlar geliyor…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Puanlar gelmiyor. Bağlantını kontrol et ve tekrar gel.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Burada meydan okumak için Popcorn Farm’da arkadaş ekle.",
+  "Gagne un niveau pour entrer dans le classement.": "Sıralamaya girmek için bir seviye kazan.",
+  "Personne devant toi. Garde ta place !": "Önünde kimse yok. Yerini koru!",
+  "Classement": "Sıralama",
+  "Semaine": "Hafta",
+  "Toujours": "Hep",
+  "Suite du classement": "Sıralamanın devamı",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "{pseudo} adlı oyuncuyu geçmek için {n} yıldız daha.",
+  "Des pièces pour ta base !": "Üssün için altınlar!"
 }

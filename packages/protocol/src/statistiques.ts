@@ -1,5 +1,6 @@
 /** Parties comptées par les jeux et statistiques de l'admin. */
 import { z } from 'zod';
+import { NIVEAUX_CANNON_MAX } from './cannon';
 import { NIVEAUX_GUARD_MAX } from './guard';
 import { NIVEAUX_MACHINE_MAX } from './machine';
 import { NiveauMetalSchema } from './metal';
@@ -8,7 +9,15 @@ import { NIVEAUX_STEAM_MAX } from './steam';
 import { NIVEAUX_TRICYCLE_MAX } from './tricycle';
 
 /** Les jeux où l'on gagne ou rate un niveau (pas la ferme). */
-export const JeuANiveauxSchema = z.enum(['metal', 'pop', 'guard', 'tricycle', 'machine', 'steam']);
+export const JeuANiveauxSchema = z.enum([
+  'metal',
+  'pop',
+  'guard',
+  'tricycle',
+  'machine',
+  'steam',
+  'cannon',
+]);
 export type JeuANiveaux = z.infer<typeof JeuANiveauxSchema>;
 
 export const PartieFinieSchema = z.object({
@@ -29,6 +38,7 @@ const NIVEAUX_MAX = {
   tricycle: NIVEAUX_TRICYCLE_MAX,
   machine: NIVEAUX_MACHINE_MAX,
   steam: NIVEAUX_STEAM_MAX,
+  cannon: NIVEAUX_CANNON_MAX,
 };
 /** Ce niveau existe : sinon n'importe quel mot arriverait sur l'écran de l'admin. */
 export const niveauExiste = (jeu: JeuANiveaux, niveau: string): boolean =>

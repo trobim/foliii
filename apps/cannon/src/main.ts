@@ -5,7 +5,10 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { t } from '@foliii/langues';
+import { prendreCadeau } from './cadeau';
+import { Classement } from './classement';
 import {
   dessinerAchats,
   dessinerBase,
@@ -46,6 +49,7 @@ const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 const tout = adresseEssai.has('tout');
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'cannon');
 let progression: Progression = compte.progression;
 if (essai || tout)
   progression = { ...progression, niveau: Math.max(essai ?? 33, progression.niveau), pieces: 3000 };
@@ -56,7 +60,7 @@ function changer(p: Progression): void {
 
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const ecrans = ['chargement', 'carte', 'base', 'jeu'] as const;
+const ecrans = ['chargement', 'carte', 'classement', 'base', 'jeu'] as const;
 let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
@@ -122,6 +126,7 @@ function dire(texte: string, duree = 1500): void {
       a.classList.remove('visible');
     }, duree);
 }
+let gain = 0;
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   etat: peindre,
   dire(quoi) {
@@ -132,6 +137,14 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     else dire(MOTS[quoi], quoi === 'atoi' ? 900 : 2200);
   },
   tire: () => dire(''),
+  sonne(p) {
+    const { numero } = p.niveau;
+    // Tout de suite : qui s'en va pendant la fête garde sa victoire.
+    const [apres, pieces] = noter(progression, numero, etoilesDe(p));
+    gain = pieces;
+    changer(apres);
+    if (!essai && !tout) carnet.noter(numero, p.gagnant === 0);
+  },
   fini,
 });
 scene.robot = adresseEssai.has('robot');
@@ -209,6 +222,7 @@ fenetre.addEventListener('cancel', (e) => {
 // --- La carte et la base --------------------------------------------------------------------------
 
 defiler($('#chemin'));
+defiler($('#suite'), 'y');
 // L'écran tourne, ou passe en plein écran : le niveau en cours reste en vue.
 new ResizeObserver(() => recentrer($('#chemin'))).observe($('#chemin'));
 const bourse = (): void => {
@@ -227,6 +241,27 @@ function voirCarte(): void {
   bourse();
   dessinerCarte($('#chemin'), progression, lancer);
   version.arrivee();
+  offrir();
+}
+/** Les pièces du cadeau du jour, une seule fois ; après le premier niveau, qui apprend à viser. */
+let relu = false;
+function offrir(): void {
+  if (!relu || fenetre.open || $('#carte').hidden || progression.niveau === 1) return;
+  const n = prendreCadeau(stockage, compte.joueurId);
+  if (!n) return;
+  changer({ ...progression, pieces: progression.pieces + n });
+  bourse();
+  sons.piece();
+  ouvrir(
+    `<img class="vedette" src="${adresse('heros/grand-popcorn-joie')}" alt="" />
+     <h2>${MOTS.cadeau}</h2><p>${MOTS.cadeauTexte}</p><p class="gain">+${n}${piece}</p>`,
+    [{ mot: MOTS.ok, gros: true, fait: fermer }],
+  );
+}
+const classement = new Classement($('#classement'));
+function voirClassement(): void {
+  montrer('classement');
+  void classement.montrer(() => compte.classement());
 }
 function voirBase(): void {
   quitterCombat();
@@ -318,8 +353,6 @@ function expliquer(reste: Carton[], apres: () => void): void {
 function fini(p: Partie): void {
   const { numero } = p.niveau;
   const n = etoilesDe(p);
-  const [apres, gain] = noter(progression, numero, n);
-  changer(apres);
   dire('');
   const rejouer: Bouton = { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(numero) };
   const base: Bouton = { mot: MOTS.base, icone: 'copains', fait: voirBase };
@@ -377,7 +410,22 @@ function pause(n: Niveau): void {
 }
 /** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
 function menu(): void {
-  ouvrir(`<h2>${MOTS.menu}</h2>${reglages()}`, [versJeux], fermer, true);
+  ouvrir(
+    `<h2>${MOTS.menu}</h2>${reglages()}`,
+    [
+      {
+        mot: MOTS.classement,
+        icone: 'copains',
+        fait: () => {
+          fermer();
+          voirClassement();
+        },
+      },
+      versJeux,
+    ],
+    fermer,
+    true,
+  );
 }
 brancherVolumes(fenetre, sons.volumes, (quoi, lache) => {
   sons.reveiller();
@@ -394,6 +442,7 @@ document.addEventListener('click', (e) => {
   if (fait === 'jouer') lancer(progression.niveau);
   else if (fait === 'carte') voirCarte();
   else if (fait === 'base') voirBase();
+  else if (fait === 'classement') voirClassement();
   else if (!niveau) menu();
   else if (scene.partie?.phase !== 'fini') pause(niveau);
 });
@@ -438,7 +487,11 @@ if (!essai && !tout) {
     } else if (!$('#base').hidden) peindreBase();
   };
   window.addEventListener('online', () => void compte.synchroniser());
-  void compte.synchroniser();
+  // Le compte d'abord : les pièces du cadeau s'ajoutent à ce qu'il a gagné ailleurs.
+  void compte.synchroniser().then(() => {
+    relu = true;
+    offrir();
+  });
 }
 
 if (essai) lancer(essai);

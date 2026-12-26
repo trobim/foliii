@@ -73,5 +73,16 @@
   "Améliorer": "Melhorar",
   "Mon équipe": "A minha equipa",
   "Champ de bataille": "Campo de batalha",
-  "Vent": "Vento"
+  "Vent": "Vento",
+  "Les scores arrivent…": "Os pontos estão a chegar…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Os pontos não chegam. Verifica a ligação e volta.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Junta amigos no Popcorn Farm para os desafiar aqui.",
+  "Gagne un niveau pour entrer dans le classement.": "Ganha um nível para entrar na classificação.",
+  "Personne devant toi. Garde ta place !": "Ninguém à tua frente. Guarda o teu lugar!",
+  "Classement": "Classificação",
+  "Semaine": "Semana",
+  "Toujours": "Sempre",
+  "Suite du classement": "Resto da classificação",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "Mais {n} {n|estrela|estrelas} para ultrapassar {pseudo}.",
+  "Des pièces pour ta base !": "Moedas para a tua base!"
 }

@@ -279,7 +279,8 @@
 .jeu-guard .jeu-bouton,
 .jeu-tricycle .jeu-bouton,
 .jeu-machine .jeu-bouton,
-.jeu-steam .jeu-bouton {
+.jeu-steam .jeu-bouton,
+.jeu-cannon .jeu-bouton {
   background: linear-gradient(180deg, #5f9228, var(--couleur-principal));
   box-shadow:
     inset 0 -5px 0 var(--couleur-principal-bord),

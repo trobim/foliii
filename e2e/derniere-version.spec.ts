@@ -33,6 +33,7 @@ for (const adresse of [
   '/tricycle/',
   '/machine/',
   '/steam/',
+  '/cannon/',
 ]) {
   test(`@fumee ${adresse} se recharge une seule fois quand une version sort`, async ({ page }) => {
     const compteur = await publier(page, adresse);

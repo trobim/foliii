@@ -8,7 +8,7 @@
  *   numéro reçu : un nouveau jeu ajoute sa colonne ici et lit `GET /api/cadeau-jour`.
  *
  * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop, Popcorn Guard, Popcorn Tricycle,
- * Popcorn Machine et Popcorn Steam : chaque jeu ne charge
+ * Popcorn Machine, Popcorn Steam et Popcorn Cannon : chaque jeu ne charge
  * que ses fichiers.
  */
 import { traduire } from '@foliii/langues';
@@ -55,12 +55,15 @@ export interface CadeauJour {
   machine: { indices: number };
   /** Popcorn Steam : des rouages en poche au départ du prochain niveau. */
   steam: { rouages: number };
+  /** Popcorn Cannon : des pièces pour la base. */
+  cannon: { pieces: number };
 }
 
 /**
  * Repères : les trois quêtes du jour rapportent 75 à 115 pièces, une arme ramassée dure 9 s,
  * un niveau de Popcorn Guard commence avec 4 popcorns, un niveau de Popcorn Tricycle avec 6 (la
- * carriole en porte 24, un cornet en prend 2), la première tour de Popcorn Steam coûte 6 rouages.
+ * carriole en porte 24, un cornet en prend 2), la première tour de Popcorn Steam coûte 6 rouages,
+ * une victoire de Popcorn Cannon rapporte environ 70 pièces.
  */
 export const CADEAUX_JOUR: readonly CadeauJour[] = [
   {
@@ -71,6 +74,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 4 },
     machine: { indices: 1 },
     steam: { rouages: 5 },
+    cannon: { pieces: 20 },
   },
   {
     farm: { pieces: 25 },
@@ -80,6 +84,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 5 },
     machine: { indices: 1 },
     steam: { rouages: 6 },
+    cannon: { pieces: 25 },
   },
   {
     farm: { pieces: 30 },
@@ -89,6 +94,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 6 },
     machine: { indices: 1 },
     steam: { rouages: 7 },
+    cannon: { pieces: 30 },
   },
   {
     farm: { pieces: 35 },
@@ -98,6 +104,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 8 },
     machine: { indices: 1 },
     steam: { rouages: 8 },
+    cannon: { pieces: 35 },
   },
   {
     farm: { pieces: 45 },
@@ -107,6 +114,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 10 },
     machine: { indices: 1 },
     steam: { rouages: 10 },
+    cannon: { pieces: 45 },
   },
   {
     farm: { pieces: 60 },
@@ -116,6 +124,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 12 },
     machine: { indices: 1 },
     steam: { rouages: 12 },
+    cannon: { pieces: 60 },
   },
   {
     farm: { pieces: 100, champignons: 1 },
@@ -125,6 +134,7 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     tricycle: { popcorns: 18 },
     machine: { indices: 1 },
     steam: { rouages: 20 },
+    cannon: { pieces: 100 },
   },
 ];
 

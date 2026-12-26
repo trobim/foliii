@@ -120,6 +120,16 @@ export const ACHATS: Readonly<Record<Amelioration, { image: NomImage; titre: str
     munitions: { image: 'obus/mortier', titre: 'Obus' },
   });
 
+export const RANGS = traduire({
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: 'Gagne un niveau pour entrer dans le classement.',
+  doubler: (n: number, pseudo: string): string =>
+    t('Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.', { n, pseudo }),
+  premier: 'Personne devant toi. Garde ta place !',
+});
+
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
 
 export const MOTS = traduire({
@@ -134,6 +144,9 @@ export const MOTS = traduire({
   perdu: 'Ta cloche a sonné…',
   revanche: 'Renforce ta base, et on y retourne.',
   tient: (n: number): string => t('Ta base tient à {n} %.', { n }),
+  cadeau: 'Cadeau du jour',
+  cadeauTexte: 'Des pièces pour ta base !',
+  classement: 'Classement',
   menu: 'Menu',
   base: 'Ma base',
   fermer: 'Fermer',

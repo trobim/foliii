@@ -84,6 +84,7 @@ describe('/api/champions', () => {
           tricycle: 0,
           machine: 0,
           steam: 0,
+          cannon: 0,
         },
       },
     ]);
@@ -106,6 +107,7 @@ describe('/api/champions', () => {
         tricycle: 0,
         machine: 0,
         steam: 0,
+        cannon: 0,
       },
     };
     await m.demander();
@@ -129,6 +131,7 @@ describe('/api/champions', () => {
             tricycle: 0,
             machine: 0,
             steam: 0,
+            cannon: 0,
           },
         },
       ],

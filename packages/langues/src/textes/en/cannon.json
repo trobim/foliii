@@ -73,5 +73,16 @@
   "Améliorer": "Upgrade",
   "Mon équipe": "My team",
   "Champ de bataille": "Battlefield",
-  "Vent": "Wind"
+  "Vent": "Wind",
+  "Les scores arrivent…": "Scores on their way…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "The scores won’t load. Check your connection and come back.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Add friends in Popcorn Farm to challenge them here.",
+  "Gagne un niveau pour entrer dans le classement.": "Win a level to join the ranking.",
+  "Personne devant toi. Garde ta place !": "Nobody ahead of you. Hold your place!",
+  "Classement": "Ranking",
+  "Semaine": "Week",
+  "Toujours": "All time",
+  "Suite du classement": "Rest of the ranking",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "{n} more {n|star|stars} to overtake {pseudo}.",
+  "Des pièces pour ta base !": "Coins for your base!"
 }

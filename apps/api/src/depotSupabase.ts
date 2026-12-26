@@ -38,6 +38,7 @@ const SAUVEGARDES = [
   'tricycle_joueurs',
   'machine_joueurs',
   'steam_joueurs',
+  'cannon_joueurs',
 ] as const;
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */

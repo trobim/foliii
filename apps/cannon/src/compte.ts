@@ -1,7 +1,9 @@
 import {
+  ClassementCannonSchema,
   EtatCannonSchema,
   ProgressionCannonSchema,
   fusionnerCannon,
+  type LigneClassementCannon,
   type ProgressionCannon,
 } from '@foliii/protocol';
 import { ServeurJoueur, type Reponse, type Stockage } from '@foliii/navigateur/compte';
@@ -106,6 +108,15 @@ export class Compte {
     });
     this.file = suite;
     return suite;
+  }
+
+  /** Moi et mes amis, une fois mes derniers niveaux partis ; null : injoignable. */
+  async classement(): Promise<LigneClassementCannon[] | null> {
+    await this.synchroniser(false);
+    const r = await this.serveur.appel('GET', 'classement');
+    return r?.statut === 200
+      ? (ClassementCannonSchema.safeParse(r.json).data?.lignes ?? null)
+      : null;
   }
 
   private recevoir(r: Reponse): boolean {

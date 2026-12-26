@@ -17,6 +17,7 @@ test('@fumee chaque page propose la même icône Foliii, installable', async ({ 
     '/tricycle/',
     '/machine/',
     '/steam/',
+    '/cannon/',
   ]) {
     const html = await (await request.get(page)).text();
     expect(html, page).toContain('rel="manifest" href="/manifest.webmanifest"');

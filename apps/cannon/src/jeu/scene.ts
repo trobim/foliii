@@ -57,6 +57,8 @@ export interface Retour {
   dire(quoi: 'atoi' | 'coince' | 'coinces' | 'gele' | 'touche' | 'repare'): void;
   /** Le joueur vient de tirer. */
   tire(): void;
+  /** La cloche sonne : le résultat est connu, la fête commence. */
+  sonne(p: Partie): void;
   fini(p: Partie): void;
 }
 interface Perso {
@@ -473,6 +475,7 @@ export class Scene {
         break;
       case 'cloche':
         this.finDans = 2.6;
+        this.retour.sonne(p);
         grains.eclats(f.x, f.y, MORCEAUX.cloche, 40, 170);
         this.secousse = 1.2;
         sons.cloche();

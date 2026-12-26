@@ -17,7 +17,7 @@ export const POINTS_METAL = { facile: 20, moyen: 30, difficile: 45 } as const;
  * autant à la ferme (niveau 10 vers 9 h, simulateur) que dans Popcorn Pop (100 à 150 niveaux,
  * estimation à vérifier). Popcorn Guard va au même rythme que Pop (deux à trois minutes par niveau,
  * à vérifier aussi), Popcorn Tricycle et Popcorn Machine comme eux. Un niveau de Popcorn Steam dure
- * trois minutes, le plus long des jeux sans fin : un point de plus. Popcorn Metal a peu de niveaux,
+ * trois minutes, le plus long des jeux sans fin : un point de plus ; un duel de Popcorn Cannon aussi. Popcorn Metal a peu de niveaux,
  * plus longs à gagner.
  */
 export const POINTS_CHAMPIONS: Readonly<Record<JeuId, number>> = {
@@ -28,6 +28,7 @@ export const POINTS_CHAMPIONS: Readonly<Record<JeuId, number>> = {
   tricycle: 2,
   machine: 2,
   steam: 3,
+  cannon: 3,
 };
 
 export const TEXTES_CHAMPIONS = traduire({

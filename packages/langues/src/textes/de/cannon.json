@@ -73,5 +73,16 @@
   "Améliorer": "Verbessern",
   "Mon équipe": "Mein Team",
   "Champ de bataille": "Schlachtfeld",
-  "Vent": "Wind"
+  "Vent": "Wind",
+  "Les scores arrivent…": "Die Punkte kommen…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Die Punkte kommen nicht an. Prüfe deine Verbindung und komm wieder.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Füge in Popcorn Farm Freunde hinzu, um sie hier herauszufordern.",
+  "Gagne un niveau pour entrer dans le classement.": "Gewinne ein Level, um in die Rangliste zu kommen.",
+  "Personne devant toi. Garde ta place !": "Niemand vor dir. Halte deinen Platz!",
+  "Classement": "Rangliste",
+  "Semaine": "Woche",
+  "Toujours": "Immer",
+  "Suite du classement": "Rest der Rangliste",
+  "Encore {n} {n|étoile|étoiles} pour doubler {pseudo}.": "Noch {n} {n|Stern|Sterne}, um {pseudo} zu überholen.",
+  "Des pièces pour ta base !": "Münzen für deine Basis!"
 }
