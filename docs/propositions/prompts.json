@@ -2,64 +2,47 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: a BALLISTICS duel between two homemade forts on both sides of a mountain. Guinea pigs against sneaky foxes. Spectacular, joyful, never scary: no blood, nobody hurt, no humans, no army uniforms, no skulls, no flags of countries. No brand names, no logos, no text, no letters, no numbers. Picture fills the frame to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "PC-base",
+   "id": "PD-heros",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png",
-    "rendus/PB3-base.png",
-    "obus.png"
+    "heros.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the same three stages of the fort, same animals, same meadow and sky. Change: the weapons become real, sturdy ballistic machines in copper, iron and wood with rivets, wheels and gears: left stage one small cannon; middle stage one cannon and one short fat mortar pointing up; right stage a huge three-barrel cannon, a mortar, and a rocket launcher rack with four slim white and green rockets. No spoon catapult, no slingshot. Beside each stage a tidy small pile of the shells from the third reference. The walls of the big stage are clearly thicker, in hay, wood and stone. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
+   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. The reference shows four guinea pig heroes. Redraw exactly these same four characters, same order, same clothes, same objects, large, full body from ears to feet, standing on two legs side by side on a plain pale blue background with space between them. ONLY these four characters: no fort, no landscape, no shells flying, no buttons."
   },
   {
-   "id": "PC-tunnel",
+   "id": "PD-carte",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png",
-    "rendus/PB3-tunnel.png",
-    "obus.png"
+    "carte-bout.png",
+    "heros.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the composition with the tall cut-open mountain and the long tunnel. Change: the raccoons become the foxes of the first reference, looking the wrong way up at the sky. The carrot becomes the orange steel DRILL SHELL with a spiral drill tip and green fins (third reference), sparks and stones flying, pointing right, coming out in front of the foxes' fort. The white dotted aiming line is short: five dots before the cannon mouth only; a thin smoke trail fills the tunnel. The three buttons show an iron cannonball, the drill shell, the green pod shell. No gem. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
+   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. A LEVEL MAP painted as one landscape seen from above at an angle, filling the whole picture. The reference is a small piece showing the wanted style, path and round stone spots; draw a complete new map. ONE single winding sandy path starts at the bottom left corner and ends at the top right corner, with exactly TEN round stone spots along it, evenly spaced. The lands melt into each other: flowery green meadow with a waterfall at the bottom left, snowy mountains with fir trees, a glowing volcano, a purple crystal canyon at the top right. Spots 1 and 2 are golden with three small gold stars above; Popcorn the guinea pig (white, blue-grey patches, saucepan helmet) stands on spot 3; the others are grey. Two very small fox forts of junk with purple roofs beside the path. NO cannon, NO big forts in the foreground, NO shells, NO buttons except one round back arrow top left."
   },
   {
-   "id": "PC-volcan",
+   "id": "PD-menu",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png",
-    "rendus/PB3-volcan.png",
-    "obus.png"
+    "heros.png",
+    "rendus/PC-B.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the volcano world at dusk and the composition. Change: the raccoons become the foxes of the first reference, one of them floats away safely under an open umbrella, smiling. Remove both rings of fire, the corn and all popcorn. Instead an aubergine-purple steel MORTAR SHELL with green fins (third reference) falls almost straight down onto the foxes' fort, nose down, with a very high steep smoke trail coming from the guinea pigs' fort over the volcano. The white dotted aiming line is short: five dots, pointing steeply up from the cannon. The three buttons show an iron cannonball, the purple mortar shell, the orange drill shell. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
+   "texte": "Hand-painted 2D cartoon in the art style of the reference pictures: clean dark-brown outlines, gouache shading, bright rich colours. TITLE SCREEN, landscape, spectacular low view. In the left half, large in the foreground, a platform of hay bales and planks with one big copper cannon with rivets that has just fired up to the right, with a big puff of white smoke at its mouth. Around the cannon, large and joyful: the four guinea pigs of the hero reference, each EXACTLY ONCE, never twice: Popcorn (white with blue-grey patches, no orange, saucepan helmet), Chocolat (dark brown with red-orange swirls, tool belt), Mimou (orange and cream, goggles, small flame tuft), Poupi (white with light brown patches, woolly hat, pale blue scarf). In the sky at the right flies one round dark iron cannonball with a white smoke trail. Far away at the right, small, behind a snowy mountain: the foxes' junk fort with purple roofs and two tiny worried foxes. Sunny valley, waterfall, distant lilac mountains. The top left and top middle of the sky are calm and empty. No buttons, no interface."
   },
   {
-   "id": "PC-heros",
+   "id": "PD-base",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png",
-    "vrai-popcorn.png",
-    "vrai-chocolat.png",
-    "obus.png"
+    "rendus/PC-base.png",
+    "heros.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. Character sheet on a plain pale blue background, FOUR guinea pigs standing on two legs side by side, same height, full body, well separated, nothing else. From left to right: (1) POPCORN, exactly the second reference (white, blue-grey patches, no orange), saucepan helmet, looking through a brass spyglass. (2) CHOCOLAT, exactly the third reference (dark brown and red-orange swirls), leather tool belt, big wrench, wooden plank under the arm. (3) MIMOU, orange and cream fur, goggles on the forehead, small flame-shaped tuft, holding a glowing red round shell. (4) POUPI, white with light brown patches, thick pale blue scarf, woolly hat, holding an icy blue shell covered with frost."
+   "texte": "EDIT the first picture. Keep the three forts, scenery, weapons and shell piles. Changes: the weapon with many thin barrels on the big fort becomes a wide old-fashioned cannon with exactly THREE fat copper barrels side by side, wheels and rivets. Animals: beside the small fort only Popcorn; beside the middle fort Popcorn and Chocolat; in front of the big fort the four guinea pigs of the hero reference, each EXACTLY ONCE, never twice: Popcorn (white with blue-grey patches, no orange, saucepan helmet), Chocolat (dark brown with red-orange swirls, tool belt), Mimou (orange and cream, goggles, small flame tuft), Poupi (white with light brown patches, woolly hat, pale blue scarf)."
   },
   {
-   "id": "PC-carte",
+   "id": "PD-tunnel",
    "ratio": "16:9",
    "references": [
-    "rendus/PC-B.png",
-    "vrai-popcorn.png"
+    "rendus/PC-tunnel.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.LEVEL MAP of the game, landscape. A winding sandy path with exactly nine round stone level spots goes from the bottom left to the top right through colourful painted lands melting into each other without borders: flowery meadow, snowy mountains, glowing volcano, purple crystal canyon. Small fox forts of junk stand near some spots, the guinea pigs' hay fort at the start. Popcorn with his saucepan helmet stands on the third spot; the first two spots carry small gold stars, the spots after are grey. Nothing covers the path. One round back button top left. No words, no numbers."
-  },
-  {
-   "id": "PC-menu",
-   "ratio": "16:9",
-   "references": [
-    "rendus/PC-B.png",
-    "vrai-popcorn.png",
-    "vrai-chocolat.png"
-   ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.TITLE SCREEN of the game, landscape, spectacular view: on the left in the foreground, on their hay fort, the four guinea pigs around the big copper cannon that has just fired (big puff of white smoke): Popcorn (white, blue-grey patches, saucepan helmet), Chocolat (dark brown and red-orange swirls), Mimou (orange and cream), Poupi (white, light brown patches, blue scarf). A dark iron cannonball flies toward us over the mountain; far away on the right the small fox fort of junk with worried foxes. The upper middle of the sky stays empty and calm for a title, and the lower right stays calm for buttons. No interface, no buttons, no words."
+   "texte": "EDIT the first picture. Keep everything, except: the brown guinea pig holds a round dark iron cannonball instead of a carrot; the white aiming dots are only five, all in the air just in front of the cannon mouth, none on the mountain; all the foxes look up at the sky to the left, not at the drill."
   }
  ]
 }
