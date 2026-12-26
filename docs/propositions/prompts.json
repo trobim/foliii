@@ -1,105 +1,33 @@
 {
- "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds. Guinea pigs stand on a checkered lawn of 5 rows and 9 columns and protect the hay of the barn on the LEFT against enemies who come from the RIGHT and move to the left. The FIRST reference is the real game today: keep exactly its look (hand painted cartoon, clean dark outlines, warm bright colours), its camera and its proportions. The TEAM sheet gives the guinea pigs (all face RIGHT): Popcorn is white with blue-grey patches and a red cape, Chocolat is dark brown with orange swirls and green vines, Mimou is orange and cream and breathes fire, Baby has puffy cheeks and spits seeds, Fluffy Giant is a huge long haired beige wall, corn plants in smiling pots pop popcorn. The ENEMIES sheet gives the enemies (all face LEFT): round robot vacuum with moustache, blue upright vacuum, sneaky fox with a sack, zombie carrots, carrot with a flowerpot helmet, giant carrot. Never scary, funny, no blood, no dark red splashes, no weapons, no humans. Absolutely NO text, NO letters, NO numbers, NO buttons, NO cards, NO interface, no frame: only the scene, filling the picture to its edges, landscape. Lively, spectacular, but every tile stays easy to read. ",
+ "contexte": "Sprite sheet for an original mobile game for 10 to 13 year-olds. Copy EXACTLY the drawing style of the reference sheets: hand painted cartoon, clean dark brown outlines of the same thickness, warm bright colours, soft shading. Six separate drawings on a perfectly flat pure magenta background (#FF00FF), arranged in a strict grid of 3 columns and 2 rows, each drawing big, complete, well apart from the others, far from the edges. No shadow on the ground, no text, no letters, no numbers, no frame, no magenta or purple in the drawings. Funny and cute, never scary. ",
  "rendus": [
   {
-   "id": "GV-M-foret",
-   "ratio": "16:9",
+   "id": "PG-S10-train",
+   "ratio": "3:2",
    "references": [
-    "pg-jeu.png",
     "pg-equipe.png",
-    "pg-ennemis.png"
+    "pg-ennemis.png",
+    "piquou.png"
    ],
-   "texte": "WORLD: autumn FOREST with a RIVER. Two of the nine columns, in the middle, are a gentle blue stream running from the top to the bottom of the board across all five rows. Guinea pigs can only stand on the water by sitting on big round lily pads: Baby and Chocolat each sit on one. Enemies cross by two wooden log bridges only (second and fourth rows). A fox wobbles on a log, a robot vacuum has fallen in the water and floats away downstream with a surprised face and bubbles. Barn on the left under orange and gold trees, mushrooms."
+   "texte": "Top row, left to right: 1) a cheerful small toy steam LOCOMOTIVE seen exactly from the side, driving to the LEFT, red and yellow, two wheels, a little puff of steam, compact, almost square. 2) one empty open toy WAGON seen exactly from the side, brown wood with a yellow stripe and two wheels, wide and low, empty. 3) a small round earth BURROW seen a little from above: a dark brown oval hole with a crumbly earth rim and two tufts of grass, wide and flat.\nBottom row, left to right: 4) a cute MOLE with small round glasses seen from the front, upper body only (cut flat at the waist), friendly, holding a big popcorn with both paws. 5) the same mole, upper body only, offended and dizzy, glasses crooked, little stars over the head. 6) a small HOT-AIR BALLOON whose balloon is a red and white striped popcorn bucket full of popcorn, with a basket underneath in which sits the cute round green cactus of the last reference (pink flower on its head, smiling face), waving."
   },
   {
-   "id": "GV-M-minuit",
-   "ratio": "16:9",
+   "id": "PG-S11-surprises",
+   "ratio": "3:2",
    "references": [
-    "pg-jeu.png",
     "pg-equipe.png",
     "pg-ennemis.png"
    ],
-   "texte": "WORLD: MIDNIGHT garden. Deep blue night, big moon. The right half of the board is hidden in soft purple-blue fog and darkness; only glowing eyes show there. Round paper LANTERNS and glowing mushrooms standing on a few tiles light warm golden circles around them, and inside each circle everything is clearly visible: a fox caught in the light, startled. Fireflies. Popcorn, Baby, Fluffy Giant and corn plants on the lit left side."
+   "texte": "Top row, left to right: 1) a GIFT BOX, turquoise with a big yellow ribbon, hanging under a small colourful striped PARACHUTE. 2) the same gift box alone, closed, no parachute. 3) the sneaky FOX of the reference but with shiny GOLDEN fur, running fast to the LEFT, with an overfull sack on its back out of which popcorn falls, cheeky grin.\nBottom row, left to right: 4) the long haired beige FLUFFY GIANT guinea pig of the reference curled up into a perfectly ROUND FLUFFY BALL, seen from the side, only the nose and two happy eyes peeping out of the fur. 5) one giant yellow round corn KERNEL about to pop, glowing orange cracks, with a determined little face, round. 6) a big BURST of popcorn: a round explosion made of white popcorn, yellow stars and little clouds."
   },
   {
-   "id": "GV-M-neige",
-   "ratio": "16:9",
+   "id": "PG-S12-pasteque",
+   "ratio": "3:2",
    "references": [
-    "pg-jeu.png",
     "pg-equipe.png",
     "pg-ennemis.png"
    ],
-   "texte": "WORLD: SNOW. Pink dawn sky, pines, snow on the red barn. Two of the five rows are shiny sheets of ICE and the enemies SLIDE on them very fast: a fox on its belly and a robot vacuum spinning round, speed lines. The other rows are soft snow. Popcorn wears a woolly hat, Chocolat a green scarf. A big snowball rolls to the right down one row and has picked up two zombie carrots, feet sticking out. A carrot snowman enemy."
-  },
-  {
-   "id": "GV-M-volcan",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "WORLD: VOLCANO. Friendly orange volcano smoking behind the garden, warm black rock and orange earth board. Three tiles of the board are cracked round vents: one is glowing and about to blow (little steam), one is shooting up a tall bright yellow-orange geyser that throws a zombie carrot and a robot vacuum high in the air, comically. Popcorn kernels lying near the heat pop into popcorn by themselves. Mimou happy in the heat, Baby fans itself. Barn on the left of dark stone and red wood."
-  },
-  {
-   "id": "GV-M-espace",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "WORLD: SPACE. The board is a floating garden platform with violet and turquoise tiles among stars, a ringed planet, a small red barn on the left with an antenna. Low gravity: enemies in round glass helmets float along slowly in the air, a zombie carrot upside down, a robot vacuum as a small flying saucer. Two glowing swirl PORTALS on the board, one blue one orange in two different rows: a fox is half out of the orange one, its tail still going into the blue one. The guinea pigs wear small glass bubble helmets, Popcorn with a cape."
-  },
-  {
-   "id": "GV-N-quilles",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "SPECIAL LEVEL: BOWLING. Sunny garden. No corn, no guinea pigs standing guard. On the left, Fluffy Giant, curled up into a giant round fluffy ball, is rolling fast to the right along the middle row and knocks over zombie carrots like bowling pins: they fly up in the air, spinning, with little stars. In another row a round hay bale bounces from a robot vacuum diagonally to a fox. Popcorn and Baby cheer at the left edge next to more round hay bales waiting in a line."
-  },
-  {
-   "id": "GV-N-train",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "SPECIAL LEVEL: THE LITTLE TRAIN. Sunny garden. Along the top of the board runs a small toy railway with a cheerful little red and yellow steam locomotive pulling open wagons; in each wagon sits one surprise: Baby, Mimou, a round hay bale, Fluffy Giant squeezed in and overflowing, Chocolat, a big gift box with a ribbon. A guinea pig, Popcorn, jumps out of a wagon in a curve down to a free tile that glows yellow. No corn plants. Enemies come from the right on several rows, and several guinea pigs are already placed."
-  },
-  {
-   "id": "GV-N-pasteque",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "SPECIAL LEVEL: PROTECT THE GIANT WATERMELON. Sunny garden. In the exact centre of the board sits one gigantic striped shiny watermelon with a small golden crown, sparkling, as large as two rows. Enemies come from BOTH sides, from a hedge on the left and from a hedge on the right, there is no barn. Guinea pigs stand in a ring all around the watermelon, some look left and some look right. A fox tries to lick the watermelon. Funny tension."
-  },
-  {
-   "id": "GV-N-taupes",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "SPECIAL LEVEL: HIDE AND SEEK. Sunny vegetable garden. The board tiles have a dozen round burrow holes with small earth rims. Zombie carrots, a fox with its sack and a robot vacuum pop their heads out of different holes for a second. Popcorn with the cape has just jumped on a carrot's head that goes back into its hole with stars, other heads look surprised; from one hole pops a cute mole with small glasses holding a big popcorn as a gift, friendly. Golden sparkles."
-  },
-  {
-   "id": "GV-S-surprises",
-   "ratio": "16:9",
-   "references": [
-    "pg-jeu.png",
-    "pg-equipe.png",
-    "pg-ennemis.png"
-   ],
-   "texte": "SURPRISES IN THE MIDDLE OF A LEVEL. Garden, a sudden funny STORM: strong wind blowing to the right with swirling leaves and popcorn, two zombie carrots and a robot vacuum are blown backwards and hold on to the hedge. In the sky a hot-air balloon shaped like a popcorn bucket, piloted by Piquou, a small kawaii green round cactus with a pink flower on its head, drops a big ribboned gift box by parachute above the board. In one row a golden fox runs away with a sack full of shiny golden popcorn leaking out. Fluffy Giant's long hair flies in the wind, Baby clings to it."
+   "texte": "Always the same gigantic round striped green WATERMELON with a small golden crown on top and a cute face on the front, same size and same position in each cell. Top row, left to right: 1) complete, proud and happy. 2) with ONE big bite missing on the right side showing the juicy pink-coral inside and black seeds, a bit surprised. 3) with THREE bites missing, worried.\nBottom row, left to right: 4) almost eaten, only a big slice with rind is left, crown askew, dizzy but still smiling. 5) a wooden round BOWLING-PIN style trophy: a golden round hay bale on a small wooden stand. 6) one triangular slice of watermelon with a cute smile."
   }
  ]
 }
