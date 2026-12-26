@@ -4127,7 +4127,7 @@ body,
     visibility: hidden;
   }
 
-  .admin-corps .admin-panneau,
+  .admin-corps[data-ecran] .admin-panneau,
   .admin-corps[data-ecran] .admin-accueil {
     display: block;
   }
@@ -4197,6 +4197,7 @@ body,
 .admin-joueur-nom {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-joueur-nom .admin-date {

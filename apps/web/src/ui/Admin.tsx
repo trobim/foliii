@@ -25,9 +25,9 @@ export type ApiAdmin = Pick<
   | 'redonnerCode'
 >;
 
-/** Date courte d'une ligne (jour et mois), lue dans le fuseau de l'appareil. */
-const dateCourte = (iso: string) =>
-  new Date(iso).toLocaleDateString(LOCALES[langue()], { day: 'numeric', month: 'short' });
+/** Date courte d'une ligne (jour et mois, année si on la demande), dans le fuseau de l'appareil. */
+const dateCourte = (iso: string, year?: 'numeric') =>
+  new Date(iso).toLocaleDateString(LOCALES[langue()], { day: 'numeric', month: 'short', year });
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -76,11 +76,15 @@ function Chargement() {
 /** Un code tout neuf, montré une seule fois, avec « Copier ». */
 function CodeNeuf({ code, aide, testId }: { code: string; aide: string; testId: string }) {
   const [copie, setCopie] = useState(false);
+  // Le bouton qui a créé le code peut avoir disparu : « Copier » prend la suite.
+  const bouton = useRef<HTMLButtonElement>(null);
+  useEffect(() => bouton.current?.focus(), []);
   return (
     <div className="admin-code" data-testid={testId}>
       <p className="admin-code-ligne">
         <code className="admin-code-texte">{code}</code>
         <button
+          ref={bouton}
           type="button"
           className="bouton dialogue-bouton secondaire admin-copier"
           onClick={() => void copier(code).then(setCopie)}
@@ -234,6 +238,8 @@ type JoueurVu = ListeJoueurs['joueurs'][number];
 interface PropsJoueurs {
   liste: JoueurVu[] | null;
   panne: ErreurCompte | null;
+  cherche: string;
+  onChercher: (texte: string) => void;
   onChoisir: (joueur: JoueurVu) => void;
   onInviter: () => void;
 }
@@ -245,8 +251,7 @@ function quandVu(j: JoueurVu): string {
   return quand.charAt(0).toLocaleUpperCase(LOCALES[langue()]) + quand.slice(1);
 }
 
-function Joueurs({ liste, panne, onChoisir, onInviter }: PropsJoueurs) {
-  const [cherche, setCherche] = useState('');
+function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: PropsJoueurs) {
   const trouves = liste?.filter((j) => clePseudo(j.pseudo).includes(clePseudo(cherche)));
   return (
     <div className="admin-section">
@@ -260,7 +265,7 @@ function Joueurs({ liste, panne, onChoisir, onInviter }: PropsJoueurs) {
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          onChange={(e) => setCherche(e.target.value)}
+          onChange={(e) => onChercher(e.target.value)}
         />
         <button
           type="button"
@@ -323,7 +328,7 @@ function FicheJoueur({ api, joueur }: { api: ApiAdmin; joueur: JoueurVu }) {
         <span className="admin-joueur-nom">
           {joueur.vuLe === null ? A.jamaisVu : remplir(A.vu, { quand: depuisQuand(joueur.vuLe) })}
           <span className="admin-date">
-            {remplir(A.depuis, { date: dateCourte(joueur.creeLe) })}
+            {remplir(A.depuis, { date: dateCourte(joueur.creeLe, 'numeric') })}
           </span>
         </span>
       </div>
@@ -336,17 +341,17 @@ function FicheJoueur({ api, joueur }: { api: ApiAdmin; joueur: JoueurVu }) {
           </li>
         ))}
       </ul>
-      {/* Le serveur refuse pour un compte admin. */}
-      {!joueur.admin && (
+      {/* Le serveur refuse pour un compte admin. Un seul code à la fois : un deuxième appui
+          annulerait celui qu'on vient de copier. */}
+      {!joueur.admin && !code && (
         <button
           type="button"
           className="bouton dialogue-bouton principal admin-principal"
-          aria-label={remplir(A.redonnerCode, { pseudo: joueur.pseudo })}
           disabled={envoi}
           aria-busy={envoi}
           onClick={() => void redonner()}
         >
-          {A.nouveauCode}
+          {remplir(A.redonnerCode, { pseudo: joueur.pseudo })}
         </button>
       )}
       <Erreur erreur={erreur} />
@@ -377,6 +382,8 @@ type EcranAdmin = 'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis';
 export function Admin({ api, onFermer }: Props) {
   const [ecran, setEcran] = useState<EcranAdmin>('accueil');
   const [choisi, setChoisi] = useState<JoueurVu | null>(null);
+  /** Gardé quand on revient d'une fiche. */
+  const [cherche, setCherche] = useState('');
   const [joueurs, setJoueurs] = useState<JoueurVu[] | null>(null);
   const [panneJoueurs, setPanneJoueurs] = useState<ErreurCompte | null>(null);
   const [avis, setAvis] = useState<AvisRecu[] | null>(null);
@@ -465,6 +472,8 @@ export function Admin({ api, onFermer }: Props) {
               <Joueurs
                 liste={joueurs}
                 panne={panneJoueurs}
+                cherche={cherche}
+                onChercher={setCherche}
                 onChoisir={(j) => {
                   setChoisi(j);
                   setEcran('joueur');

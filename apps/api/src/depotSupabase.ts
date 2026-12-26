@@ -14,6 +14,8 @@ import type {
 
 /** Nombre maximal de lignes rendues par les listes de l'administration. */
 const LISTE_MAX = 200;
+/** Joueurs lus à la fois dans les records de Popcorn Metal (moins de 50 niveaux chacun). */
+const LOT_METAL = 20;
 /** Cadeaux et émojis rendus au plus par la boîte aux lettres (les plus anciens cadeaux, les
  * émojis les plus récents). */
 const BOITE_MAX = 50;
@@ -183,12 +185,23 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async recordsMetalDe(ids) {
-      const { data, error } = await db
-        .from('metal_records')
-        .select('joueur_id, niveau, score, heros, difficulte')
-        .in('joueur_id', ids);
-      if (error) echec('records metal', error);
-      return (data ?? []).map((l) => ({
+      // Une ligne par niveau fini : par petits lots, pour rester sous les 1000 lignes d'une réponse.
+      const lots = Array.from({ length: Math.ceil(ids.length / LOT_METAL) }, (_, i) =>
+        ids.slice(i * LOT_METAL, (i + 1) * LOT_METAL),
+      );
+      const lectures = await Promise.all(
+        lots.map((lot) =>
+          db
+            .from('metal_records')
+            .select('joueur_id, niveau, score, heros, difficulte')
+            .in('joueur_id', lot),
+        ),
+      );
+      const lignes = lectures.flatMap(({ data, error }) => {
+        if (error) echec('records metal', error);
+        return data ?? [];
+      });
+      return lignes.map((l) => ({
         joueurId: l.joueur_id as string,
         niveau: l.niveau as string,
         score: Number(l.score),

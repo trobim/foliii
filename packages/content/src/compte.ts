@@ -283,7 +283,7 @@ export const TEXTES_COMPTE = traduire({
     marquerLu: 'Marquer lu',
     aucunAvis: 'Aucun avis pour l’instant.',
     nonLu: 'Nouveau',
-    /** Nom accessible du bouton `nouveauCode` d'un joueur. */
+    /** Bouton de la fiche d'un joueur. */
     redonnerCode: 'Nouveau code secret pour {pseudo}',
     codeTemporaireAide: 'À donner à {pseudo} en main propre. Montré une seule fois.',
   },

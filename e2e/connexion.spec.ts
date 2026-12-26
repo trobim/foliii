@@ -427,6 +427,10 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await menu.click();
   await page.getByRole('button', { name: 'Admin', exact: true }).click();
   const outils = page.getByTestId('admin');
+  // Tablette : la liste des joueurs est déjà là, à droite des tuiles.
+  await expect(outils.getByTestId('admin-joueurs')).toBeVisible({
+    visible: page.viewportSize()!.width >= 720,
+  });
 
   // Un joueur : son niveau, puis un nouveau code secret.
   await outils.getByRole('button', { name: 'Joueurs' }).click();
