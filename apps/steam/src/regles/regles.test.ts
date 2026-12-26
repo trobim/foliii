@@ -10,6 +10,7 @@ import {
   DEBUTANT,
   enChemin,
   EXPERT,
+  LISIERE,
   permis,
   PETITS_CHOUX,
   prendreBonus,
@@ -40,6 +41,44 @@ function jouer(numero: number, c: Caractere | null): Partie {
 }
 const bilan = (p: Partie): string =>
   `${p.etat} ${Math.round(p.temps)}s popcorn ${p.popcorn} poche ${p.poche} machines ${p.machines.map((m) => m.taille).join('')}`;
+
+describe('Popcorn', () => {
+  it.each(TERRAINS)('$nom : monte jusqu’en haut de la route', (terrain) => {
+    const { routes } = terrain;
+    const p = commencer(creerNiveau(NIVEAUX.find((n) => terrainDe(n) === terrain)!));
+    for (const { x, y } of routes.map((r) => r.sur(0, 0))) {
+      allerVers(p, x, y);
+      for (let i = 0; i < 150; i++) {
+        // La route est libre : rien ne l'arrête.
+        p.zombies = [];
+        avancer(p, { x: 0, y: 0 }, DT);
+      }
+      expect(p.heros.y).toBeLessThanOrEqual(150);
+      expect(Math.abs(p.heros.x - x)).toBeLessThan(20);
+    }
+  });
+  it('tire dès le haut ; les machines attendent un peu', () => {
+    const premierCoup = (p: Partie): number => {
+      for (let i = 0; i < 900; i++) {
+        avancer(p, { x: 0, y: 0 }, DT);
+        const touche = p.zombies.find((z) => z.pv < z.fiche.pv);
+        if (touche) return touche.y;
+      }
+      return Infinity;
+    };
+    const seul = commencer(creerNiveau(1));
+    Object.assign(seul.heros, { x: 1500, y: 150 });
+    const haut = premierCoup(seul);
+    expect(haut).toBeLessThan(LISIERE - 100);
+    const tour = commencer(creerNiveau(1));
+    tour.machines[0]!.taille = 3;
+    tour.machines[0]!.genre = 'tour';
+    // Son éclat peut toucher le voisin, un peu plus haut que la lisière.
+    const y = premierCoup(tour);
+    expect(y).toBeGreaterThan(haut + 60);
+    expect(y).toBeLessThan(Infinity);
+  });
+});
 
 describe('les zombies en chemin', () => {
   it('se montrent au-dessus du départ, puis entrent sans sauter', () => {
