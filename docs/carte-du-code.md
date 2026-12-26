@@ -78,7 +78,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 ## Popcorn Tricycle (`apps/tricycle`, un jeu à part, en construction)
 
 - Règles pures : `apps/tricycle/src/regles/reglages.ts` (tous les chiffres), `apps/tricycle/src/regles/partie.ts` (rouler, pencher, servir, toucher), `apps/tricycle/src/regles/niveau.ts` (les parcours, une lettre par bout de route), `apps/tricycle/src/regles/route.ts` (les virages), `apps/tricycle/src/regles/robot.ts`, `apps/tricycle/src/regles/progression.ts`.
-- Écran : `apps/tricycle/src/main.ts` (écrans, fenêtres), `apps/tricycle/src/jeu/scene.ts` (la course, le pouce), `apps/tricycle/src/jeu/decor.ts` (herbe, route et village sans fin), `apps/tricycle/src/carte.ts`, `apps/tricycle/src/textes.ts`, `apps/tricycle/src/sons.ts`, `apps/tricycle/src/images.ts` (planches : `tools/tricycle/decouper.py`).
+- Écran : `apps/tricycle/src/main.ts` (écrans, fenêtres), `apps/tricycle/src/jeu/scene.ts` (la course, le pouce), `apps/tricycle/src/jeu/decor.ts` (herbe, route et village sans fin), `apps/tricycle/src/carte.ts` (paysages : `tools/tricycle/carte.py`), `apps/tricycle/src/textes.ts`, `apps/tricycle/src/sons.ts`, `apps/tricycle/src/images.ts` (planches : `tools/tricycle/decouper.py`).
 - Pourquoi c'est fait ainsi : `docs/decisions/0013-popcorn-tricycle.md`.
 
 ## Cadeau du jour (commun à tous les jeux)

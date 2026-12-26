@@ -5,6 +5,16 @@ const adresses = import.meta.glob<string>('./images/*.webp', {
   query: '?url',
   import: 'default',
 });
+/** Les mondes de la carte, dans l'ordre du voyage (jeu/mondes.ts). Ils ne servent pas aux niveaux. */
+const paysages = import.meta.glob<string>('./images/carte/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const PAYSAGES = ['village', 'port', 'neige', 'nuit', 'fete'] as const;
+export const paysage = (monde: number, large: boolean): string =>
+  paysages[`./images/carte/${PAYSAGES[monde]!}${large ? '-large' : ''}.webp`]!;
+
 export const MAISONS = [
   'maison-paille',
   'maison-ronde',

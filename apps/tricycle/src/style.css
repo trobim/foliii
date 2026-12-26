@@ -213,18 +213,78 @@ header :is(button, a) {
 }
 #etages {
   position: relative;
+  overflow: hidden;
 }
-#etages canvas {
+/* Un monde peint. La couleur se voit seulement si le paysage n'est pas encore là. */
+.terre {
   position: absolute;
+  left: 50%;
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
+  background: #a9bd6c;
+}
+.terre-1 {
+  background: #4fb3b8;
+}
+.terre-2 {
+  background: #e8e6ee;
+}
+.terre-3 {
+  background: #33427f;
+}
+.terre-4 {
+  background: #f0bcc4;
+}
+/* Un pixel sur le voisin du dessus : aucun trait entre deux mondes, quelle que soit la densité. */
+.terre .paysage {
+  position: absolute;
+  top: -1px;
   left: 0;
   width: 100%;
+  height: calc(100% + 1px);
+}
+.terre .paysage.large {
+  left: -70%;
+  width: 240%;
+}
+/* Le tricycle attend sur la route, juste avant le niveau à jouer. */
+.attend {
+  position: absolute;
+  width: 64px;
+  filter: drop-shadow(0 6px 5px rgba(40, 30, 40, 0.35));
+  pointer-events: none;
+  translate: -50% -50%;
+  scale: var(--k);
+}
+.attend > img {
+  display: block;
+  width: 78%;
+  margin: 0 auto;
+}
+.attend > img + img {
+  position: relative;
+  width: 100%;
+  margin-top: -16%;
+}
+.attend i {
+  position: absolute;
+  bottom: 12%;
+  left: 21%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 58%;
+}
+.attend i img {
+  width: 40%;
+  margin: -3% -4%;
 }
 .pierre {
   position: absolute;
-  width: 84px;
-  height: 64px;
+  width: 68px;
+  height: 52px;
   padding: 0;
-  font-size: 1.6rem;
+  font-size: 1.35rem;
   font-weight: 900;
   background: radial-gradient(ellipse at 40% 30%, #fff6e2, #e9cf9f);
   border-color: #fff8e8;
@@ -233,6 +293,7 @@ header :is(button, a) {
     0 6px 0 #b98f5c,
     0 12px 12px rgba(74, 59, 44, 0.25);
   translate: -50% -50%;
+  scale: var(--k);
 }
 .pierre:disabled {
   color: #75624e;
@@ -256,7 +317,7 @@ header :is(button, a) {
   transform: translateX(-50%);
 }
 .etoiles img {
-  width: 28px;
+  width: 23px;
 }
 .etoiles img:nth-child(2) {
   margin-top: -6px;

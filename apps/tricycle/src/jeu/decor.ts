@@ -227,18 +227,12 @@ export class Decor {
   }
 
   /** Le village, du plus loin au plus près ; `entre` : seulement ce qui se pose là. */
-  village(
-    ctx: CanvasRenderingContext2D,
-    bas: number,
-    haut: number,
-    demi: number,
-    entre: readonly [number, number] = [-Infinity, Infinity],
-  ): void {
+  village(ctx: CanvasRenderingContext2D, bas: number, haut: number, demi: number): void {
     const premiere = Math.floor((bas - 60) / RANGEE) - 2;
     for (const r of this.rangees.keys()) if (r < premiere) this.rangees.delete(r);
     for (let r = Math.ceil(haut / RANGEE); r >= premiere; r--)
       for (const p of this.rangee(r)) {
-        if (Math.abs(p.x) - p.large / 2 > demi || p.s < entre[0] || p.s >= entre[1]) continue;
+        if (Math.abs(p.x) - p.large / 2 > demi) continue;
         const img = this.images.prendre(p.nom);
         const h = (p.large * img.naturalHeight) / img.naturalWidth;
         if (p.s + h < bas || p.s - 20 > haut) continue;

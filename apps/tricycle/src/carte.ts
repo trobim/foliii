@@ -1,55 +1,171 @@
-import { adresse, type Planche } from './images';
-import { Decor, ombre, type Monde } from './jeu/decor';
+import { adresse, paysage } from './images';
 import { mondeDe, NB_MONDES, PAR_MONDE } from './jeu/mondes';
-import { FAITS_MAIN, milieu, niveauEnCours, type Progression } from './regles';
+import { niveauEnCours, type Progression } from './regles';
 import { MOTS } from './textes';
 
-/** La route de la carte tourne plus que celle des niveaux. */
-const MONDE: Monde = { graine: 377, virages: 96 };
-/** Le premier niveau, puis l'écart entre deux, en pas. */
-const DEPART = 900;
-const ECART = 142;
-const BAS = 150;
-const HAUT = 170;
-const LARGE = 412;
-/** Niveaux fermés qu'on voit encore après celui à jouer. */
-const DEVANT = 4;
-/** Hauteur d'une tranche de décor, en pixels de la page. */
-const TRANCHE = 420;
+/** Un point du paysage étroit, dans un cadre de 392 sur 702. */
+type Point = readonly [x: number, y: number];
+const CADRE = { l: 392, h: 702 } as const;
+/**
+ * Un paysage peint par monde, de bas en haut : ses cinq niveaux sur la route, et l'endroit de la
+ * route, juste avant chacun, où le tricycle attend.
+ */
+const PLACES: readonly (readonly (readonly [niveau: Point, tricycle: Point])[])[] = [
+  [
+    [
+      [240, 560],
+      [212, 640],
+    ],
+    [
+      [108, 420],
+      [172, 480],
+    ],
+    [
+      [110, 268],
+      [190, 318],
+    ],
+    [
+      [308, 180],
+      [236, 236],
+    ],
+    [
+      [165, 95],
+      [236, 146],
+    ],
+  ],
+  [
+    [
+      [292, 570],
+      [218, 640],
+    ],
+    [
+      [110, 440],
+      [200, 488],
+    ],
+    [
+      [252, 374],
+      [178, 382],
+    ],
+    [
+      [305, 195],
+      [220, 248],
+    ],
+    [
+      [122, 90],
+      [205, 116],
+    ],
+  ],
+  [
+    [
+      [255, 555],
+      [228, 640],
+    ],
+    [
+      [115, 425],
+      [190, 482],
+    ],
+    [
+      [252, 320],
+      [184, 376],
+    ],
+    [
+      [310, 185],
+      [240, 248],
+    ],
+    [
+      [150, 105],
+      [232, 138],
+    ],
+  ],
+  [
+    [
+      [262, 560],
+      [222, 640],
+    ],
+    [
+      [105, 425],
+      [204, 478],
+    ],
+    [
+      [98, 290],
+      [178, 336],
+    ],
+    [
+      [290, 158],
+      [276, 226],
+    ],
+    [
+      [156, 112],
+      [222, 144],
+    ],
+  ],
+  [
+    [
+      [280, 612],
+      [212, 664],
+    ],
+    [
+      [288, 452],
+      [300, 520],
+    ],
+    [
+      [190, 338],
+      [245, 398],
+    ],
+    [
+      [90, 190],
+      [128, 262],
+    ],
+    [
+      [172, 42],
+      [110, 106],
+    ],
+  ],
+];
 
-/** Demi-longueur du fondu entre deux mondes. */
-const FONDU = 90;
-/** Où commence un monde sur le chemin : à mi-distance entre deux niveaux. */
-const frontiere = (m: number): number => DEPART + (m * PAR_MONDE - 0.5) * ECART;
-const mondeEn = (s: number): number =>
-  Math.max(0, mondeDe(Math.floor((s - DEPART) / ECART + 0.5) + 1));
+/** Dès cette largeur, les paysages ont leurs côtés peints et vont d'un bord à l'autre. */
+const LARGE = 600;
+/** Un paysage aux côtés peints est tant de fois plus large que l'étroit. */
+const COTES = 2.4;
+/** Ce qu'on voit sous le tout premier niveau : la fin du monde d'avant, sans numéros. */
+const SOUS = 120;
+/** Mondes fermés qu'on peut déjà aller regarder : deux tours complets. */
+const DEVANT = 2 * NB_MONDES;
 
-interface Vue {
-  /** Un décor par monde, tous sur la même route. */
-  readonly decors: readonly Decor[];
-  /** Pixels de la page par pas, et le chemin tout en bas de la page. */
-  readonly k: number;
-  readonly bas: number;
-  readonly large: number;
-  readonly haut: number;
+const monde = (terre: number): number => (terre + NB_MONDES) % NB_MONDES;
+const estLarge = (): boolean => window.innerWidth >= LARGE;
+
+/** Les paysages du niveau en cours et du suivant, déjà là quand la carte s'ouvre. */
+export async function preparerCarte(niveau: number): Promise<void> {
+  const t = mondeDe(niveau);
+  await Promise.all(
+    [t, t + 1].map(async (terre) => {
+      const img = new Image();
+      img.src = paysage(monde(terre), estLarge());
+      // Sans lui, la carte montre une couleur unie : on peut jouer quand même.
+      await img.decode().catch(() => undefined);
+    }),
+  );
 }
 
-/** Le village vu de haut : la même route que dans le jeu, une pierre par niveau. */
+/** Les mondes peints, l'un dans l'autre, sans fin : une pierre par niveau. */
 export class Carte {
   private progression: Progression | null = null;
-  private vue: Vue | null = null;
-  /** Les tranches peintes, par numéro depuis le haut. */
-  private readonly tranches = new Map<number, HTMLCanvasElement>();
+  /** Les terres dans la page, par numéro ; -1 est celle d'avant le premier niveau. */
+  private readonly terres = new Map<number, HTMLElement>();
+  /** Hauteur d'une terre et de la page, en pixels. */
+  private haut = 0;
+  private page = 0;
+
   constructor(
     private readonly cadre: HTMLElement,
     private readonly etages: HTMLElement,
-    private readonly images: Planche,
     private readonly lancer: (niveau: number) => void,
   ) {
     new ResizeObserver(() => {
       if (this.progression) this.montrer(this.progression);
     }).observe(cadre);
-    cadre.addEventListener('scroll', () => this.peindre(), { passive: true });
+    cadre.addEventListener('scroll', () => this.poser(), { passive: true });
     etages.addEventListener('click', (e) => {
       const n = (e.target as Element).closest<HTMLElement>('[data-niveau]')?.dataset.niveau;
       if (n) this.lancer(Number(n));
@@ -60,133 +176,84 @@ export class Carte {
     this.progression = progression;
     const { clientWidth: l, clientHeight: h } = this.cadre;
     if (!l || !h) return;
+    const large = estLarge() ? Math.max(480, Math.ceil(l / COTES)) : l;
     const ici = niveauEnCours(progression);
-    const total = Math.max(FAITS_MAIN, ici + DEVANT);
-    const chemin = BAS + ECART * (total - 1) + HAUT;
-    // Au début, sur une tablette, tout le chemin tient presque à l’écran.
-    const k = Math.min(1.35, l / LARGE, Math.max(1, h / chemin));
-    const haut = Math.max(h, chemin * k);
-    const bas = DEPART - BAS - Math.max(0, haut / k - chemin) / 2;
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    const decors = Array.from(
-      { length: NB_MONDES },
-      (_, m) => new Decor(MONDE, this.images, ctx, [], m),
-    );
-    this.vue = { decors, k, bas, large: l, haut };
-    this.tranches.clear();
-
-    const pierres = Array.from({ length: total }, (_, i) => {
-      const n = i + 1;
-      const s = DEPART + i * ECART;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = n === ici ? 'pierre ici' : 'pierre';
-      b.dataset.niveau = String(n);
-      b.disabled = n > ici;
-      const e = progression.etoiles[i] ?? 0;
-      b.setAttribute('aria-label', MOTS.niveau(n) + (e ? `, ${MOTS.sur(e, 3)}` : ''));
-      b.textContent = String(n);
-      b.style.left = `${l / 2 + milieu(MONDE, s) * k}px`;
-      b.style.top = `${haut - (s - bas) * k}px`;
-      if (e) {
-        const rang = document.createElement('span');
-        rang.className = 'etoiles';
-        rang.innerHTML = [1, 2, 3]
-          .map((q) => `<img src="${adresse(q > e ? 'etoile-vide' : 'etoile')}" alt="" />`)
-          .join('');
-        b.append(rang);
-      }
-      return b;
-    });
-    this.etages.style.height = `${haut}px`;
-    this.etages.replaceChildren(...pierres);
+    const terre = mondeDe(ici);
+    this.haut = Math.round((large * CADRE.h) / CADRE.l);
+    this.page = SOUS + (terre + 1 + DEVANT) * this.haut;
+    this.etages.style.height = `${this.page}px`;
+    this.etages.style.setProperty('--l', `${large}px`);
+    this.etages.style.setProperty('--k', String(Math.min(1.4, large / CADRE.l)));
+    this.terres.clear();
+    this.etages.replaceChildren();
     // Le niveau en cours arrive au milieu de l'écran.
-    this.cadre.scrollTop = parseFloat(pierres[ici - 1]!.style.top) - h / 2;
-    this.peindre();
+    const y = PLACES[monde(terre)]![(ici - 1) % PAR_MONDE]![0][1];
+    this.cadre.scrollTop = this.dessus(terre) + (y / CADRE.h) * this.haut - h / 2;
+    this.poser();
   }
 
-  /**
-   * La route n'a pas de fin, la mémoire du téléphone si : on ne peint que les tranches autour de
-   * l'écran, et celles qu'on laisse loin derrière resservent.
-   */
-  private peindre(): void {
-    if (!this.vue || !this.progression) return;
-    const { k, bas, large, haut } = this.vue;
+  private dessus(terre: number): number {
+    return this.page - SOUS - (terre + 1) * this.haut;
+  }
+
+  /** Le voyage n'a pas de fin, la mémoire du téléphone si : seules les terres proches existent. */
+  private poser(): void {
+    if (!this.haut) return;
     const { scrollTop, clientHeight } = this.cadre;
-    const premiere = Math.max(0, Math.floor(scrollTop / TRANCHE) - 1);
+    const bas = this.page - SOUS;
+    const marge = clientHeight;
+    const premiere = Math.max(-1, Math.floor((bas - scrollTop - clientHeight - marge) / this.haut));
     const derniere = Math.min(
-      Math.ceil(haut / TRANCHE) - 1,
-      Math.floor((scrollTop + clientHeight) / TRANCHE) + 1,
+      Math.round(bas / this.haut) - 1,
+      Math.floor((bas - scrollTop + marge) / this.haut),
     );
-    const loin = [...this.tranches.keys()].filter((n) => n < premiere || n > derniere);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const la = DEPART + (niveauEnCours(this.progression) - 1) * ECART;
-    for (let n = premiere; n <= derniere; n++) {
-      if (this.tranches.has(n)) continue;
-      const libre = loin.pop();
-      const toile =
-        libre === undefined ? document.createElement('canvas') : this.tranches.get(libre)!;
-      if (libre !== undefined) this.tranches.delete(libre);
-      this.tranches.set(n, toile);
-      const dessus = n * TRANCHE;
-      const grand = Math.min(TRANCHE, haut - dessus);
-      toile.width = Math.round(large * dpr);
-      toile.height = Math.round(grand * dpr);
-      toile.style.top = `${dessus}px`;
-      toile.style.height = `${grand}px`;
-      const ctx = toile.getContext('2d', { alpha: false })!;
-      ctx.scale(k * dpr, k * dpr);
-      // Le chemin tout en haut de la page, et celui en bas de cette tranche.
-      const sommet = bas + haut / k;
-      ctx.translate(large / k / 2, sommet - dessus / k);
-      const vue = [
-        sommet - (dessus + grand) / k - 2,
-        sommet - dessus / k + 2,
-        large / k / 2 + 2,
-      ] as const;
-      this.monde(ctx, vue);
-      // Le tricycle attend à côté du niveau à jouer.
-      if (la + 60 > vue[0] && la - 60 < vue[1]) {
-        const x = milieu(MONDE, la);
-        ctx.drawImage(ombre, x - 100, -la - 34, 78, 92);
-        ctx.drawImage(this.images.prendre('avant'), x - 92, -la - 50, 52, 75);
-        ctx.drawImage(this.images.prendre('carriole'), x - 98, -la + 12, 64, 38);
+    for (const [t, e] of this.terres)
+      if (t < premiere || t > derniere) {
+        e.remove();
+        this.terres.delete(t);
       }
-      if (!toile.isConnected) this.etages.prepend(toile);
+    for (let t = premiere; t <= derniere; t++) {
+      if (this.terres.has(t)) continue;
+      const e = this.terre(t);
+      this.terres.set(t, e);
+      this.etages.append(e);
     }
   }
-  /** Peint le chemin entre `bas` et `haut` ; à une frontière, les deux mondes se fondent. */
-  private monde(
-    ctx: CanvasRenderingContext2D,
-    [bas, haut, demi]: readonly [number, number, number],
-  ): void {
-    const { decors } = this.vue!;
-    const decor = (m: number): Decor => decors[m % NB_MONDES]!;
-    const premier = mondeEn(bas - FONDU);
-    const dernier = mondeEn(haut + FONDU);
-    decor(premier).sol(ctx, bas, haut, demi);
-    for (let m = premier + 1; m <= dernier; m++) {
-      // Le sol du monde suivant, de plus en plus présent autour de la frontière.
-      const voile = document.createElement('canvas');
-      voile.width = ctx.canvas.width;
-      voile.height = ctx.canvas.height;
-      const v = voile.getContext('2d')!;
-      v.setTransform(ctx.getTransform());
-      decor(m).sol(v, bas, haut, demi);
-      const f = frontiere(m);
-      const d = v.createLinearGradient(0, -f + FONDU, 0, -f - FONDU);
-      d.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      d.addColorStop(1, '#000');
-      v.globalCompositeOperation = 'destination-in';
-      v.fillStyle = d;
-      v.fillRect(-demi - 2, -haut - 2, 2 * demi + 4, haut - bas + 4);
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(voile, 0, 0);
-      ctx.restore();
-    }
-    // Du plus loin au plus près : le monde du haut d'abord.
-    for (let m = mondeEn(haut); m >= mondeEn(bas - 260); m--)
-      decor(m).village(ctx, bas, haut, demi, [m ? frontiere(m) : -Infinity, frontiere(m + 1)]);
+
+  private terre(t: number): HTMLElement {
+    const { etoiles } = this.progression!;
+    const ici = niveauEnCours(this.progression!);
+    const m = monde(t);
+    const e = document.createElement('div');
+    e.className = `terre terre-${m}`;
+    e.style.top = `${this.dessus(t)}px`;
+    e.style.height = `${this.haut}px`;
+    const large = estLarge();
+    const lieu = ([x, y]: Point): string =>
+      `left:${(x / CADRE.l) * 100}%;top:${(y / CADRE.h) * 100}%`;
+    const niveaux = t < 0 ? [] : PLACES[m]!;
+    e.innerHTML =
+      `<img class="paysage${large ? ' large' : ''}" src="${paysage(m, large)}" alt="" decoding="async" />` +
+      niveaux
+        .map(([pierre, tricycle], i) => {
+          const n = t * PAR_MONDE + i + 1;
+          const q = etoiles[n - 1] ?? 0;
+          const rang = [1, 2, 3]
+            .map((r) => `<img src="${adresse(r > q ? 'etoile-vide' : 'etoile')}" alt="" />`)
+            .join('');
+          return (
+            `<button type="button" class="pierre${n === ici ? ' ici' : ''}" data-niveau="${n}"` +
+            ` style="${lieu(pierre)}"${n > ici ? ' disabled' : ''}` +
+            ` aria-label="${MOTS.niveau(n)}${q ? `, ${MOTS.sur(q, 3)}` : ''}">${n}` +
+            `${q ? `<span class="etoiles">${rang}</span>` : ''}</button>` +
+            (n === ici
+              ? `<div class="attend" style="${lieu(tricycle)}"><img src="${adresse('avant')}" alt="" />` +
+                `<img src="${adresse('carriole')}" alt="" />` +
+                `<i>${`<img src="${adresse('popcorn-1')}" alt="" />`.repeat(5)}</i></div>`
+              : '')
+          );
+        })
+        .join('');
+    return e;
   }
 }

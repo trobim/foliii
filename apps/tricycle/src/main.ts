@@ -5,7 +5,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
-import { Carte } from './carte';
+import { Carte, preparerCarte } from './carte';
 import { adresse, charger, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
 import {
@@ -68,6 +68,7 @@ async function chargerOuReessayer(): Promise<Planche> {
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
+  essai ? undefined : preparerCarte(niveauEnCours(progression)),
   document.fonts.load("900 20px 'Nunito Variable'", 'Aşğ').catch(() => undefined),
 ]);
 
@@ -121,7 +122,7 @@ const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
 calme.addEventListener('change', reglerCalme);
 
-const carte = new Carte($('#chemin'), $('#etages'), images, lancer);
+const carte = new Carte($('#chemin'), $('#etages'), lancer);
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
 

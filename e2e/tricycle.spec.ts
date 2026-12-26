@@ -83,6 +83,6 @@ test('Popcorn Tricycle : la carte continue sans fin', async ({ page }) => {
   await page.goto('/tricycle/?carte=300');
   await expect(bouton(page, 'Niveau 300')).toBeInViewport();
   await expect(bouton(page, 'Niveau 301')).toBeDisabled();
-  // Le décor n'est peint qu'autour de l'écran.
-  expect(await page.locator('#etages canvas').count()).toBeLessThan(10);
+  // Seuls les mondes autour de l'écran sont dans la page.
+  expect(await page.locator('#etages .terre').count()).toBeLessThan(5);
 });
