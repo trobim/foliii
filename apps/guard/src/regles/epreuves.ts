@@ -11,6 +11,7 @@ import {
   RANGS,
   TRAIN,
 } from './reglages';
+import { renfortsDe } from './renforts';
 import { traverser } from './terrains';
 import type { Arrivee, Boule, Colis, Intrus, Partie } from './types';
 
@@ -20,8 +21,13 @@ import type { Arrivee, Boule, Colis, Intrus, Partie } from './types';
 
 /** Le colis numéro `k` : toujours la même suite pour un niveau, pour que chacun ait sa chance. */
 function colis(p: Partie, k: number): Colis {
-  if (p.niveau.genre === 'train')
-    return TRAIN.colis[(k + (p.niveau.numero % TRAIN.colis.length)) % TRAIN.colis.length]!;
+  if (p.niveau.genre === 'train') {
+    const i = (k + (p.niveau.numero % TRAIN.colis.length)) % TRAIN.colis.length;
+    // Les gardes de ce monde prennent la place de certains bébés.
+    const place = (TRAIN.renforts as readonly number[]).indexOf(i);
+    const la = renfortsDe(p.niveau.numero, p.niveau.monde, 'train');
+    return la[place] ?? TRAIN.colis[i]!;
+  }
   // La première grosse boule est déjà dans la file de départ.
   if (k % QUILLES.grosse !== 2) return 'botte';
   return Math.floor(k / QUILLES.grosse) % 2 ? 'petard' : 'touffe';

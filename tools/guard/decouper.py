@@ -2,7 +2,7 @@
 
     python3 tools/guard/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S14, PG-F-*).
+Les planches sont dans les fichiers du projet, `popcorn-guard/planches` (PG-S1 à PG-S14, PG-N1 à PG-N4, PG-F-*).
 Demande numpy, Pillow et scipy.
 """
 
@@ -138,6 +138,56 @@ planche(
 )
 
 
+# --- Les gardes de chaque monde -------------------------------------------------------------------
+
+EN_PLUS = ["patissier", "infirmiere", "tambour", "ninja", "jumeaux", "poupi"]
+
+
+def sans_legende(img):
+    """Gemini a écrit des noms sous les dessins de ces planches."""
+    a = np.asarray(img).copy()
+    h = len(a)
+    a[round(h * 0.452) : round(h * 0.5)] = 0
+    a[round(h * 0.944) :] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+def sans_lueur(img, source):
+    """La lueur des lampes s'est mêlée au magenta : on enlève tout ce qui touche le fond et rosit."""
+    a = np.asarray(Image.open(SOURCE / f"{source}.png").convert("RGB")).astype(np.float32)
+    marques, _ = ndimage.label(np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 25)
+    b = np.asarray(img).copy()
+    b[marques == marques[0, 0]] = 0
+    return Image.fromarray(b, "RGBA")
+
+
+for source, suffixe in (("PG-N1-equipe", ""), ("PG-N3-action", "-agit")):
+    entier = sans_legende(detourer(source))
+    avec, sans = morceaux(entier, True), morceaux(entier, False)
+    lampes = morceaux(sans_lueur(entier, source), True)
+    for i, n in enumerate(EN_PLUS):
+        # La farine du pâtissier est rose de magenta : on ne garde que lui.
+        d = sans[i] if n == "patissier" else lampes[i] if n == "jumeaux" else avec[i]
+        tout[n + suffixe] = d
+        ecrire(d, n + suffixe)
+planche(
+    "PG-N2-equipe",
+    ["mineur", "piquou", "astronaute", "tarte", "bulle", "glace"],
+    cotes={"tarte": 180},
+)
+planche(
+    "PG-N4-action",
+    ["mineur-agit", "piquou-agit", "astronaute-agit", "eclabousse", "terre", "glacons"],
+    cotes={"terre": 240, "glacons": 200},
+)
+# On voit à travers la bulle et la glace.
+for n, force in (("bulle", 0.5), ("glace", 0.72)):
+    a = np.asarray(tout[n]).copy()
+    clair = a[..., :3].min(axis=2) > 235
+    a[..., 3] = (a[..., 3] * np.where(clair, 1, force)).astype(np.uint8)
+    ecrire(Image.fromarray(a, "RGBA"), n)
+
+
 def au_contour(d):
     """Une lueur s'est mêlée au magenta : on ne garde que l'intérieur du trait foncé."""
     a = np.asarray(d).copy()
@@ -148,6 +198,26 @@ def au_contour(d):
     return cadrer(Image.fromarray(a, "RGBA"))
 
 
+def patte(d):
+    """Un nuage de farine rose cachait la patte du pâtissier : on la referme à la main."""
+    d = au_contour(d)
+    l, h = d.size
+    grand = Image.new("RGBA", (l, h))
+    c = ImageDraw.Draw(grand)
+    pt = lambda x, y: (x * l / 480, y * h / 600)
+    bras = [(385, 322), (440, 317), (462, 308), (474, 320), (468, 334), (446, 346)]
+    bras += [(422, 374), (374, 402), (362, 396), (366, 350)]
+    c.polygon([pt(*p) for p in bras], fill=(253, 233, 199, 255))
+    c.polygon([pt(*p) for p in bras[1:6]], fill=(243, 186, 170, 255))
+    c.line([pt(*p) for p in bras[3:]], fill=(66, 28, 26, 255), width=round(l / 100), joint="curve")
+    a = np.asarray(d).copy()
+    # Les miettes de l'ancien contour, sous la patte.
+    a[round(h * 0.545) : round(h * 0.68), round(l * 0.835) :] = 0
+    grand.alpha_composite(Image.fromarray(a, "RGBA"))
+    return cadrer(grand)
+
+
+ecrire(patte(tout["patissier-agit"]), "patissier-agit")
 ecrire(au_contour(tout["champignon"]), "champignon")
 # Le rondin est dessiné de travers : un pont est droit.
 ecrire(cadrer(tout["rondin"].rotate(-13.5, Image.BICUBIC, expand=True)), "rondin", 420)

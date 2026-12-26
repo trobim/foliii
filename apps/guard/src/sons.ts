@@ -148,6 +148,25 @@ export class Sons {
   battu(): void {
     this.note(420, 0.18, 0.1, 190);
   }
+  tambour(): void {
+    [0, 0.12, 0.24, 0.42].forEach((r) => this.note(120, 0.16, 0.3, 55, r));
+  }
+  gel(): void {
+    [12, 19, 24].forEach((n, k) => this.note(700 * 2 ** (n / 12), 0.2, 0.05, undefined, k * 0.06));
+  }
+  bulle(): void {
+    this.note(260, 0.3, 0.12, 900);
+  }
+  plop(): void {
+    this.note(900, 0.07, 0.12, 320);
+  }
+  soin(): void {
+    if (!this.tropTot('soin', 0.4)) this.note(620, 0.18, 0.05, 930);
+  }
+  splach(): void {
+    this.note(210, 0.14, 0.2, 80);
+    this.vent(1400, 0.16, 0.12, 400);
+  }
   aspire(): void {
     this.vent(500, 0.3, 0.12, 2200);
   }

@@ -8,6 +8,8 @@ export const CAROTTES: readonly Ennemi[] = ['carotte', 'pot', 'geante', 'carotti
 /** Les rangs que cet ennemi occupe. */
 export const dansRang = (e: Intrus, rang: number): boolean =>
   e.qui === 'boss' ? (BOSS.rangs as readonly number[]).includes(rang) : e.rang === rang;
+/** Il bondit, il vole ou il flotte : rien ne le touche. */
+export const enLair = (e: Intrus): boolean => e.bond > 0 || e.vole > 0 || e.bulle > 0;
 /** Le milieu d'un défenseur. */
 export const milieu = (g: Garde): number => g.col + 0.5;
 
@@ -39,6 +41,9 @@ export function arriver(
     tenu: 0,
     ebloui: 0,
     vole: 0,
+    gele: 0,
+    glisse: 0,
+    bulle: 0,
     saut: qui === 'renard',
     bond: 0,
     pousse: false,
@@ -59,6 +64,8 @@ export const pvMax = (n: Niveau, qui: Ennemi): number =>
       : Math.min(BOSS.retours, Math.floor(n.numero / 10)) * BOSS.parRetour);
 
 export function blesser(p: Partie, e: Intrus, degats: number, doux = false): void {
+  // Dans sa bulle, rien ne l'atteint : ni Popcorn déjà en l'air, ni une boule.
+  if (e.bulle > 0) return;
   if (e.pv <= 0) return;
   if (e.casque > 0) {
     e.casque -= degats;

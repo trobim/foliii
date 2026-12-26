@@ -1,5 +1,16 @@
 /** Les cochons d'Inde qu'on pose, et le maïs qui rapporte. */
-export type Defenseur = 'mais' | 'bebe' | 'geant' | 'mimou' | 'chocolat' | 'popcorn';
+export type Defenseur = 'mais' | 'bebe' | 'geant' | 'mimou' | 'chocolat' | 'popcorn' | Renfort;
+/** Les gardes qu'on ne trouve que dans leur monde. */
+export type Renfort =
+  | 'patissier'
+  | 'infirmiere'
+  | 'tambour'
+  | 'ninja'
+  | 'jumeaux'
+  | 'poupi'
+  | 'mineur'
+  | 'piquou'
+  | 'astronaute';
 /** Ceux qui veulent le foin. */
 export type Ennemi =
   'carotte' | 'robot' | 'renard' | 'pot' | 'traineau' | 'geante' | 'carottine' | 'boss' | 'taupe';
@@ -82,6 +93,11 @@ export interface Intrus {
   ebloui: number;
   /** Secondes encore en l'air, lancé par un geyser. */
   vole: number;
+  /** Secondes encore dans un glaçon, et encore à glisser avec. */
+  gele: number;
+  glisse: number;
+  /** 1 : une bulle le ramène à la haie. */
+  bulle: number;
   /** Le renard saute une seule fois. */
   saut: boolean;
   /** Secondes de bond restantes (il est en l'air). */
@@ -97,6 +113,8 @@ export interface Intrus {
 }
 export interface Pepin {
   readonly id: number;
+  /** Un pépin tiré dans le dos touche ceux qui sont déjà passés. */
+  readonly qui: 'pepin' | 'dos' | 'tarte';
   rang: number;
   readonly sens: 1 | -1;
   x: number;
@@ -147,6 +165,16 @@ export type Evenement =
   | { quoi: 'aspire'; id: number; par: number }
   | { quoi: 'crache'; garde: number }
   | { quoi: 'flamme'; garde: number }
+  | { quoi: 'agit'; garde: number }
+  | { quoi: 'soin'; garde: number }
+  | { quoi: 'tambour'; garde: number }
+  | { quoi: 'ninja'; garde: number; rang: number; x: number }
+  | { quoi: 'gel'; garde: number }
+  | { quoi: 'fond'; intrus: number }
+  | { quoi: 'jaillit'; garde: number }
+  | { quoi: 'bulle'; garde: number; intrus: number }
+  | { quoi: 'plop'; intrus: number }
+  | { quoi: 'tarte'; x: number; rang: number }
   | { quoi: 'lianes'; garde: number; intrus: number }
   | { quoi: 'saute'; garde: number; intrus: number }
   | { quoi: 'choc'; garde: number; rang: number; x: number }

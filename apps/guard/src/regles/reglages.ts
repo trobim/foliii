@@ -1,4 +1,4 @@
-import type { Boule, Colis, Contenu, Defenseur, Ennemi } from './types';
+import type { Boule, Colis, Contenu, Defenseur, Ennemi, Monde, Renfort } from './types';
 
 /** Tous les chiffres de Popcorn Guard. Distances en cases, durées en secondes. */
 export const RANGS = 5;
@@ -33,13 +33,58 @@ export const GARDES: Readonly<Record<Defenseur, FicheGarde>> = {
   mimou: { prix: 6, pv: 10, recharge: 7, cadence: 1.3, debut: 0.4, degats: 2, portee: 2.6 },
   chocolat: { prix: 4, pv: 8, recharge: 7, cadence: 6, debut: 0.5, degats: 2, portee: 4.5 },
   popcorn: { prix: 6, pv: 12, recharge: 12, cadence: 11, debut: 0.6, degats: 26, portee: 3.2 },
+  patissier: { prix: 5, pv: 8, recharge: 8, cadence: 3, debut: 0.6, degats: 3, portee: 9 },
+  /** Pour elle, `degats` soigne. */
+  infirmiere: { prix: 4, pv: 8, recharge: 9, cadence: 2.5, debut: 1, degats: 4, portee: 0 },
+  tambour: { prix: 5, pv: 8, recharge: 10, cadence: 7, debut: 1, degats: 6, portee: 0 },
+  ninja: { prix: 5, pv: 6, recharge: 9, cadence: 4, debut: 0.5, degats: 9, portee: 1.7 },
+  jumeaux: { prix: 6, pv: 8, recharge: 8, cadence: 1.4, debut: 0.4, degats: 1, portee: 9 },
+  poupi: { prix: 5, pv: 8, recharge: 9, cadence: 7, debut: 0.6, degats: 2, portee: 7 },
+  mineur: { prix: 6, pv: 6, recharge: 11, cadence: 9, debut: 1.2, degats: 18, portee: 0.75 },
+  piquou: { prix: 4, pv: 42, recharge: 14, cadence: 0.6, debut: 0, degats: 1.8, portee: 1.5 },
+  astronaute: { prix: 6, pv: 8, recharge: 11, cadence: 10, debut: 0.8, degats: 0, portee: 9 },
 };
+/** Chaque monde a ses gardes à lui, en plus des six qui viennent partout. */
+export const RENFORTS: Readonly<Record<Monde, readonly Renfort[]>> = {
+  jardin: ['patissier', 'infirmiere'],
+  foret: ['tambour'],
+  minuit: ['ninja', 'jumeaux'],
+  neige: ['poupi'],
+  volcan: ['mineur', 'piquou'],
+  espace: ['astronaute'],
+};
+/** Le premier niveau de chacun : jamais deux nouveaux à la fois. */
+export const RENFORTS_DES: Readonly<Record<Renfort, number>> = {
+  patissier: 7,
+  infirmiere: 9,
+  tambour: 13,
+  ninja: 21,
+  jumeaux: 23,
+  poupi: 31,
+  mineur: 41,
+  piquou: 43,
+  astronaute: 51,
+};
+/** Poupi : le temps dans le glaçon, et sa glissade sur la glace. */
+export const GEL = { duree: 4, boss: 1.5, glisse: 1.3, vitesse: 2.4, choc: 9, rayon: 0.6 } as const;
+/** La bulle : cases par seconde. Moins de `avance` cases depuis son bord : elle ne servirait à rien. */
+export const BULLE = { vitesse: 1.9, avance: 2 } as const;
+/** Le tambour : ses voisins vont tant de fois plus vite. */
+export const ENTRAIN = 1.45;
+/** L'infirmière gagne `gain` secondes au maïs, s'il lui en reste plus de `reste`. */
+export const ARROSAGE = { gain: 1, reste: 1.5 } as const;
+/** À partir de cette distance, un ennemi est passé derrière le garde. */
+export const DOS = 0.35;
+/** La tarte éclabousse à tant de cases. */
+export const TARTE = 1.1;
+/** Piquou bouche un geyser : quand ça jaillit, ses piquants partent dans tout le rang. */
+export const PIQUANTS = { degats: 6, portee: 4 } as const;
 /** Les lianes de Chocolat, le vol de Popcorn, les flammes de Mimou. */
 export const LIANES = 4;
 export const VOL = { duree: 0.45, rayon: 0.75 } as const;
 /** Les carottes grillent bien. */
 export const GRILLE = 1.5;
-export const PEPIN = { vitesse: 5.5 } as const;
+export const PEPIN = { vitesse: 5.5, tarte: 4 } as const;
 /** Une carotte battue redevient une carotte : le cochon le plus proche la mange. */
 export const CAROTTE = { soin: 4, distance: 2.5 } as const;
 
@@ -135,6 +180,8 @@ export const TRAIN = {
   file: 5,
   depart: 2,
   colis: ['bebe', 'geant', 'mimou', 'botte', 'bebe', 'chocolat', 'popcorn', 'bebe', 'petard'],
+  /** Les places des gardes propres au monde. */
+  renforts: [4, 7],
   budget: 22,
   parNiveau: 0.5,
   duree: 88,

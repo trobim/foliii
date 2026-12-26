@@ -37,7 +37,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Guard',
     adresse: '/guard/',
     ouvert: true,
-    nouveau: 'epreuves-mondes',
+    nouveau: 'gardes-des-mondes',
   },
   {
     id: 'tricycle',

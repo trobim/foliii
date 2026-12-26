@@ -289,6 +289,17 @@ export function noircir({ c, d }: Pinceau, p: Partie): void {
     v.fillRect(x - r, y - r, r * 2, r * 2);
     v.globalAlpha = 1;
   }
+  // Les lampes des jumeaux : tout leur rang.
+  for (const { rang } of p.gardes.filter((g) => g.qui === 'jumeaux')) {
+    const y = versEcran(d, 0, rang)[1];
+    const rayon = v.createLinearGradient(0, y - d.ch * 0.35, 0, y + d.ch * 1.1);
+    rayon.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    rayon.addColorStop(0.35, 'rgba(0, 0, 0, 0.9)');
+    rayon.addColorStop(0.8, 'rgba(0, 0, 0, 0.9)');
+    rayon.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    v.fillStyle = rayon;
+    v.fillRect(0, y - d.ch * 0.35, d.l, d.ch * 1.45);
+  }
   c.drawImage(voile, 0, 0, d.l, d.h);
   for (const o of p.objets) {
     if (o.actif <= 0) continue;

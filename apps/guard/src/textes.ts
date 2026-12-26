@@ -1,6 +1,6 @@
 import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
-import type { Colis, Genre, Monde, Surprise, Terrain } from './regles';
+import type { Colis, Genre, Monde, Renfort, Surprise, Terrain } from './regles';
 
 export const NOMS: Readonly<Record<Colis, string>> = traduire({
   mais: 'Maïs',
@@ -9,6 +9,15 @@ export const NOMS: Readonly<Record<Colis, string>> = traduire({
   mimou: 'Mimou',
   chocolat: 'Chocolat',
   popcorn: 'Popcorn',
+  patissier: 'Pâtissier',
+  infirmiere: 'Infirmière',
+  tambour: 'Tambour',
+  ninja: 'Ninja',
+  jumeaux: 'Jumeaux',
+  poupi: 'Poupi',
+  mineur: 'Mineur',
+  piquou: 'Piquou',
+  astronaute: 'Astronaute',
   botte: 'Botte de foin',
   touffe: 'Grosse Touffe en pleine course',
   petard: 'Gros grain',
@@ -155,15 +164,65 @@ export const TERRAINS: Readonly<Record<Terrain['quoi'], Nouveaute>> = traduireLi
   },
 });
 
+/** Les gardes d'un seul monde, présentés la première fois qu'on les y croise. */
+export const RENFORTS: Readonly<Record<Renfort, Nouveaute>> = traduireListe({
+  patissier: {
+    image: 'patissier',
+    titre: 'Tarte volante',
+    texte: 'La tarte du Pâtissier éclabousse tous ceux qui sont serrés les uns contre les autres.',
+  },
+  infirmiere: {
+    image: 'infirmiere',
+    titre: 'L’Infirmière du jardin',
+    texte: 'Elle soigne les gardes autour d’elle. Et elle arrose le maïs, qui pousse plus vite.',
+  },
+  tambour: {
+    image: 'tambour',
+    titre: 'Boum, boum !',
+    texte:
+      'À côté du Tambour, tout le monde va plus vite. À la rivière, il fait tomber ceux des rondins !',
+  },
+  ninja: {
+    image: 'ninja',
+    titre: 'Ninja ? Quel ninja ?',
+    texte: 'Personne ne le voit. Il laisse passer l’ennemi, puis le renvoie d’où il vient.',
+  },
+  jumeaux: {
+    image: 'jumeaux',
+    titre: 'Les Jumeaux',
+    texte: 'Ils tirent devant et derrière, et leurs lampes éclairent tout leur rang.',
+  },
+  poupi: {
+    image: 'poupi',
+    titre: 'Poupi souffle le froid',
+    texte: 'L’ennemi gèle sur place. Sur la glace, le glaçon glisse et renverse les suivants.',
+  },
+  mineur: {
+    image: 'mineur',
+    titre: 'Sous tes pieds',
+    texte: 'Le Mineur se cache sous la terre. Quelqu’un passe ? Il jaillit avec du popcorn.',
+  },
+  piquou: {
+    image: 'piquou',
+    titre: 'Qui s’y frotte s’y pique',
+    texte: 'Piquou bloque le passage. Pose ce cactus sur un geyser : ses piquants volent partout !',
+  },
+  astronaute: {
+    image: 'astronaute',
+    titre: 'Bon voyage !',
+    texte: 'L’Astronaute met un ennemi dans une bulle, qui le ramène doucement à la haie.',
+  },
+});
+
 /** La fenêtre des nouveautés : à récrire à chaque mise à jour (voir docs/decisions/0011). */
 export const NEUF = traduire({
-  texte: 'Tu gardes tout. Rejoue tes anciens niveaux à partir du 6 : ils ont changé !',
-  plusTard: 'Tout commence au niveau 6. À toi de jouer !',
+  texte: 'Neuf nouveaux gardes, et chaque monde a les siens. Qui vas-tu trouver ?',
+  plusTard: 'Neuf nouveaux gardes arrivent, à partir du niveau 7. À toi de jouer !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'pasteque', titre: 'Niveaux spéciaux' },
-  { image: 'champignon-allume', titre: 'Cinq mondes piégés' },
-  { image: 'cadeau', titre: 'Des surprises' },
+  { image: 'patissier', titre: 'Au jardin' },
+  { image: 'ninja', titre: 'À minuit' },
+  { image: 'poupi', titre: 'Dans la neige' },
 ]);
 
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
