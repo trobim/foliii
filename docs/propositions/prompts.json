@@ -2,51 +2,13 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: guinea pig inventors defend their steam-powered popcorn factory against an endless army of ZOMBIE VEGETABLES. World: joyful STEAMPUNK (brass, copper, rivets, gears, pipes, dials, steam, wood, glass bulbs). Funny and spectacular, never scary: no blood, no gore, no bones, no skulls, no humans, no realistic guns, no rock music objects, no guitars, no spikes. No brand names, no logos, no text at all except what is explicitly asked for. LOOK: smooth, polished, richly detailed stylised 3D like a modern animated film, chunky rounded shapes, saturated colours, strong light, crisp and readable. NOT pixel art, NOT felt. Full picture to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "ST-ciel",
-   "ratio": "16:9",
-   "references": [
-    "guide-ciel.png",
-    "rendus/ST-village.png",
-    "rendus/SP-B-ciel.png"
-   ],
-   "texte": "Empty GAME BACKGROUND, wide landscape picture, camera high above looking down at about 50 degrees, ground fills everything, no horizon. The FIRST image is the exact layout plan: the brown and beige band is the path; keep its shape, width and position EXACTLY, to the pixel, including the round place at its end at the bottom centre. The path enters at the top edge and ends at the round place. The SECOND image shows the camera, the scale and the level of detail to match. The THIRD image shows the world to paint. World: high in the sky at golden hour. The path is a wooden railway track with copper rails, the round place is a round wooden deck. The calm middle part is a flat, soft, thick carpet of pale lilac and cream cloud, almost uniform, with soft low relief, on which one could walk. Left and right: floating grassy islands with a brass observatory, windmill and small houses, striped hot-air balloons, a wooden flying ship with propellers, deep blue sky between the clouds. The middle part of the picture around the path (everything inside its curves and next to it) stays calm, smooth and nearly empty: things will be placed there by the game. All the decor stands only in the LEFT third and in the RIGHT third of the picture, richly detailed, far from the path. Nothing covers the path. NO characters, NO vegetables, NO factory, NO building spots, NO dashed lines, NO numbers, NO interface, NO text."
-  },
-  {
-   "id": "ST-serre",
-   "ratio": "16:9",
-   "references": [
-    "guide-serre.png",
-    "rendus/ST-village.png",
-    "rendus/SP-C-serre.png"
-   ],
-   "texte": "Empty GAME BACKGROUND, wide landscape picture, camera high above looking down at about 50 degrees, ground fills everything, no horizon. The FIRST image is the exact layout plan: the brown and beige band is the path; keep its shape, width and position EXACTLY, to the pixel, including the round place at its end at the bottom centre. The path enters at the top edge and ends at the round place. The SECOND image shows the camera, the scale and the level of detail to match. The THIRD image shows the world to paint. World: giant glass greenhouse at night. The path is made of grey flagstones, clearly LIGHTER than the ground, edged by two thin copper pipes; the round place has the same stones. The calm middle part is a flat floor of emerald green mossy tiles, medium dark, softly lit by moonlight so that dark characters stay readable. Left and right: glowing turquoise and amber bottles, brass alembics, big luminous flowers, large leaves, iron and glass arches, copper pipes and valves. The middle part of the picture around the path (everything inside its curves and next to it) stays calm, smooth and nearly empty: things will be placed there by the game. All the decor stands only in the LEFT third and in the RIGHT third of the picture, richly detailed, far from the path. Nothing covers the path. NO characters, NO vegetables, NO factory, NO building spots, NO dashed lines, NO numbers, NO interface, NO text."
-  },
-  {
-   "id": "ST-M-village",
+   "id": "ST-M-serre2",
    "ratio": "9:16",
    "references": [
     "plan-carte.png",
-    "rendus/SP3-carte.png"
+    "rendus/ST-M-serre.png"
    ],
-   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the path must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: polished steampunk diorama seen from above. The path is completely empty: no buttons, no discs, no gears on it, no numbers, no pumpkin, no train, no characters, no interface, no text anywhere. The scenery is full and beautiful from edge to edge: a few BIG landmarks nestled in the curves, then small details, and some calm space. Nothing covers the path. World: clockwork village in a green valley at golden hour. Path of grey-brown cobblestones edged by two thin copper rails. Windmill with brass blades, houses with blue slate roofs and gear wheels, clock tower, round copper boiler, lily pond, warm street lamps, trees, fences, green meadow everywhere."
-  },
-  {
-   "id": "ST-M-ciel",
-   "ratio": "9:16",
-   "references": [
-    "plan-carte.png",
-    "rendus/SP3-carte.png"
-   ],
-   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the path must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: polished steampunk diorama seen from above. The path is completely empty: no buttons, no discs, no gears on it, no numbers, no pumpkin, no train, no characters, no interface, no text anywhere. The scenery is full and beautiful from edge to edge: a few BIG landmarks nestled in the curves, then small details, and some calm space. Nothing covers the path. World: high in the sky. Path is a wooden railway bridge with copper rails over a sea of soft lilac, pink and white clouds with patches of blue. Floating grassy islands with a brass observatory and a windmill, wooden flying ship with propellers, striped hot-air balloons."
-  },
-  {
-   "id": "ST-M-serre",
-   "ratio": "9:16",
-   "references": [
-    "plan-carte.png",
-    "rendus/SP3-carte.png"
-   ],
-   "texte": "Background painting of ONE world of a level map in a mobile game, portrait. The FIRST picture is only a plan: the path must follow exactly the same S-shaped curve, same width, entering at the middle of the bottom edge and leaving at the middle of the top edge. The SECOND picture is the look to match exactly: polished steampunk diorama seen from above. The path is completely empty: no buttons, no discs, no gears on it, no numbers, no pumpkin, no train, no characters, no interface, no text anywhere. The scenery is full and beautiful from edge to edge: a few BIG landmarks nestled in the curves, then small details, and some calm space. Nothing covers the path. World: giant glass greenhouse at night, emerald and teal. Path of dark mossy flagstones edged by copper pipes. Tall iron and glass arches at the sides, glowing turquoise and amber glass bottles, big glowing flowers, large dark leaves, brass alembics, copper pipes, fireflies, moonlight."
+   "texte": "Repaint the SECOND picture (giant glass greenhouse at night, emerald and teal, steampunk) with a new path. The FIRST picture is the exact plan of the path: one single wide S-shaped path of flagstones edged by two thin copper pipes, clearly LIGHTER than the ground, entering at the MIDDLE of the bottom edge, always the same width, never hidden, and leaving the picture at the MIDDLE of the TOP edge. Everything is seen from above, at the same steep angle from bottom to top: no horizon, no sky, no moon, no back wall. Landmarks nestled in the curves: small glowing glasshouse, brass alembics, big luminous flowers, glowing turquoise and amber bottles, large leaves, iron arches with hanging bottles at the left and right edges only, fireflies. No village houses, no blue roofs. No buttons, no numbers, no characters, no text."
   }
  ]
 }
