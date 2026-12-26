@@ -1,9 +1,16 @@
 import { Hono } from 'hono';
-import { COMPTE, OBJETS_CADEAU, STATISTIQUES } from '@foliii/content';
+import { AMIS, ANNONCE, COMPTE, JEUX, OBJETS_CADEAU, STATISTIQUES } from '@foliii/content';
 import {
   clePseudo,
   EnvoyerCadeauSchema,
+  IdJoueurSchema,
+  PublierAnnonceSchema,
+  ReglerAccesSchema,
+  ReglerTesteurSchema,
   RepondreAvisSchema,
+  type AccesJeux,
+  type AmisDuJoueur,
+  type AnnonceAdmin,
   type CadeauEnvoye,
   type CodeTemporaire,
   type InvitationCreee,
@@ -133,6 +140,96 @@ admin.post('/cadeaux', async (c) => {
   if (joueurs === 0) return erreur(c, 'interne', 404);
   const reponse: CadeauEnvoye = { joueurs };
   return c.json(reponse, 201);
+});
+
+/* ---------- La page des jeux : nouvelle, jeux ouverts, testeurs ---------- */
+
+admin.get('/annonce', async (c) => {
+  const { depot, maintenant } = c.get('deps');
+  const reponse: AnnonceAdmin = { annonce: await depot.lireAnnonce(new Date(maintenant())) };
+  return c.json(reponse, 200);
+});
+
+admin.post('/annonce', async (c) => {
+  const lu = PublierAnnonceSchema.safeParse(await lireJson(c));
+  if (!lu.success || !ANNONCE.jours.some((j) => j === lu.data.jours)) {
+    return erreur(c, 'interne', 400);
+  }
+  const { depot, maintenant } = c.get('deps');
+  const { texte, jours } = lu.data;
+  const finitLe = new Date(maintenant() + jours * JOUR_MS).toISOString();
+  const id = await depot.publierAnnonce(texte, finitLe);
+  const reponse: AnnonceAdmin = { annonce: { id, texte, finitLe } };
+  return c.json(reponse, 201);
+});
+
+admin.delete('/annonce', async (c) => {
+  await c.get('deps').depot.retirerAnnonce();
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+admin.get('/jeux', async (c) => {
+  const reponse: AccesJeux = { acces: await c.get('deps').depot.lireAccesJeux() };
+  return c.json(reponse, 200);
+});
+
+admin.put('/jeux/:jeu', async (c) => {
+  const jeu = JEUX.find((j) => j.id === c.req.param('jeu'));
+  const lu = ReglerAccesSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  if (!jeu) return erreur(c, 'interne', 404);
+  await c.get('deps').depot.reglerAccesJeu(jeu.id, lu.data.acces);
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/** Un joueur cité dans l'adresse (uuid, en minuscules), ou null. */
+function idDe(brut: string): string | null {
+  const lu = IdJoueurSchema.safeParse(brut);
+  return lu.success ? lu.data.toLowerCase() : null;
+}
+
+admin.put('/joueurs/:id/testeur', async (c) => {
+  const id = idDe(c.req.param('id'));
+  const lu = ReglerTesteurSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  if (id === null || !(await c.get('deps').depot.reglerTesteur(id, lu.data.testeur))) {
+    return erreur(c, 'joueurInconnu', 404);
+  }
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/* ---------- Les amis d'un joueur ---------- */
+
+admin.get('/joueurs/:id/amis', async (c) => {
+  const id = idDe(c.req.param('id'));
+  if (id === null) return erreur(c, 'joueurInconnu', 404);
+  const lignes = await c.get('deps').depot.listerAmities(id);
+  const reponse: AmisDuJoueur = {
+    amis: lignes
+      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, accepte: l.etat === 'amis' }))
+      .sort((x, y) => x.pseudo.localeCompare(y.pseudo, 'fr')),
+  };
+  return c.json(reponse, 200);
+});
+
+/** Relie deux joueurs tout de suite, sans demande à accepter. */
+admin.put('/joueurs/:id/amis/:autre', async (c) => {
+  const id = idDe(c.req.param('id'));
+  const autre = idDe(c.req.param('autre'));
+  if (id === null || autre === null) return erreur(c, 'joueurInconnu', 404);
+  const r = await c.get('deps').depot.lierAmis(id, autre, AMIS.maxAmis);
+  if (r === 'joueurInconnu') return erreur(c, r, 404);
+  if (r === 'tropDAmis') return erreur(c, r, 400);
+  return c.json({ ok: true } satisfies Ok, 200);
+});
+
+admin.delete('/joueurs/:id/amis/:autre', async (c) => {
+  const id = idDe(c.req.param('id'));
+  const autre = idDe(c.req.param('autre'));
+  if (id === null || autre === null || !(await c.get('deps').depot.retirerAmi(id, autre))) {
+    return erreur(c, 'pasAmis', 404);
+  }
+  return c.json({ ok: true } satisfies Ok, 200);
 });
 
 /**

@@ -596,11 +596,13 @@ body,
 }
 
 /* Activé : le rond passe à droite sur fond vert (position + couleur, jamais la couleur seule). */
+.admin-testeur[aria-checked='true'] .interrupteur-piste,
 .interrupteur[aria-pressed='true'] .interrupteur-piste {
   background: var(--couleur-vert-fonce);
   border-color: var(--couleur-vert-fonce);
 }
 
+.admin-testeur[aria-checked='true'] .interrupteur-bouton,
 .interrupteur[aria-pressed='true'] .interrupteur-bouton {
   background: var(--couleur-blanc);
   transform: translateX(22px);
@@ -4164,6 +4166,91 @@ body,
   }
 }
 
+/* La fiche d'un joueur : ce qu'on peut faire pour lui, trois par rangée, sur tablette aussi. */
+.admin-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espace-2);
+}
+
+.admin-actions .admin-tuile {
+  flex-direction: column;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: 96px;
+  padding: var(--espace-2) 4px;
+  font-size: var(--texte-petit);
+  text-align: center;
+}
+
+.admin-actions .admin-tuile .icone {
+  width: 32px;
+  height: 32px;
+}
+
+.admin-testeur {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  color: inherit;
+  text-align: left;
+  background: var(--couleur-creme-fonce);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.admin-jeu {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.admin-jeu img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.admin-separer {
+  flex: none;
+  min-width: 104px;
+}
+
+/* La nouvelle de l'admin (image approuvée le 26 décembre 2026), au-dessus des jeux et en aperçu. */
+.annonce {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  align-items: center;
+  width: 100%;
+  max-width: 640px;
+  padding: var(--espace-3) var(--espace-4);
+  font-size: var(--texte-normal);
+  text-align: center;
+  background: var(--couleur-bebes-fond);
+  border: 3px solid var(--couleur-bebes-bord);
+  border-radius: var(--rayon-3);
+}
+
+.annonce p {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.annonce .bouton {
+  flex: none;
+  min-width: 120px;
+}
+
 .admin-chercher {
   display: flex;
   gap: var(--espace-2);
@@ -4171,6 +4258,16 @@ body,
 
 .admin-chercher .champ-saisie {
   flex: 1;
+}
+
+/* « Choisis un joueur » se lit en entier : sur un téléphone, le bouton passe dessous. */
+.admin-relier {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.admin-relier .champ-saisie {
+  flex: 1 1 260px;
 }
 
 .admin-inviter {

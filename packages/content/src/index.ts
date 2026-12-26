@@ -15,6 +15,7 @@ export * from './cadeauJour';
 export * from './invitation';
 export * from './lettres';
 export * from './statistiques';
+export * from './accueil';
 /* Popcorn Pop : loto du jour et bouquet (voir pop.ts). */
 export * from './pop';
 

@@ -17,7 +17,7 @@ import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
-import type { Joueur } from '@foliii/protocol';
+import type { JeuFerme, Joueur } from '@foliii/protocol';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
@@ -31,12 +31,14 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import tricycleCarre from '../images/jeu-tricycle-carre.webp';
 import tricycleLarge from '../images/jeu-tricycle-large.webp';
+import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
 import { Messages } from './Messages';
 import { noterNouveauteVue, nouveautesVues } from './niveaux';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
+import { useAccueil } from './useAccueil';
 import { useAvisNeufs } from './useAvisNeufs';
 import { useHorsLigne } from './useHorsLigne';
 import { useLettres, type ApiLettres } from './useLettres';
@@ -62,14 +64,17 @@ interface SceneProps {
   joignable: boolean;
   /** Le niveau où en est le joueur : il remplit le coin de la carte et en suit l'arrondi (Fabio, 25 décembre 2026). */
   niveau: number | undefined;
+  /** L'admin l'a fermé à ce joueur. */
+  ferme: JeuFerme | undefined;
   stockage: Stockage;
 }
 
-/** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », ou « Avec Internet »). */
-function SceneJeu({ jeu, joignable, niveau, stockage }: SceneProps) {
-  const neuf = jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
-  const jouable = jeu.ouvert && joignable;
-  const attente = jeu.ouvert ? T.internet : T.bientot;
+/** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », « En travaux », « Avec Internet »). */
+function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
+  const neuf =
+    !ferme && jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
+  const jouable = jeu.ouvert && joignable && !ferme;
+  const attente = ferme ? T[ferme] : jeu.ouvert ? T.internet : T.bientot;
   const image = (
     <>
       <picture>
@@ -127,7 +132,10 @@ function SceneJeu({ jeu, joignable, niveau, stockage }: SceneProps) {
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo' | 'admin'> | null;
-  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'> &
+  api: Pick<
+    Api,
+    'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'accueil' | 'envoyerAvis'
+  > &
     ApiAdmin &
     ApiLettres;
   stockage: Stockage;
@@ -161,6 +169,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [admin, setAdmin] = useState(false);
   const estAdmin = joueur?.admin === true;
   const lus = useAvisNeufs(api, estAdmin && !admin);
+  const { annonce, fermes, fermerAnnonce } = useAccueil(api, stockage, joueur?.id ?? null, !admin);
   const avisNeufs = estAdmin ? lus : 0;
   const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
   const fermerAdmin = () => {
@@ -253,6 +262,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
         </header>
         <div className="portail-defile">
           <div className="portail-page">
+            {annonce && <Annonce texte={annonce.texte} onOk={fermerAnnonce} />}
             <div className="portail-jeux" inert={depart}>
               {JEUX.map((jeu) => (
                 <SceneJeu
@@ -260,6 +270,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                   jeu={jeu}
                   joignable={horsLigne.joignable(jeu)}
                   niveau={niveaux[jeu.id]}
+                  ferme={fermes[jeu.id]}
                   stockage={stockage}
                 />
               ))}
