@@ -24,6 +24,7 @@ import type {
   ClassementLigne,
   Depot,
   RangMachineLigne,
+  RangSteamLigne,
   RangTricycleLigne,
   RecordMetalLigne,
   JoueurLigne,
@@ -76,6 +77,7 @@ type Invitation = {
 
 type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
 type ArgsTricycle = Parameters<Depot['enregistrerTricycle']>;
+type ArgsSteam = Parameters<Depot['enregistrerSteam']>;
 
 export class FauxDepot implements Depot {
   joueurs = new Map<string, JoueurLigne & { pseudoCle: string }>();
@@ -133,6 +135,10 @@ export class FauxDepot implements Depot {
   >();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcritureTricycle: (() => Promise<unknown>) | null = null;
+  /* Popcorn Steam : imite la fonction SQL de 20261226130000_steam.sql. */
+  steamJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
+  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
+  avantEcritureSteam: (() => Promise<unknown>) | null = null;
   /* Popcorn Machine : imite la fonction SQL de 20261226100000_machine.sql. */
   machineJoueurs = new Map<string, RangMachineLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
@@ -423,6 +429,35 @@ export class FauxDepot implements Depot {
     return new Map(
       ids.flatMap((id) => {
         const l = this.tricycleJoueurs.get(id);
+        return l ? [[id, l] as const] : [];
+      }),
+    );
+  }
+  async lireSteam(id: string) {
+    const { progression = null, revision = 0 } = this.steamJoueurs.get(id) ?? {};
+    return { progression: structuredClone(progression), revision };
+  }
+  async enregistrerSteam(...[id, progression, gagnes, points, attendue, lundi]: ArgsSteam) {
+    const autre = this.avantEcritureSteam;
+    this.avantEcritureSteam = null;
+    await autre?.();
+    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
+    const l = this.steamJoueurs.get(id) ?? vide;
+    if (l.revision !== attendue) return false;
+    this.steamJoueurs.set(id, {
+      progression: structuredClone(progression),
+      revision: l.revision + 1,
+      gagnes: Math.max(l.gagnes, gagnes),
+      points: Math.max(l.points, points),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
+      lundi,
+    });
+    return true;
+  }
+  async rangsSteamDe(ids: readonly string[]) {
+    return new Map(
+      ids.flatMap((id) => {
+        const l = this.steamJoueurs.get(id);
         return l ? [[id, l] as const] : [];
       }),
     );

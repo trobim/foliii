@@ -12,13 +12,14 @@ export async function lireNiveauxGagnes(
   depot: Depot,
   ids: string[],
 ): Promise<(id: string) => NiveauxGagnes> {
-  const [ferme, metal, pop, guard, tricycle, machine] = await Promise.all([
+  const [ferme, metal, pop, guard, tricycle, machine, steam] = await Promise.all([
     depot.classementDe(ids),
     depot.recordsMetalDe(ids),
     depot.niveauxPopDe(ids),
     depot.rangsGuardDe(ids),
     depot.rangsTricycleDe(ids),
     depot.rangsMachineDe(ids),
+    depot.rangsSteamDe(ids),
   ]);
   return (id) => {
     const finis = metal.filter(
@@ -35,6 +36,7 @@ export async function lireNiveauxGagnes(
       guard: borner((guard.get(id)?.niveau ?? 1) - 1),
       tricycle: borner(tricycle.get(id)?.gagnes ?? 0),
       machine: borner(machine.get(id)?.finis ?? 0),
+      steam: borner(steam.get(id)?.gagnes ?? 0),
     };
   };
 }

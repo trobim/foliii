@@ -33,6 +33,7 @@ export default tseslint.config(
       'apps/guard/src/regles/**/*.ts',
       'apps/tricycle/src/regles/**/*.ts',
       'apps/machine/src/regles/**/*.ts',
+      'apps/steam/src/regles/**/*.ts',
     ],
     ignores: ['**/*.test.ts'],
     rules: {
