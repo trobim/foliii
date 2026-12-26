@@ -2,47 +2,14 @@
  "contexte": "Art for an ORIGINAL mobile game for 10 to 13 year-olds: a BALLISTICS duel between two homemade forts on both sides of a mountain. Guinea pigs against sneaky foxes. Spectacular, joyful, never scary: no blood, nobody hurt, no humans, no army uniforms, no skulls, no flags of countries. No brand names, no logos, no text, no letters, no numbers. Picture fills the frame to the edges, no frame, no phone border. ",
  "rendus": [
   {
-   "id": "PC-B",
-   "ratio": "16:9",
-   "references": [
-    "rendus/PB2-B.png"
-   ],
-   "texte": "EDIT the first picture. Same art style, same composition, same scenery, same forts, same mountain with its hole, same sizes. Popcorn the guinea pig is white with blue-grey patches, no orange, saucepan helmet. SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.\nCHANGES: 1) Replace ALL raccoons by sneaky orange FOXES with cream muzzle, big bushy tail with white tip and small patched scarves, same places, same worried faces. No raccoon remains.\n2) Remove the ring of fire, the corn cobs and ALL popcorn pieces in the air. Instead, at the top of the curve above the summit, a CLUSTER SHELL: a long dark green steel pod with brass bands and fins which has just split open lengthwise, and exactly FIVE round green steel balls fall from it in a fan, each with a thin white smoke trail, towards the foxes' fort. A thin curved smoke trail shows the path the shell flew from the cannon.\n3) The white dotted aiming line is SHORT: only five dots just in front of the cannon mouth, nothing further.\n4) Chocolat holds a round dark iron cannonball instead of corn. The cannon is a sturdy copper cannon with rivets.\n5) The three round buttons bottom left show: a dark beetroot-tinted iron cannonball, an orange steel drill shell with a spiral tip, a dark green steel pod shell.\n6) Add one small striped windsock on a pole on the guinea pigs' fort, blowing to the right.\n"
-  },
-  {
-   "id": "PC-A",
-   "ratio": "16:9",
-   "references": [
-    "rendus/PB2-A.png"
-   ],
-   "texte": "EDIT the first picture. Same art style, same composition, same scenery, same forts, same mountain with its hole, same sizes. Popcorn the guinea pig is white with blue-grey patches, no orange, saucepan helmet. SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.\nCHANGES: 1) Replace ALL raccoons by sneaky orange FOXES with cream muzzle, big bushy tail with white tip and small patched scarves, same places, same worried faces. No raccoon remains.\n2) Remove the ring of fire, the corn cobs and ALL popcorn pieces in the air. Instead, at the top of the curve above the summit, a CLUSTER SHELL: a long dark green steel pod with brass bands and fins which has just split open lengthwise, and exactly FIVE round green steel balls fall from it in a fan, each with a thin white smoke trail, towards the foxes' fort. A thin curved smoke trail shows the path the shell flew from the cannon.\n3) The white dotted aiming line is SHORT: only five dots just in front of the cannon mouth, nothing further.\n4) Chocolat holds a round dark iron cannonball instead of corn. The cannon is a sturdy copper cannon with rivets.\n5) The three round buttons bottom left show: a dark beetroot-tinted iron cannonball, an orange steel drill shell with a spiral tip, a dark green steel pod shell.\n6) Add one small striped windsock on a pole on the guinea pigs' fort, blowing to the right.\nEverything stays handmade from felt and wool, shells look like small painted metal toys."
-  },
-  {
-   "id": "PC-C",
-   "ratio": "16:9",
-   "references": [
-    "rendus/PB2-C.png",
-    "vrai-popcorn.png"
-   ],
-   "texte": "EDIT the first picture. Same art style, same composition, same scenery, same forts, same mountain with its hole, same sizes. Popcorn the guinea pig is white with blue-grey patches, no orange, saucepan helmet. SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.\nCHANGES: 1) Replace ALL raccoons by sneaky orange FOXES with cream muzzle, big bushy tail with white tip and small patched scarves, same places, same worried faces. No raccoon remains.\n2) Remove the ring of fire, the corn cobs and ALL popcorn pieces in the air. Instead, at the top of the curve above the summit, a CLUSTER SHELL: a long dark green steel pod with brass bands and fins which has just split open lengthwise, and exactly FIVE round green steel balls fall from it in a fan, each with a thin white smoke trail, towards the foxes' fort. A thin curved smoke trail shows the path the shell flew from the cannon.\n3) The white dotted aiming line is SHORT: only five dots just in front of the cannon mouth, nothing further.\n4) Chocolat holds a round dark iron cannonball instead of corn. The cannon is a sturdy copper cannon with rivets.\n5) The three round buttons bottom left show: a dark beetroot-tinted iron cannonball, an orange steel drill shell with a spiral tip, a dark green steel pod shell.\n6) Add one small striped windsock on a pole on the guinea pigs' fort, blowing to the right.\nOnly ONE Popcorn and ONE Chocolat, both on top of the fort beside the cannon; nobody stands at the foot of the guinea pigs' fort."
-  },
-  {
-   "id": "PC-obus",
-   "ratio": "16:9",
-   "references": [
-    "rendus/PC-B.png"
-   ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.A clean object sheet on a plain light cream background, SEVEN shells, well separated, evenly spaced in two rows: four in the top row, three in the bottom row, all the same scale, seen from the side, pointing right, soft shadow under each. Nothing else.\nTop row, from left to right: (1) CANNONBALL: a heavy round dark iron ball with a deep beetroot-purple tint, one seam and rivets. (2) MORTAR SHELL: egg-shaped aubergine-purple steel shell, with small green metal fins at the back. (3) DRILL SHELL: orange-painted steel cone with a deep sharp spiral drill thread, steel tip, short green fins at the back. (4) CLUSTER SHELL: long green steel pod with brass hinge bands, slightly open, showing five round steel balls inside.\nBottom row: (5) ROCKET: long slim white steel rocket fading to pale green at the back, long green fins, brass nozzle with a small flame. (6) BOUNCING SHELL: heavy round ribbed iron ball in rusty orange, with a short bolt on top. (7) GUIDED SHELL: slim curved glossy red steel shell with a glowing red light on the nose, small antenna and green fins."
-  },
-  {
    "id": "PC-base",
    "ratio": "16:9",
    "references": [
     "rendus/PC-B.png",
     "rendus/PB3-base.png",
-    "rendus/PC-obus.png"
+    "obus.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the same three stages of the fort, same animals, same meadow and sky. Change: the weapons become real, sturdy ballistic machines in copper, iron and wood with rivets, wheels and gears: left stage one small cannon; middle stage one cannon and one short fat mortar pointing up; right stage a huge three-barrel cannon, a mortar, and a rocket launcher rack with four slim white and green rockets. No spoon catapult, no slingshot. Beside each stage a tidy small pile of the shells from the third reference. The walls of the big stage are clearly thicker, in hay, wood and stone."
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the same three stages of the fort, same animals, same meadow and sky. Change: the weapons become real, sturdy ballistic machines in copper, iron and wood with rivets, wheels and gears: left stage one small cannon; middle stage one cannon and one short fat mortar pointing up; right stage a huge three-barrel cannon, a mortar, and a rocket launcher rack with four slim white and green rockets. No spoon catapult, no slingshot. Beside each stage a tidy small pile of the shells from the third reference. The walls of the big stage are clearly thicker, in hay, wood and stone. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
   },
   {
    "id": "PC-tunnel",
@@ -50,9 +17,9 @@
    "references": [
     "rendus/PC-B.png",
     "rendus/PB3-tunnel.png",
-    "rendus/PC-obus.png"
+    "obus.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the composition with the tall cut-open mountain and the long tunnel. Change: the raccoons become the foxes of the first reference, looking the wrong way up at the sky. The carrot becomes the orange steel DRILL SHELL with a spiral drill tip and green fins (third reference), sparks and stones flying, pointing right, coming out in front of the foxes' fort. The white dotted aiming line is short: five dots before the cannon mouth only; a thin smoke trail fills the tunnel. The three buttons show an iron cannonball, the drill shell, the green pod shell. No gem."
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the composition with the tall cut-open mountain and the long tunnel. Change: the raccoons become the foxes of the first reference, looking the wrong way up at the sky. The carrot becomes the orange steel DRILL SHELL with a spiral drill tip and green fins (third reference), sparks and stones flying, pointing right, coming out in front of the foxes' fort. The white dotted aiming line is short: five dots before the cannon mouth only; a thin smoke trail fills the tunnel. The three buttons show an iron cannonball, the drill shell, the green pod shell. No gem. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
   },
   {
    "id": "PC-volcan",
@@ -60,9 +27,39 @@
    "references": [
     "rendus/PC-B.png",
     "rendus/PB3-volcan.png",
-    "rendus/PC-obus.png"
+    "obus.png"
    ],
-   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the volcano world at dusk and the composition. Change: the raccoons become the foxes of the first reference, one of them floats away safely under an open umbrella, smiling. Remove both rings of fire, the corn and all popcorn. Instead an aubergine-purple steel MORTAR SHELL with green fins (third reference) falls almost straight down onto the foxes' fort, nose down, with a very high steep smoke trail coming from the guinea pigs' fort over the volcano. The white dotted aiming line is short: five dots, pointing steeply up from the cannon. The three buttons show an iron cannonball, the purple mortar shell, the orange drill shell."
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.EDIT the second reference picture: keep the volcano world at dusk and the composition. Change: the raccoons become the foxes of the first reference, one of them floats away safely under an open umbrella, smiling. Remove both rings of fire, the corn and all popcorn. Instead an aubergine-purple steel MORTAR SHELL with green fins (third reference) falls almost straight down onto the foxes' fort, nose down, with a very high steep smoke trail coming from the guinea pigs' fort over the volcano. The white dotted aiming line is short: five dots, pointing steeply up from the cannon. The three buttons show an iron cannonball, the purple mortar shell, the orange drill shell. Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. "
+  },
+  {
+   "id": "PC-heros",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png",
+    "vrai-popcorn.png",
+    "vrai-chocolat.png",
+    "obus.png"
+   ],
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.Do not copy the pixels, cards or words of the shell sheet, only the shapes and colours of the shells. Character sheet on a plain pale blue background, FOUR guinea pigs standing on two legs side by side, same height, full body, well separated, nothing else. From left to right: (1) POPCORN, exactly the second reference (white, blue-grey patches, no orange), saucepan helmet, looking through a brass spyglass. (2) CHOCOLAT, exactly the third reference (dark brown and red-orange swirls), leather tool belt, big wrench, wooden plank under the arm. (3) MIMOU, orange and cream fur, goggles on the forehead, small flame-shaped tuft, holding a glowing red round shell. (4) POUPI, white with light brown patches, thick pale blue scarf, woolly hat, holding an icy blue shell covered with frost."
+  },
+  {
+   "id": "PC-carte",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png",
+    "vrai-popcorn.png"
+   ],
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.LEVEL MAP of the game, landscape. A winding sandy path with exactly nine round stone level spots goes from the bottom left to the top right through colourful painted lands melting into each other without borders: flowery meadow, snowy mountains, glowing volcano, purple crystal canyon. Small fox forts of junk stand near some spots, the guinea pigs' hay fort at the start. Popcorn with his saucepan helmet stands on the third spot; the first two spots carry small gold stars, the spots after are grey. Nothing covers the path. One round back button top left. No words, no numbers."
+  },
+  {
+   "id": "PC-menu",
+   "ratio": "16:9",
+   "references": [
+    "rendus/PC-B.png",
+    "vrai-popcorn.png",
+    "vrai-chocolat.png"
+   ],
+   "texte": "Hand-painted 2D cartoon in EXACTLY the art style of the first reference picture (outlines, gouache shading, colours, same guinea pigs, same foxes, same forts, same round buttons). SHELLS are REAL heavy ballistic shells in metal (steel, iron, rivets, brass bands, fins, highlights), only BARELY disguised as vegetables by a colour or a small detail; never real vegetables, no faces.TITLE SCREEN of the game, landscape, spectacular view: on the left in the foreground, on their hay fort, the four guinea pigs around the big copper cannon that has just fired (big puff of white smoke): Popcorn (white, blue-grey patches, saucepan helmet), Chocolat (dark brown and red-orange swirls), Mimou (orange and cream), Poupi (white, light brown patches, blue scarf). A dark iron cannonball flies toward us over the mountain; far away on the right the small fox fort of junk with worried foxes. The upper middle of the sky stays empty and calm for a title, and the lower right stays calm for buttons. No interface, no buttons, no words."
   }
  ]
 }
