@@ -27,6 +27,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { stockage } from './stockage';
 import {
   LOTO,
@@ -51,6 +52,7 @@ const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'jeu', 'loto', 'classement'] as const;
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'pop');
 let niveau: Niveau | null = null;
 /** Le jour du puzzle en cours ; null : un niveau de la carte. */
 let puzzle: string | null = null;
@@ -368,7 +370,9 @@ function conclu(partie: Partie): void {
     return;
   }
   record = compte.progression.scores[partie.niveau.numero - 1] ?? 0;
-  if (!essai) compte.noter(partie);
+  if (essai) return;
+  compte.noter(partie);
+  if (!carteEssai) carnet.noter(partie.niveau.numero, partie.fin === 'gagne');
 }
 
 /** Plus de coups, mais un goûter en réserve : la partie repart où elle en était. */

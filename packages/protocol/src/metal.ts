@@ -60,6 +60,16 @@ export const NIVEAUX_METAL = [
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
 
+/** Les niveaux de chaque monde, une page de la carte par monde. */
+export const MONDES_METAL: readonly (readonly NiveauMetal[])[] = [
+  NIVEAUX_METAL.slice(0, 5),
+  NIVEAUX_METAL.slice(5, 11),
+  NIVEAUX_METAL.slice(11, 19),
+  NIVEAUX_METAL.slice(19, 27),
+  NIVEAUX_METAL.slice(27, 35),
+  NIVEAUX_METAL.slice(35),
+];
+
 /** Les trois citrouilles d'un niveau : le finir, sans chute, en écrasant assez de légumes. */
 export const MEDAILLES_METAL = ['fini', 'sansChute', 'legumes'] as const;
 export type MedailleMetal = (typeof MEDAILLES_METAL)[number];

@@ -4,6 +4,7 @@ import { JEUX, TEXTES } from '@foliii/content';
 import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
 import { Cadeaux, Choix } from './AdminCadeaux';
+import { VoirStatistiques } from './AdminStatistiques';
 import { copier, InvitationNeuve } from './AdminInviter';
 import type { Api } from './api';
 import { dateCourte, depuisQuand, depuisQuandSeul } from './dates';
@@ -28,6 +29,7 @@ export type ApiAdmin = Pick<
   | 'avisFait'
   | 'envoyerCadeau'
   | 'redonnerCode'
+  | 'statistiques'
 >;
 
 type Invitation = ListeInvitations['invitations'][number];
@@ -450,11 +452,12 @@ interface Props {
   onFermer: () => void;
 }
 
-type EcranAdmin = 'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis' | 'cadeaux' | 'offrir';
+type EcranAdmin =
+  'accueil' | 'joueurs' | 'inviter' | 'joueur' | 'avis' | 'cadeaux' | 'offrir' | 'statistiques';
 
 /**
  * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
- * ses tuiles, puis les joueurs (inviter, fiche d'un joueur), les avis et les cadeaux. Sur une tablette, les
+ * ses tuiles, puis les joueurs (inviter, fiche d'un joueur), les avis, les cadeaux et les statistiques. Sur une tablette, les
  * tuiles restent à gauche. Le serveur refuse tout à un compte qui n'est pas admin.
  */
 export function Admin({ api, onFermer }: Props) {
@@ -497,6 +500,7 @@ export function Admin({ api, onFermer }: Props) {
     avis: A.avis,
     cadeaux: A.cadeaux,
     offrir: A.offrir,
+    statistiques: A.statistiques.titre,
   };
   /** L'écran d'avant, et la tuile dont on vient. */
   const avant: Record<EcranAdmin, EcranAdmin | null> = {
@@ -507,9 +511,11 @@ export function Admin({ api, onFermer }: Props) {
     offrir: 'joueur',
     avis: 'accueil',
     cadeaux: 'accueil',
+    statistiques: 'accueil',
   };
   const retour = avant[ecran];
-  const tuile = ecran === 'avis' || ecran === 'cadeaux' ? ecran : 'joueurs';
+  const tuile =
+    ecran === 'avis' || ecran === 'cadeaux' || ecran === 'statistiques' ? ecran : 'joueurs';
   return (
     <div className="voile voile-carnet">
       <div
@@ -562,6 +568,15 @@ export function Admin({ api, onFermer }: Props) {
               <IconeCommune nom="cadeau" />
               {A.cadeaux}
             </button>
+            <button
+              type="button"
+              className="bouton reglage-jeux admin-tuile"
+              aria-current={tuile === 'statistiques' ? 'page' : undefined}
+              onClick={() => setEcran('statistiques')}
+            >
+              <IconeCommune nom="statistiques" />
+              {A.statistiques.titre}
+            </button>
           </nav>
           <div className="carnet-panneau admin-panneau">
             {(ecran === 'accueil' || ecran === 'joueurs') && (
@@ -593,6 +608,7 @@ export function Admin({ api, onFermer }: Props) {
                 pour={choisi.id}
               />
             )}
+            {ecran === 'statistiques' && <VoirStatistiques api={api} attente={<Chargement />} />}
             {ecran === 'avis' && (
               <ListeDesAvis
                 api={api}

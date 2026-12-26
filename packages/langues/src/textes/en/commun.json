@@ -219,5 +219,16 @@
   "Ajoute cette page à tes favoris pour la retrouver d’un clic.": "Add this page to your bookmarks to find it in one click.",
   "Viens jouer à Foliii avec nous, sur téléphone, tablette ou ordinateur !": "Come and play Foliii with us, on a phone, tablet or computer!",
   "Ton invitation marche une seule fois, pendant {jours} jours.": "Your invitation works once, for {jours} days.",
-  "Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».": "Click the install icon at the end of the address bar, then “Install”."
+  "Clique sur l’icône d’installation, au bout de la barre d’adresse, puis sur « Installer ».": "Click the install icon at the end of the address bar, then “Install”.",
+  "Statistiques": "Statistics",
+  "{n} jours": "{n} days",
+  "{n|joueur venu|joueurs venus}": "{n|player came|players came}",
+  "{n|niveau gagné|niveaux gagnés}": "{n|level won|levels won}",
+  "Joueurs dans chaque jeu": "Players in each game",
+  "Où les joueurs bloquent": "Where players get stuck",
+  "Personne n’est bloqué pour l’instant.": "Nobody is stuck right now.",
+  "Monde {monde}, niveau {n}": "World {monde}, level {n}",
+  "Niveau {n}": "Level {n}",
+  "{n} sur {total} {n|l’a|l’ont} raté {fois} fois ou plus": "{n} of {total} failed it {fois} times or more",
+  "{n} {n|ne l’a|ne l’ont} pas encore gagné": "{n} {n|has|have} not won it yet"
 }

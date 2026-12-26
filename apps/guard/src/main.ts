@@ -5,6 +5,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { pointsGuard } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { prendreCadeau } from './cadeau';
@@ -36,6 +37,7 @@ const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'guard');
 let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
@@ -315,7 +317,10 @@ function expliquer(reste: Nouveaute[], apres: () => void): void {
 
 function fini(p: Partie): void {
   const numero = p.niveau.numero;
-  if (!essai) compte.noter(p);
+  if (!essai) {
+    compte.noter(p);
+    carnet.noter(numero, p.fin === 'gagne');
+  }
   const rejouer: Bouton = {
     mot: MOTS.rejouer,
     icone: 'recommencer',

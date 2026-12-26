@@ -15,6 +15,7 @@ import {
   ListeLettresSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
+  StatistiquesSchema,
   MoiSchema,
   OkSchema,
   RafraichirReponseSchema,
@@ -38,6 +39,7 @@ import {
   type ListeLettres,
   type ListeInvitations,
   type ListeJoueurs,
+  type Statistiques,
   type Moi,
   type Ok,
   type Session,
@@ -237,6 +239,11 @@ export function creerApi(options: OptionsApi) {
       appel({ methode: 'GET', chemin: '/admin/invitations', auth: true }, ListeInvitationsSchema),
     listerJoueurs: (): Promise<Reponse<ListeJoueurs>> =>
       appel({ methode: 'GET', chemin: '/admin/joueurs', auth: true }, ListeJoueursSchema),
+    statistiques: (jours: number): Promise<Reponse<Statistiques>> =>
+      appel(
+        { methode: 'GET', chemin: `/admin/statistiques?jours=${jours}`, auth: true },
+        StatistiquesSchema,
+      ),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
     repondreAvis: (id: string | number, texte: string): Promise<Reponse<Ok>> =>

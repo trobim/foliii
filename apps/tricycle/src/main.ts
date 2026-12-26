@@ -5,6 +5,7 @@ import {
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { CarnetParties } from '@foliii/navigateur/parties';
 import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
@@ -36,6 +37,7 @@ const essai = nombreEssai('niveau');
 const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'tricycle');
 const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
   : null;
@@ -232,6 +234,7 @@ function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): 
 function fini(p: Partie): void {
   const e = etoiles(p);
   const n = servis(p);
+  if (!essai && !carteEssai) carnet.noter(p.niveau.numero, e > 0);
   if (e) {
     sons.gagne();
     ouvrir(
