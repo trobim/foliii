@@ -137,6 +137,11 @@ const avantLeau = (p: Partie, e: Intrus): boolean =>
 /** Les rangs où un petit du Méga-Aspi peut sortir : déjà de l'autre côté, il a pris un rondin. */
 export const rangsDe = (p: Partie, x: number): readonly number[] =>
   x > RIVIERE.col ? [0, 1, 2, 3, 4] : rangsUtiles(p.niveau);
+/** Un bond ne suffit pas à passer l'eau : sans rondin, on retombe dedans. */
+export function retenir(p: Partie, e: Intrus, avant: number): void {
+  if (!avantLeau(p, { ...e, x: avant }) || e.x > RIVIERE.col) return;
+  if (!p.niveau.terrain!.rangs.includes(e.rang)) e.x = avant;
+}
 /** Au bord de l'eau, ou tombé dedans, il longe la rive jusqu'au rondin. `true` : il est occupé à ça. */
 export function longer(p: Partie, e: Intrus, dt: number): boolean {
   if (e.y !== 0) {

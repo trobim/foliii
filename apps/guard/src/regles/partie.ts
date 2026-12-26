@@ -31,6 +31,7 @@ import {
   passerTerrain,
   preparerTerrain,
   rangsDe,
+  retenir,
   sol,
   surGlace,
   traverser,
@@ -235,6 +236,7 @@ function agir(p: Partie, g: Garde, dt: number): void {
 function marcher(p: Partie, e: Intrus, dt: number): void {
   const avant = e.x;
   avancerIntrus(p, e, dt);
+  retenir(p, e, avant);
   if (e.qui !== 'boss') traverser(p, e, avant);
 }
 function avancerIntrus(p: Partie, e: Intrus, dt: number): void {

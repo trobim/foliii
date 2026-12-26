@@ -85,9 +85,19 @@ describe('la rivière', () => {
     return rangs;
   }
   it('même le renard qui a sauté dans l’eau finit sur un rondin', () => {
-    const p = partie(eau, [{ t: 0, qui: 'renard', rang: 2 }]);
-    poser(p, 'geant', 2, 6);
-    expect([1, 3]).toContain([...passages(p, 12)][0]);
+    // Le garde qu'il saute : en face, sur un nénuphar, ou posé juste sous lui.
+    for (const [rang, col, x] of [
+      [2, 6, 9],
+      [0, 5, 9],
+      [2, 6, 6.44],
+      [2, 6, 6.3],
+    ] as const) {
+      const p = partie(eau, [{ t: 0, qui: 'renard', rang }]);
+      passer(p, 0.1);
+      p.intrus[0]!.x = x;
+      expect(poser(p, 'geant', rang, col)).toBe(true);
+      expect([1, 3]).toContain([...passages(p, 14)][0]);
+    }
   });
   it('même les petits de la géante battue au bord de l’eau', () => {
     const p = partie(eau, [{ t: 0, qui: 'geante', rang: 0 }]);
