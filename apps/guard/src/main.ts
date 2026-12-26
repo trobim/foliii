@@ -1,8 +1,11 @@
+import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import {
+  Nouveautes,
   brancherVolumes,
   garderAJour,
   garderHorsLigne,
   icone,
+  pageNouveautes,
   type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
@@ -17,6 +20,7 @@ import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
+  PREMIERE_EPREUVE,
   aPopcorn,
   creerNiveau,
   mondeDe,
@@ -30,7 +34,9 @@ import { stockage } from './stockage';
 import { Sons } from './sons';
 import {
   EPREUVES,
+  IMAGES_NEUF,
   MOTS,
+  NEUF,
   NOMS,
   NOUVEAUTES,
   SURPRISES,
@@ -49,6 +55,7 @@ const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
 const compte = new Compte(stockage, (...a) => fetch(...a));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'guard');
+const nouveautes = new Nouveautes(stockage, 'guard', nouveauDe('guard'));
 let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
@@ -277,7 +284,7 @@ function fermer(): void {
 fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
   if (b) actions[Number(b.dataset.i)]?.fait();
-  else if ((e.target as Element).closest('[data-ferme]')) fermer();
+  else if ((e.target as Element).closest('[data-ferme]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -300,6 +307,35 @@ function voirCarte(): void {
   peindreCarte();
   terrain(mondeDe(compte.progression.niveau));
   version.arrivee();
+  direLesNouveautes();
+}
+/** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
+function direLesNouveautes(): void {
+  const { niveau: ou } = compte.progression;
+  if (fenetre.open || !nouveautes.aMontrer(ou > 1)) return;
+  const pret = ou >= PREMIERE_EPREUVE;
+  const vu = (): void => {
+    nouveautes.noter();
+    fermer();
+  };
+  const essayer = (): void => {
+    vu();
+    lancer(PREMIERE_EPREUVE);
+  };
+  ouvrir(
+    pageNouveautes(
+      TEXTES_NOUVEAUTES.titre,
+      IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
+      ou > PREMIERE_EPREUVE ? NEUF.texte : NEUF.plusTard,
+    ),
+    [
+      pret
+        ? { mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: essayer }
+        : { mot: MOTS.ok, gros: true, fait: vu },
+    ],
+    vu,
+    pret,
+  );
 }
 function peindreCarte(): void {
   const { progression } = compte;
@@ -308,7 +344,9 @@ function peindreCarte(): void {
 }
 // Un autre appareil est allé plus loin.
 compte.change = () => {
-  if (!$('#carte').hidden) peindreCarte();
+  if ($('#carte').hidden) return;
+  peindreCarte();
+  direLesNouveautes();
 };
 
 const classement = new Classement($('#classement'));
@@ -398,6 +436,8 @@ function fini(p: Partie): void {
   const { numero, genre } = p.niveau;
   const pasteque = genre === 'pasteque';
   if (!essai) {
+    // Qui débute aujourd'hui découvre tout en jouant.
+    if (compte.progression.niveau === 1) nouveautes.noter();
     compte.noter(p);
     carnet.noter(numero, p.fin === 'gagne');
   }

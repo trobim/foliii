@@ -15,8 +15,9 @@ export interface Jeu {
   /** Faux : pas encore jouable, sa scène porte « Bientôt » au lieu de « Jouer ». */
   ouvert: boolean;
   /**
-   * Il y a du neuf dedans : sa carte porte « Nouveau ! » jusqu'à ce que le joueur y entre. Changer
-   * ce mot à la prochaine nouveauté la remontre à tous ; l'enlever l'éteint.
+   * Il y a du neuf dedans : sa carte porte « Nouveau ! » jusqu'à ce que le joueur y entre, et le
+   * jeu montre une fois sa fenêtre « Du nouveau ! ». Règle de Fabio (26 décembre 2026) : changer ce
+   * mot à chaque mise à jour, ce qui remontre les deux à tous ; l'enlever les éteint.
    */
   nouveau?: string;
 }
@@ -31,7 +32,13 @@ export const JEUX: readonly Jeu[] = [
     nouveau: 'mer-dinosaures',
   },
   { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true },
-  { id: 'guard', nom: 'Popcorn Guard', adresse: '/guard/', ouvert: true },
+  {
+    id: 'guard',
+    nom: 'Popcorn Guard',
+    adresse: '/guard/',
+    ouvert: true,
+    nouveau: 'epreuves-mondes',
+  },
   {
     id: 'tricycle',
     nom: 'Popcorn Tricycle',
@@ -54,6 +61,12 @@ export const JEUX: readonly Jeu[] = [
     nouveau: 'sortie',
   },
 ];
+
+/** Le mot de la dernière nouveauté d'un jeu, pour sa fenêtre « Du nouveau ! ». */
+export const nouveauDe = (id: JeuId): string | undefined => JEUX.find((j) => j.id === id)?.nouveau;
+
+/** Ce que la fenêtre « Du nouveau ! » dit pareil dans tous les jeux. */
+export const TEXTES_NOUVEAUTES = traduire({ titre: 'Du nouveau !', essayer: 'Essayer' });
 
 /** Adresse de la page des jeux (connexion et choix). */
 export const ADRESSE_PORTAIL = '/';

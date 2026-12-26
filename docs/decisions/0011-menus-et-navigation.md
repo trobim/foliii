@@ -14,6 +14,8 @@
 - **Aide** (Pop) : une image par sujet, on touche l'image pour lire deux lignes.
 - **Sortir** : « Changer de jeu » est la seule sortie d'un jeu ; « Se déconnecter » n'existe que sur la page des jeux. Dans Metal, Guard et Pop, une flèche en haut à gauche du premier écran y mène aussi (Fabio, même soir). Metal et Guard, en plein écran, cachent les boutons du téléphone : le geste retour y ouvre la pause ou le menu, et la page « Tourne ton téléphone » a son bouton « Changer de jeu ».
 
+**Les nouveautés** (Fabio, 26 décembre 2026) : chaque mise à jour d'un jeu s'annonce, dans tous les jeux pareil. Changer le mot `nouveau` du jeu dans `packages/content/src/jeux.ts` rallume « Nouveau ! » sur sa carte et remontre une fois, à qui y jouait déjà, la fenêtre « Du nouveau ! » : trois images avec leur titre, une phrase, et un bouton « Essayer » qui mène droit à la nouveauté. Le jeu récrit ses images et sa phrase, dans les cinq langues ; `Nouveautes` et `pageNouveautes` (`packages/navigateur/src/nouveautes.ts`) font le reste. Un nouveau joueur ne la voit pas. Premier exemple : `direLesNouveautes` dans `apps/guard/src/main.ts`. Une simple correction de bug ne s'annonce pas.
+
 **Les mesures communes** : boutons d'angle et croix de 56 px, à 12 px des bords ; titre de 26 px à la hauteur de la croix ; une icône au trait devant chaque mot (`icones.ts`) ; le même mot partout pour la même chose (Son, Musique, Classement, Carte).
 
 **Ce qui change d'un jeu à l'autre** : les couleurs, la police, la matière des boutons. La ferme garde son choix de musique et son mode calme. Metal garde son écran titre (parties, héros), le jeu à la manette ses secousses et le rappel des commandes, dans le menu comme en pause.
