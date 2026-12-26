@@ -550,7 +550,8 @@ export class FauxDepot implements Depot {
   }
   async repondreAvis(adminId: string, id: number, texte: string) {
     const a = this.avis.find((x) => x.id === id);
-    if (!a || a.reponse !== null) return false;
+    if (!a) return false;
+    if (a.reponse !== null) return a.reponse === texte;
     a.lu = true;
     a.reponse = texte;
     this.ecrire(adminId, a.joueurId, null, {
@@ -576,6 +577,16 @@ export class FauxDepot implements Depot {
     const l = this.lettres.find((x) => x.id === id && x.joueurId === joueurId);
     if (l) l.lue = true;
     return !!l;
+  }
+  private readonly recuPar = new Map<number, string>();
+  async prendreIndices(joueurId: string, appareil: string) {
+    const siens: [number, number][] = [];
+    for (const l of this.lettres) {
+      if (l.joueurId !== joueurId || l.cadeau?.quoi !== 'indices') continue;
+      if (!this.recuPar.has(l.id)) this.recuPar.set(l.id, appareil);
+      if (this.recuPar.get(l.id) === appareil) siens.push([l.id, l.cadeau.nombre]);
+    }
+    return siens;
   }
 
   /* ---------- J5 ---------- */

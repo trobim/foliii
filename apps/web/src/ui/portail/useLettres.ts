@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CLE_LETTRES, type IndicesOfferts } from '@foliii/content';
+import { CLE_APPAREIL, CLE_LETTRES, type IndicesOfferts } from '@foliii/content';
 import type { Lettre } from '@foliii/protocol';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 
-export type ApiLettres = Pick<Api, 'listerLettres' | 'lettreLue'>;
+export type ApiLettres = Pick<Api, 'listerLettres' | 'lettreLue' | 'prendreIndices'>;
+
+/** Le nom de cet appareil, tiré une fois. */
+function appareilDe(stockage: Stockage): string {
+  const connu = stockage.getItem(CLE_APPAREIL);
+  if (connu) return connu;
+  const neuf = crypto.randomUUID();
+  stockage.setItem(CLE_APPAREIL, neuf);
+  return neuf;
+}
 
 /**
  * Les lettres de l'admin au joueur, relues à chaque retour sur la page. Sans réseau, la liste reste
@@ -28,13 +37,11 @@ export function useLettres(api: ApiLettres, stockage: Stockage, joueurId: string
           lettres: lettres.map((l) => (lues.has(l.id) ? { ...l, lue: true } : l)),
         };
       });
-      const offerts: IndicesOfferts = {
-        joueurId,
-        indices: lettres.flatMap(({ id, cadeau }): [number, number][] =>
-          cadeau?.quoi === 'indices' ? [[id, cadeau.nombre]] : [],
-        ),
-      };
+      if (!lettres.some((l) => l.cadeau?.quoi === 'indices')) return;
       try {
+        const pris = await api.prendreIndices(appareilDe(stockage));
+        if (parti || !pris.ok) return;
+        const offerts: IndicesOfferts = { joueurId, indices: pris.donnees.indices };
         stockage.setItem(CLE_LETTRES, JSON.stringify(offerts));
       } catch {
         // Stockage refusé : Popcorn Machine attendra le prochain passage.

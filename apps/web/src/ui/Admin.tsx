@@ -587,9 +587,17 @@ export function Admin({ api, onFermer }: Props) {
             {ecran === 'joueur' && choisi && (
               <FicheJoueur api={api} joueur={choisi} onOffrir={() => setEcran('offrir')} />
             )}
-            {ecran === 'cadeaux' && <Cadeaux key="tous" api={api} joueurs={joueurs} pour="" />}
+            {ecran === 'cadeaux' && (
+              <Cadeaux key="tous" api={api} joueurs={joueurs} panneJoueurs={panneJoueurs} pour="" />
+            )}
             {ecran === 'offrir' && choisi && (
-              <Cadeaux key={choisi.id} api={api} joueurs={joueurs} pour={choisi.id} />
+              <Cadeaux
+                key={choisi.id}
+                api={api}
+                joueurs={joueurs}
+                panneJoueurs={panneJoueurs}
+                pour={choisi.id}
+              />
             )}
             {ecran === 'avis' && (
               <ListeDesAvis

@@ -30,6 +30,16 @@ export type Lettre = z.infer<typeof LettreSchema>;
 export const ListeLettresSchema = z.object({ lettres: z.array(LettreSchema) });
 export type ListeLettres = z.infer<typeof ListeLettresSchema>;
 
+/**
+ * `POST /api/lettres/indices` : cet appareil prend les indices que personne n'a encore pris. Rend
+ * tous ceux qu'il a pris, [numéro de la lettre, nombre] : le redemander ne donne rien de plus.
+ */
+export const PrendreIndicesSchema = z.object({ appareil: z.uuid() });
+export const IndicesPrisSchema = z.object({
+  indices: z.array(z.tuple([z.number().int().positive(), z.number().int().positive()])),
+});
+export type IndicesPris = z.infer<typeof IndicesPrisSchema>;
+
 const Texte = z.string().trim().max(LETTRE_MAX_CARACTERES);
 
 /** `POST /api/admin/avis/:id/reponse` → `OkSchema` (404 : avis absent ou déjà répondu). */

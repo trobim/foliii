@@ -5,6 +5,8 @@
 
 -- Un avis est nouveau, lu, puis « fait » (plus rien à y faire).
 alter table public.avis add column fait boolean not null default false;
+-- « Lu » était la fin d'un avis jusqu'ici.
+update public.avis set fait = true where lu;
 
 create table public.lettres (
   id bigint generated always as identity primary key,
@@ -21,15 +23,18 @@ create table public.lettres (
   envoi uuid,
   cree_le timestamptz not null default now(),
   lue_le timestamptz,
-  unique (joueur_id, envoi),
+  -- Indices : l'appareil qui les a pris (ils vivent dans son navigateur), un seul par lettre.
+  recu_par uuid,
+  unique (envoi, joueur_id),
   check (num_nonnulls(avis_id, pieces, indices, objet) = 1)
 );
 alter table public.lettres enable row level security;
-revoke all on table public.lettres from anon, authenticated;
-grant select, update on table public.lettres to service_role;
+revoke all on table public.lettres from anon, authenticated, service_role;
+grant select, update (lue_le, recu_par) on table public.lettres to service_role;
 create index lettres_joueur_id on public.lettres (joueur_id, id desc);
 
--- Répond à un avis (une seule fois) et le marque lu. false : avis absent ou déjà répondu.
+-- Répond à un avis (une seule fois) et le marque lu. false : avis absent ou déjà répondu autrement
+-- (la même réponse, répétée après une panne, rend true).
 create or replace function public.repondre_avis(p_admin uuid, p_avis bigint, p_texte text)
 returns boolean
 language plpgsql
@@ -41,7 +46,7 @@ begin
   select a.joueur_id, p_admin, a.id, p_texte from public.avis a where a.id = p_avis
   on conflict (avis_id) do nothing;
   if not found then
-    return false;
+    return exists (select 1 from public.lettres l where l.avis_id = p_avis and l.texte = p_texte);
   end if;
   update public.avis set lu = true where id = p_avis;
   return true;

@@ -48,19 +48,21 @@ export function Choix<V extends string | number>({
 interface Props {
   api: Pick<Api, 'envoyerCadeau'>;
   joueurs: ListeJoueurs['joueurs'] | null;
+  panneJoueurs: ErreurCompte | null;
   /** Le joueur choisi (null : tous ; '' : personne encore). */
   pour: string | null;
 }
 
 /** Un cadeau pour un joueur ou pour tous : des pièces, des indices ou un objet, et un petit mot. */
-export function Cadeaux({ api, joueurs, pour: depart }: Props) {
+export function Cadeaux({ api, joueurs, panneJoueurs, pour: depart }: Props) {
   const [pour, setPour] = useState(depart);
   const [sorte, setSorte] = useState<Sorte>('pieces');
   const [pieces, setPieces] = useState<number>(CADEAUX_ADMIN.pieces[1]);
   const [indices, setIndices] = useState<number>(CADEAUX_ADMIN.indices[0]);
   const [objet, setObjet] = useState<ObjetCadeauId>(OBJETS_CADEAU[0].id);
   const [mot, setMot] = useState('');
-  /** « Tous » demande un deuxième appui. */
+  /** « Tous » demande un deuxième appui, pas un double appui. */
+  const arme = useRef(0);
   const [sur, setSur] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [parti, setParti] = useState<number | null>(null);
@@ -82,13 +84,16 @@ export function Cadeaux({ api, joueurs, pour: depart }: Props) {
       : sorte === 'indices'
         ? { quoi: 'indices', nombre: indices }
         : { quoi: 'objet', objet };
+  const panne = erreur ?? (joueurs === null ? panneJoueurs : null);
   const pseudo = joueurs?.find((j) => j.id === pour)?.pseudo;
 
-  const envoyer = async () => {
+  const envoyer = async (instant: number) => {
     if (pour === null && !sur) {
+      arme.current = instant;
       setSur(true);
       return;
     }
+    if (pour === null && instant - arme.current < 600) return;
     const lettre: Omit<EnvoyerCadeau, 'envoi'> = { joueurId: pour, texte: mot.trim(), cadeau };
     const contenu = JSON.stringify(lettre);
     if (numero.current.contenu !== contenu)
@@ -193,7 +198,7 @@ export function Cadeaux({ api, joueurs, pour: depart }: Props) {
         className="bouton dialogue-bouton principal admin-principal"
         disabled={envoi || (pour !== null && !pseudo)}
         aria-busy={envoi}
-        onClick={() => void envoyer()}
+        onClick={(e) => void envoyer(e.timeStamp)}
       >
         {pour === null
           ? sur
@@ -207,7 +212,7 @@ export function Cadeaux({ api, joueurs, pour: depart }: Props) {
         {parti === null ? '' : remplir(A.envoye, { n: parti })}
       </p>
       <p className="compte-erreur" role="alert">
-        {erreur ? texteErreur(erreur) : ''}
+        {panne ? texteErreur(panne) : ''}
       </p>
     </div>
   );

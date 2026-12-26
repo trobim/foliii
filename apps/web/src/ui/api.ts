@@ -11,6 +11,7 @@ import {
   InvitationCreeeSchema,
   CadeauEnvoyeSchema,
   ListeAvisSchema,
+  IndicesPrisSchema,
   ListeLettresSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
@@ -33,6 +34,7 @@ import {
   type CadeauEnvoye,
   type EnvoyerCadeau,
   type ListeAvis,
+  type IndicesPris,
   type ListeLettres,
   type ListeInvitations,
   type ListeJoueurs,
@@ -263,6 +265,11 @@ export function creerApi(options: OptionsApi) {
       ),
     listerLettres: (): Promise<Reponse<ListeLettres>> =>
       appel({ methode: 'GET', chemin: '/lettres', auth: true }, ListeLettresSchema),
+    prendreIndices: (appareil: string): Promise<Reponse<IndicesPris>> =>
+      appel(
+        { methode: 'POST', chemin: '/lettres/indices', auth: true, corps: { appareil } },
+        IndicesPrisSchema,
+      ),
     lettreLue: (id: number): Promise<Reponse<Ok>> =>
       appel({ methode: 'POST', chemin: `/lettres/${id}/lue`, auth: true }, OkSchema),
     redonnerCode: (pseudo: string): Promise<Reponse<CodeTemporaire>> =>

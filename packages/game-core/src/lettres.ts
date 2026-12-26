@@ -16,9 +16,14 @@ export function recevoirLettres(
   f: Ferme,
   cadeaux: readonly CadeauFerme[],
 ): { ok: boolean; ferme: Ferme; message: Message } {
-  const nouveaux = cadeaux
+  const attendus = cadeaux
     .filter((c) => c.id > (f.derniereLettre ?? 0))
     .sort((a, b) => a.id - b.id);
+  // Un objet que cette version ne connaît pas : lui et la suite attendent la mise à jour.
+  const inconnu = attendus.findIndex(
+    (c) => c.quoi === 'objet' && !OBJETS_CADEAU.some((o) => o.id === c.objet),
+  );
+  const nouveaux = inconnu < 0 ? attendus : attendus.slice(0, inconnu);
   let pieces = 0;
   let achats = f.achats;
   let reserve = reserveDe(f);

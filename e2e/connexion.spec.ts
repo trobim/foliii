@@ -418,6 +418,7 @@ test('messages : la réponse et le cadeau de l’admin, puis le cadeau arrive à
       },
     }),
   );
+  await page.route('**/api/lettres/indices', (r) => r.fulfill({ json: { indices: [[1, 2]] } }));
   await page.route('**/api/lettres/*/lue', (r) => {
     lues.push(new URL(r.request().url()).pathname);
     return r.fulfill({ json: { ok: true } });

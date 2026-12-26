@@ -169,6 +169,7 @@ describe('administration', () => {
 
     expect((await admin(`${id}/reponse`, { texte: '  ' })).statut).toBe(400);
     expect((await admin(`${id}/reponse`, { texte: 'Réparé !' })).corps).toEqual({ ok: true });
+    expect((await admin(`${id}/reponse`, { texte: 'Réparé !' })).statut).toBe(200);
     expect((await admin(`${id}/reponse`, { texte: 'Encore' })).statut).toBe(404);
     expect(await avis()).toMatchObject({ lu: true, fait: false, reponse: 'Réparé !' });
 
@@ -243,6 +244,17 @@ describe('administration', () => {
     expect((await m.lettres(jeton)).lettres[0]!.lue).toBe(false);
     expect((await lire(jeton, id)).statut).toBe(200);
     expect((await m.lettres(jeton)).lettres[0]!.lue).toBe(true);
+
+    // Les indices : au premier appareil seulement, et le redemander rend la même chose.
+    const prendre = async (j: string, appareil: string) =>
+      (await appeler(m.app, 'POST', '/api/lettres/indices', { jeton: j, corps: { appareil } }))
+        .corps;
+    const [telephone, tablette] = [crypto.randomUUID(), crypto.randomUUID()];
+    expect(await prendre(m.jetonAdmin, telephone)).toEqual({ indices: [] });
+    expect(await prendre(jeton, telephone)).toEqual({ indices: [[id, 2]] });
+    expect(await prendre(jeton, telephone)).toEqual({ indices: [[id, 2]] });
+    expect(await prendre(jeton, tablette)).toEqual({ indices: [] });
+    expect(await prendre(jeton, 'abc')).toEqual({ erreur: 'interne' });
   });
 
   it('redonne un code secret temporaire (8 caractères) qui permet d’entrer', async () => {

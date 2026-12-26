@@ -64,7 +64,7 @@ export interface Depot {
 
   /* ---------- Lettres de l'admin (migration 20261226120000_lettres.sql) ---------- */
 
-  /** Répond à un avis et le marque lu ; false s'il n'existe pas ou a déjà sa réponse. */
+  /** Répond à un avis et le marque lu ; false s'il n'existe pas ou a déjà une autre réponse. */
   repondreAvis(adminId: string, id: number, texte: string): Promise<boolean>;
   /** Rend le nombre de joueurs servis par cet envoi, le même si l'envoi est répété. */
   envoyerCadeau(adminId: string, cadeau: EnvoyerCadeau): Promise<number>;
@@ -72,6 +72,8 @@ export interface Depot {
   lettresDe(joueurId: string): Promise<Lettre[]>;
   /** false si cette lettre n'est pas à lui. */
   marquerLettreLue(joueurId: string, id: number): Promise<boolean>;
+  /** Donne à cet appareil les indices pas encore pris ; rend tous les siens, [lettre, nombre]. */
+  prendreIndices(joueurId: string, appareil: string): Promise<[number, number][]>;
 
   /* ---------- J5 : les copains (migration 20261212180000_amis.sql) ---------- */
 

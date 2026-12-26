@@ -34,6 +34,8 @@ export type ObjetCadeauId = (typeof OBJETS_CADEAU)[number]['id'];
  * Popcorn Machine qui ne redemande rien au serveur.
  */
 export const CLE_LETTRES = 'foliii.lettres.v1';
+/** Le nom de cet appareil pour le serveur : les indices offerts ne vont qu'à un seul. */
+export const CLE_APPAREIL = 'foliii.appareil.v1';
 export interface IndicesOfferts {
   joueurId: string;
   /** [numéro de la lettre, nombre d'indices]. */

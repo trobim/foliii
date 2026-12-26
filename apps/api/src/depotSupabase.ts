@@ -661,6 +661,25 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return (data ?? []).length > 0;
     },
 
+    async prendreIndices(joueurId, appareil) {
+      const pris = await db
+        .from('lettres')
+        .update({ recu_par: appareil })
+        .eq('joueur_id', joueurId)
+        .not('indices', 'is', null)
+        .is('recu_par', null);
+      if (pris.error) echec('prendre des indices', pris.error);
+      const { data, error } = await db
+        .from('lettres')
+        .select('id, indices')
+        .eq('joueur_id', joueurId)
+        .eq('recu_par', appareil)
+        .order('id', { ascending: false })
+        .limit(BOITE_MAX);
+      if (error) echec('indices pris', error);
+      return (data ?? []).map((l) => [Number(l.id), Number(l.indices)]);
+    },
+
     /* ---------- J5 : les copains ---------- */
 
     async listerAmities(joueurId) {

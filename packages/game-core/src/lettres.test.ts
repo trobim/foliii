@@ -31,6 +31,14 @@ describe('cadeaux de l’admin à la ferme', () => {
     expect(deux.ferme.pieces - un.ferme.pieces).toBe(60);
     expect(deux.ferme.reserve).toEqual(['tunnel']);
     expect(recevoir(f, { id: 3, quoi: 'objet', objet: 'cabane' }).ok).toBe(false);
+    // Un objet inconnu garde sa place : lui et la suite arriveront avec la mise à jour.
+    const trois = recevoir(
+      f,
+      { id: 1, quoi: 'pieces', nombre: 50 },
+      { id: 2, quoi: 'objet', objet: 'cabane' },
+      { id: 3, quoi: 'pieces', nombre: 50 },
+    );
+    expect([trois.ferme.pieces - f.pieces, trois.ferme.derniereLettre]).toEqual([50, 1]);
   });
 
   it('se garde dans la sauvegarde', () => {
