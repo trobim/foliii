@@ -1,7 +1,10 @@
 import { blesser, dansRang, enLair, milieu, semer } from './base';
 import {
+  ARROSAGE,
   BULLE,
   COLONNES,
+  DOS,
+  ENTRAIN,
   GARDES,
   GEL,
   GEYSER,
@@ -9,6 +12,7 @@ import {
   RENFORTS,
   RENFORTS_DES,
   RIVIERE,
+  TARTE,
 } from './reglages';
 import { enLigne, surGlace } from './terrains';
 import type { Defenseur, Garde, Genre, Intrus, Monde, Niveau, Partie, Renfort } from './types';
@@ -51,7 +55,7 @@ function derriere(p: Partie, g: Garde, portee: number): Intrus[] {
   const loin = (e: Intrus) => (e.x - milieu(g)) * e.sens;
   return p.intrus
     .filter((e) => e.pv > 0 && !enLair(e) && dansRang(e, g.rang))
-    .filter((e) => loin(e) >= 0.35 && loin(e) <= portee && e.x > -0.2)
+    .filter((e) => loin(e) >= DOS && loin(e) <= portee && e.x > -0.2)
     .sort((a, b) => loin(a) - loin(b));
 }
 export const voisins = (p: Partie, g: Garde): Garde[] =>
@@ -61,7 +65,7 @@ export const voisins = (p: Partie, g: Garde): Garde[] =>
 
 /** À côté d'un tambour, tout le monde va plus vite. */
 export const entrain = (p: Partie, g: Garde): number =>
-  g.qui !== 'tambour' && voisins(p, g).some((v) => v.qui === 'tambour') ? 1.45 : 1;
+  g.qui !== 'tambour' && voisins(p, g).some((v) => v.qui === 'tambour') ? ENTRAIN : 1;
 
 const lancer = (e: Intrus): void => {
   if (e.qui !== 'boss') e.vole = GEYSER.vol;
@@ -87,13 +91,13 @@ const ACTIONS: Readonly<Record<Renfort, (p: Partie, g: Garde) => boolean>> = {
     const la = voisins(p, g);
     const mal = la.filter((v) => v.pv < GARDES[v.qui].pv);
     // L'eau fait aussi du bien au maïs.
-    const mais = la.filter((v) => v.qui === 'mais' && v.attente > 1.5);
+    const mais = la.filter((v) => v.qui === 'mais' && v.attente > ARROSAGE.reste);
     if (!mal.length && !mais.length) return false;
     for (const v of mal) {
       v.pv = Math.min(GARDES[v.qui].pv, v.pv + GARDES.infirmiere.degats);
       p.evenements.push({ quoi: 'soin', garde: v.id });
     }
-    for (const v of mais) v.attente -= 1;
+    for (const v of mais) v.attente -= ARROSAGE.gain;
     p.evenements.push({ quoi: 'agit', garde: g.id });
     return true;
   },
@@ -158,7 +162,7 @@ const ACTIONS: Readonly<Record<Renfort, (p: Partie, g: Garde) => boolean>> = {
       blesser(p, e, GARDES.mineur.degats);
     }
     // Il creuse près de la lave : le maïs du sous-sol éclate, comme sur un geyser.
-    if (p.niveau.monde === 'volcan' && p.niveau.genre === 'garde')
+    if (p.niveau.monde === 'volcan' && p.niveau.genre !== 'train')
       semer(p, milieu(g) + GEYSER.popcorn.x, g.rang + GEYSER.popcorn.y, null);
     return true;
   },
@@ -177,7 +181,7 @@ const ACTIONS: Readonly<Record<Renfort, (p: Partie, g: Garde) => boolean>> = {
   },
   astronaute(p, g) {
     const e = devant(p, g, GARDES.astronaute.portee).find(
-      (v) => v.qui !== 'boss' && Math.abs(v.x - milieu(g)) < BULLE.trop,
+      (v) => v.qui !== 'boss' && (v.sens < 0 ? COLONNES - v.x : v.x) >= BULLE.avance,
     );
     if (!e) return false;
     e.bulle = 1;
@@ -197,7 +201,7 @@ export function eclabousser(p: Partie, x: number, rang: number): void {
   for (const e of [...p.intrus])
     if (
       !enLair(e) &&
-      Math.abs(e.x - x) <= 1.1 &&
+      Math.abs(e.x - x) <= TARTE &&
       [rang - 1, rang, rang + 1].some((r) => dansRang(e, r))
     )
       blesser(p, e, GARDES.patissier.degats);
@@ -218,12 +222,14 @@ export function empecher(p: Partie, e: Intrus, dt: number): boolean {
   if (e.glisse > 0) {
     e.glisse -= dt;
     e.x = Math.min(COLONNES + 0.3, e.x + GEL.vitesse * dt);
-    for (const o of [...p.intrus])
-      if (o !== e && o.pv > 0 && o.rang === e.rang && !enLair(o) && Math.abs(o.x - e.x) < 0.6) {
-        if (o.gele > 0) continue;
-        lancer(o);
-        blesser(p, o, GEL.choc);
-      }
+    for (const o of [...p.intrus]) {
+      if (o === e || o.pv <= 0 || o.gele > 0 || enLair(o) || !dansRang(o, e.rang)) continue;
+      if (Math.abs(o.x - e.x) >= GEL.rayon) continue;
+      // Le Méga-Aspi ne décolle pas : le glaçon s'arrête contre lui.
+      if (o.qui === 'boss') e.glisse = 0;
+      lancer(o);
+      blesser(p, o, GEL.choc);
+    }
   }
   if (e.gele <= 0) p.evenements.push({ quoi: 'fond', intrus: e.id });
   return true;

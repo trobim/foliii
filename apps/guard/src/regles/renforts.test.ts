@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BULLE,
   COLONNES,
   CURIEUX,
   GARDES,
+  GEL,
   PAS,
+  PIQUANTS,
   RENFORTS,
   RENFORTS_DES,
   RIVIERE,
@@ -227,6 +230,65 @@ describe('les gardes de chaque monde', () => {
     expect(passer(p, 6, () => e.bulle === 0)).toContain('plop');
     expect(e.pv).toBe(pv);
     expect(e.x).toBeGreaterThan(COLONNES - 0.3);
+  });
+  it('il ne gaspille pas sa bulle sur qui vient d’arriver', () => {
+    const p = partie({ monde: 'espace' });
+    poser(p, 'astronaute', 2, 4);
+    const e = ennemi(p, 2, 8.9);
+    passer(p, 30, () => e.bulle > 0);
+    expect(e.bulle).toBe(1);
+    expect(e.x).toBeCloseTo(COLONNES - BULLE.avance, 1);
+  });
+  it('dans sa bulle, même Popcorn en plein vol le manque', () => {
+    const p = partie();
+    const e = ennemi(p, 2, 4, 'traineau');
+    const pv = e.pv;
+    poser(p, 'popcorn', 2, 2);
+    passer(p, 5, () => p.gardes[0]!.vol > 0);
+    e.bulle = 1;
+    passer(p, 1.5);
+    expect(e.pv).toBe(pv);
+  });
+  it('autour de la pastèque, ils gardent aussi la gauche', () => {
+    const p = partie({ genre: 'pasteque' });
+    const deGauche = (x: number, rang = 2) => {
+      const e = ennemi(p, rang, x, 'traineau');
+      return Object.assign(e, { sens: 1 });
+    };
+    poser(p, 'astronaute', 2, 3);
+    const e = deGauche(2.2);
+    expect(passer(p, 6, () => p.evenements.some((v) => v.quoi === 'plop'))).toContain('plop');
+    expect(e.x).toBeLessThan(0.3);
+    poser(p, 'ninja', 1, 1);
+    const passe = deGauche(2, 1);
+    passer(p, 2, () => passe.vole > 0);
+    const x = passe.x;
+    passer(p, 0.4);
+    expect(passe.x).toBeLessThan(x);
+  });
+  it('le Méga-Aspi gèle un instant, et un glaçon ne le cogne qu’une fois', () => {
+    const p = partie({ terrain: { quoi: 'glace', rangs: [1], cases: [] } });
+    const boss = ennemi(p, 2, 6.5, 'boss');
+    const pv = boss.pv;
+    const glacon = ennemi(p, 1, 5.5);
+    Object.assign(glacon, { gele: 4, glisse: 1.3 });
+    passer(p, 2);
+    expect(boss.pv).toBe(pv - GEL.choc);
+    p.intrus.splice(p.intrus.indexOf(glacon), 1);
+    poser(p, 'poupi', 2, 1);
+    passer(p, 3, () => boss.gele > 0);
+    expect(boss.gele).toBeCloseTo(GEL.boss, 1);
+  });
+  it('un geyser bouché par Piquou lance ses piquants dans tout le rang', () => {
+    const terrain = { quoi: 'geysers', rangs: [], cases: [ici(2, 4)] } as const;
+    const p = partie({ monde: 'volcan', terrain });
+    poser(p, 'piquou', 2, 4);
+    const [pres, ailleurs] = [ennemi(p, 2, 7.5, 'traineau'), ennemi(p, 3, 7.5, 'traineau')];
+    pres.tenu = ailleurs.tenu = 60;
+    const pv = pres.pv;
+    expect(passer(p, 40, () => p.evenements.some((v) => v.quoi === 'geyser'))).toContain('geyser');
+    expect(pres.pv).toBe(pv - PIQUANTS.degats);
+    expect(ailleurs.pv).toBe(pv);
   });
   it('le boss, lui, ne rentre pas dans une bulle et ne s’envole pas', () => {
     const p = partie();

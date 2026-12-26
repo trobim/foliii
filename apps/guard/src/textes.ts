@@ -179,7 +179,8 @@ export const RENFORTS: Readonly<Record<Renfort, Nouveaute>> = traduireListe({
   tambour: {
     image: 'tambour',
     titre: 'Boum, boum !',
-    texte: 'À côté du Tambour, tout le monde va plus vite. Et ceux des rondins tombent à l’eau !',
+    texte:
+      'À côté du Tambour, tout le monde va plus vite. À la rivière, il fait tomber ceux des rondins !',
   },
   ninja: {
     image: 'ninja',

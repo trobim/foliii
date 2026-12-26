@@ -66,9 +66,17 @@ export const RENFORTS_DES: Readonly<Record<Renfort, number>> = {
   astronaute: 51,
 };
 /** Poupi : le temps dans le glaçon, et sa glissade sur la glace. */
-export const GEL = { duree: 4, boss: 1.5, glisse: 1.3, vitesse: 2.4, choc: 9 } as const;
-/** La bulle : cases par seconde. Au-delà de `trop`, l'ennemi est encore presque à la haie. */
-export const BULLE = { vitesse: 1.9, trop: 6.5 } as const;
+export const GEL = { duree: 4, boss: 1.5, glisse: 1.3, vitesse: 2.4, choc: 9, rayon: 0.6 } as const;
+/** La bulle : cases par seconde. Moins de `avance` cases depuis son bord : elle ne servirait à rien. */
+export const BULLE = { vitesse: 1.9, avance: 2 } as const;
+/** Le tambour : ses voisins vont tant de fois plus vite. */
+export const ENTRAIN = 1.45;
+/** L'infirmière gagne `gain` secondes au maïs, s'il lui en reste plus de `reste`. */
+export const ARROSAGE = { gain: 1, reste: 1.5 } as const;
+/** À partir de cette distance, un ennemi est passé derrière le garde. */
+export const DOS = 0.35;
+/** La tarte éclabousse à tant de cases. */
+export const TARTE = 1.1;
 /** Piquou bouche un geyser : quand ça jaillit, ses piquants partent dans tout le rang. */
 export const PIQUANTS = { degats: 6, portee: 4 } as const;
 /** Les lianes de Chocolat, le vol de Popcorn, les flammes de Mimou. */

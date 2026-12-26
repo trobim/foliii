@@ -64,6 +64,8 @@ export const pvMax = (n: Niveau, qui: Ennemi): number =>
       : Math.min(BOSS.retours, Math.floor(n.numero / 10)) * BOSS.parRetour);
 
 export function blesser(p: Partie, e: Intrus, degats: number, doux = false): void {
+  // Dans sa bulle, rien ne l'atteint : ni Popcorn déjà en l'air, ni une boule.
+  if (e.bulle > 0) return;
   if (e.pv <= 0) return;
   if (e.casque > 0) {
     e.casque -= degats;

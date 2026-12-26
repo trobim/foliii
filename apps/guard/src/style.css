@@ -533,7 +533,7 @@ header :is(button, a) {
   /* Six cartes, plus celles du monde : elles tiennent toujours sur une ligne. */
   --carte: min(
     clamp(56px, calc(var(--h) * 0.13), 92px),
-    calc((var(--l) - 250px) / var(--n, 6) - 6px)
+    calc((var(--l) - var(--reste-barre, 250px)) / var(--n, 6) - 6px)
   );
   gap: 10px;
   align-items: flex-start;
@@ -553,11 +553,31 @@ header :is(button, a) {
 #barre .rond[aria-pressed='true'] {
   background: #ffd24a;
 }
+/* Petit téléphone : le reste se serre, pour garder des cartes assez larges pour un doigt. */
+@media (max-width: 660px) and (orientation: landscape) {
+  #barre {
+    --reste-barre: 204px;
+    gap: 4px;
+  }
+  #compteur {
+    flex: none;
+    min-width: 0;
+    padding: 3px 8px 3px 4px;
+  }
+  #compteur img {
+    height: 30px;
+  }
+}
 #cartes {
   display: flex;
   gap: 6px;
   margin: 0 auto;
   pointer-events: auto;
+}
+@media (max-width: 660px) and (orientation: landscape) {
+  #cartes {
+    gap: 3px;
+  }
 }
 .carte {
   position: relative;
