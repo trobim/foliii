@@ -110,6 +110,23 @@ test('Popcorn Metal : on sait toujours par où partir', async ({ page }) => {
   await expect(page).toHaveURL(/:\d+\/$/);
 });
 
+test('Popcorn Metal : en arrivant debout, on demande juste de tourner', async ({ page }) => {
+  const tourner = page.getByText('Tourne ton téléphone, ça va chauffer.');
+  const sortie = page.locator('#tourner a');
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.reload();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+  await expect(tourner).toBeVisible();
+  await expect(sortie).toBeHidden();
+  await page.screenshot({ path: 'test-results/metal-debout-arrivee.png' });
+  // Une fois entré dans le jeu, la sortie est là.
+  await page.setViewportSize({ width: 860, height: 400 });
+  await expect(tourner).toBeHidden();
+  await page.setViewportSize({ width: 412, height: 839 });
+  await expect(sortie).toBeVisible();
+  await page.screenshot({ path: 'test-results/metal-debout.png' });
+});
+
 test('Popcorn Metal : Mimou et Poupi se gagnent, puis se jouent', async ({ page }) => {
   await bouton(page, 'NOUVELLE').click();
   await bouton(page, /^MIMOU/).click();
