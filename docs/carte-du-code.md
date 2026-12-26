@@ -89,6 +89,13 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Compte et classement : `apps/machine/src/compte.ts`, `apps/machine/src/classement.ts`, `apps/machine/src/cadeau.ts` (indices du cadeau du jour), `packages/protocol/src/machine.ts`, `apps/api/src/routes/machine.ts`, `supabase/migrations/20261226100000_machine.sql`. Carte de la page des jeux : `tools/machine/portail.py`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0014-popcorn-machine.md`.
 
+## Popcorn Steam (`apps/steam`, un jeu à part)
+
+- Règles pures : `apps/steam/src/regles/reglages.ts` (tous les chiffres), `apps/steam/src/regles/partie.ts` (zombies, tirs, machines, bonus), `apps/steam/src/regles/niveaux.ts` (chaque niveau sort de son numéro), `apps/steam/src/regles/terrains.ts` (les neuf dessins : routes et carrés à bâtir), `apps/steam/src/regles/route.ts`, `apps/steam/src/regles/progression.ts`.
+- Écran : `apps/steam/src/main.ts` (écrans, fenêtres), `apps/steam/src/carte.ts` (paysages : `tools/steam/carte.py`), `apps/steam/src/textes.ts`, `apps/steam/src/images.ts` (planches : `tools/steam/decouper.py`).
+- Compte et classement : `apps/steam/src/compte.ts`, `apps/steam/src/classement.ts`, `apps/steam/src/cadeau.ts` (rouages du cadeau du jour), `packages/protocol/src/steam.ts`, `apps/api/src/routes/steam.ts`, `supabase/migrations/20261226130000_steam.sql`. Carte de la page des jeux : `tools/steam/portail.py`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0015-popcorn-steam.md`.
+
 ## Cadeau du jour (commun à tous les jeux)
 
 - Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.

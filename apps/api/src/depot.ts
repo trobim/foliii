@@ -245,6 +245,22 @@ export interface Depot {
   /** Qui n'a jamais joué est absent. */
   rangsTricycleDe(ids: readonly string[]): Promise<Map<string, RangTricycleLigne>>;
 
+  /* ---------- Popcorn Steam (migration 20261226130000_steam.sql) ---------- */
+
+  /** Révision 0 : jamais joué. */
+  lireSteam(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
+  enregistrerSteam(
+    joueurId: string,
+    progression: unknown,
+    gagnes: number,
+    points: number,
+    revisionAttendue: number,
+    lundi: string,
+  ): Promise<boolean>;
+  /** Qui n'a jamais joué est absent. */
+  rangsSteamDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
+
   /* ---------- Popcorn Machine (migration 20261226100000_machine.sql) ---------- */
 
   /** Garde le plus loin et le rend. `lundi` : AAAA-MM-JJ. */
@@ -268,6 +284,11 @@ export type RangMachineLigne = {
 };
 
 export type RangTricycleLigne = Omit<RangGuardLigne, 'niveau'> & {
+  /** Niveaux gagnés. */
+  gagnes: number;
+};
+
+export type RangSteamLigne = Omit<RangGuardLigne, 'niveau'> & {
   /** Niveaux gagnés. */
   gagnes: number;
 };

@@ -220,6 +220,8 @@ class FauxCopains {
     }
     // Aucun cadeau du jour ouvert : la ferme le demande en arrivant, et n'a rien à donner.
     if (chemin === '/cadeau-jour') return [200, { numero: 0, aOuvrir: true }];
+    // Aucun mot ni cadeau de l'admin (demandés en arrivant, comme sur le vrai serveur).
+    if (chemin === '/lettres' && m === 'GET') return [200, { lettres: [] }];
     if (chemin === '/amis/nouvelles')
       return [
         200,

@@ -83,6 +83,7 @@ describe('/api/champions', () => {
           guard: 0,
           tricycle: 0,
           machine: 0,
+          steam: 0,
         },
       },
     ]);
@@ -104,6 +105,7 @@ describe('/api/champions', () => {
         guard: 0,
         tricycle: 0,
         machine: 0,
+        steam: 0,
       },
     };
     await m.demander();
@@ -126,6 +128,7 @@ describe('/api/champions', () => {
             guard: 0,
             tricycle: 0,
             machine: 0,
+            steam: 0,
           },
         },
       ],
@@ -157,6 +160,14 @@ describe('/api/champions', () => {
     const { jeton } = m.zoe;
     await appeler(m.app, 'PUT', '/api/tricycle/progression', { jeton, corps: { progression } });
     expect((await m.lire())[0]?.niveaux.tricycle).toBe(3);
+  });
+
+  it('les niveaux gagnés dans Popcorn Steam aussi', async () => {
+    const m = await deuxJoueurs();
+    const progression = { version: 1, etoiles: [1, 3, 2] };
+    const { jeton } = m.zoe;
+    await appeler(m.app, 'PUT', '/api/steam/progression', { jeton, corps: { progression } });
+    expect((await m.lire())[0]?.niveaux.steam).toBe(3);
   });
 
   it('les casse-têtes de Popcorn Machine aussi', async () => {

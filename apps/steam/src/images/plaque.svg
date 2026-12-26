@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 108 114" width="216" height="228">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#e0a443"/><stop offset="1" stop-color="#a8691f"/></linearGradient>
+    <radialGradient id="b" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e9b95e"/></radialGradient>
+  </defs>
+  <path d="M89.4 43.2L98.6 44.1L98.6 55.9L89.4 56.8L87.5 63.9L95.1 69.2L89.2 79.4L80.8 75.6L75.6 80.8L79.4 89.2L69.2 95.1L63.9 87.5L56.8 89.4L55.9 98.6L44.1 98.6L43.2 89.4L36.1 87.5L30.8 95.1L20.6 89.2L24.4 80.8L19.2 75.6L10.8 79.4L4.9 69.2L12.5 63.9L10.6 56.8L1.4 55.9L1.4 44.1L10.6 43.2L12.5 36.1L4.9 30.8L10.8 20.6L19.2 24.4L24.4 19.2L20.6 10.8L30.8 4.9L36.1 12.5L43.2 10.6L44.1 1.4L55.9 1.4L56.8 10.6L63.9 12.5L69.2 4.9L79.4 10.8L75.6 19.2L80.8 24.4L89.2 20.6L95.1 30.8L87.5 36.1Z" transform="translate(0 7)" fill="#5b3512" stroke="#5b3512" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M89.4 43.2L98.6 44.1L98.6 55.9L89.4 56.8L87.5 63.9L95.1 69.2L89.2 79.4L80.8 75.6L75.6 80.8L79.4 89.2L69.2 95.1L63.9 87.5L56.8 89.4L55.9 98.6L44.1 98.6L43.2 89.4L36.1 87.5L30.8 95.1L20.6 89.2L24.4 80.8L19.2 75.6L10.8 79.4L4.9 69.2L12.5 63.9L10.6 56.8L1.4 55.9L1.4 44.1L10.6 43.2L12.5 36.1L4.9 30.8L10.8 20.6L19.2 24.4L24.4 19.2L20.6 10.8L30.8 4.9L36.1 12.5L43.2 10.6L44.1 1.4L55.9 1.4L56.8 10.6L63.9 12.5L69.2 4.9L79.4 10.8L75.6 19.2L80.8 24.4L89.2 20.6L95.1 30.8L87.5 36.1Z" fill="url(#a)" stroke="#6b3f14" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="50" cy="50" r="31" fill="url(#b)" stroke="#8a5519" stroke-width="3"/>
+</svg>
