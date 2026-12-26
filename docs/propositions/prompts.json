@@ -1,25 +1,25 @@
 {
- "contexte": "Sprite sheet for an original mobile game for 10 to 13 year-olds. Copy EXACTLY the drawing style of the reference pictures: hand painted cartoon, clean dark brown outlines of the same thickness, warm bright colours, soft shading. Six separate drawings on a perfectly flat pure magenta background (#FF00FF), arranged in a strict grid of 3 columns and 2 rows, each drawing big, complete, well apart from the others, far from the edges. No shadow on the ground, no glow around the drawings, no text, no letters, no numbers, no frame, no magenta or purple in the drawings. Funny and cute, never scary. ",
+ "contexte": "Sprite sheet for an original mobile game for 10 to 13 year-olds. Copy EXACTLY the drawing style of the first reference picture (the existing team): hand painted cartoon, clean dark brown outlines of the same thickness, warm bright colours, soft shading, round chubby guinea pigs with NO tail, small round ears, tiny feet. Six separate drawings on a perfectly flat pure magenta background (#FF00FF), arranged in a strict grid of 3 columns and 2 rows, each drawing big, complete, well apart from the others, far from the edges. Every character is seen in three-quarter side view and looks to the RIGHT. All about the same size. No shadow on the ground, no glow around the drawings, no text, no letters, no words, no numbers, no labels, no frame, no magenta or purple in the drawings. Funny and cute, never scary, no real weapons. ",
  "rendus": [
   {
-   "id": "PG-S13-mondes",
+   "id": "PG-N1-equipe",
    "ratio": "3:2",
    "references": [
-    "pg-ennemis.png",
-    "GV-M-foret.png",
-    "GV-M-volcan.png"
+    "pg-equipe.png",
+    "poupi.png",
+    "pg-jeu.png"
    ],
-   "texte": "Top row, left to right: 1) a thick fallen tree LOG lying perfectly HORIZONTAL, seen from slightly above, brown bark with a little moss, the cut end with rings on the left, long and low (three times longer than high), used as a bridge. 2) one big round green LILY PAD seen from slightly above, a flat wide oval with its notch and one small pink-white water flower on the edge. 3) a cute glowing MUSHROOM standing, red cap with cream dots, thick cream stem with a tiny sleeping face.\nBottom row, left to right: 4) a perfectly round big SNOWBALL, white with pale blue shading, two twigs stuck in it, crisp outline. 5) a small stone GEYSER VENT seen from slightly above: a flat wide oval ring of dark rocks with bubbling orange lava inside. 6) a tall vertical FOUNTAIN of golden melted caramel and lava shooting straight up, narrow at the bottom and spreading in a crown of splashes with white popcorn at the top, much taller than wide."
+   "texte": "Six NEW guinea pigs, each a clearly different breed and colour from the others.\nTop row, left to right: 1) the BAKER of the garden: a plump cream and light-brown guinea pig with a tall white chef's hat and a flour-dusted apron, standing on its back legs, holding up a round golden popcorn-and-pumpkin pie, ready to throw it, cheeky grin. 2) the NURSE of the garden: a soft grey-beige long-haired guinea pig with a small straw gardener's hat with a green clover leaf on it, a little basket of parsley and herbs on her side and a watering can in her paws, kind smile. 3) the DRUMMER of the forest: a dark brown and white guinea pig with a crest of hair on top of the head, a headband of green leaves, sitting behind a hollow mossy tree LOG used as a drum, two wooden sticks raised in the air, eyes closed with joy.\nBottom row, left to right: 4) the NINJA of midnight: a small sleek black guinea pig, dark night-blue ninja headscarf tied with two floating ends, only the eyes and snout visible, crouching on tiptoe, a wooden spoon on the back, sneaky side look. 5) the TWIN BABIES of midnight: two tiny golden-and-white baby guinea pigs sitting BACK TO BACK, one facing right and one facing left, each wearing a small yellow miner's headlamp that is lit, cheeks full. 6) POUPI of the snow: the white guinea pig with warm brown patches of the second reference picture (same colours, NEVER grey or blue fur), redrawn in the painted cartoon style, wearing a knitted ice-blue woolly hat with a pompom and a thick scarf, cheeks puffed, blowing a small cloud of snowflakes and ice crystals to the right."
   },
   {
-   "id": "PG-S14-portails",
+   "id": "PG-N2-equipe",
    "ratio": "3:2",
    "references": [
-    "pg-ennemis.png",
-    "GV-M-espace.png",
-    "GV-M-neige.png"
+    "pg-equipe.png",
+    "piquou.png",
+    "pg-jeu.png"
    ],
-   "texte": "Top row, left to right: 1) an upright oval magic PORTAL seen from the front, a spinning swirl of bright BLUE and white light, thick pale blue rim, taller than wide. 2) exactly the same portal, same size, but bright ORANGE and yellow. 3) the same mushroom as a cute garden toadstool: red cap with cream dots LIT FROM INSIDE, bright golden yellow light, thick cream stem with a tiny happy awake face with open eyes.\nBottom row, left to right: 4) a pair of glowing yellow-green EYES of a sneaky creature, only the two eyes with a slim dark outline, looking left, side by side touching each other. 5) a cute SNOWMAN with a carrot nose and a scarf. 6) a small puff of white-grey STEAM."
+   "texte": "Top row, left to right: 1) the DIGGER of the volcano: a ginger-red and white guinea pig with an orange miner's helmet and dusty round goggles, coming half out of a hole in dark volcanic rock with small orange lava cracks, both front paws up with a little garden shovel, proud smile. 2) PIQUOU the cactus of the volcano: the cute cactus of the second reference picture (same shape, same face, same flower), redrawn in the painted cartoon style, standing in a pot made of dark lava stone with thin glowing orange cracks, short white spines sticking out on all sides, arms on the hips, stubborn funny pout. 3) the BUBBLE PIG of space: a white and caramel guinea pig in a small round white astronaut suit with a clear glass helmet and orange details, blowing a big shiny soap bubble to the right with a golden bubble wand.\nBottom row, left to right: 4) one round golden popcorn-and-pumpkin PIE flying, slightly tilted, with a few crumbs. 5) one very big shiny empty SOAP BUBBLE, thin pale blue outline, white reflections, a few rainbow glints, pale blue inside. 6) one BLOCK OF ICE, rounded cube, pale blue and transparent, white shiny edges, a little snow on top."
   }
  ]
 }
