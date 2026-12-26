@@ -9,4 +9,5 @@ export * from './lettres';
 export * from './pop';
 export * from './machine';
 export * from './guard';
+export * from './steam';
 export * from './tricycle';

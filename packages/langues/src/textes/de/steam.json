@@ -29,5 +29,16 @@
   "Fermer": "Schließen",
   "Retour": "Zurück",
   "Niveau {n}": "Level {n}",
-  "Retour aux jeux": "Zurück zu den Spielen"
+  "Retour aux jeux": "Zurück zu den Spielen",
+  "{n} rouages déjà en poche !": "Schon {n} Zahnräder in der Tasche!",
+  "Encore {n} {n|rouage doré|rouages dorés} pour doubler {pseudo}.": "Noch {n} {n|goldenes Zahnrad|goldene Zahnräder}, um {pseudo} zu überholen.",
+  "Classement": "Rangliste",
+  "Les scores arrivent…": "Die Punkte kommen…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Die Punkte kommen nicht an. Prüfe deine Verbindung und komm wieder.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Füge in Popcorn Farm Freunde hinzu, um sie hier herauszufordern.",
+  "Gagne un niveau pour entrer dans le classement.": "Gewinne ein Level, um in die Rangliste zu kommen.",
+  "Personne devant toi. Garde ta place !": "Niemand vor dir. Halte deinen Platz!",
+  "Suite du classement": "Rest der Rangliste",
+  "Semaine": "Woche",
+  "Toujours": "Immer"
 }

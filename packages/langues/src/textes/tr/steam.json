@@ -29,5 +29,16 @@
   "Fermer": "Kapat",
   "Retour": "Geri",
   "Niveau {n}": "Seviye {n}",
-  "Retour aux jeux": "Oyunlara dön"
+  "Retour aux jeux": "Oyunlara dön",
+  "{n} rouages déjà en poche !": "Cebinde şimdiden {n} çark var!",
+  "Encore {n} {n|rouage doré|rouages dorés} pour doubler {pseudo}.": "{pseudo} adlı oyuncuyu geçmek için {n} altın çark daha.",
+  "Classement": "Sıralama",
+  "Les scores arrivent…": "Puanlar geliyor…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Puanlar gelmiyor. Bağlantını kontrol et ve tekrar gel.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Burada meydan okumak için Popcorn Farm’da arkadaş ekle.",
+  "Gagne un niveau pour entrer dans le classement.": "Sıralamaya girmek için bir seviye kazan.",
+  "Personne devant toi. Garde ta place !": "Önünde kimse yok. Yerini koru!",
+  "Suite du classement": "Sıralamanın devamı",
+  "Semaine": "Hafta",
+  "Toujours": "Hep"
 }

@@ -215,6 +215,13 @@
   }
 }
 
+/* À partir de sept jeux, quatre par rangée sur un écran couché : tout se voit sans défiler. */
+@media (min-aspect-ratio: 1/1) and (min-width: 780px) {
+  .portail-jeux:has(> :nth-child(7)) {
+    --par-rangee: 4;
+  }
+}
+
 /* La carte et ce qui est posé dessus bougent ensemble. */
 .jeu-place {
   position: relative;
@@ -271,7 +278,8 @@
 .jeu-pop .jeu-bouton,
 .jeu-guard .jeu-bouton,
 .jeu-tricycle .jeu-bouton,
-.jeu-machine .jeu-bouton {
+.jeu-machine .jeu-bouton,
+.jeu-steam .jeu-bouton {
   background: linear-gradient(180deg, #5f9228, var(--couleur-principal));
   box-shadow:
     inset 0 -5px 0 var(--couleur-principal-bord),
@@ -949,6 +957,10 @@
   /* Deux rangées, et la tête des cochons d'Inde qui dépasse : on voit que la page continue. */
   .portail-jeux {
     max-width: min(1000px, max(560px, calc((100dvh - 300px) * 1.52 + 48px)));
+  }
+
+  .portail-jeux:has(> :nth-child(7)) {
+    max-width: min(1240px, max(740px, calc((100dvh - 300px) * 2.03 + 72px)));
   }
 
   .portail-logo {

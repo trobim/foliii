@@ -6,17 +6,12 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import { Carte, preparerCarte } from './carte';
+import { prendreCadeau } from './cadeau';
+import { Classement } from './classement';
+import { Compte } from './compte';
 import { adresse, charger, type NomImage, type Planche } from './images';
 import { Scene } from './jeu/scene';
-import {
-  creerNiveau,
-  lire,
-  niveauEnCours,
-  noter,
-  prix,
-  type Partie,
-  type Progression,
-} from './regles';
+import { creerNiveau, niveauEnCours, prix, type Partie, type Progression } from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
 import { LECONS, MOTS } from './textes';
@@ -30,10 +25,11 @@ const nombreEssai = (nom: string, max = 9999): number =>
 const niveauEssai = nombreEssai('niveau') || Number(essai.has('robot') || essai.has('rouages'));
 const carteEssai = nombreEssai('carte');
 
-const CLE = 'popcorn-steam';
-let progression: Progression = carteEssai
+const compte = new Compte(stockage, (...a) => fetch(...a));
+const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
-  : lire(stockage.getItem(CLE));
+  : null;
+const progression = (): Progression => carteDEssai ?? compte.progression;
 /** Le niveau en cours ; 0 sur la carte. */
 let numero = 0;
 
@@ -42,7 +38,10 @@ const fenetre = $<HTMLDialogElement>('#fenetre');
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau. */
-const version = garderAJour({ calme: () => !fenetre.open && $('#jeu').hidden === true });
+const version = garderAJour({
+  calme: () => !fenetre.open && $('#jeu').hidden === true,
+  avant: () => compte.synchroniser(),
+});
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Planche> {
@@ -61,7 +60,7 @@ async function chargerOuReessayer(): Promise<Planche> {
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
-  niveauEssai ? undefined : preparerCarte(niveauEnCours(progression)),
+  niveauEssai ? undefined : preparerCarte(niveauEnCours(progression())),
   document.fonts.load("900 20px 'Nunito Variable'", '0123').catch(() => undefined),
 ]);
 const image = (nom: NomImage, classe = ''): string =>
@@ -143,29 +142,51 @@ const changer: Bouton = { mot: MOTS.changer, icone: 'jeux', fait: () => location
 
 // --- Écrans ---------------------------------------------------------------------------------------
 
-function montrer(ecran: 'carte' | 'jeu'): void {
-  for (const e of ['chargement', 'carte', 'jeu']) $(`#${e}`).hidden = e !== ecran;
+function montrer(ecran: 'carte' | 'classement' | 'jeu'): void {
+  for (const e of ['chargement', 'carte', 'classement', 'jeu']) $(`#${e}`).hidden = e !== ecran;
 }
 function voirCarte(): void {
   numero = 0;
   fermer();
   scene.fermer();
   montrer('carte');
-  carte.montrer(progression);
-  const total = progression.etoiles.reduce((a, b) => a + b, 0);
+  peindreCarte();
+  version.arrivee();
+}
+function peindreCarte(): void {
+  carte.montrer(progression());
+  const total = progression().etoiles.reduce((a, b) => a + b, 0);
   $('#points').innerHTML = `${image('prix')}<b>${total}</b>`;
   $('#points').setAttribute('aria-label', MOTS.gagnes(total));
-  version.arrivee();
+}
+// Un autre appareil est allé plus loin.
+compte.change = () => {
+  if (!$('#carte').hidden) peindreCarte();
+};
+
+const classement = new Classement($('#classement'));
+function voirClassement(): void {
+  fermer();
+  montrer('classement');
+  void classement.montrer(() => compte.classement());
 }
 function lancer(n: number): void {
   numero = n;
   avant = -1;
   sons.reveiller();
   montrer('jeu');
-  scene.ouvrir(creerNiveau(n), nombreEssai('rouages', 999));
+  // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
+  const essaie = niveauEssai || carteEssai;
+  const cadeau = essaie || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  scene.ouvrir(creerNiveau(n), nombreEssai('rouages', 999) + cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
-  const neuf = niveauEssai || n > progression.etoiles.length;
-  expliquer(neuf && !scene.robot ? [...(LECONS[n] ?? [])] : []);
+  const neuf = niveauEssai || n > progression().etoiles.length;
+  expliquer([
+    ...(cadeau
+      ? [{ image: 'rouage', titre: MOTS.cadeau, texte: MOTS.cadeauTexte(cadeau) } as const]
+      : []),
+    ...(neuf && !scene.robot ? (LECONS[n] ?? []) : []),
+  ]);
 }
 function expliquer(reste: (typeof LECONS)[number][number][]): void {
   const l = reste.shift();
@@ -197,8 +218,7 @@ function fini(p: Partie): void {
   }
   sons.gagne();
   if (!niveauEssai && !carteEssai) {
-    progression = noter(progression, numero, n);
-    stockage.setItem(CLE, JSON.stringify(progression));
+    compte.noter(numero, n);
   }
   ouvrir(
     `<div class="moisson" role="img" aria-label="${MOTS.sur(n, 3)}">${[1, 2, 3]
@@ -238,7 +258,11 @@ function pause(): void {
 function menu(): void {
   ouvrir(
     `<h2>${MOTS.menu}</h2>${reglages()}`,
-    [{ mot: MOTS.aide, icone: 'aide', fait: () => aide(0) }, changer],
+    [
+      { mot: MOTS.classement, icone: 'copains', fait: voirClassement },
+      { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
+      changer,
+    ],
     fermer,
     true,
   );
@@ -264,13 +288,18 @@ document.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
   if (!fait) return;
   sons.reveiller();
-  if (fait === 'jouer') lancer(niveauEnCours(progression));
+  if (fait === 'jouer') lancer(niveauEnCours(progression()));
+  else if (fait === 'classement') voirClassement();
+  else if (fait === 'carte') voirCarte();
   else if (fait === 'pause') pause();
   else menu();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !fenetre.open && scene.partie?.etat === 'joue') pause();
+  if (!document.hidden) void compte.synchroniser();
 });
+window.addEventListener('online', () => void compte.synchroniser());
+void compte.synchroniser();
 
 if (niveauEssai) lancer(niveauEssai);
 else voirCarte();

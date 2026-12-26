@@ -34,7 +34,20 @@ export const LECONS: Readonly<Record<number, readonly Explication[]>> = traduire
   ],
 });
 
+export const RANGS = traduire({
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: 'Gagne un niveau pour entrer dans le classement.',
+  doubler: (n: number, pseudo: string): string =>
+    t('Encore {n} {n|rouage doré|rouages dorés} pour doubler {pseudo}.', { n, pseudo }),
+  premier: 'Personne devant toi. Garde ta place !',
+});
+
 export const MOTS = traduire({
+  classement: 'Classement',
+  cadeau: 'Cadeau du jour',
+  cadeauTexte: (n: number): string => t('{n} rouages déjà en poche !', { n }),
   ok: 'OK',
   bravo: 'L’usine est sauvée !',
   miam: 'Ils ont tout mangé !',

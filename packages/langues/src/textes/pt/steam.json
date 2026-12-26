@@ -29,5 +29,16 @@
   "Fermer": "Fechar",
   "Retour": "Voltar",
   "Niveau {n}": "Nível {n}",
-  "Retour aux jeux": "Voltar aos jogos"
+  "Retour aux jeux": "Voltar aos jogos",
+  "{n} rouages déjà en poche !": "Já tens {n} rodas no bolso!",
+  "Encore {n} {n|rouage doré|rouages dorés} pour doubler {pseudo}.": "Mais {n} {n|roda dourada|rodas douradas} para passar {pseudo}.",
+  "Classement": "Classificação",
+  "Les scores arrivent…": "Os pontos estão a chegar…",
+  "Les scores n’arrivent pas. Vérifie ta connexion et reviens.": "Os pontos não chegam. Verifica a ligação e volta.",
+  "Ajoute des copains dans Popcorn Farm pour les défier ici.": "Junta amigos no Popcorn Farm para os desafiar aqui.",
+  "Gagne un niveau pour entrer dans le classement.": "Ganha um nível para entrar na classificação.",
+  "Personne devant toi. Garde ta place !": "Ninguém à tua frente. Guarda o teu lugar!",
+  "Suite du classement": "Resto da classificação",
+  "Semaine": "Semana",
+  "Toujours": "Sempre"
 }

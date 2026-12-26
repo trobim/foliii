@@ -18,10 +18,12 @@ Popcorn, en inventeur, défend son usine à popcorn contre une très longue colo
 - Deux robots vérifient chaque niveau : un bon joueur gagne trois rouages dorés, un débutant (réflexes lents, il épargne, il n'ose pas s'approcher) gagne aussi. Ne rien faire perd.
 - Le niveau 1 est fait à la main ; les suivants sortent de leur numéro (`creerNiveau`), toujours les mêmes. La force de la colonne (points de vie par seconde, `COLONNE`) monte vite puis se stabilise : aucun niveau ne devient impossible. Cinq niveaux par monde, puis le monde suivant, en boucle.
 - La carte est peinte : trois mondes et leurs passages, fondus par `tools/steam/carte.py`, étroits pour le téléphone debout et larges au-delà de 600 pixels.
-- Les rouages dorés sont gardés sur l'appareil (`popcorn-steam`), en attendant le compte.
+- Compte, classement et Champions : mêmes règles que Popcorn Guard. Les rouages dorés de chaque niveau vont dans le compte (table `steam_joueurs`), le meilleur des deux gagne entre l'appareil et le serveur ; le classement des copains compte les rouages dorés, de la semaine ou depuis toujours ; un niveau gagné vaut 3 points de Champions.
+- Cadeau du jour : de 5 à 20 rouages en poche au début du premier niveau lancé (jamais au niveau 1, qui apprend à les ramasser).
+- Page des jeux : à partir de sept jeux, quatre cartes par rangée sur un écran couché, pour tout voir sans défiler (`tools/steam/portail.py` coupe la scène).
 - Images : `tools/steam/decouper.py`, planches dans les fichiers du projet (`popcorn-steam/planches`).
 - Liens d'essai : `/steam/?robot` joue tout seul, `/steam/?rouages=200` remplit la poche, `/steam/?niveau=7` ouvre un niveau, `/steam/?carte=12` montre la carte plus loin. Aucun ne sauvegarde.
 
 ## Pas encore fait
 
-Le compte, les points des Champions, le classement, le cadeau du jour, la scène sur la page des jeux.
+L'accord de Fabio sur la scène de la page des jeux, puis la mise en ligne.
