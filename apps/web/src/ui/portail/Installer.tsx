@@ -1,5 +1,5 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { TEXTES_INVITATION } from '@foliii/content';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { TEXTES_CADEAU_JOUR, TEXTES_INVITATION } from '@foliii/content';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune } from '../Icones';
 import { remplir } from '../textes';
@@ -7,6 +7,38 @@ import { installerFoliii, peutInstaller, suivreInstallation, type Appareil } fro
 
 const T = TEXTES_INVITATION;
 const ICONE = '/icones/foliii-180.png';
+
+/** `Dialogue` laisse Échap à l'écran qui l'ouvre. */
+function useEchap(onFermer: () => void) {
+  useEffect(() => {
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFermer();
+    };
+    document.addEventListener('keydown', echap);
+    return () => document.removeEventListener('keydown', echap);
+  }, [onFermer]);
+}
+
+/** Le lien d'une invitation ouvert par quelqu'un qui a déjà un compte ici. */
+export function InvitationPourUnAutre({
+  pseudo,
+  onFermer,
+}: {
+  pseudo: string;
+  onFermer: () => void;
+}) {
+  useEchap(onFermer);
+  return (
+    <Dialogue titre={T.invite} onAnnuler={onFermer}>
+      <p className="dialogue-texte">{remplir(T.dejaConnecte, { pseudo })}</p>
+      <div className="dialogue-boutons">
+        <button type="button" className="bouton dialogue-bouton principal" onClick={onFermer}>
+          {TEXTES_CADEAU_JOUR.ok}
+        </button>
+      </div>
+    </Dialogue>
+  );
+}
 
 /** « Mets Foliii sur ton téléphone » : un bouton quand le navigateur le permet, sinon les gestes. */
 export function Installer({
@@ -19,6 +51,7 @@ export function Installer({
   onFermer: () => void;
 }) {
   const direct = useSyncExternalStore(suivreInstallation, peutInstaller);
+  useEchap(onFermer);
   const [occupe, setOccupe] = useState(false);
   const etapes: [string, ReactNode][] =
     appareil === 'android'

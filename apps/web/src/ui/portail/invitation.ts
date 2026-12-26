@@ -18,10 +18,12 @@ export function codeInvite(ancre: string): string | null {
   return /^[A-Z0-9-]{4,40}$/.test(code) ? code : null;
 }
 
-/** La page s'ouvre dans la langue de l'invitation, sauf si l'appareil a déjà choisi la sienne. */
+/** La page s'ouvre dans la langue de l'invitation, sauf si l'appareil a déjà choisi la sienne ou
+ * si un joueur y est connecté (l'invitation n'est pas pour lui). */
 export function parlerCommeInvitation(ancre: string, stockage: Storage): void {
   const l = LANGUES.find((x) => x === lire(ancre).get('l'));
-  if (l && codeInvite(ancre) && stockage.getItem(CLE_LANGUE) === null)
+  const connecte = /"session":\{/.test(stockage.getItem('foliii.compte.v1') ?? '');
+  if (l && codeInvite(ancre) && !connecte && stockage.getItem(CLE_LANGUE) === null)
     stockage.setItem(CLE_LANGUE, l);
 }
 

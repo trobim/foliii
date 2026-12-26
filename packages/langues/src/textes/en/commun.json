@@ -208,5 +208,6 @@
   "Ouvre Foliii depuis ton écran d’accueil et entre avec {pseudo} et ton code secret.": "Open Foliii from your home screen and enter with {pseudo} and your secret code.",
   "Touche les trois points de ton navigateur.": "Tap the three dots in your browser.",
   "Choisis « Ajouter à l’écran d’accueil », puis « Installer ».": "Choose “Add to Home screen”, then “Install”.",
-  "Ouvre Foliii depuis ton écran d’accueil.": "Open Foliii from your home screen."
+  "Ouvre Foliii depuis ton écran d’accueil.": "Open Foliii from your home screen.",
+  "Tu joues ici avec {pseudo}. Pour créer un autre compte, déconnecte-toi dans le menu.": "You’re playing here as {pseudo}. To create another account, log out in the menu."
 }

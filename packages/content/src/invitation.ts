@@ -35,6 +35,9 @@ export const TEXTES_INVITATION = traduire({
   creeTonCompte: 'Crée ton compte pour jouer.',
   dejaLa: 'Ton invitation est déjà là.',
   dejaCompte: 'J’ai déjà un compte',
+  /** Le lien ouvert par un joueur connecté. */
+  dejaConnecte:
+    'Tu joues ici avec {pseudo}. Pour créer un autre compte, déconnecte-toi dans le menu.',
   /** Mettre Foliii sur l'écran d'accueil. */
   installer: {
     iphone: 'Mets Foliii sur ton iPhone',

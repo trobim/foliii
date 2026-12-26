@@ -33,9 +33,8 @@ export function InvitationNeuve({ code }: { code: string }) {
   const [l, setL] = useState<Langue>(langue());
   const [textes, setTextes] = useState<{ l: Langue; d: Dictionnaire } | null>(null);
   const [copie, setCopie] = useState(false);
-  // Le bouton qui a créé le code a disparu : « Partager » prend la suite.
+  // « Partager » prend la suite du bouton qui a créé le code, dès qu'il peut servir.
   const bouton = useRef<HTMLButtonElement>(null);
-  useEffect(() => bouton.current?.focus(), []);
   useEffect(() => {
     let actif = true;
     const lire = Object.entries(DICTIONNAIRES).find(([f]) => f.includes(`/${l}/`))?.[1];
@@ -49,6 +48,10 @@ export function InvitationNeuve({ code }: { code: string }) {
   }, [l]);
 
   const pret = textes?.l === l;
+  const ouverte = textes !== null;
+  useEffect(() => {
+    if (ouverte) bouton.current?.focus();
+  }, [ouverte]);
   const message = messageInvitation(lienInvitation(code, l), textes?.d ?? {});
   const partage = typeof navigator.share === 'function';
   return (

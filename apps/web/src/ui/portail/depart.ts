@@ -18,4 +18,8 @@ if (codeInvite(location.hash)) {
     // Stockage refusé : la page parle la langue de l'appareil.
   }
 }
+// Un lien d'invitation collé dans la page déjà ouverte : on repart avec lui.
+window.addEventListener('hashchange', () => {
+  if (codeInvite(location.hash)) location.reload();
+});
 void ouvrirEnLangue(textes, () => import('./main'));

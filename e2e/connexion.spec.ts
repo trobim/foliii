@@ -251,6 +251,19 @@ test('le lien d’une invitation : compte sans taper le code, puis Foliii sur le
   await expect(choix(page)).toBeVisible();
 });
 
+test('un joueur connecté ouvre une invitation : on lui dit de se déconnecter', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await expect(choix(page)).toBeVisible();
+  // Collé dans la page déjà ouverte.
+  await page.evaluate((code) => (location.hash = `i=${code}&l=tr`), INVITATION);
+  const fenetre = page.getByRole('dialog', { name: 'Tu as une invitation !' });
+  await expect(fenetre).toContainText('déconnecte-toi dans le menu');
+  await page.keyboard.press('Escape');
+  await expect(fenetre).toBeHidden();
+});
+
 test('une invitation qui ne marche plus : le champ revient ; « J’ai déjà un compte » mène à Entrer', async ({
   page,
 }) => {
@@ -608,6 +621,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await outils.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
   // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
+  await expect(outils.getByRole('button', { name: 'Partager' })).toBeFocused();
   await outils.getByRole('button', { name: 'Türkçe' }).click();
   await expect(outils.getByText('Davetini aç')).toContainText('/#i=FOLIII-AB12-CD34-EF56&l=tr');
   await outils.getByRole('button', { name: 'Partager' }).click();

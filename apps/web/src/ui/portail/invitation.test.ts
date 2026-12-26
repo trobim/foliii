@@ -28,6 +28,9 @@ describe('lien d’une invitation', () => {
     const choisi = memoire({ 'foliii.langue': 'de' });
     parlerCommeInvitation(ancre, choisi);
     expect(choisi.getItem('foliii.langue')).toBe('de');
+    const connecte = memoire({ 'foliii.compte.v1': JSON.stringify({ session: { a: 1 } }) });
+    parlerCommeInvitation(ancre, connecte);
+    expect(connecte.getItem('foliii.langue')).toBeNull();
     const faux = memoire();
     parlerCommeInvitation('#i=ABCD&l=xx', faux);
     parlerCommeInvitation('#l=tr', faux);

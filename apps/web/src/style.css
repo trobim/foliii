@@ -4465,8 +4465,11 @@ body,
 
 .admin-message {
   min-height: 12em;
-  margin: 0;
   text-align: left;
+}
+
+.admin-invitation > .admin-message {
+  margin: 0;
 }
 
 .admin-invitation > .bouton {

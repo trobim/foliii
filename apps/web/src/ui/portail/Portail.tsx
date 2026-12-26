@@ -7,7 +7,7 @@ import { creerSynchro } from '../useSynchro';
 import { noterBienvenue } from './bienvenue';
 import { ChoixJeu } from './ChoixJeu';
 import { Connexion } from './Connexion';
-import { Installer } from './Installer';
+import { Installer, InvitationPourUnAutre } from './Installer';
 import { appareilAEquiper, type Appareil } from './installer';
 import { codeInvite, oublierInvitation } from './invitation';
 
@@ -40,6 +40,8 @@ export function Portail({ stockage }: { stockage: Stockage }) {
   const [invitation, setInvitation] = useState(() => codeInvite(location.hash));
   /** Un invité vient de créer son compte sur ce téléphone. */
   const [aEquiper, setAEquiper] = useState<Appareil | null>(null);
+  /** Un joueur connecté a ouvert le lien, et sait maintenant comment s'en servir. */
+  const [prevenu, setPrevenu] = useState(false);
   const { joueur } = synchro;
 
   if (joueur === null && !essai) {
@@ -85,6 +87,9 @@ export function Portail({ stockage }: { stockage: Stockage }) {
           });
         }}
       />
+      {invitation !== null && joueur && !prevenu && (
+        <InvitationPourUnAutre pseudo={joueur.pseudo} onFermer={() => setPrevenu(true)} />
+      )}
       {aEquiper && joueur && (
         <Installer appareil={aEquiper} pseudo={joueur.pseudo} onFermer={() => setAEquiper(null)} />
       )}
