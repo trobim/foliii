@@ -9,6 +9,7 @@ import {
   type JeuId,
 } from '@foliii/content';
 import { deuxPoints } from '@foliii/langues';
+import { Admin, type ApiAdmin } from '../Admin';
 import { AvatarCochon, BulleAvis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune, IconeReglages } from '../Icones';
@@ -122,8 +123,9 @@ function SceneJeu({ jeu, joignable, niveau, stockage }: SceneProps) {
 
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
-  joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
-  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'>;
+  joueur: Pick<Joueur, 'id' | 'pseudo' | 'admin'> | null;
+  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'> &
+    ApiAdmin;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
@@ -148,25 +150,36 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
     flushSync(() => setAvis(false));
     bulle.current?.focus();
   };
+  /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
+  const [admin, setAdmin] = useState(false);
+  const fermerAdmin = () => {
+    flushSync(() => setAdmin(false));
+    compte.current?.focus();
+  };
   const fermerCompte = () => {
     // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
     flushSync(() => setCompteOuvert(false));
     compte.current?.focus();
   };
   useEffect(() => {
-    if (!(compteOuvert || avis) || depart) return;
+    if (!(compteOuvert || avis || admin) || depart) return;
     const echap = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (avis) fermerAvis();
+      else if (admin) fermerAdmin();
       else fermerCompte();
     };
     document.addEventListener('keydown', echap);
     return () => document.removeEventListener('keydown', echap);
-  }, [compteOuvert, avis, depart]);
+  }, [compteOuvert, avis, admin, depart]);
 
   return (
     <>
-      <main className="portail" data-testid="choix-jeu" inert={course || compteOuvert || avis}>
+      <main
+        className="portail"
+        data-testid="choix-jeu"
+        inert={course || compteOuvert || avis || admin}
+      >
         <Decor />
         <header className="portail-haut">
           <h1 className="portail-titre">
@@ -244,6 +257,20 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             </p>
           </section>
           <ChoixLangue inactif={depart} />
+          {joueur.admin && (
+            <button
+              type="button"
+              className="bouton reglage-jeux"
+              disabled={depart}
+              onClick={() => {
+                setCompteOuvert(false);
+                setAdmin(true);
+              }}
+            >
+              <IconeCommune nom="cadenas" classe="reglage-icone" />
+              {TEXTES.compte.boutons.admin}
+            </button>
+          )}
           <button
             type="button"
             className="bouton reglage-jeux"
@@ -260,6 +287,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           <NoteHorsLigne etat={horsLigne.etat} />
         </Dialogue>
       )}
+      {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
       {avis && joueur !== null && <AvisPortail api={api} onFermer={fermerAvis} />}
       {course && joueur !== null && (
         <Champions

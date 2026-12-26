@@ -98,7 +98,6 @@ interface Props {
   sauvegarde?: EtatSynchro;
   onCompte?: () => void;
   onAvis?: () => void;
-  onAdmin?: () => void;
   /** « Changer de jeu », la seule sortie de la ferme : retour à la page des jeux (la ferme finit d'abord d'être envoyée). */
   onJeux?: () => void;
   /** Tutoriel : « Tuto » remet les premiers pas à l'étape 1. */
@@ -173,7 +172,6 @@ export function Reglages({
   sauvegarde = 'sauve',
   onCompte,
   onAvis,
-  onAdmin,
   onJeux,
   onTuto,
 }: Props) {
@@ -244,9 +242,6 @@ export function Reglages({
         )}
         {joueur !== null && onAvis && (
           <Tuile icone="avis" texte={TC.boutons.avis} onClick={onAvis} />
-        )}
-        {joueur?.admin && onAdmin && (
-          <Tuile icone="cadenas" texte={TC.boutons.admin} onClick={onAdmin} />
         )}
       </div>
       {onJeux && (
