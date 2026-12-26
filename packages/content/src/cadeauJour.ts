@@ -7,7 +7,7 @@
  * - Le serveur ne garde que ce nombre (`numero`). Chaque jeu en tire sa part et retient le dernier
  *   numéro reçu : un nouveau jeu ajoute sa colonne ici et lit `GET /api/cadeau-jour`.
  *
- * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop et Popcorn Guard : chaque jeu ne charge
+ * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop, Popcorn Guard et Popcorn Machine : chaque jeu ne charge
  * que ses fichiers.
  */
 import { traduire } from '@foliii/langues';
@@ -48,7 +48,7 @@ export interface CadeauJour {
   pop: readonly SpecialCadeau[];
   /** Popcorn Guard : des popcorns en plus au départ du prochain niveau. */
   guard: { popcorns: number };
-  /** Popcorn Machine : des indices, qui se gardent ; chacun pose un objet à sa place. */
+  /** Popcorn Machine : un seul indice par jour (Fabio : « pas trop d'indices »), il pose un objet. */
   machine: { indices: number };
 }
 
@@ -83,30 +83,33 @@ export const CADEAUX_JOUR: readonly CadeauJour[] = [
     metal: { fusil: 'givre', secondes: 30 },
     pop: ['mais', 'botte'],
     guard: { popcorns: 5 },
-    machine: { indices: 2 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 45 },
     metal: { fusil: 'bulbes', secondes: 35 },
     pop: ['arc'],
     guard: { popcorns: 6 },
-    machine: { indices: 2 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 60 },
     metal: { fusil: 'guitare', secondes: 40 },
     pop: ['arc', 'botte'],
     guard: { popcorns: 8 },
-    machine: { indices: 2 },
+    machine: { indices: 1 },
   },
   {
     farm: { pieces: 100, champignons: 1 },
     metal: { fusil: 'canon', secondes: 60 },
     pop: ['arc', 'mais', 'botte'],
     guard: { popcorns: 10 },
-    machine: { indices: 3 },
+    machine: { indices: 1 },
   },
 ];
+
+/** Popcorn Machine : on ne garde jamais plus d'indices que ça. */
+export const INDICES_MAX = 3;
 
 /** Cadeaux pas encore reçus qu'un jeu donne à la prochaine visite, au plus (les plus récents). */
 export const CADEAUX_EN_ATTENTE = { farm: 7, metal: 3 } as const;
@@ -138,6 +141,8 @@ export const TEXTES_CADEAU_JOUR = traduire({
   duree: 'pendant {n}\u00a0s',
   /** Popcorn Guard. */
   popcorns: '{n} popcorns de plus',
+  /** Popcorn Machine. */
+  indices: '{n} {n|indice|indices} de plus',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',
   recommence: 'Demain, une nouvelle série commence.',

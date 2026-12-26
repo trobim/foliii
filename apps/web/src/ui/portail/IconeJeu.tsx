@@ -1,6 +1,7 @@
 import type { JeuId } from '@foliii/content';
 import iconeFarm from '../images/jeu-farm-icone.webp';
 import iconeGuard from '../images/jeu-guard-icone.webp';
+import iconeMachine from '../images/jeu-machine-icone.webp';
 import iconeMetal from '../images/jeu-metal-icone.webp';
 import iconePop from '../images/jeu-pop-icone.webp';
 
@@ -9,6 +10,7 @@ const ICONES: Readonly<Record<JeuId, string>> = {
   metal: iconeMetal,
   pop: iconePop,
   guard: iconeGuard,
+  machine: iconeMachine,
 };
 
 /** La petite image ronde d'un jeu (champions, avis). Son nom est écrit ou dit à côté. */

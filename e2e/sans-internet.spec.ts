@@ -18,7 +18,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.mp3': 'audio/mpeg',
 };
-const JEUX = ['Popcorn Farm', 'Popcorn Metal', 'Popcorn Pop', 'Popcorn Guard'];
+const JEUX = ['Popcorn Farm', 'Popcorn Metal', 'Popcorn Pop', 'Popcorn Guard', 'Popcorn Machine'];
 
 interface Liste {
   version: string;

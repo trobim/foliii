@@ -94,6 +94,8 @@ const indices = new Indices(stockage, compte.joueurId);
 const horsCompte = robot || essai > 0;
 let finisEssai = Math.max(0, essai - 1, compte.finis);
 let indicesEssai = 3;
+/** Un seul indice par niveau, pour que le casse-tête reste un casse-tête. */
+const aides = new Set<number>();
 const lesFinis = (): number => (horsCompte ? finisEssai : compte.finis);
 const lesIndices = (): number => (horsCompte ? indicesEssai : indices.nombre);
 const fenetre = $<HTMLDialogElement>('#fenetre');
@@ -216,7 +218,7 @@ function humeur(nom: 'pense' | 'joie' | 'triste'): void {
 /** L'ampoule n'est là que s'il reste un indice, une fois les deux premiers niveaux passés. */
 function montrerIndices(): void {
   const n = lesIndices();
-  indice.hidden = !partie || partie.lance || niveau <= 2 || n < 1;
+  indice.hidden = !partie || partie.lance || niveau <= 2 || n < 1 || aides.has(niveau);
   $('#jeu').classList.toggle('aide', !indice.hidden);
   indice.innerHTML = `${AMPOULE}<b>${n}</b>`;
   indice.setAttribute('aria-label', `${MOTS.indice} (${n})`);
@@ -226,6 +228,7 @@ function aider(): void {
   if (!partie.aider()) return dire(MOTS.bienPose);
   if (horsCompte) indicesEssai--;
   else indices.utiliser();
+  aides.add(niveau);
   montrerIndices();
 }
 function rafraichir(): void {

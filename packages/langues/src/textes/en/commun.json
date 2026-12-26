@@ -133,5 +133,6 @@
   "Menu": "Menu",
   "Nouveau !": "New!",
   "niveau {n}": "level {n}",
-  "Caresser {nom}": "Pet {nom}"
+  "Caresser {nom}": "Pet {nom}",
+  "{n} {n|indice|indices} de plus": "{n} {n|more hint|more hints}"
 }

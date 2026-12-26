@@ -60,6 +60,7 @@ test('Cadeau du jour : ouvert une fois, il sert dans tous les jeux', async ({ pa
     /Popcorn Metal.*Triple pois/,
     /Popcorn Pop.*Botte de foin/,
     /Popcorn Guard.*2 popcorns de plus/,
+    /Popcorn Machine.*1 indice de plus/,
   ]);
   await page.screenshot({ path: 'test-results/cadeau-ouvert.png' });
   await fenetre.getByRole('button', { name: 'OK' }).click();
@@ -96,7 +97,7 @@ test('Cadeau du jour : refermé pendant le ruban, il montre quand même son cont
   const fenetre = page.getByRole('dialog', { name: 'Cadeau du jour' });
   await expect(fenetre).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(fenetre.getByRole('listitem')).toHaveCount(4);
+  await expect(fenetre.getByRole('listitem')).toHaveCount(5);
 });
 
 test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte', async ({

@@ -79,7 +79,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 - Règles pures : `apps/machine/src/regles/plateau.ts` (lire un niveau, où un objet se pose), `apps/machine/src/regles/lumiere.ts`, `apps/machine/src/regles/essai.ts` (ce qui tombe, pas à pas), `apps/machine/src/regles/chercher.ts` (trouve toutes les solutions), `apps/machine/src/regles/indice.ts`, `apps/machine/src/regles/niveaux.ts` (1 à 20), `apps/machine/src/regles/infinis.ts` (les suivants, écrits par `tools/machine/generer.ts`), `apps/machine/src/regles/stock.ts`.
 - Écran : `apps/machine/src/main.ts` (carte, fenêtres), `apps/machine/src/partie.ts` (les doigts, l'essai), `apps/machine/src/dessin.ts`, `apps/machine/src/formes.ts` (les objets), `apps/machine/src/mondes.ts` (les décors), `apps/machine/src/textes.ts`, `apps/machine/src/sons.ts`.
-- Compte et classement : `apps/machine/src/compte.ts`, `apps/machine/src/classement.ts`, `apps/machine/src/cadeau.ts` (indices du cadeau du jour), `packages/protocol/src/machine.ts`, `apps/api/src/routes/machine.ts`, `supabase/migrations/20261226100000_machine.sql`.
+- Compte et classement : `apps/machine/src/compte.ts`, `apps/machine/src/classement.ts`, `apps/machine/src/cadeau.ts` (indices du cadeau du jour), `packages/protocol/src/machine.ts`, `apps/api/src/routes/machine.ts`, `supabase/migrations/20261226100000_machine.sql`. Carte de la page des jeux : `tools/machine/portail.py`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0014-popcorn-machine.md`.
 
 ## Cadeau du jour (commun à tous les jeux)

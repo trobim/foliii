@@ -1,4 +1,4 @@
-import { cadeauNumero, CLE_CADEAU_JOUR } from '@foliii/content/cadeauJour';
+import { cadeauNumero, CLE_CADEAU_JOUR, INDICES_MAX } from '@foliii/content/cadeauJour';
 import type { Stockage } from '@foliii/navigateur/compte';
 
 /**
@@ -33,9 +33,9 @@ export class Indices {
       if (numero < 1 || numero <= Number(s.getItem(this.cle('cadeau')) ?? 0)) return 0;
       // Noté d'abord : sans place pour le retenir, le cadeau reviendrait à chaque niveau.
       s.setItem(this.cle('cadeau'), String(numero));
-      const { indices } = cadeauNumero(numero).machine;
-      this.garder(this.nombre + indices);
-      return indices;
+      const avant = this.nombre;
+      this.garder(Math.min(INDICES_MAX, avant + cadeauNumero(numero).machine.indices));
+      return this.nombre - avant;
     } catch {
       return 0;
     }

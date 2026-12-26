@@ -74,7 +74,15 @@ describe('/api/champions', () => {
       {
         pseudo: 'Zoe',
         moi: true,
-        niveaux: { farm: 0, metal: 0, metalFacile: 0, metalDifficile: 0, pop: 0, guard: 0 },
+        niveaux: {
+          farm: 0,
+          metal: 0,
+          metalFacile: 0,
+          metalDifficile: 0,
+          pop: 0,
+          guard: 0,
+          machine: 0,
+        },
       },
     ]);
   });
@@ -86,7 +94,15 @@ describe('/api/champions', () => {
     const zoe = {
       pseudo: 'Zoe',
       moi: true,
-      niveaux: { farm: 8, metal: 2, metalFacile: 1, metalDifficile: 1, pop: 30, guard: 0 },
+      niveaux: {
+        farm: 8,
+        metal: 2,
+        metalFacile: 1,
+        metalDifficile: 1,
+        pop: 30,
+        guard: 0,
+        machine: 0,
+      },
     };
     await m.demander();
     expect(await m.lire()).toEqual([zoe]);
@@ -99,7 +115,15 @@ describe('/api/champions', () => {
         {
           pseudo: 'Tom',
           moi: false,
-          niveaux: { farm: 3, metal: 5, metalFacile: 1, metalDifficile: 1, pop: 0, guard: 0 },
+          niveaux: {
+            farm: 3,
+            metal: 5,
+            metalFacile: 1,
+            metalDifficile: 1,
+            pop: 0,
+            guard: 0,
+            machine: 0,
+          },
         },
       ],
     });
@@ -122,5 +146,12 @@ describe('/api/champions', () => {
     const { jeton } = m.zoe;
     await appeler(m.app, 'PUT', '/api/guard/progression', { jeton, corps: { progression } });
     expect((await m.lire())[0]?.niveaux.guard).toBe(2);
+  });
+
+  it('les casse-têtes de Popcorn Machine aussi', async () => {
+    const m = await deuxJoueurs();
+    const { jeton } = m.zoe;
+    await appeler(m.app, 'PUT', '/api/machine/progression', { jeton, corps: { finis: 4 } });
+    expect((await m.lire())[0]?.niveaux.machine).toBe(4);
   });
 });

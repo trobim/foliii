@@ -21,4 +21,6 @@ Des casse-têtes de lumière et de chute. On pose les objets du tiroir (miroirs,
 
 - Les niveaux se gagnent dans l'ordre : la progression est un seul nombre. Le serveur garde le plus grand, donc deux appareils ne se gênent jamais. Ce qui est joué sans compte rejoint le premier compte connecté.
 - Le classement compte les casse-têtes résolus, de la semaine ou depuis toujours, entre copains seulement.
-- Cadeau du jour : un à trois indices, qui se gardent. Un indice pose un objet à sa place, ou enlève celui qui est de trop. L'ampoule n'apparaît que s'il en reste.
+- Cadeau du jour : un indice, trois gardés au plus, un seul par niveau (Fabio : « pas trop d'indices »). Un indice pose un objet à sa place, ou enlève celui qui est de trop. L'ampoule n'apparaît que s'il en reste.
+- Champions : 2 points par niveau gagné, comme Popcorn Guard.
+- Page des jeux : la scène « des cordes dans le pré », choisie par Fabio (`tools/machine/portail.py`).

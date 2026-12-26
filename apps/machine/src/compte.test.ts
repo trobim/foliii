@@ -80,14 +80,17 @@ describe('les indices du cadeau du jour', () => {
   const ouvert = (numero: number, joueurId = ID) => ({
     [CLE_CADEAU_JOUR]: JSON.stringify({ joueurId, numero }),
   });
-  it('s’ajoutent une seule fois par cadeau, et se gardent', () => {
+  it('s’ajoutent une seule fois par cadeau, trois au plus', () => {
     const { s, m } = memoire(ouvert(1));
     const i = new Indices(s, ID);
     expect([i.recevoir(), i.recevoir(), i.nombre]).toEqual([1, 0, 1]);
-    m.set(CLE_CADEAU_JOUR, ouvert(7)[CLE_CADEAU_JOUR]!);
-    expect(i.recevoir()).toBe(3);
+    const recu = [2, 3, 4].map((numero) => {
+      m.set(CLE_CADEAU_JOUR, ouvert(numero)[CLE_CADEAU_JOUR]!);
+      return i.recevoir();
+    });
+    expect(recu).toEqual([1, 1, 0]);
     i.utiliser();
-    expect(new Indices(s, ID).nombre).toBe(3);
+    expect(new Indices(s, ID).nombre).toBe(2);
   });
   it('le cadeau d’un autre joueur n’est pas pour moi', () => {
     const { s } = memoire(ouvert(1, 'autre'));
