@@ -305,5 +305,6 @@
   "LA MOMIE GEANTE !": "A MÚMIA GIGANTE!",
   "LE COBRA-HARICOT !": "A COBRA-FEIJÃO!",
   "LE SCARABEE D’OR !": "O ESCARAVELHO DE OURO!",
-  "PHARAON-BUTTERNUT !": "FARAÓ-ABÓBORA!"
+  "PHARAON-BUTTERNUT !": "FARAÓ-ABÓBORA!",
+  "{n} points": "{n} {n|ponto|pontos}"
 }
