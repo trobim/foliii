@@ -118,6 +118,7 @@ export function ReglerNotifications({
 }) {
   useEchap(onRetour);
   const { allumees, bloquees, occupe, rate, choix } = etat;
+  const souci = bloquees ? T.bloquees : rate ? T.rate : null;
   return (
     <Dialogue
       titre={T.titre}
@@ -135,6 +136,10 @@ export function ReglerNotifications({
         inactif={occupe || bloquees}
         onChange={() => void (allumees ? etat.eteindre() : etat.allumer())}
       />
+      {/* Juste sous le bouton touché : sur un petit téléphone, le bas ne se voit pas. */}
+      <p className="notifications-note" role="status" hidden={souci === null}>
+        {souci}
+      </p>
       {GENRES_NOTIFICATIONS.map((g) => (
         <Ligne
           key={g}
@@ -151,9 +156,7 @@ export function ReglerNotifications({
           }
         />
       ))}
-      <p className="notifications-note" role="status">
-        {bloquees ? T.bloquees : rate ? T.rate : T.limites}
-      </p>
+      <p className="notifications-note">{T.limites}</p>
     </Dialogue>
   );
 }

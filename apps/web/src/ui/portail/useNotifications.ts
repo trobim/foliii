@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENRES_NOTIFICATIONS, NOTIFICATIONS, type GenreNotification } from '@foliii/content';
 import { langue } from '@foliii/langues';
 import { abonner, desabonner, notificationsPossibles } from '@foliii/navigateur';
@@ -66,6 +66,9 @@ export function useNotifications(
     [stockage],
   );
 
+  /** Éteint pendant qu'une inscription était en route : elle se défait en arrivant. */
+  const eteint = useRef(false);
+
   /** Dit au serveur où écrire, avec quels choix. */
   const inscrire = useCallback(
     async (choix: GenreNotification[]): Promise<boolean> => {
@@ -74,7 +77,10 @@ export function useNotifications(
         if (!cle.ok) return false;
         const abonnement = AbonnementSchema.parse(await abonner(cle.donnees.cle));
         const fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Zurich';
-        return (await api.inscrireAppareil({ abonnement, choix, langue: langue(), fuseau })).ok;
+        const r = await api.inscrireAppareil({ abonnement, choix, langue: langue(), fuseau });
+        if (!eteint.current) return r.ok;
+        await desabonner();
+        return false;
       } catch {
         return false;
       }
@@ -109,6 +115,7 @@ export function useNotifications(
     if (joueurId === null) return 'rate';
     // Safari ne pose la question que dans le geste : avant tout le reste.
     const reponse = Notification.requestPermission();
+    eteint.current = false;
     setOccupe(true);
     setRate(false);
     try {
@@ -125,6 +132,7 @@ export function useNotifications(
   };
 
   const eteindre = useCallback(async (): Promise<void> => {
+    eteint.current = true;
     noter({ pour: null });
     try {
       // L'appareil se tait d'abord : sans réseau, le serveur l'apprendra à son prochain envoi.

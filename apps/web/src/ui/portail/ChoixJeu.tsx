@@ -442,6 +442,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
         (installerDAbord ? (
           <Installer
             appareil={installerDAbord}
+            raison={TEXTES_NOTIFICATIONS.installer}
             pseudo={joueur.pseudo}
             onFermer={fermerNotifications}
           />

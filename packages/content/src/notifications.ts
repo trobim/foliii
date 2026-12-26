@@ -43,6 +43,8 @@ export const TEXTES_NOTIFICATIONS = traduire({
   /** Le joueur (ou l'adulte) a refusé dans la fenêtre de l'appareil : elle ne revient pas. */
   bloquees: 'Ton appareil les bloque. Ouvre ses réglages, puis Foliii, puis Notifications.',
   rate: 'Ça n’a pas marché. Réessaie avec Internet.',
+  /** Dans Safari, sur iPhone et iPad. */
+  installer: 'Pour les notifications, il faut d’abord Foliii sur l’écran d’accueil.',
   retour: 'Retour',
 });
 

@@ -81,10 +81,13 @@ function etapesPour(appareil: Appareil, pseudo: string): [string, ReactNode][] {
 export function Installer({
   appareil,
   pseudo,
+  raison,
   onFermer,
 }: {
   appareil: Appareil;
   pseudo: string;
+  /** Pourquoi maintenant, si le joueur demandait autre chose. */
+  raison?: string;
   onFermer: () => void;
 }) {
   const direct = useSyncExternalStore(suivreInstallation, peutInstaller);
@@ -94,6 +97,7 @@ export function Installer({
   return (
     <Dialogue titre={T.installer[appareil]} classe="fenetre-installer" onAnnuler={onFermer}>
       <img className="installer-icone" src={ICONE} alt="" />
+      {raison && <p className="dialogue-texte">{raison}</p>}
       {direct || occupe ? (
         <p className="dialogue-texte">{T.unGeste}</p>
       ) : etapes.length === 0 ? (
