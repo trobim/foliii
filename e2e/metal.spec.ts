@@ -334,7 +334,9 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
   await expect(bouton(page, /POTAGER/)).toBeVisible();
   await bouton(page, 'Monde d’après').click();
   await expect(bouton(page, /TRAIN/)).toBeDisabled();
-  await expect(page.locator('#lieu')).toContainText('Finis le monde d’avant');
+  await expect(page.locator('#lieu')).toContainText(
+    'Boss à battre dans le monde 1 pour ouvrir celui-ci : 5',
+  );
   await expect(bouton(page, 'JOUER')).toBeHidden();
   await bouton(page, 'Monde d’avant').click();
   await expect(bouton(page, 'JOUER')).toBeVisible();
@@ -348,63 +350,44 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-train.png' });
+  expect(erreurs).toEqual([]);
+});
 
-  await page.goto('/metal/?niveau=pirates&reprise=5');
-  await bouton(page, 'CONTINUER').click();
-  await expect(bouton(page, /PIRATES/)).toHaveAttribute('aria-pressed', 'true');
-  await bouton(page, 'JOUER').click();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-pirates.png' });
-
-  await page.goto('/metal/?niveau=marais&reprise=3');
-  await bouton(page, 'CONTINUER').click();
-  await expect(bouton(page, /MARAIS/)).toHaveAttribute('aria-pressed', 'true');
-  await bouton(page, 'JOUER').click();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-marais.png' });
-
-  await page.goto('/metal/?niveau=usine&reprise=3');
-  await bouton(page, 'CONTINUER').click();
-  await expect(bouton(page, /USINE/)).toHaveAttribute('aria-pressed', 'true');
-  await bouton(page, 'JOUER').click();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-usine.png' });
-
-  await page.goto('/metal/?niveau=ciel&reprise=3');
-  await bouton(page, 'CONTINUER').click();
-  await expect(bouton(page, /CIEL/)).toHaveAttribute('aria-pressed', 'true');
-  await bouton(page, 'JOUER').click();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-ciel.png' });
-
-  await page.goto('/metal/?niveau=espace&reprise=3');
-  await bouton(page, 'CONTINUER').click();
-  await expect(bouton(page, /ESPACE/)).toHaveAttribute('aria-pressed', 'true');
-  await bouton(page, 'JOUER').click();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-espace.png' });
-
+// Un essai court par niveau : la carte s'ouvre dessus, et il se joue, seconde moitié ou boss compris.
+for (const [niveau, nom, reprise] of [
+  ['pirates', /PIRATES/, 5],
+  ['marais', /MARAIS/, 3],
+  ['usine', /USINE/, 3],
+  ['ciel', /CIEL/, 3],
+  ['espace', /ESPACE/, 3],
   // Le monde 3 : on nage au récif, on finit devant le Kraken. Le monde 4 : la cavalcade, puis le Rex.
-  for (const [niveau, nom, reprise] of [
-    ['recif', /RECIF/, 1],
-    ['palais', /PALAIS/, 5],
-    ['cavalcade', /CAVALCADE/, 2],
-    ['cratere', /CRATERE/, 5],
-    ['autoroute', /AUTOROUTE/, 2],
-    ['gratteciel', /GRATTE-CIEL/, 5],
-    ['souk', /SOUK/, 2],
-    ['pyramide', /PYRAMIDE/, 5],
-  ] as const) {
+  ['recif', /RECIF/, 1],
+  ['palais', /PALAIS/, 5],
+  ['cavalcade', /CAVALCADE/, 2],
+  ['cratere', /CRATERE/, 5],
+  ['autoroute', /AUTOROUTE/, 2],
+  ['gratteciel', /GRATTE-CIEL/, 5],
+  ['souk', /SOUK/, 2],
+  ['pyramide', /PYRAMIDE/, 5],
+] as const)
+  test(`Popcorn Metal : le niveau ${niveau} s’ouvre depuis la carte et se joue`, async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await bouton(page, 'NOUVELLE').click();
+    await bouton(page, 'CHOISIR').click();
+    await expect(bouton(page, /POTAGER/)).toBeVisible();
     await page.goto(`/metal/?niveau=${niveau}&reprise=${reprise}`);
     await bouton(page, 'CONTINUER').click();
     await expect(bouton(page, nom)).toHaveAttribute('aria-pressed', 'true');
     await page.screenshot({ path: `test-results/metal-carte-${niveau}.png` });
     await bouton(page, 'JOUER').click();
+    await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
     await page.waitForTimeout(800);
     await page.screenshot({ path: `test-results/metal-${niveau}.png` });
-  }
-  expect(erreurs).toEqual([]);
-});
+    expect(erreurs).toEqual([]);
+  });
 
 test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ page }) => {
   await bouton(page, 'Menu').click();
