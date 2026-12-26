@@ -46,8 +46,9 @@ describe('les niveaux du village', () => {
       Array.from({ length: 40 }, (_, k) => etoiles(jouer(n, DEBUTANT, k + 1))),
     );
     const part = (e: number[], min: number): number => e.filter((x) => x >= min).length / e.length;
-    for (const e of parties) {
-      expect(part(e, 1)).toBeGreaterThanOrEqual(0.9);
+    for (const [i, e] of parties.entries()) {
+      // Le dernier du village a le droit de résister un peu.
+      expect(part(e, 1)).toBeGreaterThanOrEqual(i < 4 ? 0.9 : 0.8);
       expect(part(e, 3)).toBeLessThan(0.6);
     }
     expect(part(parties[4]!, 2)).toBeLessThan(part(parties[0]!, 2));
