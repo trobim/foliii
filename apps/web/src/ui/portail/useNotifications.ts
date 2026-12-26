@@ -174,6 +174,8 @@ export function useNotifications(
     choisir,
     /** Avant de se déconnecter : l'appareil peut servir à quelqu'un d'autre. */
     quitter: async (): Promise<void> => {
+      // Même si rien n'est allumé : un « Oui » est peut-être encore en route.
+      eteint.current = true;
       if (note.pour === null) return;
       await Promise.race([eteindre(), new Promise((fini) => setTimeout(fini, DEPART_MS))]);
     },

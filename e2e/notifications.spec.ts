@@ -191,6 +191,26 @@ test('se déconnecter éteint les notifications de l’appareil', async ({ page 
   expect(appels.at(-1)?.quoi).toBe('POST /notifications/oublier');
 });
 
+test('un « Oui » encore en route au départ du joueur se défait', async ({ page }) => {
+  await preparer(page);
+  let laisserPasser = () => {};
+  const attente = new Promise<void>((ok) => (laisserPasser = ok));
+  await page.route('**/api/notifications/appareil', async (route) => {
+    await attente;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/');
+  await question(page).getByRole('button', { name: 'Oui' }).click();
+  const abonne = () => page.evaluate(() => sessionStorage.getItem('abonne'));
+  await expect.poll(abonne).toBe('1');
+  await question(page).getByRole('button', { name: 'Plus tard' }).click();
+  await page.getByRole('button', { name: 'Compte de Zoe' }).click();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('dialog', { name: 'Connexion' })).toBeVisible();
+  laisserPasser();
+  await expect.poll(abonne).toBeNull();
+});
+
 test('un appareil resté au joueur d’avant se tait', async ({ page }) => {
   const appels = await preparer(page, { installe: false });
   await page.addInitScript(() => {
