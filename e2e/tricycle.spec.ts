@@ -79,6 +79,23 @@ test('Popcorn Tricycle : sans clients servis, on rejoue ou on rentre', async ({ 
   await expect(page.getByRole('heading', { name: 'Attention, bûche !' })).toBeVisible();
 });
 
+test('Popcorn Tricycle : gagner ouvre le niveau suivant, même après un retour', async ({
+  page,
+}) => {
+  // Le robot joue le premier niveau jusqu'au bout : long sur une machine sans carte graphique.
+  test.slow();
+  await page.goto('/tricycle/?robot');
+  await bouton(page, 'Jouer').click();
+  await bouton(page, 'OK').click();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('.moisson')).toBeVisible({ timeout: 80_000 });
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+  await page.goto('/tricycle/');
+  await expect(bouton(page, 'Niveau 2')).toBeEnabled();
+  await expect(bouton(page, 'Niveau 3')).toBeDisabled();
+});
+
 test('Popcorn Tricycle : la carte continue sans fin', async ({ page }) => {
   await page.goto('/tricycle/?carte=300');
   await expect(bouton(page, 'Niveau 300')).toBeInViewport();
