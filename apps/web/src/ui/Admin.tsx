@@ -732,8 +732,10 @@ export function Admin({ api, onFermer }: Props) {
                   // Ses avis sont partis avec lui.
                   setAvis((l) => l?.filter((a) => a.pseudo !== choisi.pseudo) ?? null);
                   setCherche('');
-                  // Réponse lente : l'admin est peut-être déjà ailleurs.
-                  setEcran((e) => (e === 'effacer' ? 'joueurs' : e));
+                  // Réponse lente : l'admin a pu quitter la fiche de ce joueur, il reste où il est.
+                  setEcran((e) =>
+                    ['joueur', 'offrir', 'amis', 'revenir', 'effacer'].includes(e) ? 'joueurs' : e,
+                  );
                 }}
               />
             )}
