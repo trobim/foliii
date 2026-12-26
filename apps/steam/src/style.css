@@ -913,6 +913,11 @@ dialog h2 {
   object-fit: contain;
 }
 /* Du nouveau : trois images et leur titre. */
+/* Le titre tient sur une ligne, dans toutes les langues. */
+.fermer ~ h2:has(+ .nouveautes) {
+  margin-inline: 44px;
+  font-size: 1.35rem;
+}
 dialog:has(.nouveautes) {
   width: min(440px, calc(100vw - 32px));
 }

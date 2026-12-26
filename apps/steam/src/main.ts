@@ -216,10 +216,7 @@ function voirCarte(): void {
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
   if (carteEssai || fenetre.open || !nouveautes.aMontrer(progression().etoiles.length > 0)) return;
-  const vu = (): void => {
-    nouveautes.noter();
-    fermer();
-  };
+  nouveautes.noter();
   ouvrir(
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
@@ -232,12 +229,12 @@ function direLesNouveautes(): void {
         icone: 'jouer',
         gros: true,
         fait: () => {
-          vu();
+          fermer();
           void lancer(niveauEnCours(progression()));
         },
       },
     ],
-    vu,
+    fermer,
     true,
   );
 }
