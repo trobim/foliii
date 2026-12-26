@@ -14,7 +14,7 @@ const A = T.admin;
 type Onglet = 'invitations' | 'avis' | 'joueurs';
 const ONGLETS: readonly Onglet[] = ['invitations', 'avis', 'joueurs'];
 
-type ApiAdmin = Pick<
+export type ApiAdmin = Pick<
   Api,
   'creerInvitation' | 'listerInvitations' | 'listerAvis' | 'marquerLu' | 'redonnerCode'
 >;
@@ -281,7 +281,8 @@ interface Props {
 }
 
 /**
- * Page d'administration (compte admin seulement), plein écran comme le carnet : Invitations
+ * Page d'administration (compte admin seulement), ouverte depuis le menu de la page des jeux,
+ * plein écran comme le carnet : Invitations
  * (Générer → code montré une fois, Copier ; liste des codes), Avis (liste, Lu), Joueurs
  * (pseudo → Redonner → code temporaire). Le serveur refuse tout à un compte qui n'est pas admin.
  */

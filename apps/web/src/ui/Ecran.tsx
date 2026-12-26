@@ -158,7 +158,6 @@ import { CarteAbsence } from './Absence';
 import { CarteGardeManger } from './CarteGardeManger';
 import { CarteHeros } from './CarteHeros';
 import { CartePoupi } from './CartePoupi';
-import { Admin } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
@@ -619,8 +618,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   useEffect(() => {
     if (!accueil) retirerAccueilStatique();
   }, [accueil]);
-  /** J4 : carte du compte, de l'avis ou page d'administration (ouvertes depuis Réglages). */
-  const [carteCompte, setCarteCompte] = useState<'compte' | 'avis' | 'admin' | null>(null);
+  /** J4 : carte du compte ou de l'avis (ouvertes depuis Réglages). */
+  const [carteCompte, setCarteCompte] = useState<'compte' | 'avis' | null>(null);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
@@ -2933,7 +2932,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       : null;
 
   /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
-  const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
+  const ouvrirCarteCompte = (carte: 'compte' | 'avis') => {
     fermerMenu();
     setCarteCompte(carte);
   };
@@ -3629,7 +3628,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           sauvegarde={compte.etat}
           onCompte={() => ouvrirCarteCompte('compte')}
           onAvis={() => ouvrirCarteCompte('avis')}
-          onAdmin={() => ouvrirCarteCompte('admin')}
           onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
           onTuto={tutoRevoir}
         />
@@ -3660,9 +3658,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             dire(TEXTES.compte.avis.merci);
           }}
         />
-      )}
-      {carteCompte === 'admin' && compte.joueur?.admin && (
-        <Admin api={compte.api} onFermer={() => setCarteCompte(null)} />
       )}
       {compte.choix && (
         <ChoixFerme
