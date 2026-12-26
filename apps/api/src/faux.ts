@@ -9,21 +9,26 @@ import {
   type AccesJeu,
   type DifficulteMetal,
   type EnvoyerCadeau,
+  type InscrireAppareil,
   type Lettre,
   type PartieFinie,
   type Session,
   type Statistiques,
 } from '@foliii/protocol';
-import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
+import { echecsPourBloquer, STATISTIQUES, type GenreNotification } from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
+import type { ClesVapid, ResultatEnvoi } from './pousse.ts';
 import type {
   AmitieLigne,
   AnnonceLigne,
+  AttenteLigne,
   AvisLigne,
   ClassementLigne,
   Depot,
+  MessageLigne,
+  RecordsVus,
   RangMachineLigne,
   RangSteamLigne,
   RangTricycleLigne,
@@ -75,6 +80,14 @@ type Invitation = {
   utiliseLe: number | null;
   expireLe: number | null;
   creeLe: number;
+};
+
+type AppareilFaux = AttenteLigne['appareil'] & {
+  joueurId: string;
+  choix: GenreNotification[];
+  jour: string | null;
+  envoyees: number;
+  rappelLe: string | null;
 };
 
 type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
@@ -766,6 +779,9 @@ export class FauxDepot implements Depot {
     });
     return true;
   }
+  async auteurAvis(id: number) {
+    return this.avis.find((x) => x.id === id)?.joueurId ?? null;
+  }
   async envoyerCadeau(adminId: string, { envoi, joueurId, texte, cadeau }: EnvoyerCadeau) {
     for (const id of this.joueurs.keys()) {
       if (joueurId !== null && id !== joueurId) continue;
@@ -824,6 +840,105 @@ export class FauxDepot implements Depot {
         };
       });
   }
+  /* Notifications : imitent les fonctions SQL de 20261226190000_notifications.sql. */
+  cles: ClesVapid | null = null;
+  appareils: AppareilFaux[] = [];
+  attente: (Omit<AttenteLigne, 'appareil'> & { appareilId: number })[] = [];
+  /** Jeu → nouveauté annoncée ; `null` : tous le sont déjà (comme après la migration). */
+  annonces: Map<string, string> | null = null;
+  recordsVus = new Map<string, RecordsVus>();
+  tourneeLe = 0;
+  private dernierId = 0;
+  async clesNotifications(tirer: () => ClesVapid) {
+    return (this.cles ??= tirer());
+  }
+  async inscrireAppareil(joueurId: string, a: InscrireAppareil, max: number) {
+    const { endpoint, keys } = a.abonnement;
+    const avant = this.appareils.find((x) => x.endpoint === endpoint);
+    if (avant && avant.joueurId !== joueurId) {
+      this.attente = this.attente.filter((n) => n.appareilId !== avant.id);
+    }
+    this.appareils = this.appareils.filter((x) => x !== avant);
+    this.appareils.push({
+      ...(avant ?? { id: ++this.dernierId, jour: null, envoyees: 0, rappelLe: null }),
+      ...{ joueurId, endpoint, ...keys, choix: a.choix, langue: a.langue, fuseau: a.fuseau },
+    });
+    const siens = this.appareils.filter((x) => x.joueurId === joueurId);
+    const trop = new Set(siens.slice(0, Math.max(0, siens.length - max)));
+    this.appareils = this.appareils.filter((x) => !trop.has(x));
+  }
+  async oublierAppareil(endpoint: string, joueurId?: string) {
+    this.appareils = this.appareils.filter(
+      (a) => a.endpoint !== endpoint || (joueurId !== undefined && a.joueurId !== joueurId),
+    );
+    this.attente = this.attente.filter((n) => this.appareils.some((a) => a.id === n.appareilId));
+  }
+  async oublierAppareilsDe(joueurId: string) {
+    for (const a of this.appareils.filter((x) => x.joueurId === joueurId)) {
+      await this.oublierAppareil(a.endpoint);
+    }
+  }
+  async deposerNotification(
+    joueurs: string[] | null,
+    genre: GenreNotification,
+    etiquette: string,
+    message: MessageLigne,
+  ) {
+    for (const a of this.appareils) {
+      if (joueurs && !joueurs.includes(a.joueurId)) continue;
+      if (!a.choix.includes(genre) || this.pauses.has(a.joueurId)) continue;
+      const deja = this.attente.find((n) => n.appareilId === a.id && n.etiquette === etiquette);
+      if (deja) deja.message = message;
+      else this.attente.push({ id: ++this.dernierId, appareilId: a.id, etiquette, message });
+    }
+  }
+  async notificationsEnAttente(joueurs: string[] | null) {
+    return this.attente.flatMap(({ appareilId, ...n }) => {
+      const a = this.appareils.find((x) => x.id === appareilId)!;
+      return joueurs && !joueurs.includes(a.joueurId) ? [] : [{ ...n, appareil: a }];
+    });
+  }
+  async retirerNotification(id: number) {
+    const avant = this.attente.length;
+    this.attente = this.attente.filter((n) => n.id !== id);
+    return this.attente.length < avant;
+  }
+  async compterNotification(id: number, jour: string, max: number) {
+    const a = this.appareils.find((x) => x.id === id);
+    if (!a || (a.jour === jour && a.envoyees >= max)) return false;
+    a.envoyees = a.jour === jour ? a.envoyees + 1 : 1;
+    a.jour = jour;
+    return true;
+  }
+  async appareilsPour(genre: GenreNotification) {
+    return this.appareils.filter((a) => a.choix.includes(genre)).map((a) => ({ ...a }));
+  }
+  async noterRappel(id: number, jour: string) {
+    const a = this.appareils.find((x) => x.id === id);
+    if (!a || a.rappelLe === jour) return false;
+    a.rappelLe = jour;
+    return true;
+  }
+  async commencerTournee(maintenant: Date, depuis: Date) {
+    if (this.tourneeLe >= depuis.getTime()) return false;
+    this.tourneeLe = maintenant.getTime();
+    return true;
+  }
+  async annoncerJeu(jeu: string, mot: string) {
+    if (!this.annonces || this.annonces.get(jeu) === mot) return false;
+    this.annonces.set(jeu, mot);
+    return true;
+  }
+  async lireRecordsVus(joueurs: string[]) {
+    return new Map([...this.recordsVus].filter(([id]) => joueurs.includes(id)));
+  }
+  async oublierRecordsVus(sauf: string[]) {
+    for (const id of this.recordsVus.keys()) if (!sauf.includes(id)) this.recordsVus.delete(id);
+  }
+  async ecrireRecordsVus(joueurId: string, niveaux: RecordsVus) {
+    this.recordsVus.set(joueurId, niveaux);
+  }
+
   async sontAmis(a: string, b: string) {
     return this.amities.get(paire(a, b))?.etat === 'amis';
   }
@@ -1074,12 +1189,26 @@ export function mondeDeTest() {
     depot.joueurs.delete(id);
     depot.fermes.delete(id);
   };
-  const deps: Deps = { depot, auth, maintenant: horloge };
+  /** Les notifications parties, dans l'ordre ; `reponse` est ce que le service répond. */
+  const poussees: { endpoint: string; titre: string; texte: string; adresse: string }[] = [];
+  const service: { reponse: ResultatEnvoi } = { reponse: 'ok' };
+  const deps: Deps = {
+    depot,
+    auth,
+    maintenant: horloge,
+    site: 'https://foliii.test',
+    apercu: false,
+    pousser: async ({ endpoint }, message) => {
+      const { notification: n } = JSON.parse(message) as { notification: Record<string, string> };
+      poussees.push({ endpoint, titre: n.title!, texte: n.body!, adresse: n.navigate! });
+      return service.reponse;
+    },
+  };
   const app = creerApp(deps);
   const avancer = (ms: number) => {
     t += ms;
   };
-  return { app, depot, auth, avancer, horloge };
+  return { app, depot, auth, avancer, horloge, deps, poussees, service };
 }
 
 /** Appelle l'app comme le ferait le jeu. */

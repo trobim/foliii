@@ -7,6 +7,7 @@ export * from './cannon';
 export * from './champions';
 export * from './cadeauJour';
 export * from './lettres';
+export * from './notifications';
 export * from './statistiques';
 export * from './accueil';
 export * from './pop';

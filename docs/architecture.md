@@ -11,6 +11,7 @@ Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
          ──► Vercel : Popcorn Cannon sous /cannon/ (apps/cannon, fichiers statiques ; progression et classement via /api/cannon)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
+    │       └──► services d'envoi de Google, Apple, Mozilla, Microsoft : notifications (Web Push)
     ├──► Supabase Auth : connexion (pseudo + code d'invitation)            ▲
     └──► Supabase Realtime : notifications entre amis ─────────────────────┘
 ```

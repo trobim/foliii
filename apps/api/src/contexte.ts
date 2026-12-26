@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import type { CodeErreur } from '@foliii/protocol';
 import type { Authentification } from './auth.ts';
 import type { Depot, JoueurLigne } from './depot.ts';
+import type { Pousser } from './pousse.ts';
 
 /** Ce dont l'API a besoin, injecté (réel dans app.ts, faux dans les tests). */
 export type Deps = {
@@ -9,6 +10,12 @@ export type Deps = {
   auth: Authentification;
   /** Heure actuelle (ms). */
   maintenant: () => number;
+  /** Envoie une notification à un appareil. */
+  pousser: Pousser;
+  /** L'adresse du site (« https://… ») où mènent les notifications. */
+  site: string;
+  /** Un aperçu, pour essayer : tout part tout de suite, sans nuit ni limite par jour. */
+  apercu: boolean;
 };
 
 export type Env = { Variables: { deps: Deps; joueur: JoueurLigne } };

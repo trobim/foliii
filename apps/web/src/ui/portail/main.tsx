@@ -13,9 +13,16 @@ createRoot(document.getElementById('root')!).render(
 );
 
 if (import.meta.env.PROD) garderHorsLigne();
+/** Rien d'écrit à moitié : un code, un avis. */
+const rienEcrit = () =>
+  [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].every(
+    (champ) => champ.value === '',
+  );
 // Rien d'ouvert (cadeau, champions, déconnexion en cours) ni de commencé dans le formulaire.
 garderAJour({
   calme: () =>
     !document.querySelector('.voile:not(.page-connexion), .champions, [aria-busy="true"]') &&
-    [...document.querySelectorAll('input')].every((champ) => champ.value === ''),
+    rienEcrit(),
+  // Un menu ouvert laisse la place à ce que la notification montre.
+  libre: () => !document.querySelector('[aria-busy="true"]') && rienEcrit(),
 });

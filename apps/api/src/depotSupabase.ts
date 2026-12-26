@@ -11,12 +11,15 @@ import {
 } from '@foliii/protocol';
 import type {
   AmitieLigne,
+  AttenteLigne,
   AvisLigne,
   ClassementLigne,
   Depot,
   InvitationLigne,
   JoueurLigne,
   JoueurVuLigne,
+  MessageLigne,
+  RecordsVus,
   ResultatDemande,
   Tentative,
 } from './depot.ts';
@@ -850,6 +853,12 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data === true;
     },
 
+    async auteurAvis(id) {
+      const { data, error } = await db.from('avis').select('joueur_id').eq('id', id).maybeSingle();
+      if (error) echec('auteur d’un avis', error);
+      return (data?.joueur_id as string | undefined) ?? null;
+    },
+
     async envoyerCadeau(adminId, { envoi, joueurId, texte, cadeau }) {
       const { data, error } = await db.rpc('envoyer_cadeau', {
         p_admin: adminId,
@@ -1193,6 +1202,190 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         { onConflict: 'joueur_id' },
       );
       if (error) echec('écrire classement', error);
+    },
+
+    async clesNotifications(tirer) {
+      const lire = async () => {
+        const { data, error } = await db
+          .from('notifications_cles')
+          .select('publique, privee')
+          .maybeSingle();
+        if (error) echec('clés des notifications', error);
+        return data as { publique: string; privee: string } | null;
+      };
+      const connues = await lire();
+      if (connues) return connues;
+      // Deux premières demandes en même temps : la première écrite gagne, toutes la relisent.
+      const { error } = await db
+        .from('notifications_cles')
+        .upsert({ id: 1, ...tirer() }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) echec('garder les clés des notifications', error);
+      const gardees = await lire();
+      if (!gardees) throw new Error('base : clés des notifications (absentes)');
+      return gardees;
+    },
+
+    async inscrireAppareil(joueurId, { abonnement, choix, langue, fuseau }, max) {
+      const { error } = await db.rpc('inscrire_appareil', {
+        p_joueur: joueurId,
+        p_endpoint: abonnement.endpoint,
+        p_p256dh: abonnement.keys.p256dh,
+        p_auth: abonnement.keys.auth,
+        p_langue: langue,
+        p_fuseau: fuseau,
+        p_choix: choix,
+        p_max: max,
+      });
+      if (error) echec('inscrire un appareil', error);
+    },
+
+    async oublierAppareil(endpoint, joueurId) {
+      const demande = db.from('appareils').delete().eq('endpoint', endpoint);
+      const { error } = await (joueurId ? demande.eq('joueur_id', joueurId) : demande);
+      if (error) echec('oublier un appareil', error);
+    },
+
+    async oublierAppareilsDe(joueurId) {
+      const { error } = await db.from('appareils').delete().eq('joueur_id', joueurId);
+      if (error) echec("oublier les appareils d'un joueur", error);
+    },
+
+    async deposerNotification(joueurs, genre, etiquette, message) {
+      const { error } = await db.rpc('deposer_notification', {
+        p_joueurs: joueurs,
+        p_genre: genre,
+        p_etiquette: etiquette,
+        p_message: message,
+      });
+      if (error) echec('déposer une notification', error);
+    },
+
+    async notificationsEnAttente(joueurs) {
+      const demande = db
+        .from('notifications_attente')
+        .select(
+          'id, etiquette, message, appareils!inner(id, joueur_id, endpoint, p256dh, auth, langue, fuseau)',
+        );
+      const { data, error } = await (
+        joueurs ? demande.in('appareils.joueur_id', joueurs) : demande
+      ).order('id');
+      if (error) echec('notifications en attente', error);
+      return (data ?? []).flatMap((n) => {
+        const a = jointe<AttenteLigne['appareil']>(n.appareils);
+        return a
+          ? [
+              {
+                id: Number(n.id),
+                etiquette: n.etiquette as string,
+                message: n.message as MessageLigne,
+                appareil: { ...a, id: Number(a.id) },
+              },
+            ]
+          : [];
+      });
+    },
+
+    async retirerNotification(id) {
+      const { data, error } = await db
+        .from('notifications_attente')
+        .delete()
+        .eq('id', id)
+        .select('id');
+      if (error) echec('retirer une notification', error);
+      return data.length > 0;
+    },
+
+    async compterNotification(appareilId, jour, max) {
+      const { data, error } = await db.rpc('compter_notification', {
+        p_appareil: appareilId,
+        p_jour: jour,
+        p_max: max,
+      });
+      if (error) echec('compter une notification', error);
+      return data === true;
+    },
+
+    async appareilsPour(genre) {
+      const { data, error } = await db
+        .from('appareils')
+        .select('id, joueur_id, fuseau, rappel_le')
+        .contains('choix', [genre]);
+      if (error) echec('appareils', error);
+      return (data ?? []).map((a) => ({
+        id: Number(a.id),
+        joueurId: a.joueur_id as string,
+        fuseau: a.fuseau as string,
+        rappelLe: a.rappel_le as string | null,
+      }));
+    },
+
+    async noterRappel(appareilId, jour) {
+      const { data, error } = await db
+        .from('appareils')
+        .update({ rappel_le: jour })
+        .eq('id', appareilId)
+        .or(`rappel_le.is.null,rappel_le.neq.${jour}`)
+        .select('id');
+      if (error) echec('noter un rappel', error);
+      return data.length > 0;
+    },
+
+    async commencerTournee(maintenant, depuis) {
+      const { data, error } = await db
+        .from('notifications_tournee')
+        .update({ faite_le: maintenant.toISOString() })
+        .eq('id', 1)
+        .lt('faite_le', depuis.toISOString())
+        .select('id');
+      if (error) echec('commencer la tournée', error);
+      return data.length > 0;
+    },
+
+    async annoncerJeu(jeu, mot) {
+      const change = await db
+        .from('notifications_jeux')
+        .update({ mot })
+        .eq('jeu', jeu)
+        .neq('mot', mot)
+        .select('jeu');
+      if (change.error) echec('annoncer un jeu', change.error);
+      if (change.data.length > 0) return true;
+      // Un jeu jamais annoncé ; s'il l'était déjà, rien n'est ajouté.
+      const { data, error } = await db
+        .from('notifications_jeux')
+        .upsert({ jeu, mot }, { onConflict: 'jeu', ignoreDuplicates: true })
+        .select('jeu');
+      if (error) echec('annoncer un nouveau jeu', error);
+      return data.length > 0;
+    },
+
+    async lireRecordsVus(joueurs) {
+      const { data, error } = await db
+        .from('notifications_records')
+        .select('joueur_id, niveaux')
+        .in('joueur_id', joueurs);
+      if (error) echec('records vus', error);
+      return new Map(
+        (data ?? []).map((l): [string, RecordsVus] => [
+          l.joueur_id as string,
+          l.niveaux as RecordsVus,
+        ]),
+      );
+    },
+
+    async oublierRecordsVus(sauf) {
+      const { error } = await db
+        .from('notifications_records')
+        .delete()
+        .not('joueur_id', 'in', `(${sauf.join(',')})`);
+      if (error) echec('oublier les records vus', error);
+    },
+
+    async ecrireRecordsVus(joueurId, niveaux) {
+      const { error } = await db
+        .from('notifications_records')
+        .upsert({ joueur_id: joueurId, niveaux }, { onConflict: 'joueur_id' });
+      if (error) echec('noter les records vus', error);
     },
   };
 }

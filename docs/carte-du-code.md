@@ -58,6 +58,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 ## Jouer sans Internet (commun à tous les jeux)
 
+- Notifications (`docs/decisions/0016-notifications.md`) : textes et réglages dans `packages/content/src/notifications.ts`, envoi dans `apps/api/src/notifications.ts` et `pousse.ts`, écrans dans `apps/web/src/ui/portail/Notifications.tsx` et `useNotifications.ts`, affichage à la fin de `apps/web/public/sw.js`, ouverture de la bonne fenêtre avec `apps/web/src/ui/useAncre.ts`.
 - Ce qui garde les jeux sur l'appareil : `apps/web/public/sw.js`, avec la liste écrite à la fin du build par `tools/hors-ligne.mjs`.
 - Chaque page le demande : `packages/navigateur/src/horsLigne.ts`. La page des jeux dit ce qui est prêt : `apps/web/src/ui/portail/useHorsLigne.ts`.
 - Parcours réseau coupé pour de vrai : `e2e/sans-internet.spec.ts`. Pourquoi c'est fait ainsi : `docs/decisions/0009-jouer-sans-internet.md`.

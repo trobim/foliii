@@ -69,6 +69,14 @@ export const JEUX: readonly Jeu[] = [
   },
 ];
 
+/**
+ * La nouveauté en une phrase, pour la notification qui part toute seule quand `nouveau` change (dix
+ * minutes au plus après la mise en ligne). Sans phrase : « Viens voir ! ». À changer avec `nouveau`.
+ */
+export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
+  guard: 'Neuf nouveaux gardes à découvrir.',
+});
+
 /** Le mot de la dernière nouveauté d'un jeu, pour sa fenêtre « Du nouveau ! ». */
 export const nouveauDe = (id: JeuId): string | undefined => JEUX.find((j) => j.id === id)?.nouveau;
 

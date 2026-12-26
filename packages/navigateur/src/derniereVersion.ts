@@ -36,6 +36,8 @@ export function dejaTente(note: string | null, version: string, maintenant: numb
 interface Options {
   /** Rien à perdre en ce moment : pas de niveau en cours, pas de texte commencé. */
   calme: () => boolean;
+  /** Une notification touchée peut changer de fenêtre ou de jeu (sinon : `calme`). */
+  libre?: () => boolean;
   /** Dernier envoi avant de recharger (la partie est déjà gardée sur l'appareil). */
   avant?: () => Promise<unknown>;
 }
@@ -44,7 +46,10 @@ interface Options {
  * Surveille la version de la page. Rend `arrivee`, à appeler en revenant sur un écran calme (carte,
  * titre) : le jeu y rattrape une version sortie pendant un niveau.
  */
-export function garderAJour({ calme, avant }: Options): { arrivee: () => void; fin: () => void } {
+export function garderAJour({ calme, avant, libre = calme }: Options): {
+  arrivee: () => void;
+  fin: () => void;
+} {
   let derniere = -Infinity;
   let enCours = false;
 
@@ -86,12 +91,23 @@ export function garderAJour({ calme, avant }: Options): { arrivee: () => void; f
   const retour = (): void => {
     if (document.visibilityState === 'visible') void verifier();
   };
+  // Une notification touchée (sw.js) : on y va, sauf au milieu d'un niveau, où rien ne se perd.
+  const aller = (e: MessageEvent): void => {
+    const { type, adresse } = (e.data ?? {}) as { type?: unknown; adresse?: unknown };
+    if (type === 'aller' && typeof adresse === 'string' && libre()) location.assign(adresse);
+  };
+  const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+  sw?.addEventListener('message', aller);
+  sw?.startMessages();
   document.addEventListener('visibilitychange', retour);
   void verifier();
   return {
     arrivee: () => {
       if (Date.now() - derniere > REPOS_MS) void verifier();
     },
-    fin: () => document.removeEventListener('visibilitychange', retour),
+    fin: () => {
+      sw?.removeEventListener('message', aller);
+      document.removeEventListener('visibilitychange', retour);
+    },
   };
 }

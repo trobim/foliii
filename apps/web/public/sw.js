@@ -7,6 +7,7 @@
  *   Une page n'est gardée qu'APRÈS tous ses fichiers : hors ligne, un jeu s'ouvre en entier.
  * - Code, images, modèles 3D, sons : ceux de l'appareil, sinon le réseau.
  * - API et tout le reste : jamais gardés.
+ * Il montre aussi les notifications (docs/decisions/0016-notifications.md), tout en bas.
  */
 /** v2 : la v1 gardait des pages sans tous leurs fichiers, on ne la reprend pas. */
 const CACHE = 'foliii-v2';
@@ -180,4 +181,60 @@ async function jeter(cache, jeux) {
   const utiles = new Set([ETAT, ...jeux.flatMap((j) => [j.page, ...Object.keys(j.fichiers)])]);
   for (const r of await cache.keys())
     if (!utiles.has(new URL(r.url).pathname)) await cache.delete(r);
+}
+
+/* ---- Notifications ---- */
+
+/** Le message vient de notre serveur (apps/api/src/notifications.ts), chiffré pour cet appareil. */
+self.addEventListener('push', (event) => {
+  let recu;
+  try {
+    recu = event.data?.json().notification;
+  } catch {
+    recu = null;
+  }
+  // Rien à lire : un iPhone récent montre alors lui-même le message d'origine.
+  if (recu) event.waitUntil(montrer(recu));
+});
+
+/** Toujours sur notre site, quelle que soit l'adresse reçue. */
+function ici(adresse) {
+  const { pathname, hash } = new URL(adresse ?? '/', self.location.origin);
+  return pathname + hash;
+}
+
+const fenetres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+async function montrer({ title, body, lang, tag, icon, navigate }) {
+  // Déjà dans un jeu : elle se range sans bruit.
+  const enJeu = (await fenetres()).some((f) => f.visibilityState === 'visible');
+  await self.registration.showNotification(title, {
+    body,
+    lang,
+    tag,
+    icon: ici(icon),
+    badge: '/icones/notification-96.png',
+    silent: enJeu,
+    data: ici(navigate),
+  });
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(ouvrir(event.notification.data ?? '/'));
+});
+
+/** Foliii déjà ouvert : la page y va seulement si aucun niveau n'est en cours (`garderAJour`). */
+async function ouvrir(adresse) {
+  const [page] = await fenetres();
+  if (page) {
+    try {
+      const devant = await page.focus();
+      devant.postMessage({ type: 'aller', adresse });
+      return;
+    } catch {
+      // La page n'est plus là : on en ouvre une.
+    }
+  }
+  await self.clients.openWindow(adresse);
 }

@@ -12,6 +12,7 @@ import {
   CONFORT,
   ACHATS,
   ADRESSE_PORTAIL,
+  ANCRES_NOTIFICATIONS,
   MONDES,
   NEIGE,
   CACHE_CACHE,
@@ -197,6 +198,7 @@ import {
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
+import { useAncre } from './useAncre';
 import { useCadeauJour } from './useCadeauJour';
 import { useLettresFerme } from './useLettresFerme';
 import { Carnet } from './Carnet';
@@ -2563,6 +2565,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setCourrier(VUE_LETTRES);
     void relever();
   };
+
+  // Une notification d'un ami mène ici.
+  useAncre(
+    [ANCRES_NOTIFICATIONS.courrier],
+    !accueil && bilan === null && compte.joueur !== null && compte.choix === null,
+    toucherBoite,
+  );
 
   /** Ouvrir un cadeau : le serveur l'ajoute à ma ferme, qui remplace celle de l'appareil. */
   const ouvrirCadeau = async (c: CadeauRecu): Promise<CodeErreur | null> => {
