@@ -11,11 +11,15 @@ const ligne = (pseudo: string, niveaux: Record<string, number>, moi = false) => 
 describe('classement des champions', () => {
   it('additionne les points de chaque jeu et range du premier au dernier', () => {
     const [un, deux] = classerChampions([
-      ligne('Lulu', { farm: 1, metal: 1, pop: 1, guard: 1, tricycle: 1, machine: 1 }, true),
-      ligne('Tom', { farm: 2, metal: 2, pop: 2, guard: 2, tricycle: 2, machine: 2 }),
+      ligne(
+        'Lulu',
+        { farm: 1, metal: 1, pop: 1, guard: 1, tricycle: 1, machine: 1, steam: 1 },
+        true,
+      ),
+      ligne('Tom', { farm: 2, metal: 2, pop: 2, guard: 2, tricycle: 2, machine: 2, steam: 2 }),
     ]);
-    const { farm, metal, pop, guard, tricycle, machine } = POINTS_CHAMPIONS;
-    const somme = farm + metal + pop + guard + tricycle + machine;
+    const { farm, metal, pop, guard, tricycle, machine, steam } = POINTS_CHAMPIONS;
+    const somme = farm + metal + pop + guard + tricycle + machine + steam;
     expect(un).toEqual({ pseudo: 'Tom', moi: false, rang: 1, points: 2 * somme });
     expect(deux).toEqual({ pseudo: 'Lulu', moi: true, rang: 2, points: somme });
   });

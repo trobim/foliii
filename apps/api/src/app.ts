@@ -16,6 +16,7 @@ import { ferme } from './routes/ferme.ts';
 import { metal } from './routes/metal.ts';
 import { pop } from './routes/pop.ts';
 import { guard } from './routes/guard.ts';
+import { steam } from './routes/steam.ts';
 import { tricycle } from './routes/tricycle.ts';
 import { machine } from './routes/machine.ts';
 import { parties } from './routes/parties.ts';
@@ -84,6 +85,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/pop', pop);
   app.route('/guard', guard);
   app.route('/tricycle', tricycle);
+  app.route('/steam', steam);
   app.route('/machine', machine);
   app.route('/parties', parties);
 
