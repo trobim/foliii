@@ -71,6 +71,10 @@ export const TEXTES_PORTAIL = traduire({
     encours: 'Synchro hors ligne…',
     absent: 'Pas prêt hors ligne',
   },
+  /** À la place de « Jouer », quand l'admin a fermé le jeu un moment. */
+  travaux: 'En travaux',
+  /** Titre de la nouvelle de l'admin, au-dessus des jeux. */
+  annonce: 'Nouvelles',
   /** Bandeau d'une carte dont le jeu a du neuf. */
   nouveau: 'Nouveau !',
   /** Lu au lecteur d'écran pour la pastille ronde d'une carte. */

@@ -18,6 +18,8 @@ export const TRAITS = {
   statistiques: '<path d="M5.5 20v-6.5M12 20V4.5M18.5 20V10"/>',
   cadeau:
     '<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7.5 4.8S11 3.5 12 7.5C13 3.5 16 3 16.5 4.8S15 7.5 12 7.5"/>',
+  annonce:
+    '<path d="M4 10v4.5h3.5L16 19V5.5L7.5 10zM8 14.5l1.2 5h2.6l-1.2-3.6M19 9.5a4 4 0 0 1 0 5.5"/>',
   crayon: '<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5"/>',
   coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   partager: '<path d="M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H5.5V20.5h13V10.5H16"/>',

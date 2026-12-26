@@ -4,6 +4,7 @@ import type { Sante } from '@foliii/protocol';
 import { AuthIndisponible, creerAuthSupabase } from './auth.ts';
 import { LIMITES, erreur, type Deps, type Env } from './contexte.ts';
 import { creerDepotSupabase } from './depotSupabase.ts';
+import { accueil } from './routes/accueil.ts';
 import { admin } from './routes/admin.ts';
 import { amis, cadeaux } from './routes/amis.ts';
 import { avis } from './routes/avis.ts';
@@ -75,6 +76,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/avis', avis);
   app.route('/lettres', lettres);
   app.route('/admin', admin);
+  app.route('/accueil', accueil);
   app.route('/amis', amis);
   app.route('/cadeaux', cadeaux);
   app.route('/metal', metal);

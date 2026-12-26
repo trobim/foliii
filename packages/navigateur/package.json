@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./acces": "./src/acces.ts",
     "./compte": "./src/compte.ts",
     "./parties": "./src/parties.ts"
   },

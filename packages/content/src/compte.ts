@@ -303,8 +303,35 @@ export const TEXTES_COMPTE = traduire({
     /** Deuxième appui, seulement pour « Tous ». */
     sur: 'Sûr ? Envoyer à tous',
     envoye: 'C’est parti ! {n} {n|joueur|joueurs}.',
-    /** Bouton de la fiche d'un joueur. */
-    redonnerCode: 'Nouveau code secret pour {pseudo}',
+    /** Les boutons de la fiche d'un joueur (« Nouveau code » : `nouveauCode`). */
+    faire: 'Faire quelque chose',
+    cadeau: 'Cadeau',
+    testeur: 'Testeur',
+    testeurAide: 'Voit les jeux ouverts aux testeurs',
+    amis: {
+      bouton: 'Amis',
+      titre: 'Amis de {pseudo}',
+      relier: 'Relier',
+      separer: 'Séparer',
+      sur: 'Sûr ?',
+      attend: 'Demande en attente',
+      aucun: 'Pas encore d’ami.',
+    },
+    nouvelles: {
+      titre: 'Nouvelles',
+      message: 'Ton message',
+      duree: 'Affiché pendant',
+      jours: '{n} {n|jour|jours}',
+      apercu: 'Ce que voient les joueurs',
+      publier: 'Publier pour tous',
+      enLigne: 'En ligne jusqu’au {date}',
+      retirer: 'Retirer',
+    },
+    jeux: {
+      titre: 'Jeux',
+      acces: { tous: 'Tous', testeurs: 'Testeurs', ferme: 'Fermé' },
+      aide: 'Testeurs : toi et ceux choisis dans leur fiche. Fermé : personne.',
+    },
     statistiques: {
       titre: 'Statistiques',
       jours: '{n} jours',

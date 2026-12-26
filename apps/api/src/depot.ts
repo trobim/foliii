@@ -3,6 +3,7 @@ import type {
   DifficulteMetal,
   EmojiAmi,
   EnvoyerCadeau,
+  AccesJeu,
   Humeur,
   Lettre,
   PartieFinie,
@@ -63,6 +64,22 @@ export interface Depot {
   listerAvis(): Promise<AvisLigne[]>;
   /** L'avis est lu et fait ; false s'il n'existe pas. */
   marquerAvisFait(id: number): Promise<boolean>;
+
+  /* ---------- La page des jeux (migration 20261226150000_accueil.sql) ---------- */
+
+  /** La nouvelle affichée à cet instant, ou null. */
+  lireAnnonce(maintenant: Date): Promise<AnnonceLigne | null>;
+  /** Remplace la nouvelle d'avant ; rend son numéro. */
+  publierAnnonce(texte: string, finitLe: string): Promise<number>;
+  retirerAnnonce(): Promise<void>;
+  /** Les jeux qui ne sont pas ouverts à tous. */
+  lireAccesJeux(): Promise<Record<string, Exclude<AccesJeu, 'tous'>>>;
+  reglerAccesJeu(jeu: string, acces: AccesJeu): Promise<void>;
+  estTesteur(joueurId: string): Promise<boolean>;
+  /** false si le joueur n'existe pas. */
+  reglerTesteur(joueurId: string, testeur: boolean): Promise<boolean>;
+  /** Relie deux joueurs sans demande (l'admin seulement). Déjà amis : `amis`. */
+  lierAmis(a: string, b: string, maxAmis: number): Promise<'amis' | 'joueurInconnu' | 'tropDAmis'>;
 
   /* ---------- Lettres de l'admin (migration 20261226120000_lettres.sql) ---------- */
 
@@ -386,7 +403,13 @@ export type OuvrirLigne = {
 export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
 
 /** `vuLe` : dernière sauvegarde dans un jeu, rien d'autre n'est noté ; null : aucune. ISO 8601. */
-export type JoueurVuLigne = JoueurLigne & { creeLe: string; vuLe: string | null };
+export type JoueurVuLigne = JoueurLigne & {
+  creeLe: string;
+  vuLe: string | null;
+  testeur: boolean;
+};
+
+export type AnnonceLigne = { id: number; texte: string; finitLe: string };
 
 /** `sessionsDepuis` (ms) : jetons d'accès émis avant refusés ; null : aucun refus. */
 export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null };
