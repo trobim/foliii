@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
 import {
   DIFFICULTES_METAL,
+  AccesJeuSchema,
   HumeurSchema,
   JeuANiveauxSchema,
   StatistiquesSchema,
@@ -527,7 +528,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerJoueurs() {
       const { data, error } = await db
         .from('joueurs')
-        .select('id, pseudo, admin, cree_le')
+        .select('id, pseudo, admin, cree_le, testeur')
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('joueurs', error);
@@ -551,9 +552,80 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           pseudo: j.pseudo as string,
           admin: j.admin === true,
           creeLe: iso(j.cree_le as string),
+          testeur: j.testeur === true,
           vuLe: vu === undefined ? null : new Date(vu).toISOString(),
         };
       });
+    },
+
+    async lireAnnonce(maintenant) {
+      const { data, error } = await db
+        .from('annonces')
+        .select('id, texte, finit_le')
+        .gt('finit_le', maintenant.toISOString())
+        .limit(1)
+        .maybeSingle();
+      if (error) echec('annonce', error);
+      return data
+        ? { id: Number(data.id), texte: String(data.texte), finitLe: iso(String(data.finit_le)) }
+        : null;
+    },
+
+    async publierAnnonce(texte, finitLe) {
+      const { data, error } = await db.rpc('publier_annonce', {
+        p_texte: texte,
+        p_finit_le: finitLe,
+      });
+      if (error) echec('publier annonce', error);
+      return Number(data);
+    },
+
+    async retirerAnnonce() {
+      const { error } = await db.from('annonces').delete().gt('id', 0);
+      if (error) echec('retirer annonce', error);
+    },
+
+    async lireAccesJeux() {
+      const { data, error } = await db.from('jeux_acces').select('jeu, acces');
+      if (error) echec('accès des jeux', error);
+      return Object.fromEntries(
+        (data ?? []).map((l) => [String(l.jeu), AccesJeuSchema.exclude(['tous']).parse(l.acces)]),
+      );
+    },
+
+    async reglerAccesJeu(jeu, acces) {
+      const { error } =
+        acces === 'tous'
+          ? await db.from('jeux_acces').delete().eq('jeu', jeu)
+          : await db.from('jeux_acces').upsert({ jeu, acces });
+      if (error) echec('régler accès', error);
+    },
+
+    async estTesteur(joueurId) {
+      const { data, error } = await db
+        .from('joueurs')
+        .select('testeur')
+        .eq('id', joueurId)
+        .maybeSingle();
+      if (error) echec('testeur', error);
+      return data?.testeur === true;
+    },
+
+    async reglerTesteur(joueurId, testeur) {
+      const { data, error } = await db
+        .from('joueurs')
+        .update({ testeur })
+        .eq('id', joueurId)
+        .select('id');
+      if (error) echec('régler testeur', error);
+      return (data ?? []).length > 0;
+    },
+
+    async lierAmis(a, b, maxAmis) {
+      const { data, error } = await db.rpc('lier_amis', { p_a: a, p_b: b, p_max_amis: maxAmis });
+      if (error) echec('lier amis', error);
+      if (data === 'amis' || data === 'joueurInconnu' || data === 'tropDAmis') return data;
+      throw new Error('base : lier amis (réponse inattendue)');
     },
 
     async creerInvitation(inv) {

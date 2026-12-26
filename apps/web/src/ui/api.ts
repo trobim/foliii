@@ -1,4 +1,8 @@
 import {
+  AccesJeuxSchema,
+  AccueilSchema,
+  AmisDuJoueurSchema,
+  AnnonceAdminSchema,
   ChampionsSchema,
   CadeauJourSchema,
   CodeTemporaireSchema,
@@ -19,6 +23,12 @@ import {
   MoiSchema,
   OkSchema,
   RafraichirReponseSchema,
+  type AccesJeu,
+  type AccesJeux,
+  type Accueil,
+  type AmisDuJoueur,
+  type AnnonceAdmin,
+  type PublierAnnonce,
   type Avis,
   type Champions,
   type CodeErreur,
@@ -243,6 +253,39 @@ export function creerApi(options: OptionsApi) {
       appel(
         { methode: 'GET', chemin: `/admin/statistiques?jours=${jours}`, auth: true },
         StatistiquesSchema,
+      ),
+    /** La nouvelle de l'admin et les jeux fermés à ce joueur. */
+    accueil: (): Promise<Reponse<Accueil>> =>
+      appel({ methode: 'GET', chemin: '/accueil', auth: true }, AccueilSchema),
+    lireAnnonce: (): Promise<Reponse<AnnonceAdmin>> =>
+      appel({ methode: 'GET', chemin: '/admin/annonce', auth: true }, AnnonceAdminSchema),
+    publierAnnonce: (corps: PublierAnnonce): Promise<Reponse<AnnonceAdmin>> =>
+      appel({ methode: 'POST', chemin: '/admin/annonce', corps, auth: true }, AnnonceAdminSchema),
+    retirerAnnonce: (): Promise<Reponse<Ok>> =>
+      appel({ methode: 'DELETE', chemin: '/admin/annonce', auth: true }, OkSchema),
+    lireAccesJeux: (): Promise<Reponse<AccesJeux>> =>
+      appel({ methode: 'GET', chemin: '/admin/jeux', auth: true }, AccesJeuxSchema),
+    reglerAccesJeu: (jeu: string, acces: AccesJeu): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'PUT', chemin: `/admin/jeux/${jeu}`, corps: { acces }, auth: true },
+        OkSchema,
+      ),
+    reglerTesteur: (id: string, testeur: boolean): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'PUT', chemin: `/admin/joueurs/${id}/testeur`, corps: { testeur }, auth: true },
+        OkSchema,
+      ),
+    amisDuJoueur: (id: string): Promise<Reponse<AmisDuJoueur>> =>
+      appel(
+        { methode: 'GET', chemin: `/admin/joueurs/${id}/amis`, auth: true },
+        AmisDuJoueurSchema,
+      ),
+    lierAmis: (id: string, autre: string): Promise<Reponse<Ok>> =>
+      appel({ methode: 'PUT', chemin: `/admin/joueurs/${id}/amis/${autre}`, auth: true }, OkSchema),
+    delierAmis: (id: string, autre: string): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'DELETE', chemin: `/admin/joueurs/${id}/amis/${autre}`, auth: true },
+        OkSchema,
       ),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
