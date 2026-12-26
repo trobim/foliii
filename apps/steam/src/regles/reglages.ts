@@ -17,7 +17,7 @@ export const POPCORN = {
   /** Secondes entre deux popcorns. */
   cadence: 0.2,
   /** Où il peut marcher. */
-  zone: { gauche: 960, droite: 1792, haut: 400, bas: 1470 },
+  zone: { gauche: 960, droite: 1792, haut: 300, bas: 1470 },
   /** Un zombie le touche : il voit des étoiles, puis on le laisse tranquille. */
   etourdi: 0.8,
   tranquille: 2,
@@ -26,7 +26,8 @@ export const POPCORN = {
 
 export const TIR = { vitesse: 1150, contact: 46, eclat: 62, vie: 0.5 } as const;
 
-export const ROUAGE = { vie: 14, aimant: 190, contact: 34, vitesse: 900 } as const;
+/** `loin` : un rouage ne tombe jamais plus loin de l'endroit le plus proche où Popcorn peut aller. */
+export const ROUAGE = { vie: 14, aimant: 190, loin: 120, contact: 34, vitesse: 900 } as const;
 
 export const ZOMBIES: Readonly<Record<GenreZombie, Fiche>> = {
   tomate: { pv: 2, vitesse: 62, rouages: 0.55, mange: 1 },

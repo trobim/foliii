@@ -6,9 +6,11 @@ import {
   creerNiveau,
   DEBUTANT,
   EXPERT,
+  permis,
   prix,
   reste,
   Robot,
+  ROUAGE,
   TERRAINS,
   USINE,
   type Caractere,
@@ -82,6 +84,17 @@ describe('une partie', () => {
     }
     expect(p.heros.but).toBeNull();
     expect(p.heros.y).toBeCloseTo(1465, 0);
+  });
+  it.each([1, 6, 11])('niveau %i : tous les rouages tombent à portée de Popcorn', (n) => {
+    const p = commencer(creerNiveau(n));
+    const robot = new Robot(EXPERT);
+    while (p.etat === 'joue') {
+      avancer(p, robot.jouer(p, DT), DT);
+      for (const r of p.rouages) {
+        const pied = permis(r.x, r.y);
+        expect(Math.hypot(r.x - pied.x, r.y - pied.y)).toBeLessThan(ROUAGE.aimant);
+      }
+    }
   });
   it('toucher encore une machine demande la taille suivante', () => {
     const p = commencer(creerNiveau(1));

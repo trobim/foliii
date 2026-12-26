@@ -101,8 +101,10 @@ function laisserTomber(p: Partie, z: Zombie): void {
     const large = 18 + Math.sqrt(n) * 24 * p.hasard.tirer();
     p.rouages.push({
       id: p.suivant++,
-      x: z.x + Math.cos(v * 2 * Math.PI) * large,
-      y: z.y + Math.sin(v * 2 * Math.PI) * large * 0.8,
+      ...aPortee(
+        z.x + Math.cos(v * 2 * Math.PI) * large,
+        z.y + Math.sin(v * 2 * Math.PI) * large * 0.8,
+      ),
       vie: ROUAGE.vie,
       attire: false,
     });
@@ -152,7 +154,7 @@ function plusProche<T extends { x: number; y: number }>(
 }
 
 /** Où Popcorn peut poser les pieds, au plus près de (x, y). */
-function permis(x: number, y: number): { x: number; y: number } {
+export function permis(x: number, y: number): { x: number; y: number } {
   const { zone } = POPCORN;
   const ou = {
     x: Math.max(zone.gauche, Math.min(zone.droite, x)),
@@ -163,6 +165,15 @@ function permis(x: number, y: number): { x: number; y: number } {
   if (l >= USINE.rayon) return ou;
   const [dx, dy] = l ? [(ou.x - USINE.x) / l, (ou.y - USINE.y) / l] : [0, -1];
   return { x: USINE.x + dx * USINE.rayon, y: USINE.y + dy * USINE.rayon };
+}
+
+/** Un rouage tombé trop haut roule jusqu'où Popcorn peut l'attraper. */
+function aPortee(x: number, y: number): { x: number; y: number } {
+  const pied = permis(x, y);
+  const l = ecart({ x, y }, pied);
+  if (l <= ROUAGE.loin) return { x, y };
+  const part = ROUAGE.loin / l;
+  return { x: pied.x + (x - pied.x) * part, y: pied.y + (y - pied.y) * part };
 }
 
 /** Le doigt a touché (x, y) : Popcorn y court. Sur une machine, il va au milieu pour construire. */
