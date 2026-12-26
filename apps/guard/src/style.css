@@ -859,6 +859,28 @@ dialog h2 {
   z-index: 1;
 }
 /* Pause : ce qu'il faut faire dans ce niveau. */
+dialog:has(.nouveautes) {
+  width: min(440px, calc(var(--l) - 32px));
+}
+.nouveautes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+.nouveautes img {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+.nouveautes b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
 .rappel {
   display: flex;
   gap: 12px;
@@ -1029,6 +1051,12 @@ dialog h2 {
     max-width: 110px;
     height: clamp(48px, calc(var(--h) - 262px), 96px);
     object-fit: contain;
+  }
+  .nouveautes {
+    margin: 2px 0 6px;
+  }
+  .nouveautes img {
+    height: clamp(36px, calc(var(--h) - 282px), 64px);
   }
   .moisson img,
   .moisson img:nth-child(2) {

@@ -155,6 +155,17 @@ export const TERRAINS: Readonly<Record<Terrain['quoi'], Nouveaute>> = traduireLi
   },
 });
 
+/** La fenêtre des nouveautés : à récrire à chaque mise à jour (voir docs/decisions/0011). */
+export const NEUF = traduire({
+  texte: 'Tu gardes tout. Rejoue tes anciens niveaux à partir du 6 : ils ont changé !',
+  plusTard: 'Tout commence au niveau 6. À toi de jouer !',
+});
+export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
+  { image: 'pasteque', titre: 'Niveaux spéciaux' },
+  { image: 'champignon-allume', titre: 'Cinq mondes piégés' },
+  { image: 'cadeau', titre: 'Des surprises' },
+]);
+
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
   aucune: '',
   brume: 'Brume au jardin',
