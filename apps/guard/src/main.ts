@@ -1,12 +1,11 @@
 import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import {
-  Nouveautes,
-  brancherVolumes,
+  type Bouton,
+  Fenetre,
   garderAJour,
   garderHorsLigne,
-  icone,
+  Nouveautes,
   pageNouveautes,
-  type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { totalEtoiles } from '@foliii/protocol';
@@ -54,7 +53,22 @@ const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 
 const sons = new Sons();
-const fenetre = $<HTMLDialogElement>('#fenetre');
+// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
+const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
+  mots: MOTS,
+  volumes: sons.volumes,
+  figer: (fige) => {
+    scene.gele = fige;
+    if (!fige && niveau) $('#toile').focus({ preventScroll: true });
+  },
+  regle: (quoi, fini) => {
+    sons.reveiller();
+    // Un petit bruit pour entendre la force choisie.
+    if (quoi === 'son' && fini) sons.grain();
+  },
+  debout,
+});
 const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
 const compte = new Compte(stockage, (...a) => fetch(...a));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'guard');
@@ -64,7 +78,7 @@ let niveau: Niveau | null = null;
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
 const version = garderAJour({
-  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: () => !fenetre.ouverte && (!$('#chargement').hidden || !$('#carte').hidden),
   avant: () => compte.synchroniser(),
 });
 
@@ -241,60 +255,6 @@ cartes.addEventListener('click', (e) => {
   }
 });
 
-// --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
-
-type Bouton = {
-  mot: string;
-  fait: () => void;
-  gros?: boolean;
-  icone?: Icone;
-  /** Quitte le jeu. */
-  partir?: boolean;
-};
-let actions: Bouton[] = [];
-/** L'action quand on ferme avec Échap. */
-let echap: () => void = fermer;
-
-/** `croix` : une croix en haut à droite, qui ferme (même règle que la ferme et Popcorn Pop). */
-function ouvrir(
-  html: string,
-  boutons: Bouton[],
-  quitter: () => void = fermer,
-  croix = false,
-): void {
-  actions = boutons;
-  echap = quitter;
-  scene.gele = true;
-  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
-    .map(
-      (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.partir ? ' data-partir' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
-    )
-    .join('')}</div>`;
-  if (!fenetre.open) poser();
-  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
-}
-/** Debout, la fenêtre cachée ne bloque pas la page : « Changer de jeu » doit répondre. */
-function poser(): void {
-  if (debout.matches) fenetre.show();
-  else fenetre.showModal();
-}
-function fermer(): void {
-  if (fenetre.open) fenetre.close();
-  scene.gele = false;
-  if (niveau) $('#toile').focus({ preventScroll: true });
-}
-fenetre.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
-  if (b) actions[Number(b.dataset.i)]?.fait();
-  else if ((e.target as Element).closest('[data-ferme]')) echap();
-});
-fenetre.addEventListener('cancel', (e) => {
-  e.preventDefault();
-  // Téléphone debout, la fenêtre est cachée : la fermer relancerait le niveau sans qu'on le voie.
-  if (!debout.matches) echap();
-});
-
 // --- Écrans ---------------------------------------------------------------------------------------
 
 defiler($('#chemin'));
@@ -303,7 +263,7 @@ defiler($('#suite'), 'y');
 new ResizeObserver(() => recentrer($('#chemin'))).observe($('#chemin'));
 
 function voirCarte(): void {
-  fermer();
+  fenetre.fermer();
   scene.fermer();
   niveau = null;
   montrer('carte');
@@ -315,19 +275,19 @@ function voirCarte(): void {
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
   const { niveau: ou } = compte.progression;
-  if (fenetre.open || !nouveautes.aMontrer(ou > 1)) return;
+  if (fenetre.ouverte || !nouveautes.aMontrer(ou > 1)) return;
   // Tout droit chez le dernier arrivé parmi ceux qu'il peut déjà croiser.
   const arrivee = Math.max(0, ...Object.values(RENFORTS_DES).filter((n) => n <= ou));
   const pret = arrivee > 0;
   const vu = (): void => {
     nouveautes.noter();
-    fermer();
+    fenetre.fermer();
   };
   const essayer = (): void => {
     vu();
     lancer(arrivee);
   };
-  ouvrir(
+  fenetre.ouvrir(
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
       IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
@@ -339,7 +299,7 @@ function direLesNouveautes(): void {
         : { mot: MOTS.ok, gros: true, fait: vu },
     ],
     vu,
-    pret,
+    { croix: pret },
   );
 }
 function peindreCarte(): void {
@@ -430,11 +390,11 @@ function lancer(numero: number): void {
 function expliquer(reste: Nouveaute[], apres: () => void): void {
   const n = reste.shift();
   if (!n) {
-    fermer();
+    fenetre.fermer();
     apres();
     return;
   }
-  ouvrir(
+  fenetre.ouvrir(
     `${image(n.image, 'vedette')}<h2>${n.titre}</h2><p>${n.texte}</p>`,
     [{ mot: MOTS.ok, gros: true, fait: () => expliquer(reste, apres) }],
     () => expliquer(reste, apres),
@@ -458,7 +418,7 @@ function fini(p: Partie): void {
   const versCarte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
   if (p.fin === 'gagne') {
     const n = etoilesDe(p);
-    ouvrir(
+    fenetre.ouvrir(
       `${image('popcorn-joie', 'vedette')}
        <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
        <div class="moisson" role="img" aria-label="${t('{n} sur {total}', { n, total: 3 })}">${[
@@ -472,7 +432,7 @@ function fini(p: Partie): void {
     );
   } else {
     const cadeau = essai ? 0 : popcornEnPlus(compte.progression, numero);
-    ouvrir(
+    fenetre.ouvrir(
       `${image('popcorn-assis', 'vedette')}
        <h2>${pasteque ? MOTS.pastequePerdue : MOTS.perdu}</h2>
        <p>${!cadeau ? MOTS.encore : aPopcorn(p.niveau) ? MOTS.enPlus(cadeau) : MOTS.aide}</p>`,
@@ -481,15 +441,6 @@ function fini(p: Partie): void {
     );
   }
 }
-
-/** Son et musique : un curseur et un interrupteur chacun, sans refermer la fenêtre. */
-const reglages = (): string =>
-  `<div class="reglages">${(['son', 'musique'] as const)
-    .map(
-      (quoi) =>
-        `<div class="reglage">${icone(quoi)}<span>${MOTS[quoi]}</span><input type="range" min="0" max="100" step="10" data-volume="${quoi}" aria-label="${MOTS[quoi]}" value="${sons.volumes[quoi].niveau}" aria-valuetext="${sons.volumes[quoi].niveau} %" /><button type="button" role="switch" data-son="${quoi}" aria-label="${MOTS[quoi]}" aria-checked="${sons.volumes[quoi].allume}"><i></i></button></div>`,
-    )
-    .join('')}</div>`;
 
 /** Ce qui rend ce niveau différent : sa surprise, sinon le terrain de son monde. */
 const surpriseDe = ({ surprise, terrain }: Niveau): string =>
@@ -503,42 +454,28 @@ function pause(n: Niveau): void {
         ? TERRAINS[n.terrain.quoi]
         : { image: 'botte', titre: SURPRISES[n.surprise] || MOTS.but, texte: MOTS.butTexte }
       : EPREUVES[n.genre];
-  ouvrir(
-    `<h2>${MOTS.niveau(n.numero)}</h2>
-     <div class="rappel">${image(but.image)}<p><b>${but.titre}</b>${but.texte}</p></div>
-     ${reglages()}`,
-    [
-      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
-      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n.numero) },
-      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
-      { mot: MOTS.changer, icone: 'jeux', partir: true, fait: () => location.assign('/') },
-    ],
-  );
+  fenetre.pause({
+    titre: MOTS.niveau(n.numero),
+    image: image(but.image),
+    but: but.titre,
+    texte: but.texte,
+    rejouer: () => lancer(n.numero),
+    carte: voirCarte,
+  });
 }
 /** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
 function menu(): void {
-  ouvrir(
-    `<h2>${MOTS.menu}</h2>${reglages()}`,
-    [
-      {
-        mot: MOTS.classement,
-        icone: 'copains',
-        fait: () => {
-          fermer();
-          voirClassement();
-        },
+  fenetre.menu([
+    {
+      mot: MOTS.classement,
+      icone: 'copains',
+      fait: () => {
+        fenetre.fermer();
+        voirClassement();
       },
-      { mot: MOTS.changer, icone: 'jeux', partir: true, fait: () => location.assign('/') },
-    ],
-    fermer,
-    true,
-  );
+    },
+  ]);
 }
-brancherVolumes(fenetre, sons.volumes, (quoi, fini) => {
-  sons.reveiller();
-  // Un petit bruit pour entendre la force choisie.
-  if (quoi === 'son' && fini) sons.grain();
-});
 
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-fait]');
@@ -565,10 +502,8 @@ function pleinEcran(e: PointerEvent): void {
 window.addEventListener('click', (e) => pleinEcran(e as PointerEvent), { capture: true });
 /** On ne voit plus le jardin : le niveau se met en pause. */
 function arreter(): void {
-  if (niveau && !fenetre.open && !scene.partie?.fin) pause(niveau);
+  if (niveau && !fenetre.ouverte && !scene.partie?.fin) pause(niveau);
 }
-// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
-const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
 /** « Changer de jeu » n'y apparaît qu'une fois le jeu vu couché : en arrivant, on demande juste de tourner. */
 const montrerSortie = (): void => {
   if (!debout.matches) $('#tourner a').hidden = false;
@@ -576,16 +511,15 @@ const montrerSortie = (): void => {
 montrerSortie();
 debout.addEventListener('change', montrerSortie);
 debout.addEventListener('change', () => {
-  if (fenetre.open) {
-    fenetre.close();
-    poser();
+  if (fenetre.ouverte) {
+    fenetre.reposer();
   } else if (debout.matches) arreter();
 });
 /** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
 document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement || document.hidden || debout.matches) return;
   if (niveau) arreter();
-  else if (!fenetre.open && !$('#carte').hidden) menu();
+  else if (!fenetre.ouverte && !$('#carte').hidden) menu();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) arreter();

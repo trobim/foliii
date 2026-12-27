@@ -1,5 +1,6 @@
 import type { DuelCannon, LigneDuelCannon } from '@foliii/protocol';
-import { dessin, element, herosDuCopain } from './classement';
+import { element } from '@foliii/navigateur';
+import { dessin, herosDuCopain } from './classement';
 import type { Compte, TirEnRoute } from './compte';
 import type { Stockage } from '@foliii/navigateur/compte';
 import type { Heros, TirDuel } from './regles';
