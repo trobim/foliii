@@ -41,6 +41,8 @@ class Site {
   titre: string | null = null;
   /** Publie une nouvelle version : un modèle changé, un fichier de Pop en moins. */
   sortie: { modele: string; parti: string } | null = null;
+  /** La page d'accueil d'une ancienne version (ses fichiers portent un autre nom), et ses fichiers. */
+  vieille = { page: false, fichiers: false };
   recus: { quoi: string; corps: unknown }[] = [];
   port = 0;
   private serveur: Server | null = null;
@@ -59,7 +61,12 @@ class Site {
         });
         return;
       }
-      const fichier = join(DIST, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+      const vieux = pathname.includes('-vieux.');
+      if (vieux && !this.vieille.fichiers) return void res.writeHead(404).end();
+      const nom = pathname.replace('-vieux.', '.');
+      const fichier = join(DIST, nom.endsWith('/') ? `${nom}index.html` : nom);
+      // Comme Vercel : la page se redemande, mais un onglet rouvert peut montrer celle d'avant.
+      res.setHeader('Cache-Control', vieux ? 'no-store' : 'public, max-age=0, must-revalidate');
       if (this.perdu(pathname) || !existsSync(fichier)) return void res.writeHead(503).end();
       res.setHeader('Content-Type', TYPES[extname(fichier)] ?? 'application/octet-stream');
       if (this.sortie && pathname === '/hors-ligne.json') {
@@ -74,12 +81,16 @@ class Site {
       // Comme Vercel : la réponse dépend des en-têtes de la demande.
       res.setHeader('Vary', 'Accept, Accept-Encoding');
       const flux = createReadStream(fichier);
-      if (pathname !== '/' || !this.titre) return void flux.pipe(res);
+      if (pathname !== '/' || !(this.titre || this.vieille.page)) return void flux.pipe(res);
       let html = '';
       flux.on('data', (m) => (html += m));
-      flux.on('end', () =>
-        res.end(html.replace(/<title>.*<\/title>/, `<title>${this.titre}</title>`)),
-      );
+      flux.on('end', () => {
+        if (this.titre) html = html.replace(/<title>.*<\/title>/, `<title>${this.titre}</title>`);
+        if (this.vieille.page) html = html.replace(/(\/assets\/[\w-]+)\.(js|css)/g, '$1-vieux.$2');
+        // Une seule fois quand ses fichiers n'existent déjà plus.
+        if (!this.vieille.fichiers) this.vieille.page = false;
+        res.end(html);
+      });
     });
     await new Promise<void>((pret) => this.serveur!.listen(this.port, '127.0.0.1', pret));
     this.port = (this.serveur.address() as AddressInfo).port;
@@ -266,4 +277,50 @@ test('Une version sort : l’appareil se met à jour, et range sans gêner une p
   await page.reload();
   await expect.poll(() => garde(page, parti), { timeout: 20_000 }).toBe(false);
   expect(await garde(page, '/pop/')).toBe(true);
+});
+
+/** Le service worker répond à la place du réseau pour cette page. */
+const pris = (page: Page) =>
+  page.evaluate(() =>
+    navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller),
+  );
+
+test('@fumee Un onglet d’une ancienne version, rouvert plus tard, n’est pas un écran vide', async ({
+  page,
+}) => {
+  await page.goto(adresse('/'));
+  await expect.poll(() => pris(page)).toBe(true);
+  site.vieille = { page: true, fichiers: true };
+  await page.goto(adresse('/'));
+  await expect(jeu(page, 'Popcorn Pop')).toBeVisible();
+  // Une version sort pendant que l'onglet dort ; l'appareil a rangé les anciens fichiers.
+  site.vieille = { page: false, fichiers: false };
+  await page.goto(adresse('/hors-ligne.json'));
+  await page.evaluate(async () => {
+    for (const cle of await caches.keys()) await caches.delete(cle);
+  });
+  await page.goBack();
+  await expect(jeu(page, 'Popcorn Pop')).toBeVisible();
+});
+
+test('Une page dont le code n’existe plus se recharge toute seule', async ({ page }) => {
+  await page.goto(adresse('/'));
+  await expect.poll(() => pris(page)).toBe(true);
+  site.vieille = { page: true, fichiers: false };
+  await page.goto(adresse('/'), { waitUntil: 'commit' });
+  await expect(jeu(page, 'Popcorn Pop')).toBeVisible();
+});
+
+test('Les pages s’ouvrent même si la réserve de l’appareil ne répond plus', async ({ page }) => {
+  const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
+  await page.context().route('**/sw.js', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: `caches.open = () => new Promise(() => {});\n${sw}`,
+    }),
+  );
+  await page.goto(adresse('/'));
+  await expect.poll(() => pris(page)).toBe(true);
+  await page.goto(adresse('/'));
+  await expect(jeu(page, 'Popcorn Pop')).toBeVisible({ timeout: 15_000 });
 });

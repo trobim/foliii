@@ -16,6 +16,12 @@ const LISTE = '/hors-ligne.json';
 const ETAT = '/hors-ligne/etat';
 /** Une page : au-delà de ce délai sans réponse du réseau, on prend celle de l'appareil. */
 const DELAI_RESEAU_MS = 4000;
+/** La réserve de l'appareil peut ne plus répondre (abîmée, disque plein) : le réseau prend le relais. */
+const DELAI_RESERVE_MS = 2000;
+/** Une page qui s'ouvre : après ce délai, un niveau est peut-être en cours, on n'y touche plus. */
+const OUVERTURE_MS = 15_000;
+/** Une page réparée qui casse encore n'est pas rechargée en boucle. */
+const REPARER_MS = 60_000;
 /** Peu à la fois : le jeu ouvert passe devant. */
 const EN_MEME_TEMPS = 3;
 const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones|avatars)\/|^\/farm\/compte\.js$/;
@@ -23,12 +29,11 @@ const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones|avatars)\/|^\/fa
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((cles) => Promise.all(cles.filter((c) => c !== CACHE).map((c) => caches.delete(c))))
-      .then(() => self.clients.claim()),
-  );
+  // Sans réponse de la réserve, on s'active quand même : les pages attendent ce moment pour s'ouvrir.
+  const menage = caches
+    .keys()
+    .then((cles) => Promise.all(cles.filter((c) => c !== CACHE).map((c) => caches.delete(c))));
+  event.waitUntil(auPlus(DELAI_RESERVE_MS, menage).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -38,9 +43,23 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
 
-  if (FICHIER.test(url.pathname)) event.respondWith(fichier(req, url.pathname));
-  else if (req.mode === 'navigate') event.respondWith(page(req, url.pathname));
+  if (FICHIER.test(url.pathname)) event.respondWith(fichier(event, url.pathname));
+  else if (req.mode === 'navigate') {
+    if (event.resultingClientId) ouvertures.set(event.resultingClientId, Date.now());
+    event.respondWith(page(req, url.pathname));
+  }
 });
+
+/** undefined si la promesse échoue, ou dépasse le délai. */
+function auPlus(ms, promesse) {
+  let minuteur;
+  const trop = new Promise((fini) => {
+    minuteur = setTimeout(fini, ms);
+  });
+  return Promise.race([promesse.catch(() => undefined), trop]).finally(() =>
+    clearTimeout(minuteur),
+  );
+}
 
 /** L'adresse de ce qui est gardé, quels que soient les en-têtes de la demande. */
 const garde = (cache, adresse) => cache.match(adresse, { ignoreVary: true });
@@ -50,15 +69,52 @@ function estFichierDuJeu(rep) {
   return rep.status === 200 && !(rep.headers.get('content-type') ?? '').includes('text/html');
 }
 
-async function fichier(req, adresse) {
-  const cache = await caches.open(CACHE);
+async function fichier(event, adresse) {
+  const req = event.request;
   const morceau = req.headers.get('range');
-  const trouve = await garde(cache, adresse);
+  const recherche = caches.open(CACHE).then((cache) => garde(cache, adresse));
+  let trouve = await auPlus(DELAI_RESERVE_MS, recherche);
+  let rep;
+  if (!trouve) {
+    try {
+      rep = await fetch(req);
+    } catch (erreur) {
+      // Pas de réseau : la réserve était peut-être seulement lente.
+      trouve = await recherche.catch(() => undefined);
+      if (!trouve) throw erreur;
+    }
+  }
   if (trouve) return morceau ? decouper(trouve, morceau) : trouve;
-  const rep = await fetch(req);
-  // Une réponse partielle (206) ne se garde pas.
-  if (estFichierDuJeu(rep)) await cache.put(adresse, rep.clone()).catch(() => undefined);
+  // Une réponse partielle (206) ne se garde pas. Le jeu n'attend pas que ce soit écrit.
+  if (estFichierDuJeu(rep)) {
+    const copie = rep.clone();
+    event.waitUntil(
+      caches
+        .open(CACHE)
+        .then((cache) => cache.put(adresse, copie))
+        .catch(() => undefined),
+    );
+  } else if (rep.status === 404 && /\.(js|css)$/.test(adresse)) {
+    event.waitUntil(reparer(event.clientId).catch(() => undefined));
+  }
   return rep;
+}
+
+/** Page (id de client) → quand elle s'est ouverte. */
+const ouvertures = new Map();
+let derniereReparation = -Infinity;
+
+/**
+ * Une page qui s'ouvre demande un code qui n'existe plus : c'est une page d'une ancienne version
+ * (onglet rouvert par le téléphone), elle resterait vide. On la recharge, une fois.
+ */
+async function reparer(id) {
+  const maintenant = Date.now();
+  for (const [page, le] of ouvertures) if (maintenant - le > OUVERTURE_MS) ouvertures.delete(page);
+  if (!ouvertures.has(id) || maintenant - derniereReparation < REPARER_MS) return;
+  derniereReparation = maintenant;
+  const page = await self.clients.get(id);
+  await page?.navigate(page.url);
 }
 
 /** Les musiques se lisent par morceaux (Range) : Safari refuse le fichier entier à la place. */
@@ -86,7 +142,9 @@ async function decouper(rep, morceau) {
 }
 
 async function page(req, chemin) {
-  const reseau = fetch(req);
+  // Un onglet rouvert par le téléphone accepte la page que le navigateur a gardée, même d'une
+  // ancienne version dont le code n'existe plus : écran vide. On demande toujours au site.
+  const reseau = fetch(req, { cache: 'no-cache' });
   let minuteur;
   try {
     return await Promise.race([
