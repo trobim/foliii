@@ -16,7 +16,9 @@
     "@foliii/content": "workspace:*",
     "@foliii/game-core": "workspace:*",
     "@foliii/langues": "workspace:*",
+    "@foliii/pop": "workspace:*",
     "@foliii/protocol": "workspace:*",
+    "@foliii/tricycle": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
     "hono": "^5.0.1"
   },

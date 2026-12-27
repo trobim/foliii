@@ -118,6 +118,15 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
   };
 }
 
+/** Les duels où c'est à moi, ou dont je n'ai pas vu la fin : pour la page des jeux. */
+export function duelsQuiAttendent(duels: DuelCannonLigne[], moi: string, t: number) {
+  return duels.flatMap((l) => {
+    const id = l.a === moi ? l.b : l.a;
+    const { etat } = ligneDe(l, moi, { id, pseudo: '' }, t);
+    return etat === 'moi' || etat === 'fini' ? [{ id, etat }] : [];
+  });
+}
+
 /** Ce qu'un joueur amène en duel : ses deux amis et l'habillage de son château. Rien d'autre ne compte. */
 async function chateauDe(
   { depot }: Deps,

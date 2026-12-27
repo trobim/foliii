@@ -118,6 +118,14 @@ export const CRIS = traduire({
   reste: (n: number): string => t('Encore {n} !', { n }),
 });
 
+/** La fenêtre « Du nouveau ! » : trois images, une phrase (à récrire à chaque mise à jour). */
+export const NEUF = traduire({
+  un: 'Défie un ami',
+  deux: 'Même plateau',
+  trois: 'Prends ta revanche',
+  texte: 'Mêmes aliments, mêmes coups : regarde son score monter pendant que tu joues !',
+});
+
 export const MOTS = traduire({
   coup: 'coup',
   coups: 'coups',

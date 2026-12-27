@@ -1,0 +1,132 @@
+/**
+ * Les défis entre amis (choix de Fabio, 27 décembre 2026) : un joueur envoie son résultat sur un
+ * niveau, son ami joue le même niveau avec les mêmes chances, le meilleur score gagne. Le même
+ * service pour tous les jeux ; seul le résultat change d'un jeu à l'autre. Popcorn Cannon garde ses
+ * duels (cannon.ts). Voir docs/decisions/0020-defis-entre-amis.md.
+ */
+import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
+import { PseudoSchema } from './compte';
+import { NIVEAUX_GARDES_MAX } from './jeu';
+
+/** Sans réponse depuis ce temps-là, le défi s'arrête : personne ne perd. */
+export const DEFI_JOURS = 3;
+/** Taille maximale d'un résultat envoyé (JSON, en octets). */
+export const DEFI_MAX_OCTETS = 64 * 1024;
+/** Le jeu redit « je suis là » à ce rythme, tant qu'il est à l'écran. */
+export const DEFIS_POULS_MS = 30_000;
+
+const Entier = z.number().int().min(0);
+const NiveauSchema = z.number().int().min(1).max(NIVEAUX_GARDES_MAX);
+
+/* ---------- Ce que chaque jeu envoie, et ce que l'ami en voit en jouant ---------- */
+
+/** Tricycle : tous les quarts de seconde, où il était (le long de la route, en travers) et ses clients servis. */
+export const TRACE_TRICYCLE = { pas: 0.25, max: 1600 } as const;
+export const TraceTricycleSchema = z
+  .array(
+    z.tuple([
+      z.number().int().min(0).max(1_000_000),
+      z.number().int().min(-100_000).max(100_000),
+      z.number().int().min(0).max(999),
+    ]),
+  )
+  .min(1)
+  .max(TRACE_TRICYCLE.max);
+export type TraceTricycle = z.infer<typeof TraceTricycleSchema>;
+
+/** Pop : les échanges joués, que le serveur rejoue pour compter les points. */
+const Case = z.number().int().min(0).max(99);
+export const CoupsPopSchema = z
+  .array(z.tuple([Case, Case]))
+  .min(1)
+  .max(400);
+export type CoupsPop = z.infer<typeof CoupsPopSchema>;
+/** Son score après chaque échange. */
+export const TracePopSchema = z.array(Entier).min(1);
+export type TracePop = z.infer<typeof TracePopSchema>;
+
+/** `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. Un jeu de plus = une ligne. */
+export const DEFIS = {
+  tricycle: { envoi: TraceTricycleSchema, trace: TraceTricycleSchema },
+  pop: { envoi: CoupsPopSchema, trace: TracePopSchema },
+} as const;
+export type JeuDefi = keyof typeof DEFIS;
+export const JEUX_DEFIS = Object.keys(DEFIS) as readonly JeuDefi[];
+export type EnvoiDefi<J extends JeuDefi> = z.infer<(typeof DEFIS)[J]['envoi']>;
+export type TraceDefi<J extends JeuDefi> = z.infer<(typeof DEFIS)[J]['trace']>;
+
+/* ---------- Les messages ---------- */
+
+/** L'id d'un ami, tel que la base l'écrit. */
+export const AmiDefiSchema = z.uuid().toLowerCase();
+
+/** Un ami, et où on en est avec lui. */
+export const LigneDefiSchema = z.object({
+  id: AmiDefiSchema,
+  pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
+  /** Il est dans ce jeu en ce moment. */
+  la: z.boolean(),
+  /** Défis gagnés l'un contre l'autre, dans ce jeu. */
+  moi: Entier,
+  lui: Entier,
+  /** `fini` : il a répondu, et je n'ai pas encore vu le résultat. */
+  etat: z.enum(['libre', 'moi', 'lui', 'fini']),
+  /** Jours qu'il reste au défi en cours ; 0 : aucun. */
+  jours: Entier,
+  /** Le défi en cours : son niveau, et le score à battre. */
+  niveau: NiveauSchema.nullable(),
+  score: Entier.nullable(),
+});
+export type LigneDefi = z.infer<typeof LigneDefiSchema>;
+
+const MoiDefiSchema = z.object({ pseudo: PseudoSchema, avatar: AvatarLuSchema });
+export type MoiDefi = z.infer<typeof MoiDefiSchema>;
+
+/** `GET /api/defis/:jeu` : tous mes amis. Dit aussi que je suis dans ce jeu. */
+export const ListeDefisSchema = z.object({
+  joueur: MoiDefiSchema,
+  amis: z.array(LigneDefiSchema),
+});
+export type ListeDefis = z.infer<typeof ListeDefisSchema>;
+
+/** `GET /api/defis/:jeu/:ami`, et la réponse de tout ce qui change un défi. */
+export const DefiSchema = LigneDefiSchema.extend({
+  /** Le combientième défi entre eux. */
+  numero: Entier,
+  /** Quand c'est à moi : comment il a joué. */
+  trace: z.unknown(),
+  /** Le dernier défi fini. */
+  fin: z.object({ numero: Entier, niveau: NiveauSchema, moi: Entier, lui: Entier }).nullable(),
+});
+export type Defi = z.infer<typeof DefiSchema>;
+
+/** Comment la base range un défi (colonne `donnees`) : celui en cours, et le dernier fini. */
+export const DefiRangeSchema = z.object({
+  enCours: z.object({ niveau: NiveauSchema, score: Entier }).nullable(),
+  /** Le score de chacun, dans l'ordre de la paire. */
+  fin: z.object({ numero: Entier, niveau: NiveauSchema, a: Entier, b: Entier }).nullable(),
+});
+export type DefiRange = z.infer<typeof DefiRangeSchema>;
+
+/** `POST /api/defis/:jeu/:ami` : je le défie avec ce résultat. */
+export const EnvoyerDefiSchema = z.object({ niveau: NiveauSchema, resultat: z.unknown() });
+/** `POST /api/defis/:jeu/:ami/reponse` : j'ai joué son défi. */
+export const RepondreDefiSchema = z.object({ numero: Entier, resultat: z.unknown() });
+
+/** `GET /api/defis` : ce qui m'attend, dans tous les jeux (duels de Popcorn Cannon compris). */
+export const AttenteDefisSchema = z.object({
+  defis: z.array(
+    z.object({
+      /** L'id du jeu. Une page plus vieille ignore ceux qu'elle ne connaît pas. */
+      jeu: z.string(),
+      id: AmiDefiSchema,
+      pseudo: PseudoSchema,
+      avatar: AvatarLuSchema,
+      etat: z.enum(['moi', 'fini']),
+      score: Entier.nullable(),
+    }),
+  ),
+});
+export type AttenteDefi = z.infer<typeof AttenteDefisSchema>['defis'][number];

@@ -448,6 +448,60 @@
   transform: rotate(5deg);
 }
 
+/* Un ami attend sa réponse dans ce jeu : à la place de « Nouveau ! », sans cacher le titre. */
+.jeu-defi {
+  position: absolute;
+  top: -12px;
+  right: -6px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 11px 3px 3px;
+  font-size: 0.875rem;
+  font-weight: 900;
+  pointer-events: none;
+  color: var(--couleur-blanc);
+  background: #c62f26;
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.34);
+}
+.jeu-defi img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+/* « Mila te défie ! », au-dessus des jeux. */
+.defi-banniere {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 440px;
+  padding: 10px 18px 10px 12px;
+  color: var(--couleur-encre);
+  text-decoration: none;
+  background: var(--couleur-blanc);
+  border-radius: 22px;
+  box-shadow: 0 6px 16px rgba(74, 59, 44, 0.24);
+}
+.defi-banniere img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.defi-banniere :is(strong, small) {
+  display: block;
+}
+.defi-banniere strong {
+  font-size: 1.0625rem;
+  font-weight: 900;
+}
+.defi-banniere small {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 /* ---------- La prairie : Popcorn et Chocolat ---------- */
 
 /*

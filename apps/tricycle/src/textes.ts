@@ -67,6 +67,16 @@ export const VICTOIRES: readonly string[] = traduire([
   'Champion du guidon !',
 ]);
 
+/** La fenêtre « Du nouveau ! » : trois images, une phrase (à récrire à chaque mise à jour). */
+export const NEUF = traduireListe({
+  images: [
+    { image: 'avant', titre: 'Défie un ami' },
+    { image: 'cornet', titre: 'Sers plus que lui' },
+    { image: 'etoile', titre: 'Prends ta revanche' },
+  ] as { image: NomImage; titre: string }[],
+  texte: 'Ton ami roule à côté de toi, transparent, comme il a joué !',
+});
+
 export const RANGS = traduire({
   attente: 'Les scores arrivent…',
   panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',

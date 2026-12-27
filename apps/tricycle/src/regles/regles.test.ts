@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { TraceTricycleSchema, type TraceTricycle } from '@foliii/protocol';
 import {
   ALLURE,
   avancer,
   BON,
   commencer,
+  conclure,
+  doitLancer,
+  fantome,
+  tracer,
+  viser,
   creerNiveau,
   DEBUTANT,
   FAITS_MAIN,
@@ -235,4 +241,32 @@ describe('la progression', () => {
 it('le cadeau du jour remplit la carriole, sans déborder', () => {
   expect(commencer(NIVEAUX[1]!, 4).popcorn).toBe(NIVEAUX[1]!.popcorn + 4);
   expect(commencer(NIVEAUX[1]!, 99).popcorn).toBe(POPCORN.plein);
+});
+
+describe('un défi', () => {
+  it('garde le trajet, et l’ami le revoit à la même heure', () => {
+    const p = commencer(creerNiveau(3));
+    const trace: TraceTricycle = [];
+    const vus: { t: number; s: number; x: number }[] = [];
+    let t = 0;
+    while (p.etat !== 'arrive' && p.etat !== 'panne') {
+      piloter(p, (viser(p, BON.vue) - p.x) / 60);
+      if (doitLancer(p)) lancer(p);
+      tracer(trace, p, t);
+      vus.push({ t, s: p.s, x: p.x });
+      avancer(p, 1 / 60);
+      t += 1 / 60;
+    }
+    const fini = conclure(trace, p);
+    expect(TraceTricycleSchema.safeParse(fini).success).toBe(true);
+    expect(servis(p)).toBeGreaterThan(0);
+    expect(fini.at(-1)![2]).toBe(servis(p));
+    for (const v of vus.filter((_, i) => i % 50 === 0)) {
+      const f = fantome(fini, v.t);
+      expect(Math.abs(f.s - v.s)).toBeLessThan(25);
+      expect(Math.abs(f.x - v.x)).toBeLessThan(25);
+    }
+    // Après la fin, il attend à l'arrivée.
+    expect(fantome(fini, t + 60)).toMatchObject({ s: Math.round(p.s), servis: servis(p) });
+  });
 });

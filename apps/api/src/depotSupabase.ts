@@ -15,6 +15,7 @@ import {
 } from '@foliii/protocol';
 import type {
   AmitieLigne,
+  DefiLigne,
   DuelCannonLigne,
   AttenteLigne,
   AvisLigne,
@@ -80,6 +81,24 @@ function duelDe(l: Record<string, unknown>): DuelCannonLigne {
     revision: Number(l.revision),
   };
 }
+
+const COLONNES_DEFI =
+  'jeu, joueur_a, joueur_b, victoires_a, victoires_b, numero, version, donnees, tour, a_voir, change_le, revision';
+const defiDe = (l: Record<string, unknown>): DefiLigne => ({
+  jeu: l.jeu as string,
+  a: l.joueur_a as string,
+  b: l.joueur_b as string,
+  victoiresA: Number(l.victoires_a),
+  victoiresB: Number(l.victoires_b),
+  numero: Number(l.numero),
+  version: Number(l.version),
+  donnees: l.donnees,
+  trace: l.trace ?? null,
+  tour: l.tour as string | null,
+  aVoir: l.a_voir as string | null,
+  changeLe: Date.parse(l.change_le as string),
+  revision: Number(l.revision),
+});
 
 /** Instant renvoyé par la base → ISO 8601 en UTC (`…Z`). */
 const iso = (x: string) => new Date(x).toISOString();
@@ -560,6 +579,82 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           },
         ]),
       );
+    },
+
+    async listerDefis(joueurId, jeu) {
+      const tous = db
+        .from('defis')
+        .select(COLONNES_DEFI)
+        .or(`joueur_a.eq.${joueurId},joueur_b.eq.${joueurId}`);
+      const { data, error } = await (jeu === undefined ? tous : tous.eq('jeu', jeu));
+      if (error) echec('lister les défis', error);
+      return (data ?? []).map((l) => defiDe(l));
+    },
+
+    async lireDefi(jeu, x, y) {
+      const { a, b } = paire(x, y);
+      const { data, error } = await db
+        .from('defis')
+        .select(`${COLONNES_DEFI}, trace`)
+        .eq('joueur_a', a)
+        .eq('joueur_b', b)
+        .eq('jeu', jeu)
+        .maybeSingle();
+      if (error) echec('lire un défi', error);
+      return data && defiDe(data);
+    },
+
+    async ecrireDefi(l) {
+      const ligne = {
+        victoires_a: l.victoiresA,
+        victoires_b: l.victoiresB,
+        numero: l.numero,
+        version: l.version,
+        donnees: l.donnees,
+        trace: l.trace,
+        tour: l.tour,
+        a_voir: l.aVoir,
+        change_le: new Date(l.changeLe).toISOString(),
+        revision: l.revision + 1,
+      };
+      if (l.revision === 0) {
+        const { error } = await db
+          .from('defis')
+          .insert({ ...ligne, jeu: l.jeu, joueur_a: l.a, joueur_b: l.b });
+        // L'autre joueur l'a créé au même instant.
+        if (error?.code === '23505') return false;
+        if (error) echec('créer un défi', error);
+        return true;
+      }
+      const { data, error } = await db
+        .from('defis')
+        .update(ligne)
+        .eq('joueur_a', l.a)
+        .eq('joueur_b', l.b)
+        .eq('jeu', l.jeu)
+        .eq('revision', l.revision)
+        .select('revision');
+      if (error) echec('écrire un défi', error);
+      return (data ?? []).length === 1;
+    },
+
+    async noterPresentDefis(joueurId, jeu, le) {
+      const { error } = await db
+        .from('defis_presents')
+        .upsert({ joueur_id: joueurId, jeu, vu_le: le.toISOString() });
+      if (error) echec('présence aux défis', error);
+    },
+
+    async presentsDefis(jeu, ids, depuis) {
+      if (ids.length === 0) return new Set();
+      const { data, error } = await db
+        .from('defis_presents')
+        .select('joueur_id')
+        .eq('jeu', jeu)
+        .gte('vu_le', depuis.toISOString())
+        .in('joueur_id', ids);
+      if (error) echec('présents aux défis', error);
+      return new Set((data ?? []).map((l) => l.joueur_id as string));
     },
 
     async enregistrerMachine(joueurId, finis, lundi) {

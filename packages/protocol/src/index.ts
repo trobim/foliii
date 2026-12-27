@@ -17,3 +17,4 @@ export * from './machine';
 export * from './guard';
 export * from './jeu';
 export * from './sauvegardes';
+export * from './defis';
