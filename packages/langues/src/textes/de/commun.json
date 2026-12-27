@@ -460,5 +460,7 @@
   "Ce lien ne marche plus": "Dieser Link geht nicht mehr",
   "Demandez-en un nouveau à la personne qui vous a invités.": "Fragen Sie die Person, die Sie eingeladen hat, nach einem neuen.",
   "Pas de connexion. On réessaie…": "Keine Verbindung. Neuer Versuch…",
-  "Pas enregistré. Vérifiez la connexion et réessayez.": "Nicht gespeichert. Prüfen Sie die Verbindung und versuchen Sie es noch einmal."
+  "Pas enregistré. Vérifiez la connexion et réessayez.": "Nicht gespeichert. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+  "{pseudo} joue sur cet appareil ?": "Spielt {pseudo} auf diesem Gerät?",
+  "Retirez cette page : sinon, {pseudo} peut changer les limites.": "Entfernen Sie diese Seite, sonst kann {pseudo} die Grenzen ändern."
 }

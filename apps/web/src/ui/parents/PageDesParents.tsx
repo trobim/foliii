@@ -45,7 +45,6 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
     }
     setJetons((l) => l.filter((j) => j !== jeton));
   }, []);
-  useEffect(() => garderEnfants(jetons, stockage), [jetons, stockage]);
 
   useEffect(() => {
     let actif = true;
@@ -70,6 +69,15 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
 
   const jeton = choisi !== null && jetons.includes(choisi) ? choisi : (jetons[0] ?? null);
   const page = jeton === null ? undefined : pages[jeton];
+  useEffect(() => garderEnfants(jetons, jeton, stockage), [jetons, jeton, stockage]);
+  /** Un appareil où l'enfant joue ne doit pas garder ce lien. */
+  const retirer = (parti: string) => {
+    const restent = jetons.filter((j) => j !== parti);
+    setJetons(restent);
+    if (restent.length) return;
+    garderEnfants(restent, null, stockage);
+    location.replace('/');
+  };
 
   const changer = async (jetonRegle: string, attendu: PageParents, fait: Promise<Reponse>) => {
     const avant = pages[jetonRegle]!;
@@ -146,8 +154,20 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
               }
             />
           )}
-          <div className="parents-langue">
+          <div className="parents-colonne">
             <ChoixLangue inactif={false} />
+            {jeton !== null && page && (
+              <Carte titre={remplir(T.appareil, { pseudo: page.pseudo })}>
+                <p className="parents-aide">{remplir(T.appareilAide, { pseudo: page.pseudo })}</p>
+                <button
+                  type="button"
+                  className="bouton dialogue-bouton secondaire"
+                  onClick={() => retirer(jeton)}
+                >
+                  {T.retirer}
+                </button>
+              </Carte>
+            )}
           </div>
         </div>
       </div>

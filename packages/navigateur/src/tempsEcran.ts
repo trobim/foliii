@@ -22,6 +22,8 @@ interface Options {
   jeu: JeuCompte | null;
   /** Rien n'est en cours : la fenêtre de fin peut s'ouvrir. */
   calme: () => boolean;
+  /** Arrête le niveau en cours : la fenêtre de fin va s'ouvrir par-dessus. */
+  pause?: () => void;
   serveur?: ServeurTemps;
 }
 
@@ -48,6 +50,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
 export function suivreTemps({
   jeu,
   calme,
+  pause,
   serveur = serveurTemps(stockage, (...a) => fetch(...a)),
 }: Options): SuiviTemps {
   const chrono = new Chrono(stockage, serveur);
@@ -58,6 +61,8 @@ export function suivreTemps({
   let dernierEnvoi = -Infinity;
   let pret = false;
   let prevenu = false;
+  /** Quand le temps s'est fini pendant ce niveau. */
+  let depuisFin: number | null = null;
   let demande: 'non' | 'attend' | 'panne' | 'refus' = 'non';
 
   const mot = element('p', '', 'temps-mot');
@@ -112,6 +117,7 @@ export function suivreTemps({
   }
   function montrerFin(reste: Reste): void {
     cacherMot();
+    depuisFin = null;
     if (demande === 'non' && chrono.regles?.demande) demande = 'attend';
     dessiner(reste);
     if (fenetre.open) return;
@@ -125,12 +131,13 @@ export function suivreTemps({
     clearTimeout(minuteurMot);
     mot.hidden = true;
   }
+  /** `ms` négatif : le temps vient de se finir pendant un niveau, qu'on laisse finir. */
   function prevenir(ms: number): void {
     const popcorn = element('img');
     popcorn.src = adresseAvatar('feutrine-popcorn');
     popcorn.alt = '';
     const mots = element('span');
-    mots.append(element('b', remplir(T.bientot, { n: Math.ceil(ms / 60_000) })));
+    mots.append(element('b', ms > 0 ? remplir(T.bientot, { n: Math.ceil(ms / 60_000) }) : T.titre));
     // À la ferme, il n'y a pas de niveau à finir.
     if (jeu !== 'farm') mots.append(element('span', T.finirNiveau));
     mot.replaceChildren(popcorn, mots);
@@ -167,8 +174,11 @@ export function suivreTemps({
   /** Le jeu se charge encore : son cadeau et ses nouveautés passent d'abord. */
   const charge = () =>
     document.querySelector('#chargement:not([hidden]), .chargement:not([hidden])');
-  /** Le niveau commencé avait le temps de se finir. */
-  const trop = (reste: Reste) => reste.ms <= -DELAIS.finir;
+  /** Une manette ne touche pas l'écran, mais elle joue. */
+  const manette = () =>
+    (navigator.getGamepads?.() ?? []).some(
+      (m) => m && (m.buttons.some((b) => b.pressed) || m.axes.some((a) => Math.abs(a) > 0.4)),
+    );
 
   const tic = (): void => {
     const t = performance.now();
@@ -176,17 +186,31 @@ export function suivreTemps({
     const passe = Math.min(t - dernierTic, 5 * TIC_MS);
     dernierTic = t;
     if (document.hidden) return;
+    if (manette()) dernierGeste = t;
     if (jeu && !fenetre.open && t - dernierGeste < DELAIS.inactif) chrono.ajouter(jeu, passe);
     if (t - dernierEnvoi > (fenetre.open ? REPONSE_MS : ENVOI_MS)) void envoyer();
     const reste = chrono.reste();
     if (reste.ms > DELAIS.prevenir) prevenu = false;
     if (reste.ms > 0) {
+      depuisFin = null;
       if (fenetre.open) dessiner(reste);
       if (jeu && reste.ms <= DELAIS.prevenir && !prevenu) {
         prevenu = true;
         prevenir(reste.ms);
       }
-    } else if (jeu && pret && !fenetre.open && !charge() && (calme() || trop(reste))) {
+      return;
+    }
+    if (!jeu || !pret || fenetre.open || charge()) return;
+    if (calme()) {
+      montrerFin(reste);
+      return;
+    }
+    // Une limite mise à l'instant arrive aussi ici : le niveau a toujours le temps de se finir.
+    if (depuisFin === null) {
+      depuisFin = t;
+      prevenir(reste.ms);
+    } else if (t - depuisFin > DELAIS.finir) {
+      pause?.();
       montrerFin(reste);
     }
   };

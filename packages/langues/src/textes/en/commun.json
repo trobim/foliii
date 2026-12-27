@@ -460,5 +460,7 @@
   "Ce lien ne marche plus": "This link no longer works",
   "Demandez-en un nouveau à la personne qui vous a invités.": "Ask the person who invited you for a new one.",
   "Pas de connexion. On réessaie…": "No connection. Trying again…",
-  "Pas enregistré. Vérifiez la connexion et réessayez.": "Not saved. Check your connection and try again."
+  "Pas enregistré. Vérifiez la connexion et réessayez.": "Not saved. Check your connection and try again.",
+  "{pseudo} joue sur cet appareil ?": "Does {pseudo} play on this device?",
+  "Retirez cette page : sinon, {pseudo} peut changer les limites.": "Remove this page, or {pseudo} can change the limits."
 }

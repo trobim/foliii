@@ -171,7 +171,7 @@ const version = garderAJour({
   avant: () => parties.envoyer(),
 });
 /** Le temps joué, et les limites de ses parents. */
-const temps = suivreTemps({ jeu: 'metal', calme: rienEnCours });
+const temps = suivreTemps({ jeu: 'metal', calme: rienEnCours, pause: () => pause() });
 let herosVu: Heros = 'popcorn';
 const CLE_HEROS = 'popcorn-metal.heros';
 /** Mimou et Poupi se gagnent ; une fois gagnés, ils servent dans toutes les parties. */

@@ -68,7 +68,7 @@ export const LienParentsSchema = z.object({ jeton: JetonParentsSchema.nullable()
 export type LienParents = z.infer<typeof LienParentsSchema>;
 
 /**
- * `GET /api/parents?jour=AAAA-MM-JJ`, `PUT /api/parents/limites` et `POST /api/parents/plus`, avec
+ * `GET /api/parents`, `PUT /api/parents/limites` et `POST /api/parents/plus`, avec
  * `Authorization: Parents <jeton>`. Un lien coupé : 404.
  */
 export const PageParentsSchema = z.object({

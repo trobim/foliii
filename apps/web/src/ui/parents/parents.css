@@ -299,11 +299,7 @@
   box-shadow: var(--ombre-douce);
 }
 
-.parents-langue {
-  align-self: start;
-}
-
-.parents-langue .portail-langue select {
+.parents-colonne .portail-langue select {
   background: var(--couleur-creme);
   box-shadow: var(--ombre-douce);
 }

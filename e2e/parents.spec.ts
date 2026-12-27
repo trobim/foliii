@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { mondeDeTest } from '../apps/api/src/faux.ts';
 
 /**
@@ -49,7 +49,8 @@ async function appareil(browser: Browser, m: Monde, compte?: Compte): Promise<Pa
     );
   return page;
 }
-const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
+const bouton = (page: Page | Locator, nom: string) =>
+  page.getByRole('button', { name: nom, exact: true });
 const photo = (page: Page, nom: string) =>
   page.screenshot({ path: `test-results/parents-${nom}-${test.info().project.name}.png` });
 
@@ -126,7 +127,52 @@ test('le lien des parents, une limite, la fin du temps et la demande @fumee', as
   await expect(fin).toBeHidden({ timeout: 15_000 });
 
   // Un lien coupé ne montre plus rien.
-  await m.depot.couperParents(mila.joueur.id);
+  await bouton(admin, 'Couper le lien').click();
+  await bouton(admin, 'Sûr ?').click();
+  await expect(bouton(admin, 'Créer le lien')).toBeVisible();
   await parent.reload();
   await expect(parent.getByText('Ce lien ne marche plus')).toBeVisible();
+});
+
+test('jamais au milieu d’un niveau : un mot, puis la fenêtre à la carte @fumee', async ({
+  browser,
+}) => {
+  const m = mondeDeTest();
+  m.avancer(Date.now() - m.horloge());
+  const enfant = await appareil(browser, m, await creer(m, 'Mila'));
+  let ailleurs = 26 * 60;
+  await enfant.route('**/api/temps', (r) =>
+    r.fulfill({
+      json: {
+        maintenant: Date.now(),
+        ailleurs,
+        regles: { semaine: 30, weekend: 30, calme: null, plus: null, demande: false },
+      },
+    }),
+  );
+  await enfant.goto('/pop/');
+  const mot = enfant.locator('.temps-mot');
+  const fin = enfant.locator('.temps-fin');
+  await expect(mot).toHaveText(/Encore 4 minutes/);
+  await bouton(enfant, 'Jouer').click();
+  await expect(enfant.locator('#jeu')).toBeVisible();
+
+  // Ses parents mettent bien moins de temps pendant qu'il joue.
+  ailleurs = 90 * 60;
+  await enfant.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(mot).toHaveText(/C’est fini pour aujourd’hui !Tu peux finir ton niveau/);
+  await enfant.waitForTimeout(1500);
+  await expect(fin).toBeHidden();
+
+  // La règle du premier niveau est encore ouverte.
+  await enfant.keyboard.press('Escape');
+  await bouton(enfant, 'Pause').click();
+  await bouton(enfant.getByRole('dialog'), 'Carte').click();
+  await expect(fin).toBeVisible();
+  // « OK » ramène à la page des jeux, où les jeux ne s'ouvrent plus.
+  await fin.getByRole('button', { name: 'OK' }).click();
+  await enfant.waitForURL((u) => u.pathname === '/');
+  await enfant.getByRole('link', { name: /Popcorn Metal/ }).click();
+  await expect(fin).toBeVisible();
+  expect(new URL(enfant.url()).pathname).toBe('/');
 });

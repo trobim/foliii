@@ -13,7 +13,6 @@ import {
   type Lettre,
   type PageParents,
 } from '@foliii/protocol';
-import { sommerTemps } from './depot.ts';
 import type {
   AmitieLigne,
   DuelCannonLigne,
@@ -657,13 +656,9 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async lireTemps(joueurId, depuis) {
-      const { data, error } = await db
-        .from('temps_joue')
-        .select('jour, jeu, secondes')
-        .eq('joueur_id', joueurId)
-        .gte('jour', depuis);
+      const { data, error } = await db.rpc('lire_temps', { p_joueur: joueurId, p_depuis: depuis });
       if (error) echec('lire le temps', error);
-      return sommerTemps((data ?? []) as PageParents['temps']);
+      return (data ?? []) as PageParents['temps'];
     },
 
     async parentsDe(joueurId) {
@@ -676,10 +671,12 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data && parentsLus(data);
     },
 
+    // Le secret voyage dans le corps, jamais dans l'adresse : les journaux de la base la gardent.
     async parentsParJeton(jeton) {
-      const { data, error } = await db.from('parents').select('*').eq('jeton', jeton).maybeSingle();
+      const { data, error } = await db.rpc('parents_par_jeton', { p_jeton: jeton });
       if (error) echec('parents', error);
-      return data && parentsLus(data);
+      const ligne = (data as Record<string, unknown>[] | null)?.[0];
+      return ligne ? parentsLus(ligne) : null;
     },
 
     async creerParents(joueurId, jeton) {
@@ -701,18 +698,15 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async reglerLimites(jeton, { semaine, weekend, calme }) {
-      const { data, error } = await db
-        .from('parents')
-        .update({
-          semaine,
-          weekend,
-          calme_debut: calme?.debut ?? null,
-          calme_fin: calme?.fin ?? null,
-        })
-        .eq('jeton', jeton)
-        .select('joueur_id');
+      const { data, error } = await db.rpc('regler_limites', {
+        p_jeton: jeton,
+        p_semaine: semaine,
+        p_weekend: weekend,
+        p_calme_debut: calme?.debut ?? null,
+        p_calme_fin: calme?.fin ?? null,
+      });
       if (error) echec('limites', error);
-      return (data ?? []).length > 0;
+      return data === true;
     },
 
     async donnerPlus(jeton, jour, minutes) {

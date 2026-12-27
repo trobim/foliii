@@ -19,8 +19,8 @@ Tout est sans limite tant qu'un parent n'a rien choisi.
 
 - Un mot cinq minutes avant la fin, puis une fenêtre (`tempsEcran.ts`), jamais au milieu d'un niveau :
   elle s'ouvre quand le jeu est calme, ou quand on veut lancer un niveau, et au plus tard un quart
-  d'heure après la fin. « Demander plus » prévient la page des parents.
-- Un nouveau jeu appelle `suivreTemps({ jeu, calme })` au démarrage, et `temps.fini(voirCarte)` au
+  d'heure après la fin du temps pendant ce niveau (le jeu se met alors en pause). « Demander plus » prévient la page des parents.
+- Un nouveau jeu appelle `suivreTemps({ jeu, calme, pause })` au démarrage, et `temps.fini(voirCarte)` au
   début de tout ce qui ouvre un niveau.
 
 ## Le lien privé
@@ -31,4 +31,8 @@ Tout est sans limite tant qu'un parent n'a rien choisi.
 - Il est gardé en clair dans la table `parents` (fermée à tous sauf au serveur), pour que l'admin
   puisse renvoyer le même. L'admin le crée et le coupe dans la fiche du joueur ; couper enlève aussi
   les limites, sinon plus personne ne pourrait les enlever.
-- Plusieurs enfants : ouvrir le lien de chacun sur le même téléphone les met sur la même page.
+- Entre l'API et la base, le secret passe dans le corps des requêtes (fonctions SQL), jamais dans
+  l'adresse, que les journaux gardent.
+- Plusieurs enfants : ouvrir le lien de chacun sur le même téléphone les met sur la même page. L'adresse
+  ne porte que l'enfant regardé : la copier ne donne pas les autres.
+- « Retirer » oublie le lien sur un appareil où l'enfant joue aussi.

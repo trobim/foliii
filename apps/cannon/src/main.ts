@@ -109,7 +109,7 @@ const version = garderAJour({
   avant: () => compte.synchroniser(),
 });
 /** Le temps joué, et les limites de ses parents. */
-const temps = suivreTemps({ jeu: 'cannon', calme: rienEnCours });
+const temps = suivreTemps({ jeu: 'cannon', calme: rienEnCours, pause: () => !duel && arreter() });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Images> {
@@ -805,6 +805,7 @@ function proposer(suite?: () => void): boolean {
     sinon();
   };
   const rejoindre = async (): Promise<void> => {
+    if (temps.fini(plusTard)) return;
     proposee = null;
     if (!duel || (await finVue(id))) voirSalle({ id, pseudo }, true);
   };
@@ -987,7 +988,7 @@ async function finDuel(p: Partie): Promise<void> {
 async function revanche(id: string, pseudo: string): Promise<void> {
   const ensemble = scene.direct;
   // La fin d'abord bien vue : sinon elle se remontrerait.
-  if (!(await finVue(id))) return;
+  if (!(await finVue(id)) || temps.fini(voirDuels)) return;
   if (ensemble) voirSalle({ id, pseudo });
   else await ouvrirDuel({ id, etat: 'libre' });
 }

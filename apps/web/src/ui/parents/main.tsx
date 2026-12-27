@@ -9,7 +9,7 @@ import { PageDesParents } from './PageDesParents';
 
 const stockage = stockageNavigateur();
 const { jetons, choisi, nouveau } = lireEnfants(location.hash, stockage);
-garderEnfants(jetons, stockage);
+garderEnfants(jetons, choisi, stockage);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

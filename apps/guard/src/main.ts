@@ -70,7 +70,7 @@ const version = garderAJour({
   avant: () => compte.synchroniser(),
 });
 /** Le temps joué, et les limites de ses parents. */
-const temps = suivreTemps({ jeu: 'guard', calme: rienEnCours });
+const temps = suivreTemps({ jeu: 'guard', calme: rienEnCours, pause: () => arreter() });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {

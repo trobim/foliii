@@ -351,8 +351,11 @@ export function creerApi(options: OptionsApi) {
         { methode: 'PUT', chemin: `/admin/joueurs/${id}/parents`, auth: true },
         LienParentsSchema,
       ),
-    couperLienParents: (id: string): Promise<Reponse<Ok>> =>
-      appel({ methode: 'DELETE', chemin: `/admin/joueurs/${id}/parents`, auth: true }, OkSchema),
+    couperLienParents: (id: string): Promise<Reponse<LienParents>> =>
+      appel(
+        { methode: 'DELETE', chemin: `/admin/joueurs/${id}/parents`, auth: true },
+        LienParentsSchema,
+      ),
     /** Le temps joué sur cet appareil ; la réponse dit les limites des parents. */
     noterTemps: (corps: NoterTemps): Promise<Reponse<TempsReponse>> =>
       appel(

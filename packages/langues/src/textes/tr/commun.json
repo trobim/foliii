@@ -460,5 +460,7 @@
   "Ce lien ne marche plus": "Bu bağlantı artık çalışmıyor",
   "Demandez-en un nouveau à la personne qui vous a invités.": "Sizi davet eden kişiden yenisini isteyin.",
   "Pas de connexion. On réessaie…": "Bağlantı yok. Tekrar deneniyor…",
-  "Pas enregistré. Vérifiez la connexion et réessayez.": "Kaydedilmedi. Bağlantınızı kontrol edip tekrar deneyin."
+  "Pas enregistré. Vérifiez la connexion et réessayez.": "Kaydedilmedi. Bağlantınızı kontrol edip tekrar deneyin.",
+  "{pseudo} joue sur cet appareil ?": "{pseudo} bu cihazda mı oynuyor?",
+  "Retirez cette page : sinon, {pseudo} peut changer les limites.": "Bu sayfayı kaldırın, yoksa {pseudo} sınırları değiştirebilir."
 }

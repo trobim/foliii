@@ -55,11 +55,11 @@ export function LienDesParents({
     const r = await api.couperLienParents(joueur.id);
     setEnvoi(false);
     setCopie(false);
-    if (r.ok) setJeton(null);
+    if (r.ok) setJeton(r.donnees.jeton);
     else setErreur(r.erreur);
   };
 
-  const lien = jeton ? lienParents([jeton]) : '';
+  const lien = jeton ? lienParents(jeton) : '';
   const message = remplir(T.message, { pseudo: joueur.pseudo, lien });
   const partage = typeof navigator.share === 'function';
   return (

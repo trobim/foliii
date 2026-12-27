@@ -460,5 +460,7 @@
   "Ce lien ne marche plus": "Este link já não funciona",
   "Demandez-en un nouveau à la personne qui vous a invités.": "Peça um novo à pessoa que vos convidou.",
   "Pas de connexion. On réessaie…": "Sem ligação. A tentar de novo…",
-  "Pas enregistré. Vérifiez la connexion et réessayez.": "Não ficou guardado. Verifique a ligação e tente de novo."
+  "Pas enregistré. Vérifiez la connexion et réessayez.": "Não ficou guardado. Verifique a ligação e tente de novo.",
+  "{pseudo} joue sur cet appareil ?": "{pseudo} joga neste aparelho?",
+  "Retirez cette page : sinon, {pseudo} peut changer les limites.": "Retire esta página: senão, {pseudo} pode mudar os limites."
 }
