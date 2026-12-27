@@ -1,3 +1,4 @@
+import type { TraceTricycle } from '@foliii/protocol';
 import type { NomImage, Planche } from '../images';
 import {
   avancer,
@@ -10,11 +11,14 @@ import {
   vise,
   CLIENT,
   commencer,
+  conclure,
+  fantome,
   milieu,
   placeChose,
   placeClient,
   POPCORN,
   servis,
+  tracer,
   TRICYCLE,
   viser,
   vitesse,
@@ -79,6 +83,12 @@ export interface Suivi {
   fini(partie: Partie): void;
 }
 
+/** Un défi : l'ami roule à côté, transparent, comme il a joué. */
+export interface Rival {
+  pseudo: string;
+  trace: TraceTricycle;
+}
+
 /** Le rond jaune d'un client, peint une fois. */
 const rond = ((): HTMLCanvasElement => {
   const c = document.createElement('canvas');
@@ -122,6 +132,8 @@ export class Scene {
   private angleCarriole = 0;
   private envols: Envol[] = [];
   private joies: number[] = [];
+  private rival: Rival | null = null;
+  private trace: TraceTricycle = [];
   private pouce: number | null = null;
   private braque = 0;
   private pousse = 0;
@@ -141,8 +153,10 @@ export class Scene {
   }
 
   /** `cadeau` : des popcorns en plus au départ. */
-  ouvrir(niveau: Niveau, cadeau = 0): void {
+  ouvrir(niveau: Niveau, cadeau = 0, rival: Rival | null = null): void {
     this.fermer();
+    this.rival = rival;
+    this.trace = [];
     this.partie = commencer(niveau, cadeau);
     this.decor = new Decor(
       niveau,
@@ -165,6 +179,14 @@ export class Scene {
     this.mesurer();
     this.suivi.compteurs(this.partie);
     this.relancer();
+  }
+  /** Le trajet de la partie, à envoyer à un ami. */
+  get trajet(): TraceTricycle {
+    return this.partie ? conclure(this.trace, this.partie) : [];
+  }
+  /** Les clients que l'ami avait servis à cet instant. */
+  get servisRival(): number {
+    return this.rival ? fantome(this.rival.trace, this.temps).servis : 0;
   }
   fermer(): void {
     cancelAnimationFrame(this.boucle);
@@ -288,8 +310,11 @@ export class Scene {
       reste -= dt;
       this.temps += dt;
       this.diriger(p);
+      const avant = this.servisRival;
+      tracer(this.trace, p, this.temps);
       avancer(p, dt);
       for (const e of p.evenements.splice(0)) this.montrer(p, e);
+      if (this.servisRival !== avant) this.suivi.compteurs(p);
       this.animer(p, dt);
     }
     this.dessiner(p);
@@ -470,6 +495,7 @@ export class Scene {
     this.ronds(p, bas, haut);
     this.clients(p, bas, haut);
     this.choses(p, true);
+    this.fantome();
     if (p.etat === 'tombe' || p.etat === 'panne') this.chute(p);
     else this.tricycle(p);
     for (const v of p.cornets) {
@@ -602,6 +628,30 @@ export class Scene {
     ctx.restore();
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+
+  /** L'ami, transparent, son nom au-dessus. */
+  private fantome(): void {
+    if (!this.rival) return;
+    const { ctx } = this;
+    const { x, s, penche } = fantome(this.rival.trace, this.temps);
+    ctx.save();
+    ctx.translate(x, -s);
+    ctx.globalAlpha = 0.5;
+    this.poser('avant', 0, -20, 74, penche);
+    this.poser('carriole', 0, 46, 92, penche * 0.5);
+    ctx.globalAlpha = 1;
+    ctx.font = "900 17px 'Nunito Variable', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const l = ctx.measureText(this.rival.pseudo).width + 22;
+    ctx.beginPath();
+    ctx.roundRect(-l / 2, -106, l, 28, 14);
+    ctx.fillStyle = '#e7dbff';
+    ctx.fill();
+    ctx.fillStyle = '#4a3b2c';
+    ctx.fillText(this.rival.pseudo, 0, -91);
+    ctx.restore();
   }
 
   private chute(p: Partie): void {

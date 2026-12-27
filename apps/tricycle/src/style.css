@@ -596,6 +596,14 @@ header :is(button, a) {
   padding: 0 12px;
   pointer-events: none;
 }
+#jeu .contre {
+  position: absolute;
+  top: calc(max(var(--marge), env(safe-area-inset-top)) + 108px);
+  left: max(var(--marge), env(safe-area-inset-left));
+}
+#carte header .rond {
+  position: relative;
+}
 #etat img {
   height: 22px;
 }
@@ -755,6 +763,13 @@ dialog h2 {
   flex-direction: row;
   gap: 8px;
   min-height: 56px;
+}
+/* Quatre petits sans grand bouton : deux par ligne, tous pareils. */
+.boutons:not(:has(.gros)):has(.petit:nth-child(4):last-child) .petit:last-child {
+  flex-direction: column;
+  grid-column: auto;
+  gap: 2px;
+  min-height: 74px;
 }
 @media (max-width: 359px) {
   .boutons .petit {
@@ -942,6 +957,26 @@ dialog h2 {
   font-size: 2.1rem;
   font-weight: 900;
   line-height: 1.1;
+}
+/* « Du nouveau ! » : trois images côte à côte. */
+.nouveautes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.nouveautes img {
+  display: block;
+  width: 72px;
+  height: 64px;
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+.nouveautes b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
 }
 /* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
 @media (max-height: 480px) {

@@ -1004,7 +1004,9 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
 
   // Dans le coin de la carte : le niveau où l'on en est, rien pour un jeu pas commencé.
   await expect(page.getByRole('link', { name: 'Jouer : Popcorn Farm, niveau 23' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Jouer : Popcorn Pop', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Jouer : Popcorn Pop, Nouveau !', exact: true }),
+  ).toBeVisible();
   // Tout en haut, la première carte est bien sous la ligne du logo, qui ne bouge pas ensuite.
   const mesure = () =>
     page.evaluate(() => {

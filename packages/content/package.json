@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./defis": "./src/defis.ts",
     "./cadeauJour": "./src/cadeauJour.ts",
     "./jeux": "./src/jeux.ts",
     "./lettres": "./src/lettres.ts",

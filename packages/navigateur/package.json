@@ -9,6 +9,8 @@
     "./cadeau": "./src/cadeau.ts",
     "./compte": "./src/compte.ts",
     "./compteJeu": "./src/compteJeu.ts",
+    "./defis": "./src/defis.ts",
+    "./defis.css": "./src/defis.css",
     "./depart": "./src/depart.ts",
     "./parties": "./src/parties.ts",
     "./plantages": "./src/plantages.ts",

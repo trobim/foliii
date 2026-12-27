@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { devices } from '@playwright/test';
+import { choisirCoup, commencer, creerNiveau, jouer } from '../../apps/pop/src/regles';
 
 /**
  * J5 sur le vrai aperçu : deux comptes de test (codes d'invitation créés par le workflow sur la
- * base test), demande d'ami, cadeau d'un bébé, ouverture, visite, dessin, classement.
+ * base test), demande d'ami, cadeau d'un bébé, ouverture, visite, dessin, classement, défi.
  * Captures dans test-results/apercu/captures (artefact du workflow).
  */
 
@@ -319,6 +320,36 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await expect(course.locator('.champions-ligne')).toHaveCount(2);
   await expect(course.locator('.champions-ligne.moi')).toContainText(A.pseudo);
   await capture(a.page, '11-A-champions');
+
+  // 9. Défis : B défie A dans Popcorn Pop ; A l'apprend sur la page des jeux et répond.
+  const coups: number[][] = [];
+  for (let p = commencer(creerNiveau(2)); !p.fin;) {
+    const coup = choisirCoup(p, null)!;
+    coups.push([...coup]);
+    p = jouer(p, ...coup, false)!.partie;
+  }
+  await json(
+    await request.post(`/api/defis/pop/${compteA.joueur.id}`, {
+      data: { niveau: 2, resultat: coups },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  await a.page.goto('/');
+  await expect(a.page.getByTestId('defi-banniere')).toContainText(`${B.pseudo} te défie !`);
+  await capture(a.page, '12-A-defi-recu');
+  await a.page.goto('/pop/?robot#defis');
+  await a.page.getByRole('button', { name: `Jouer : ${B.pseudo}`, exact: true }).click();
+  const but = a.page.getByRole('heading', { name: `Fais mieux que ${B.pseudo}` });
+  const ok = a.page.getByRole('button', { name: 'OK', exact: true });
+  while (!(await but.isVisible())) await ok.click();
+  await capture(a.page, '13-A-defi-but');
+  await ok.click();
+  await expect(a.page.getByText('entre vous')).toBeVisible({ timeout: 90_000 });
+  await capture(a.page, '14-A-defi-resultat');
+  await b.page.goto('/pop/#defis');
+  await b.page.getByRole('button', { name: `Voir : ${A.pseudo}`, exact: true }).click();
+  await expect(b.page.getByText('entre vous')).toBeVisible();
+  await capture(b.page, '15-B-defi-resultat-tablette');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);
