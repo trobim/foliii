@@ -160,8 +160,6 @@
   "Les renards tirent deux fois par tour. Coince leurs canons !": "As raposas disparam duas vezes por turno. Encrava os canhões delas!",
   "Où est la cloche ?": "Onde está o sino?",
   "Cachée sous leur château. Ta foreuse sait creuser jusque-là.": "Escondido debaixo do castelo delas. A tua broca consegue cavar até lá.",
-  "Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !": "Ouro, cristal, escudo, cave, três canhões… Há tanto para comprar para o teu castelo!",
-  "Cristal": "Cristal",
   "Trois canons": "Três canhões",
   "Un de tes canons passe un tour.": "Um dos teus canhões perde um turno.",
   "Un de leurs canons passe un tour.": "Um dos canhões delas perde um turno.",
@@ -183,5 +181,7 @@
   "Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.": "Nível 4: um tiro em cada dois. Nível 10: todos os tiros.",
   "Drapeau": "Bandeira",
   "Toit": "Telhado",
-  "Choisis {nom} pour en profiter.": "Escolhe {nom} para aproveitar."
+  "Choisis {nom} pour en profiter.": "Escolhe {nom} para aproveitar.",
+  "Les renards visent…": "As raposas estão a apontar…",
+  "La lumière montre qui joue : toi, à gauche, en doré ! Et la boutique a grandi.": "A luz mostra quem joga: tu, à esquerda, a dourado! E a loja cresceu."
 }

@@ -224,6 +224,8 @@ async function deuxAmis(browser: Browser) {
   return { ...m, zoe, tom };
 }
 const annonce = (page: Page) => page.locator('#annonce.visible');
+/** À la place des obus : ce que fait l'autre. */
+const aLui = (page: Page) => page.locator('#a-lui');
 /** Tire en arrière d'autant de pixels, puis lâche. */
 async function tirer(page: Page, dx: number, dy: number): Promise<void> {
   await page.mouse.move(300, 120);
@@ -241,7 +243,7 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   await bouton(zoe.page, 'Défier').click();
   await expect(zoe.page.locator('#nom-lui')).toHaveText('Tom');
   await tirer(zoe.page, 80, 60);
-  await expect(annonce(zoe.page)).toHaveText('Tom jouera plus tard', { timeout: 20_000 });
+  await expect(aLui(zoe.page)).toHaveText('Tom jouera plus tard', { timeout: 20_000 });
   // Elle ne l'attend pas devant l'écran.
   await zoe.page.goto('/');
   avancer(15_000);
@@ -256,11 +258,18 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   await expect(tom.page.getByText('Pendant ton absence…')).toBeVisible();
   await expect(tom.page.locator('#nom-moi')).toHaveText('Toi');
   await tom.page.screenshot({ path: 'test-results/cannon-duel-absence.png' });
-  await expect(annonce(tom.page)).toHaveText('À toi !', { timeout: 20_000 });
+  // Il regarde d'abord le tir de Zoe : la lumière est sur elle, et les obus attendent.
+  await expect(aLui(tom.page)).toHaveText('Zoe vise…');
+  await expect(tom.page.locator('#obus')).toBeHidden();
+  await expect(tom.page.locator('#a-moi.visible')).toHaveText('À toi !', { timeout: 20_000 });
+  await expect(tom.page.locator('#nom-moi')).toHaveText('À toi !');
+  await expect(tom.page.locator('#jeu')).toHaveAttribute('data-joue', 'moi');
+  await expect(aLui(tom.page)).toBeHidden();
+  await expect(tom.page.locator('#obus')).toBeVisible();
   await expect(tom.page.locator('#chrono')).toBeHidden();
   // Chacun se voit à gauche : le même geste tire vers l'autre.
   await tirer(tom.page, 80, 60);
-  await expect(annonce(tom.page)).toHaveText('Zoe jouera plus tard', { timeout: 20_000 });
+  await expect(aLui(tom.page)).toHaveText('Zoe jouera plus tard', { timeout: 20_000 });
   await bouton(tom.page, 'Pause').click();
   await expect(tom.page.getByRole('heading', { name: 'Contre Zoe' })).toBeVisible();
   await tom.page.screenshot({ path: 'test-results/cannon-duel-pause.png' });
@@ -512,6 +521,6 @@ test('Popcorn Cannon : du nouveau, la liste des duels, et la cloche qui sonne', 
   await expect(page.locator('.score-duel')).toHaveText('1 : 3');
   await page.screenshot({ path: 'test-results/cannon-duel-fin.png', animations: 'disabled' });
   await bouton(page, 'Revanche').click();
-  await expect(annonce(page)).toHaveText('À toi de commencer !');
+  await expect(page.locator('#a-moi.visible')).toHaveText('À toi de commencer !');
   expect(demandes).toEqual(['GET', 'POST vu', 'POST vu', 'POST']);
 });
