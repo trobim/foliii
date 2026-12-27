@@ -719,19 +719,23 @@ export class FauxDepot implements Depot {
   async noterPlantage(p: Plantage & { version: string }, oublierAvant: string) {
     this.plantages = this.plantages.filter((x) => x.dernierLe >= oublierAvant);
     const { jeu, moment, message, trace, version, appareil, navigateur, le } = p;
+    const jour = `${le.slice(0, 10)}T12:00:00.000Z`;
     const v = this.plantages.find(
       (x) => x.jeu === jeu && x.moment === moment && x.message === message,
     );
     if (!v) {
-      if (this.plantages.length >= PLANTAGES.max) return false;
+      const tri = (x: { repare: boolean; dernierLe: string }) =>
+        `${x.repare ? 0 : 1}${x.dernierLe}`;
+      this.plantages.sort((x, y) => tri(y).localeCompare(tri(x)));
+      this.plantages.splice(PLANTAGES.max - 1);
       this.plantages.push({
         ...{ jeu, moment, message, trace, version },
-        id: this.plantages.length + 1,
+        id: Math.max(0, ...this.plantages.map((x) => x.id)) + 1,
         fois: 1,
         appareils: 1,
         sur: [{ appareil, navigateur, fois: 1 }],
-        premierLe: le,
-        dernierLe: le,
+        premierLe: jour,
+        dernierLe: jour,
         repare: false,
         repareLe: null,
         revenu: false,
@@ -746,8 +750,8 @@ export class FauxDepot implements Depot {
     else v.sur.push({ appareil, navigateur, fois: 1 });
     v.sur.sort((x, y) => y.fois - x.fois);
     Object.assign(v, { trace, version });
-    if (le < v.premierLe) v.premierLe = le;
-    if (le > v.dernierLe) v.dernierLe = le;
+    if (jour < v.premierLe) v.premierLe = jour;
+    if (jour > v.dernierLe) v.dernierLe = jour;
     if (revient) Object.assign(v, { repare: false, repareLe: null, revenu: true });
     return revient;
   }

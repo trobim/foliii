@@ -208,6 +208,8 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
   const boutonAmis = useRef<HTMLButtonElement>(null);
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState<false | 'accueil' | 'plantages'>(false);
+  /** Une alerte touchée rouvre l'espace admin, déjà ouvert ou pas, avec une liste fraîche. */
+  const [alertes, setAlertes] = useState(0);
   const estAdmin = joueur?.admin === true;
   const lus = useAdminNeufs(api, estAdmin && !admin);
   const { annonce, fermes, enPause, fermerAnnonce } = useAccueil(
@@ -271,7 +273,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     setCompteOuvert(false);
     setReglesNotifications(false);
     setProfil(false);
-    setAdmin(ancre === versPlantages && 'plantages');
+    // L'alerte d'avant, touchée par un autre joueur de la tablette : rien à ouvrir.
+    setAdmin(estAdmin && ancre === versPlantages && 'plantages');
+    setAlertes((n) => n + 1);
     setMessages(ancre === versMessages);
     setAmis(ancre === versAmis);
     setCourse(ancre === versChampions);
@@ -536,7 +540,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           }}
         />
       )}
-      {admin && joueur?.admin && <Admin api={api} depart={admin} onFermer={fermerAdmin} />}
+      {admin && joueur?.admin && (
+        <Admin key={alertes} api={api} depart={admin} onFermer={fermerAdmin} />
+      )}
       {messages && joueur !== null && (
         <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />
       )}

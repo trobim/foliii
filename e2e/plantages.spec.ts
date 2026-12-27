@@ -111,7 +111,23 @@ test('admin : une alerte ouvre les plantages ; on copie, on répare @fumee', asy
   await outils.getByRole('button', { name: 'Réparés' }).click();
   await expect(liste.getByRole('listitem')).toHaveCount(1);
 
+  // Une autre alerte, l'espace admin encore ouvert : retour à une liste fraîche.
+  await page.evaluate(() => (location.hash = '#plantages'));
+  await expect(liste.getByRole('listitem')).toHaveCount(3);
+
   // Le chiffre rouge de l'engrenage compte ceux qui restent (le faux serveur en garde trois).
   await outils.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByRole('button', { name: /Compte de Trobim, Plantages : 3/ })).toBeVisible();
+});
+
+test('l’alerte touchée par un joueur qui n’est pas admin ne bloque pas la page', async ({
+  page,
+}) => {
+  await page.route('**/api/**', (r) => r.abort());
+  await connecter(page, false);
+  await page.goto('/#plantages');
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('button', { name: 'Champions', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Champions' })).toBeVisible();
+  await expect(page.getByTestId('admin')).toHaveCount(0);
 });

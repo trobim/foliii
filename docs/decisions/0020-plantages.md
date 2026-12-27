@@ -9,10 +9,11 @@ Date : 27 décembre 2026. Demandé par Fabio, approuvé sur image, avec une aler
 
 ## Rien sur le joueur
 
-- Le rapport ne contient ni pseudo, ni identifiant, ni ce que le joueur a écrit. L'appareil enlève du message le pseudo, tout texte cité, les codes, les jetons et les adresses (`nettoyer`).
+- Le rapport ne contient ni pseudo, ni identifiant, ni ce que le joueur a écrit. L'appareil enlève du message le pseudo, le texte cité, les codes, les jetons et les adresses (`nettoyer`). Reste un mot seul entre guillemets simples : c'est presque toujours un nom du code, et c'est lui qui dit quoi réparer. Ne jamais mettre ce qu'écrit un joueur dans une erreur.
+- La base garde le jour, jamais l'heure : avec elle, « vu il y a 5 minutes » dirait qui c'était.
 - Il faut un compte pour envoyer, afin que n'importe qui ne remplisse pas l'écran, mais le serveur ne note pas lequel.
 - Pour compter les appareils sans les reconnaître, c'est l'appareil qui dit s'il a déjà eu ce plantage (`neuf`).
-- Oublié 90 jours après la dernière fois, 300 plantages différents au plus.
+- Oublié 90 jours après la dernière fois, 300 plantages différents au plus : au-delà, un réparé puis le plus vieux laisse sa place. Pas de limite par joueur : la compter noterait chez qui ça plante.
 
 ## Comment c'est fait
 
@@ -24,4 +25,4 @@ Date : 27 décembre 2026. Demandé par Fabio, approuvé sur image, avec une aler
 
 ## Ce qu'on ne voit pas
 
-Un téléphone à court de mémoire qui ferme la page d'un coup : aucun code ne tourne plus pour le dire. Une panne avant toute connexion attend que quelqu'un se connecte sur cet appareil.
+Un téléphone à court de mémoire qui ferme la page d'un coup : aucun code ne tourne plus pour le dire. Une image ou un niveau qui n'arrive pas : le jeu propose lui-même de réessayer, sans rien signaler. Une panne avant toute connexion attend que quelqu'un se connecte sur cet appareil.

@@ -20,12 +20,12 @@ export const PlantageSchema = z.object({
   jeu: z.string().regex(/^[a-z]{1,20}$/),
   /** En s'ouvrant, ou en pleine partie. */
   moment: z.enum(MOMENTS_PLANTAGE),
-  /** Sans caractère invisible : la base les refuse. */
+  /** Sans caractère invisible ni moitié d'émoji : la base les refuse. */
   message: z
     .string()
     .min(1)
     .max(MESSAGE_PLANTAGE_MAX)
-    .regex(/^\P{Cc}*$/u),
+    .regex(/^[^\p{Cc}\p{Cs}]*$/u),
   /** Où dans le code : un fichier, une ligne et une colonne par ligne. */
   trace: z
     .string()

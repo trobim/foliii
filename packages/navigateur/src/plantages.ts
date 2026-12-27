@@ -60,23 +60,44 @@ function lirePseudo(stockage: Stockage): string {
   }
 }
 
-/** Le message sans rien qui puisse venir du joueur : pseudo, texte cité, code, jeton, adresse. */
+/** Une lettre ou un chiffre, accents compris (`\b` ne connaît pas le « é » de Zoé). */
+const SEPARE = '[^\\p{L}\\p{N}]';
+/** Le mot entier : effacer « Max » dans « Maximum » le ferait deviner. */
+function sansPseudo(texte: string, pseudo: string): string {
+  if (!pseudo) return texte;
+  const mot = pseudo.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&').replace(/\\-/g, '-');
+  return texte.replace(new RegExp(`(^|${SEPARE})${mot}(?=$|${SEPARE})`, 'gu'), '$1…');
+}
+
+/**
+ * Le message sans ce qui peut venir du joueur : pseudo, texte cité, code, jeton, adresse. Entre
+ * guillemets simples, un nom du code (« reading 'wind' ») reste : c'est lui qui dit quoi réparer.
+ */
 export function nettoyer(nom: string, message: string, pseudo: string): string {
   // Un JSON illisible cite des bouts de ce qu'il lisait : une sauvegarde, un message.
   const propre = /JSON/.test(message)
     ? 'JSON illisible'
-    : message
-        .split(pseudo || '\0')
-        .join('…')
+    : sansPseudo(message, pseudo)
+        // Le nom du fichier, sans l'empreinte qui change à chaque version : la trace la donne.
+        .replace(/(?:https?|blob):[^\s)']*\/([\w.-]*)[^\s)']*/g, (_, fichier: string) =>
+          fichier.replace(/-[\w-]{8}(\.\w+)$/, '$1'),
+        )
         .replace(/"[^"]*("|$)/g, '"…"')
-        .replace(/\b(?:https?|blob):[^\s)']*\/([\w.-]*)[^\s)']*/g, '$1')
+        .replace(/`[^`]*(`|$)/g, '`…`')
+        .replace(/«[^»]*(»|$)/g, '«…»')
+        .replace(/(^|[^\w])'([^'\n]*)'/g, (tout, avant: string, dedans: string) =>
+          /^[\w.$-]*$/.test(dedans) ? tout : `${avant}'…'`,
+        )
         .replace(/\S+@\S+/g, '…')
-        .replace(/\b[A-Z0-9]{4,}(?:-[A-Z0-9]{4,})+\b/gi, '…')
+        .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, '…')
+        .replace(/\b[A-Z0-9]{4,}(?:-[A-Z0-9]{4,})+\b/g, '…')
         .replace(/[\w-]{32,}/g, '…');
-  return `${nom}: ${propre}`
-    .replace(/\p{Cc}+/gu, ' ')
+  const net = `${nom}: ${propre}`
+    .replace(/[\p{Cc}\p{Cs}]+/gu, ' ')
     .trim()
     .slice(0, MESSAGE_MAX);
+  // Un émoji coupé en deux ne s'enregistre pas.
+  return net.replace(/\p{Cs}$/u, '');
 }
 
 const LIGNE = /((?:[a-z-]+:)+\/\/[^\s)?#]*)(?:[?#][^\s:)]*)?:(\d+):(\d+)/g;
@@ -133,7 +154,7 @@ export function lireAppareil(
 
 /** Un réseau coupé, un son refusé avant le premier toucher : le jeu continue, rien n'a planté. */
 const SANS_GRAVITE =
-  /^(?:AbortError|TimeoutError|NotAllowedError|NetworkError)\b|Failed to fetch$|Load failed$|NetworkError when|network connection was lost|ResizeObserver loop|^Error: Script error/;
+  /^(?:AbortError|TimeoutError|NotAllowedError|NetworkError)\b|Failed to fetch$|Load failed$|NetworkError when|network connection was lost|ResizeObserver loop|^Error: Script error|^InvalidStateError\b.*\baudio\b/i;
 /** Un morceau du jeu n'est pas arrivé : vraie panne seulement si le site répond. */
 const MORCEAU_PERDU =
   /dynamically imported module|Importing a module script failed|Unable to preload/;
@@ -172,19 +193,33 @@ export function guetterPlantages({
   let attente: ReturnType<typeof setTimeout> | undefined;
   const dejaIci = new Set<string>();
 
+  let enCours = false;
+  /** Un seul envoi à la fois : sur un réseau lent, le même rapport partirait deux fois. */
   const envoyer = async (): Promise<void> => {
+    if (enCours) return prevoir();
+    enCours = true;
+    try {
+      await vider();
+    } finally {
+      enCours = false;
+    }
+  };
+  const vider = async (): Promise<void> => {
     const stockage = ouvrirStockage();
     if (!lire(stockage).file.length) return;
     const { ServeurJoueur } = await import('./compte');
     const serveur = new ServeurJoueur(stockage, leFetch, '/api');
-    for (let reste = FILE_MAX; reste > 0; reste--) {
+    for (let i = 0; i < FILE_MAX; i++) {
       const [premier] = lire(stockage).file;
       if (!premier) return;
       const r = await serveur.appel('POST', 'plantages', premier);
       // 400 : le serveur n'en voudra jamais, le garder bloquerait les suivants.
       if (r?.statut !== 200 && r?.statut !== 400) return;
+      // Celui-là, et pas le premier : un autre onglet a pu vider la file entre-temps.
       const { vus, file } = lire(stockage);
-      if (!ecrire(stockage, { vus, file: file.slice(1) })) return;
+      const parti = JSON.stringify(premier);
+      const reste = file.filter((p) => JSON.stringify(p) !== parti);
+      if (!ecrire(stockage, { vus, file: reste })) return;
     }
   };
   const prevoir = (): void => {

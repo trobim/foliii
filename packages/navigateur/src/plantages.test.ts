@@ -136,6 +136,22 @@ describe('un plantage', () => {
     expect(a.file()).toEqual([]);
   });
 
+  it('réseau lent : une panne pendant l’envoi d’une autre, chacune part une fois', async () => {
+    const a = appareil();
+    const vite = a.leFetch.getMockImplementation()!;
+    a.leFetch.mockImplementation(async (...x) => {
+      await new Promise((fait) => setTimeout(fait, 4000));
+      return vite(...x);
+    });
+    const p = a.ouvrir();
+    p.lancer(erreur('A'));
+    await passer(2500);
+    p.lancer(erreur('B'));
+    await passer(20_000);
+    expect(a.envois.map((e) => e.message)).toEqual(['TypeError: A', 'TypeError: B']);
+    expect(a.file()).toEqual([]);
+  });
+
   it('refusé pour toujours (400) : oublié ; refusé pour l’instant (403) : gardé', async () => {
     const a = appareil();
     a.reseau.statut = 403;
@@ -164,6 +180,9 @@ describe('ce qui n’est pas un plantage', () => {
     p.rejeter(new TypeError('Failed to fetch'));
     p.rejeter(new TypeError('Load failed'));
     p.rejeter(Object.assign(new Error('play() can only…'), { name: 'NotAllowedError' }));
+    p.rejeter(
+      Object.assign(new Error('Failed to start the audio device'), { name: 'InvalidStateError' }),
+    );
     p.rejeter(undefined);
     p.lancer(erreur('extension', 'chrome-extension://abcd/contenu.js'));
     p.lancer('Script error.');
@@ -200,8 +219,16 @@ it('nettoyer : ni texte cité, ni code, ni jeton, ni adresse', () => {
   expect(n(`jeton ${'aB3_'.repeat(12)}`)).toBe('Error: jeton …');
   expect(n('lina@example.org')).toBe('Error: …');
   expect(n(`Failed: ${SITE}/pop/assets/main-B3.js?x=1#AAAA`)).toBe('Error: Failed: main-B3.js');
+  expect(n(`Failed: ${SITE}/assets/main-B3xk9a_Z.js`)).toBe('Error: Failed: main.js');
   expect(n("Cannot read properties of undefined (reading 'wind')")).toContain("'wind'");
+  expect(n("Lu 'Rue des Lilas', «Lucas» et `Lucas`")).toBe("Error: Lu '…', «…» et `…`");
+  expect(n("Can't find variable: Zoé, can't")).toBe("Error: Can't find variable: …, can't");
   expect(n('a\n\0b')).toBe('Error: a b');
+  expect(n(`${'x '.repeat(146)}👍👍`)).not.toMatch(/\p{Cs}/u);
+  expect(nettoyer('RangeError', 'Maximum call stack size exceeded', 'Max')).toBe(
+    'RangeError: Maximum call stack size exceeded',
+  );
+  expect(nettoyer('Error', 'Jo-3 (Jo-3) perdu', 'Jo-3')).toBe('Error: … (…) perdu');
   expect(n('x'.repeat(31).concat(' ').repeat(20)).length).toBeLessThanOrEqual(300);
 });
 

@@ -17,6 +17,7 @@ create table public.plantages (
   appareils integer not null default 0,
   -- « iphone safari » → combien de fois.
   sur jsonb not null default '{}',
+  -- Le jour seulement (à midi) : avec l'heure, on retrouverait qui jouait à ce moment-là.
   premier_le timestamptz not null,
   dernier_le timestamptz not null,
   repare_le timestamptz,
@@ -51,6 +52,7 @@ as $$
 declare
   v public.plantages;
   v_revient boolean;
+  v_jour timestamptz := date_trunc('day', p_le, 'UTC') + interval '12 hours';
 begin
   -- Un à la fois : deux appareils au même moment ne font qu'une ligne et une seule alerte.
   lock table public.plantages in share row exclusive mode;
@@ -58,14 +60,17 @@ begin
   select * into v from public.plantages
    where jeu = p_jeu and moment = p_moment and message = p_message;
   if not found then
-    if (select count(*) from public.plantages) >= p_max then
-      return false;
-    end if;
+    -- Plein : un plantage réparé laisse sa place, sinon le plus vieux.
+    delete from public.plantages where id in (
+      select id from public.plantages
+       order by repare_le is not null, dernier_le desc, id desc
+      offset p_max - 1
+    );
     insert into public.plantages
       (jeu, moment, message, trace, version, appareils, sur, premier_le, dernier_le)
     values
       (p_jeu, p_moment, p_message, p_trace, p_version, 1,
-       jsonb_build_object(p_sur, 1), p_le, p_le);
+       jsonb_build_object(p_sur, 1), v_jour, v_jour);
     return true;
   end if;
   -- Un appareil resté hors ligne raconte parfois un plantage d'avant la réparation.
@@ -76,8 +81,8 @@ begin
          sur = sur || jsonb_build_object(p_sur, coalesce((sur ->> p_sur)::integer, 0) + 1),
          trace = p_trace,
          version = p_version,
-         premier_le = least(premier_le, p_le),
-         dernier_le = greatest(dernier_le, p_le),
+         premier_le = least(premier_le, v_jour),
+         dernier_le = greatest(dernier_le, v_jour),
          repare_le = case when v_revient then null else repare_le end,
          revenu = revenu or v_revient
    where id = v.id;

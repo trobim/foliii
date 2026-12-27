@@ -605,6 +605,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         .from('plantages')
         .select('*')
         .order('dernier_le', { ascending: false })
+        .order('id', { ascending: false })
         .limit(PLANTAGES.max);
       if (error) echec('plantages', error);
       return (data ?? []).map((l) =>

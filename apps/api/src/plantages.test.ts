@@ -99,11 +99,28 @@ describe('plantages', () => {
     expect(m.deposees).toHaveLength(2);
   });
 
+  it('plein : un réparé laisse sa place, puis le plus vieux', async () => {
+    const m = await monde();
+    await m.noter({ message: 'vieux', le: '2026-12-01T10:00:00.000Z' });
+    await m.noter({ message: 'réparé' });
+    const { id } = (await m.lire()).find((p) => p.message === 'réparé')!;
+    await m.reparer(id);
+    for (let i = 0; i < 298; i++) await m.noter({ message: `n${i}` });
+    const messages = async () => (await m.lire()).map((p) => p.message);
+    await m.noter({ message: 'un de plus' });
+    expect(await messages()).not.toContain('réparé');
+    expect(await messages()).toContain('vieux');
+    await m.noter({ message: 'et encore un' });
+    expect(await messages()).not.toContain('vieux');
+    expect(await messages()).toHaveLength(300);
+  });
+
   it('ni futur, ni trop vieux', async () => {
     const m = await monde();
     await m.noter({ le: new Date(m.horloge() - 91 * JOUR).toISOString() });
     expect(await m.lire()).toEqual([]);
     await m.noter({ le: new Date(m.horloge() + JOUR).toISOString() });
-    expect((await m.lire())[0]!.dernierLe).toBe(new Date(m.horloge()).toISOString());
+    // Le jour, jamais l'heure : elle dirait qui jouait à ce moment-là.
+    expect((await m.lire())[0]!.dernierLe).toBe('2026-12-12T12:00:00.000Z');
   });
 });
