@@ -7,6 +7,7 @@ import {
   AmisDuJoueurSchema,
   AnnonceAdminSchema,
   AutocollantsSchema,
+  AttenteDefisSchema,
   ChampionsSchema,
   CadeauJourSchema,
   CodeTemporaireSchema,
@@ -39,6 +40,7 @@ import {
   type PublierAnnonce,
   type Avis,
   type Autocollants,
+  type AttenteDefi,
   type Champions,
   type CodeErreur,
   type CodeTemporaire,
@@ -402,6 +404,9 @@ export function creerApi(options: OptionsApi) {
     /** Ceux de l'album que mes sauvegardes font gagner. */
     autocollants: (): Promise<Reponse<Autocollants>> =>
       appel({ methode: 'GET', chemin: '/autocollants', auth: true }, AutocollantsSchema),
+    /** Les défis des amis qui attendent, dans tous les jeux. */
+    defis: (): Promise<Reponse<{ defis: AttenteDefi[] }>> =>
+      appel({ methode: 'GET', chemin: '/defis', auth: true }, AttenteDefisSchema),
     /* Le cadeau du jour de la page des jeux. */
     cadeauJour: (): Promise<Reponse<EtatCadeauJour>> =>
       appel({ methode: 'GET', chemin: '/cadeau-jour', auth: true }, CadeauJourSchema),

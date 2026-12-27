@@ -115,6 +115,15 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Duels entre amis : `apps/cannon/src/regles/duel.ts` (rejouer un duel), `apps/cannon/src/regles/exact.ts` (calculs identiques partout), `apps/cannon/src/duels.ts` (liste, envoi des tirs), `apps/api/src/routes/duelsCannon.ts`, `supabase/migrations/20261226220000_cannon_duels.sql`. En direct (présence, invitations, salle d'attente, chrono) : `apps/cannon/src/pouls.ts`, `apps/cannon/src/main.ts`, `poulsCannon` dans la même route, `supabase/migrations/20261227160000_cannon_presents.sql`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0017-popcorn-cannon.md`.
 
+## Défis entre amis (communs à tous les jeux)
+
+- Messages et ce que chaque jeu envoie : `packages/protocol/src/defis.ts`. Textes : `packages/content/src/defis.ts`.
+- Serveur : `apps/api/src/routes/defis.ts` (défier, répondre, voir, qui est là), `apps/api/src/juges.ts` (relit chaque résultat avec les règles du jeu), `supabase/migrations/20261227233000_defis.sql`.
+- Fenêtres (liste d'amis, résultat, revanche, les deux scores) : `packages/navigateur/src/defis.ts` et `defis.css`. Chaque jeu y branche sa partie dans son `main.ts` (`lancerDefi`).
+- Ce que l'on voit de l'ami : Tricycle `apps/tricycle/src/regles/trace.ts` et `fantome` dans `apps/tricycle/src/jeu/scene.ts` ; Pop, son score après chaque coup.
+- Page des jeux : `apps/web/src/ui/portail/Defis.tsx`, `useDefis.ts`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0020-defis-entre-amis.md`.
+
 ## Cadeau du jour (commun à tous les jeux)
 
 - Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.

@@ -159,9 +159,10 @@ function proposer(numero: number, essai: number): Niveau {
   if (mission === 'feuilles') {
     // Un tas autour d'une case, un peu irrégulier.
     const [l, c] = [1 + h.entier(LIGNES - 2), 1 + h.entier(COLONNES - 2)];
-    const loin = new Map(
-      libres.map((i) => [i, Math.hypot(ligne(i) - l, colonne(i) - c) + h.tirer() * 1.2]),
-    );
+    // `Math.sqrt` donne le même nombre sur tous les appareils et sur le serveur, `Math.hypot` non :
+    // un défi doit avoir le même plateau partout.
+    const distance = (i: number) => Math.sqrt((ligne(i) - l) ** 2 + (colonne(i) - c) ** 2);
+    const loin = new Map(libres.map((i) => [i, distance(i) + h.tirer() * 1.2]));
     const tas = [...libres].sort((x, y) => loin.get(x)! - loin.get(y)!);
     for (const i of tas.slice(0, nombreDe('feuilles'))) feuilles[i] = true;
   }

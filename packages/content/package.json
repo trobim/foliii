@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./autocollants": "./src/autocollants.ts",
+    "./defis": "./src/defis.ts",
     "./cadeauJour": "./src/cadeauJour.ts",
     "./jeux": "./src/jeux.ts",
     "./lettres": "./src/lettres.ts",

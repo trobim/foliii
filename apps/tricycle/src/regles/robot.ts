@@ -69,8 +69,13 @@ export function doitLancer(p: Partie, retard = 0): boolean {
   return e >= -6 && e < LANCER.vue;
 }
 
-/** Joue tout le niveau. */
-export function jouer(niveau: Niveau, joueur: Joueur, graineRobot = 1): Partie {
+/** Joue tout le niveau. `chaque` : appelé à chaque image, avec le temps de jeu en secondes. */
+export function jouer(
+  niveau: Niveau,
+  joueur: Joueur,
+  graineRobot = 1,
+  chaque?: (p: Partie, temps: number) => void,
+): Partie {
   const p = commencer(niveau);
   const hasard = new Hasard(graineRobot);
   const oublis = new Map<number, boolean>();
@@ -93,6 +98,7 @@ export function jouer(niveau: Niveau, joueur: Joueur, graineRobot = 1): Partie {
       retard = (hasard.tirer() * 2 - 1) * joueur.retard;
     }
     avancer(p, 1 / 60);
+    chaque?.(p, t + 1 / 60);
   }
   return p;
 }

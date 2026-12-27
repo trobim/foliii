@@ -64,6 +64,7 @@ const PARTAGES = [
   'lettres',
   'invitation',
   'notifications',
+  'defis',
   'amisPortail',
 ];
 

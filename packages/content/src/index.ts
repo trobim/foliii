@@ -17,6 +17,7 @@ export * from './cadeauJour';
 export * from './invitation';
 export * from './lettres';
 export * from './notifications';
+export * from './defis';
 export * from './statistiques';
 export * from './plantages';
 export * from './accueil';
