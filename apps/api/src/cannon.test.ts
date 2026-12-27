@@ -4,6 +4,7 @@ import {
   ClassementCannonSchema,
   CreerCompteReponseSchema,
   EtatCannonSchema,
+  ProgressionCannonSchema,
   type ProgressionCannon,
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
@@ -12,14 +13,14 @@ import { appeler, mondeDeTest } from './faux.ts';
 const AVATAR = expect.stringMatching(/^feutrine-/);
 
 const JOUR = 24 * 60 * 60 * 1000;
-const progression = (...etoiles: number[]): ProgressionCannon => ({
-  version: 1,
-  etoiles,
-  gagnees: 100 * etoiles.length,
-  ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
-  equipe: ['popcorn'],
-  cadeau: 0,
-});
+const progression = (...etoiles: number[]): ProgressionCannon =>
+  ProgressionCannonSchema.parse({
+    version: 1,
+    etoiles,
+    gagnees: 100 * etoiles.length,
+    ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
+    equipe: ['popcorn'],
+  });
 
 /** Samedi 12 décembre 2026, 16 h à Zurich. */
 async function deuxJoueurs() {
@@ -78,7 +79,7 @@ describe('/api/cannon', () => {
     const m = await deuxJoueurs();
     const { jeton, id } = m.zoe;
     expect((await m.ranger(jeton, { ...progression(1), version: 2 })).statut).toBe(400);
-    expect((await m.ranger(jeton, progression(4))).statut).toBe(400);
+    expect((await m.ranger(jeton, { ...progression(1), etoiles: [4] })).statut).toBe(400);
     await m.depot.enregistrerCannon(id, { bizarre: true }, 0, 0, 0, '2026-12-07');
     expect(await m.lire(jeton)).toBeNull();
     await m.ranger(jeton, progression(2));

@@ -12,7 +12,42 @@ export const CANNON_MAX_OCTETS = 32 * 1024;
 export const NIVEAUX_CANNON_MAX = 5000;
 
 const Entier = z.number().int().min(0);
-const Palier = Entier.max(9);
+/** Les murs et la puissance n'ont pas de dernier niveau ; ceci arrête seulement une sauvegarde folle. */
+const Palier = Entier.max(9999);
+/** Arrivé après les premières parties : absent, il vaut zéro. */
+const Nouveau = Palier.default(0);
+const AmeliorationsSchema = z.object({
+  murs: Palier,
+  taille: Palier,
+  canon: Palier,
+  munitions: Palier,
+  bouclier: Nouveau,
+  cave: Nouveau,
+  reparation: Nouveau,
+  ventilateur: Nouveau,
+  canons: Nouveau,
+  vigie: Nouveau,
+  boulet: Nouveau,
+  mortier: Nouveau,
+  grappe: Nouveau,
+  foreuse: Nouveau,
+  rebond: Nouveau,
+  fusee: Nouveau,
+  guide: Nouveau,
+  popcorn: Nouveau,
+  chocolat: Nouveau,
+  mimou: Nouveau,
+  poupi: Nouveau,
+});
+/** L'habillage d'un château : six choix chacun. */
+const Choix = Entier.max(5).default(0);
+export const StyleCannonSchema = z.object({
+  drapeau: Choix,
+  toit: Choix,
+  murs: Choix,
+  canon: Choix,
+});
+export type StyleCannon = z.infer<typeof StyleCannonSchema>;
 const EquipeSchema = z
   .array(z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']))
   .min(1)
@@ -25,7 +60,13 @@ export const ProgressionCannonSchema = z.object({
   etoiles: z.array(z.number().int().min(1).max(3)).max(NIVEAUX_CANNON_MAX).readonly(),
   /** Toutes les pièces gagnées depuis le début ; ce qui reste se déduit des achats. */
   gagnees: Entier.max(1e9),
-  ameliorations: z.object({ murs: Palier, taille: Palier, canon: Palier, munitions: Palier }),
+  ameliorations: AmeliorationsSchema,
+  style: StyleCannonSchema.prefault({}),
+  /** Les habillages achetés (les trois premiers de chaque sorte sont offerts). */
+  styles: z
+    .array(z.string().regex(/^(drapeau|toit|murs|canon)-[345]$/))
+    .max(12)
+    .default([]),
   equipe: EquipeSchema,
   /** Le numéro du dernier cadeau du jour reçu : une seule fois, quel que soit l'appareil. */
   cadeau: Entier.default(0),
@@ -37,7 +78,7 @@ export const pointsCannon = (p: ProgressionCannon): number => p.etoiles.reduce((
 
 /**
  * Deux progressions du même joueur (deux appareils) : le meilleur de chacune, donc jamais de
- * conflit à régler. L'équipe est celle de `recente`.
+ * conflit à régler. L'équipe et l'habillage sont ceux de `recente`.
  */
 export function fusionnerCannon(
   autre: ProgressionCannon,
@@ -51,12 +92,11 @@ export function fusionnerCannon(
       Math.max(autre.etoiles[i] ?? 0, recente.etoiles[i] ?? 0),
     ),
     gagnees: Math.max(autre.gagnees, recente.gagnees),
-    ameliorations: {
-      murs: Math.max(a.murs, b.murs),
-      taille: Math.max(a.taille, b.taille),
-      canon: Math.max(a.canon, b.canon),
-      munitions: Math.max(a.munitions, b.munitions),
-    },
+    ameliorations: AmeliorationsSchema.parse(
+      Object.fromEntries(AmeliorationsSchema.keyof().options.map((q) => [q, Math.max(a[q], b[q])])),
+    ),
+    style: recente.style,
+    styles: [...new Set([...autre.styles, ...recente.styles])].sort(),
     equipe: recente.equipe,
     cadeau: Math.max(autre.cadeau, recente.cadeau),
   };
@@ -113,6 +153,8 @@ export const DonneesDuelCannonSchema = z.object({
   /** Les deux du camp 0 (qui commence), puis ceux du camp 1. */
   equipes: z.tuple([EquipeSchema, EquipeSchema]),
   tirs: z.array(TirCannonSchema),
+  /** Leurs châteaux, dans le même ordre : ça ne change que le dessin. */
+  styles: z.tuple([StyleCannonSchema, StyleCannonSchema]).optional(),
 });
 export type DonneesDuelCannon = z.infer<typeof DonneesDuelCannonSchema>;
 const AvecPremierSchema = DonneesDuelCannonSchema.extend({

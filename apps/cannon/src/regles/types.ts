@@ -9,7 +9,7 @@ export type Obstacle =
   'dome' | 'pic' | 'jumeaux' | 'arche' | 'aiguilles' | 'ile' | 'rochers' | 'mur';
 export type Sorte = 'boulet' | 'mortier' | 'foreuse' | 'grappe' | 'fusee' | 'rebond' | 'guide';
 export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
-export type Matiere = 'foin' | 'bois' | 'pierre' | 'metal' | 'toit' | 'cloche';
+export type Matiere = 'foin' | 'bois' | 'pierre' | 'metal' | 'or' | 'cristal' | 'toit' | 'cloche';
 
 export interface Bloc {
   id: number;
@@ -22,6 +22,8 @@ export interface Bloc {
   /** Hauteur d'où il est parti, tant qu'il tombe. */
   depuis: number | null;
   pv: number;
+  /** Coups qu'il encaissait au départ, quand c'est plus que sa matière. */
+  max?: number;
 }
 export interface Canon {
   camp: Camp;
@@ -49,6 +51,8 @@ export interface Obus {
   fore: number;
   /** Un obus guidé n'obéit qu'une fois. */
   guide: boolean;
+  /** Le piment entraîné obéit une deuxième fois. */
+  encore: boolean;
   /** Il a quitté sa base : il peut désormais la toucher. */
   sorti: boolean;
   glace: boolean;
@@ -73,6 +77,27 @@ export interface PlanBase {
   hauteur: number;
   /** 0 : tout en foin ; plus c'est grand, plus les murs sont solides. */
   murs: number;
+  /** Rangées de blocs sous la terre ; la cloche est tout en bas. */
+  cave?: number;
+  /** De un à trois. */
+  canons?: number;
+  /** Blocs en or autour de la cloche des renards ; en cristal, plus tard. */
+  tresor?: number;
+}
+/** Ce qu'un camp a de plus que les règles de départ. Un duel n'en a pas. */
+export interface Atouts {
+  /** Puissance du canon. */
+  puissance: number;
+  /** Tirs arrêtés par le bouclier. */
+  bouclier: number;
+  /** Blocs réparés à chaque tour. */
+  reparation: number;
+  ventilateur: number;
+  /** Points de plus dans la courbe quand on vise. */
+  vigie: number;
+  /** Niveau de chaque obus et de chaque ami, 0 au départ. */
+  obus: Partial<Record<Sorte, number>>;
+  heros: Partial<Record<Heros, number>>;
 }
 export interface Niveau {
   numero: number;
@@ -87,6 +112,7 @@ export interface Niveau {
   /** Ampleur des erreurs des renards, au premier tir. */
   erreur: number;
   chef: boolean;
+  atouts?: [Atouts, Atouts];
   /** Deux joueurs face à face, à égalité. */
   duel?: boolean;
 }
@@ -99,7 +125,8 @@ export type Fait =
   | { quoi: 'chute'; bloc: Bloc }
   | { quoi: 'eboule' | 'eboule-fini'; x: number; y: number }
   | { quoi: 'bloque' | 'gele' | 'repare'; camp: Camp; x: number; y: number }
-  | { quoi: 'tour'; camp: Camp }
+  | { quoi: 'tour' | 'canon'; camp: Camp }
+  | { quoi: 'bouclier'; camp: Camp; x: number; y: number }
   | { quoi: 'cloche'; camp: Camp; x: number; y: number };
 
 export interface Partie {
@@ -107,11 +134,17 @@ export interface Partie {
   relief: Relief;
   blocs: Bloc[];
   canons: [Canon, Canon];
+  /** Les canons de plus, de chaque côté. */
+  renforts: [Canon[], Canon[]];
+  /** Le canon qui vise ou vient de tirer (0 : le premier), et ceux qui tireront encore ce tour. */
+  actif: number;
+  file: number[];
+  atouts: [Atouts, Atouts];
+  /** Tirs que chaque bouclier arrêtera encore. */
+  boucliers: [number, number];
   champignons: Champignon[];
   /** Qui aide chaque camp ; personne, chez les renards. */
   equipes: [Heros[], Heros[]];
-  /** Puissance du canon amélioré, par camp. */
-  puissance: [number, number];
   munitions: [Munitions, Munitions];
   obus: Obus[];
   eboulis: Eboulis[];
@@ -119,6 +152,8 @@ export interface Partie {
   tour: Camp;
   /** Tirs faits par chaque camp. */
   tirs: [number, number];
+  /** Tours finis par chaque camp. */
+  tours: [number, number];
   vent: number;
   gagnant: Camp | null;
   /** Blocs de chaque camp au départ. */

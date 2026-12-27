@@ -1,6 +1,6 @@
 import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
-import type { Amelioration, Heros, Monde, Sorte } from './regles';
+import type { Amelioration, Habillage, Heros, Monde, RAYONS, Sorte } from './regles';
 
 export interface Carton {
   image: NomImage;
@@ -112,12 +112,125 @@ export const EQUIPE: Readonly<Record<Heros, Carton>> = traduireListe({
   },
 });
 
-export const ACHATS: Readonly<Record<Amelioration, { image: NomImage; titre: string }>> =
+/** Les rayons de la boutique, dans l'ordre des onglets. */
+export type Rayon = keyof typeof RAYONS | 'style';
+export const RAYONS_DITS: Readonly<Record<Rayon, { image: NomImage; titre: string }>> =
   traduireListe({
-    murs: { image: 'blocs/grand-pierre', titre: 'Murs' },
-    taille: { image: 'blocs/grand-toit-bleu', titre: 'Tour' },
-    canon: { image: 'canons/grand-tube', titre: 'Canon' },
-    munitions: { image: 'obus/mortier', titre: 'Obus' },
+    chateau: { image: 'blocs/grand-or', titre: 'Château' },
+    canons: { image: 'canons/grand-tube', titre: 'Canons' },
+    obus: { image: 'obus/mortier', titre: 'Obus' },
+    equipe: { image: 'heros/grand-mimou-calme', titre: 'Équipe' },
+    style: { image: 'boutique/drapeau', titre: 'Style' },
+  });
+/** Tout ce qui se paie, sauf les obus et les amis, déjà décrits plus haut. */
+export const ACHATS: Readonly<Record<Exclude<Amelioration, Sorte | Heros>, Carton>> = traduireListe(
+  {
+    murs: {
+      image: 'blocs/grand-pierre',
+      titre: 'Murs',
+      texte: 'Des blocs plus durs : pierre, acier, or, puis cristal. Et ça continue.',
+    },
+    taille: {
+      image: 'blocs/grand-toit-bleu',
+      titre: 'Taille',
+      texte: 'Un château plus haut, plus large et plus épais.',
+    },
+    bouclier: {
+      image: 'boutique/bouclier',
+      titre: 'Bouclier',
+      texte: 'Il arrête le premier tir de chaque combat. Un de plus par niveau.',
+    },
+    cave: {
+      image: 'boutique/cave',
+      titre: 'Cave',
+      texte: 'Ta cloche se cache sous la terre, derrière des blocs solides.',
+    },
+    reparation: {
+      image: 'boutique/reparation',
+      titre: 'Réparations',
+      texte: 'Un bloc réparé à chaque tour. Un de plus par niveau.',
+    },
+    ventilateur: {
+      image: 'boutique/ventilateur',
+      titre: 'Ventilateur',
+      texte: 'Il souffle les tirs des renards loin de ton château.',
+    },
+    canon: {
+      image: 'canons/grand-tube',
+      titre: 'Puissance',
+      texte: 'Des explosions plus grandes, puis des dégâts plus forts. Et ça continue.',
+    },
+    canons: {
+      image: 'boutique/canons',
+      titre: 'Canons',
+      texte: 'Chaque canon tire à chaque tour, et c’est toi qui vises.',
+    },
+    munitions: {
+      image: 'boutique/munitions',
+      titre: 'Réserve',
+      texte: 'Un obus de plus de chaque sorte, sauf le piment.',
+    },
+    vigie: {
+      image: 'boutique/vigie',
+      titre: 'Vigie',
+      texte: 'Tu vois une plus longue partie de ton tir en visant.',
+    },
+  },
+);
+/** Ce qu'un obus gagne au niveau 5. */
+export const EFFETS: Readonly<Record<Sorte, string>> = traduire({
+  boulet: 'Plus fort à chaque niveau. Niveau 5 : il cogne deux fois plus dur.',
+  mortier: 'Plus fort à chaque niveau. Niveau 5 : il coince les canons de plus loin.',
+  grappe: 'Plus forte à chaque niveau. Niveau 5 : sept petits pois au lieu de cinq.',
+  foreuse: 'Plus forte à chaque niveau. Niveau 5 : elle creuse deux fois plus loin.',
+  rebond: 'Plus forte à chaque niveau. Niveau 5 : elle éclate un peu à chaque rebond.',
+  fusee: 'Plus forte à chaque niveau. Niveau 5 : le vent ne la pousse plus.',
+  guide: 'Plus fort à chaque niveau. Niveau 5 : tu le guides deux fois.',
+});
+/** Ce que chaque ami gagne en s'entraînant. */
+export const ENTRAINEMENT: Readonly<Record<Heros, string>> = traduire({
+  popcorn: 'Chaque niveau montre un peu plus de ton tir.',
+  chocolat: 'Niveau 4 : deux blocs à la fois. Niveau 7 : à chaque tour.',
+  mimou: 'Chaque niveau agrandit encore les explosions.',
+  poupi: 'Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.',
+});
+export const HABILLAGES_DITS: Readonly<Record<Habillage, string>> = traduire({
+  drapeau: 'Drapeau',
+  toit: 'Toit',
+  murs: 'Murs',
+  canon: 'Canon',
+});
+export const BOUTIQUE = traduire({
+  touche: 'Touche une amélioration pour voir ce qu’elle fait.',
+  encore: 'Touche encore pour l’acheter.',
+  cher: 'Il te manque des pièces.',
+  style: 'Rien que pour le plaisir. Tes copains le voient en duel.',
+  entrainer: (nom: string): string => t('Entraîner {nom}', { nom }),
+  choix: (nom: string, n: number): string => t('{nom} numéro {n}', { nom, n }),
+});
+/** Les renards se renforcent aussi : ce qu'on en dit, la première fois. */
+export const RENFORTS_DITS: Readonly<Record<'or' | 'bouclier' | 'canon' | 'cave', Carton>> =
+  traduireListe({
+    or: {
+      image: 'blocs/grand-or',
+      titre: 'De l’or chez les renards',
+      texte: 'Des blocs en or entourent leur cloche. Il faut taper plusieurs fois !',
+    },
+    bouclier: {
+      image: 'boutique/bouclier',
+      titre: 'Un bouclier !',
+      texte: 'Il arrête ton premier tir. Garde tes meilleurs obus pour après.',
+    },
+    canon: {
+      image: 'boutique/canons',
+      titre: 'Un canon de plus',
+      texte: 'Les renards tirent deux fois par tour. Coince leurs canons !',
+    },
+    cave: {
+      image: 'boutique/cave',
+      titre: 'Où est la cloche ?',
+      texte: 'Cachée sous leur château. Ta foreuse sait creuser jusque-là.',
+    },
   });
 
 export const RANGS = traduire({
@@ -180,12 +293,12 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Point vert : ton copain est dans le jeu. Invite-le, et regarde-le viser en direct !',
+  texte: 'Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'heros/grand-mimou-joie', titre: 'Invite' },
-  { image: 'canons/grand-tube', titre: 'En direct' },
-  { image: 'blocs/grand-cloche', titre: 'Ding dong !' },
+  { image: 'blocs/grand-cristal', titre: 'Cristal' },
+  { image: 'boutique/canons', titre: 'Trois canons' },
+  { image: 'boutique/bouclier', titre: 'Bouclier' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -197,6 +310,10 @@ export const MOTS = traduire({
   gele: 'Canon gelé ! Tu rejoues.',
   geleMoi: 'Ton canon est gelé ! Tu passes un tour.',
   repare: 'Chocolat a réparé un mur.',
+  coinceUn: 'Un de tes canons passe un tour.',
+  coincesUn: 'Un de leurs canons passe un tour.',
+  bouclier: 'Ton bouclier a tout arrêté !',
+  bouclierEux: 'Leur bouclier a arrêté ton tir !',
   touche: 'Touche où il doit aller !',
   geste: 'Tire ton doigt en arrière, puis lâche.',
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',
