@@ -50,24 +50,24 @@ Avant de lire des fichiers entiers : `docs/carte-du-code.md` (sujet → fichiers
 
 Chaque agent constructeur ne modifie que son territoire (source de vérité : `tools/territoires.json`, vérifiée en CI).
 
-| Agent          | Territoire                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                                                                                                              |
-| gameplay       | `packages/game-core`, `packages/protocol`                                                                                                                                                  |
-| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                                                                                                             |
-| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, `farm/`, `packages/navigateur`, `packages/langues`, icône (`apps/web/public/icones`), sons (`apps/web/public/sons`, `tools/sons`) |
-| mini-jeux      | `apps/web/src/minigames`                                                                                                                                                                   |
-| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                                                                                                       |
-| metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)                                                                                            |
-| pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                                    |
-| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                                            |
-| tricycle       | `apps/tricycle`, `tools/tricycle` (le jeu Popcorn Tricycle, voir `docs/decisions/0013-popcorn-tricycle.md`)                                                                                |
-| machine        | `apps/machine`, `tools/machine` (le jeu Popcorn Machine, voir `docs/decisions/0014-popcorn-machine.md`)                                                                                    |
-| steam          | `apps/steam`, `tools/steam` (le jeu Popcorn Steam, voir `docs/decisions/0015-popcorn-steam.md`)                                                                                            |
-| cannon         | `apps/cannon`, `tools/cannon` (le jeu Popcorn Cannon, voir `docs/decisions/0017-popcorn-cannon.md`)                                                                                        |
-| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                                       |
-| testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                                             |
-| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                                               |
+| Agent          | Territoire                                                                                                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                                                                                                                                    |
+| gameplay       | `packages/game-core`, `packages/protocol`                                                                                                                                                                        |
+| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                                                                                                                                   |
+| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, `farm/`, `packages/navigateur`, `packages/langues`, icône et avatars (`apps/web/public/icones`, `avatars`), sons (`apps/web/public/sons`, `tools/sons`) |
+| mini-jeux      | `apps/web/src/minigames`                                                                                                                                                                                         |
+| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                                                                                                                             |
+| metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)                                                                                                                  |
+| pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                                                          |
+| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                                                                  |
+| tricycle       | `apps/tricycle`, `tools/tricycle` (le jeu Popcorn Tricycle, voir `docs/decisions/0013-popcorn-tricycle.md`)                                                                                                      |
+| machine        | `apps/machine`, `tools/machine` (le jeu Popcorn Machine, voir `docs/decisions/0014-popcorn-machine.md`)                                                                                                          |
+| steam          | `apps/steam`, `tools/steam` (le jeu Popcorn Steam, voir `docs/decisions/0015-popcorn-steam.md`)                                                                                                                  |
+| cannon         | `apps/cannon`, `tools/cannon` (le jeu Popcorn Cannon, voir `docs/decisions/0017-popcorn-cannon.md`)                                                                                                              |
+| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                                                             |
+| testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                                                                   |
+| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                                                                     |
 
 Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 
