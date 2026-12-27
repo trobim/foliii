@@ -316,4 +316,10 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
   // Gagné avec une aide : un défi demande de rejouer sans elle.
   await bouton(page, 'Défier un ami').click();
   await expect(page.getByText('Tu avais une aide')).toBeVisible();
+  // La flèche ramène au résultat ; la croix, partie finie, à la carte.
+  await bouton(page, 'Retour').click();
+  await expect(bouton(page, 'Suivant')).toBeVisible();
+  await bouton(page, 'Défier un ami').click();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('#carte')).toBeVisible();
 });
