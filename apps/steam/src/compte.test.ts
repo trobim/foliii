@@ -83,7 +83,7 @@ describe('le compte', () => {
       ...s,
       setItem: (c: string, v: string) => {
         if (c.endsWith(JOUEUR)) throw new Error('plein');
-        s.setItem(c, v);
+        return s.setItem(c, v);
       },
     };
     expect(ouvrir(plein).progression.etoiles).toEqual([3]);
