@@ -2,6 +2,7 @@ import { joursAvant } from './classement.ts';
 import { describe, expect, it } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import {
+  CodeEssayeSchema,
   CreerCompteReponseSchema,
   LienParentsSchema,
   PageParentsSchema,
@@ -125,6 +126,7 @@ describe('limites', () => {
       ...limites,
       plus: null,
       demande: false,
+      code: false,
     });
     for (const mauvais of [
       { ...limites, semaine: 7 },
@@ -164,5 +166,62 @@ describe('limites', () => {
     await demander();
     m.avancer(24 * 60 * MINUTE);
     expect((await lire()).demande).toBe(false);
+  });
+});
+
+describe('code des parents', () => {
+  const avecCode = async () => {
+    const m = await monde();
+    const appel = (methode: string, code: string) =>
+      appeler(m.app, methode, '/api/compte/parents', { jeton: m.tom.jeton, corps: { code } });
+    const essayer = async (code: string) =>
+      CodeEssayeSchema.parse((await appel('POST', code)).corps);
+    return { ...m, appel, essayer };
+  };
+
+  it('choisi à la création du compte, il ouvre la page des parents', async () => {
+    const m = await avecCode();
+    expect((await m.appel('POST', '1234')).statut).toBe(404);
+    expect((await m.appel('PUT', '12a4')).statut).toBe(400);
+    const cree = await m.appel('PUT', '1234');
+    expect(cree.statut).toBe(201);
+    const { jeton } = LienParentsSchema.parse(cree.corps);
+    expect((await m.parents(jeton!)).statut).toBe(200);
+    expect((await m.noter(TABLETTE, [])).regles?.code).toBe(true);
+    expect(await m.essayer('1234')).toEqual({ jeton, bloque: false });
+    // Rechargé avant d'avoir vu le lien : le même code le rend.
+    expect(await m.appel('PUT', '1234')).toMatchObject({ statut: 200, corps: { jeton } });
+    // Une seule fois : l'enfant ne remplace pas ses parents.
+    expect((await m.appel('PUT', '9999')).statut).toBe(409);
+    expect(m.depot.codesParents.get(m.tom.id)!.code).not.toContain('1234');
+  });
+
+  it('trop tard pour un compte déjà ancien', async () => {
+    const m = await avecCode();
+    m.depot.creations.set(m.tom.id, m.horloge() - 61 * MINUTE);
+    expect((await m.appel('PUT', '1234')).statut).toBe(409);
+  });
+
+  it('cinq erreurs, et même le bon code attend un quart d’heure', async () => {
+    const m = await avecCode();
+    await m.appel('PUT', '1234');
+    for (let i = 0; i < 4; i++)
+      expect(await m.essayer('0000')).toEqual({ jeton: null, bloque: false });
+    expect(await m.essayer('0000')).toEqual({ jeton: null, bloque: true });
+    expect(await m.essayer('1234')).toEqual({ jeton: null, bloque: true });
+    m.avancer(16 * MINUTE);
+    expect((await m.essayer('1234')).jeton).not.toBeNull();
+  });
+
+  it('se choisit et se change aussi depuis la page des parents, et part avec le lien', async () => {
+    const m = await avecCode();
+    const jeton = await m.creerLien();
+    expect((await m.appel('POST', '1234')).statut).toBe(404);
+    const r = await m.parents(jeton, 'PUT', '/code', { code: '4321' });
+    expect(PageParentsSchema.parse(r.corps).regles.code).toBe(true);
+    expect((await m.essayer('4321')).jeton).toBe(jeton);
+    expect((await m.parents('A'.repeat(24), 'PUT', '/code', { code: '4321' })).statut).toBe(404);
+    await m.lien('DELETE');
+    expect((await m.appel('POST', '4321')).statut).toBe(404);
   });
 });

@@ -28,6 +28,7 @@ import {
   ListePlantagesSchema,
   SauvegardesSchema,
   StatistiquesSchema,
+  CodeEssayeSchema,
   LienParentsSchema,
   TempsReponseSchema,
   MoiSchema,
@@ -69,6 +70,7 @@ import {
   type ListePlantages,
   type Sauvegardes,
   type Statistiques,
+  type CodeEssaye,
   type LienParents,
   type NoterTemps,
   type TempsReponse,
@@ -374,6 +376,17 @@ export function creerApi(options: OptionsApi) {
       ),
     demanderPlus: (): Promise<Reponse<Ok>> =>
       appel({ methode: 'POST', chemin: '/temps/demande', auth: true }, OkSchema),
+    /** Juste après la création du compte : le parent choisit son code et reçoit son lien. */
+    creerCodeParents: (code: string): Promise<Reponse<LienParents>> =>
+      appel(
+        { methode: 'PUT', chemin: '/compte/parents', corps: { code }, auth: true },
+        LienParentsSchema,
+      ),
+    essayerCodeParents: (code: string): Promise<Reponse<CodeEssaye>> =>
+      appel(
+        { methode: 'POST', chemin: '/compte/parents', corps: { code }, auth: true },
+        CodeEssayeSchema,
+      ),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
     repondreAvis: (id: string | number, texte: string): Promise<Reponse<Ok>> =>

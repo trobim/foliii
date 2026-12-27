@@ -6,7 +6,8 @@ import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
 import { apres } from '../depart';
 import { creerSynchro } from '../useSynchro';
 import { BienvenueGroupe } from './Amis';
-import { noterBienvenue } from './bienvenue';
+import { CreeParParent } from './CreeParParent';
+import { noterBienvenue, noterCreation, lireCreation } from './bienvenue';
 import { ChoixJeu } from './ChoixJeu';
 import { Connexion } from './Connexion';
 import { Installer, InvitationPourUnAutre } from './Installer';
@@ -47,7 +48,11 @@ export function Portail({ stockage }: { stockage: Stockage }) {
   const [groupe, setGroupe] = useState<CreerCompteReponse['groupe']>();
   /** Un joueur connecté a ouvert le lien, et sait maintenant comment s'en servir. */
   const [prevenu, setPrevenu] = useState(false);
+  /** Le compte vient d'être créé : est-ce un parent ? Recharger la page repose la question. */
+  const [questionParent, setQuestionParent] = useState(lireCreation);
+  const [codeParents, setCodeParents] = useState<string | null>(null);
   const { joueur } = synchro;
+  const demanderParent = joueur !== null && !joueur.admin && questionParent === joueur.id;
 
   if (joueur === null && !essai) {
     return (
@@ -68,6 +73,8 @@ export function Portail({ stockage }: { stockage: Stockage }) {
           }
           setGroupe(r.groupe);
           noterBienvenue('creation');
+          noterCreation(r.joueur.id);
+          setQuestionParent(r.joueur.id);
           synchro.compteCree(r.session, r.joueur, r.ferme, r.revision);
         }}
         onEntre={(r) => {
@@ -84,7 +91,8 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         api={api}
         stockage={stockage}
         onProfil={(profil, avant) => synchro.noterProfil(profil, avant)}
-        proposer={(invitation === null || prevenu) && !groupe}
+        proposer={(invitation === null || prevenu) && !groupe && !demanderParent}
+        codeParents={joueur !== null && codeParents === joueur.id}
         onDeconnecter={() => {
           // Noté par la page des jeux : vaut aussi depuis le menu, déjà ouvert quand la pause arrive.
           if (joueur && compteEnPause(lireFermes(stockage, joueur.id))) {
@@ -100,13 +108,24 @@ export function Portail({ stockage }: { stockage: Stockage }) {
           });
         }}
       />
+      {demanderParent && (
+        <CreeParParent
+          api={api}
+          joueur={joueur}
+          onFini={(code) => {
+            if (code) setCodeParents(joueur.id);
+            noterCreation(null);
+            setQuestionParent(null);
+          }}
+        />
+      )}
       {invitation !== null && joueur && !prevenu && (
         <InvitationPourUnAutre pseudo={joueur.pseudo} onFermer={() => setPrevenu(true)} />
       )}
-      {groupe && joueur && (
+      {groupe && joueur && !demanderParent && (
         <BienvenueGroupe groupe={groupe} onFermer={() => setGroupe(undefined)} />
       )}
-      {aEquiper && joueur && !groupe && (
+      {aEquiper && joueur && !groupe && !demanderParent && (
         <Installer appareil={aEquiper} pseudo={joueur.pseudo} onFermer={() => setAEquiper(null)} />
       )}
     </>

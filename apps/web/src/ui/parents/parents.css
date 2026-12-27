@@ -292,13 +292,6 @@
   box-shadow: var(--ombre-douce);
 }
 
-.avatar-joueur.parents-avatar {
-  align-self: center;
-  width: 116px;
-  border: 4px solid var(--couleur-blanc);
-  box-shadow: var(--ombre-douce);
-}
-
 .parents-colonne .portail-langue select {
   background: var(--couleur-creme);
   box-shadow: var(--ombre-douce);
