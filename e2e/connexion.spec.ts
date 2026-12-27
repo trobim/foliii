@@ -21,9 +21,15 @@ const CLE_FERME = 'foliii.ferme.v1';
 
 /** Faux serveur minimal : un compte « Trobim » existe déjà, sans ferme. */
 async function fauxServeur(page: Page) {
-  const joueurs = new Map([['trobim', { id: crypto.randomUUID(), pseudo: 'Trobim' }]]);
+  const joueurs = new Map([
+    ['trobim', { id: crypto.randomUUID(), pseudo: 'Trobim', avatar: undefined as unknown }],
+  ]);
   const fermes = new Map<string, { ferme: unknown; revision: number }>();
   const appels: string[] = [];
+  let profil = {
+    ...{ id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false },
+    avatar: undefined as unknown,
+  };
   const avis: unknown[] = [];
   await page.addInitScript((cle) => localStorage.setItem(cle, '1'), CLE_SANS_TUTO);
   const session = (id: string) => ({
@@ -45,7 +51,7 @@ async function fauxServeur(page: Page) {
     }
     if (chemin === '/compte/creer') {
       if (corps.invitation !== INVITATION) return repondre(400, { erreur: 'invitationInvalide' });
-      const j = { id: crypto.randomUUID(), pseudo: corps.pseudo };
+      const j = { id: crypto.randomUUID(), pseudo: corps.pseudo, avatar: corps.avatar };
       joueurs.set(corps.pseudo.toLowerCase(), j);
       fermes.set(j.id, { ferme: corps.ferme, revision: 1 });
       return repondre(201, {
@@ -54,6 +60,10 @@ async function fauxServeur(page: Page) {
         ferme: corps.ferme,
         revision: 1,
       });
+    }
+    if (chemin === '/compte/avatar' || chemin === '/compte/pseudo') {
+      profil = { ...profil, ...corps };
+      return repondre(200, { joueur: profil });
     }
     const id = (req.headers().authorization ?? '').replace(/^Bearer acces-/, '');
     const etat = fermes.get(id) ?? { ferme: null, revision: 0 };
@@ -70,13 +80,34 @@ async function fauxServeur(page: Page) {
       return repondre(200, { ok: true });
     }
     if (chemin === '/champions') {
+      const moi = [...joueurs.values()].find((j) => j.id === id) ?? profil;
       return repondre(200, {
         lignes: [
-          { pseudo: 'Trobim', moi: true, niveaux: { farm: 10, metal: 4, pop: 46 } },
-          { pseudo: 'Mila', moi: false, niveaux: { farm: 8, metal: 5, pop: 95 } },
-          { pseudo: 'Tom', moi: false, niveaux: { farm: 5, metal: 7, pop: 30 } },
-          { pseudo: 'Lulu', moi: false, niveaux: { farm: 6, metal: 1, pop: 62 } },
-          { pseudo: 'Capucine', moi: false, niveaux: {} },
+          {
+            pseudo: moi.pseudo,
+            avatar: moi.avatar,
+            moi: true,
+            niveaux: { farm: 10, metal: 4, pop: 46 },
+          },
+          {
+            pseudo: 'Mila',
+            avatar: 'peinture-reine',
+            moi: false,
+            niveaux: { farm: 8, metal: 5, pop: 95 },
+          },
+          {
+            pseudo: 'Tom',
+            avatar: 'dessin-pirate',
+            moi: false,
+            niveaux: { farm: 5, metal: 7, pop: 30 },
+          },
+          {
+            pseudo: 'Lulu',
+            avatar: 'dessin-magie',
+            moi: false,
+            niveaux: { farm: 6, metal: 1, pop: 62 },
+          },
+          { pseudo: 'Capucine', avatar: 'peinture-cactus', moi: false, niveaux: {} },
         ],
       });
     }
@@ -320,6 +351,49 @@ test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène 
   await expect(connexion(page)).toBeVisible();
   // L'appareil repart d'une ferme neuve pour le joueur suivant (la sienne est dans son compte).
   expect(await calin()).toBe(0);
+});
+
+test('l’avatar et le pseudo : à la création, puis depuis le menu @fumee', async ({ page }) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const verifier = async (zone: string) => {
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const axe = await new AxeBuilder({ page }).include(zone).analyze();
+    expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+  };
+  const { appels } = await fauxServeur(page);
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Créer', exact: true }).click();
+  const f = page.getByTestId('compte-creer');
+  await f.getByRole('button', { name: 'Choisir ton avatar' }).click();
+  await f.getByRole('button', { name: 'Peinture', exact: true }).click();
+  await verifier('[data-testid=connexion]');
+  await page.screenshot({ path: 'test-results/avatar-creation.png' });
+  await f.getByRole('button', { name: 'Couronne', exact: true }).click();
+  await expect(f.locator('.compte-avatar img')).toHaveAttribute('src', /peinture-reine/);
+
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Compte de Trobim', exact: true }).click();
+  await page.getByRole('button', { name: /^Trobim/ }).click();
+  const profil = page.getByRole('dialog', { name: 'Profil' });
+  await profil.getByRole('button', { name: 'Dessin', exact: true }).click();
+  await verifier('.fenetre-profil');
+  await page.screenshot({ path: 'test-results/avatar-profil.png' });
+  await profil.getByRole('button', { name: 'Star du rock', exact: true }).click();
+  await expect(profil.locator('.ligne-joueur img')).toHaveAttribute('src', /dessin-rock/);
+  await expect.poll(() => appels).toContain('PUT /compte/avatar');
+
+  await profil.getByRole('button', { name: /^Trobim/ }).click();
+  const pseudo = page.getByRole('dialog', { name: 'Pseudo' });
+  await pseudo.getByLabel('Pseudo', { exact: true }).fill('Etoile-12');
+  await page.screenshot({ path: 'test-results/pseudo.png' });
+  await pseudo.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(profil.getByTestId('pseudo-connecte')).toHaveText('Etoile-12');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('pseudo-connecte')).toHaveText('Etoile-12');
+  // L'appareil s'en souvient.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Compte de Etoile-12' })).toBeVisible();
 });
 
 test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derrière l’avatar du joueur', async ({
@@ -896,7 +970,14 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
   await page.route('**/api/champions', (r) =>
     r.fulfill({
       json: {
-        lignes: [{ pseudo: 'Trobim', moi: true, niveaux: { farm: 22, metal: 4, pop: 0 } }],
+        lignes: [
+          {
+            pseudo: 'Trobim',
+            avatar: 'feutrine-popcorn',
+            moi: true,
+            niveaux: { farm: 22, metal: 4, pop: 0 },
+          },
+        ],
       },
     }),
   );
@@ -986,7 +1067,12 @@ test('champions : panne puis « Réessayer », et joueur sans copain', async ({ 
   let panne = true;
   await page.route('**/api/champions', (r) => {
     if (panne) return r.fulfill({ status: 500, json: { erreur: 'interne' } });
-    const moi = { pseudo: 'Trobim', moi: true, niveaux: { farm: 1, metal: 0, pop: 0 } };
+    const moi = {
+      pseudo: 'Trobim',
+      avatar: 'feutrine-popcorn',
+      moi: true,
+      niveaux: { farm: 1, metal: 0, pop: 0 },
+    };
     return r.fulfill({ json: { lignes: [moi] } });
   });
   await page.goto('/');

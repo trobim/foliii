@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { EMOJIS_AMIS, TEXTES_AMIS, TEXTES_COURRIER } from '@foliii/content';
 import { avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import { actionsCochon } from '@foliii/game-core';
-import { cleAvatar, podium } from './amis';
-import { apparenceAvatar, hacher, PELAGES } from './avatar';
+import { AVATARS } from '@foliii/protocol';
+import { podium } from './amis';
 import {
   amisAvecDuNeuf,
   CarteSansCompte,
@@ -14,7 +14,6 @@ import {
   vueRetour,
   type VueCourrier,
 } from './Courrier';
-import { AvatarCochon } from './DessinsCourrier';
 import { bebe, T0 } from './marcheTest';
 import { MenuCochon } from './MenuCochon';
 import { bebesAOffrir, Offrir } from './Offrir';
@@ -46,11 +45,29 @@ const boutons = (html: string) =>
 
 const LISTE = {
   amis: [
-    { id: AMI.id, pseudo: 'Lulu', niveau: 4, carnet: 7 },
-    { id: '1a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d', pseudo: 'Tom', niveau: 2, carnet: 3 },
+    { id: AMI.id, pseudo: 'Lulu', avatar: 'peinture-reine' as const, niveau: 4, carnet: 7 },
+    {
+      id: '1a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d',
+      pseudo: 'Tom',
+      avatar: 'peinture-reine' as const,
+      niveau: 2,
+      carnet: 3,
+    },
   ],
-  demandesRecues: [{ id: '2a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d', pseudo: 'Mila' }],
-  demandesEnvoyees: [{ id: '3a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d', pseudo: 'Sacha' }],
+  demandesRecues: [
+    {
+      id: '2a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d',
+      pseudo: 'Mila',
+      avatar: 'peinture-reine' as const,
+    },
+  ],
+  demandesEnvoyees: [
+    {
+      id: '3a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d',
+      pseudo: 'Sacha',
+      avatar: 'peinture-reine' as const,
+    },
+  ],
 };
 const QUAND = '2026-12-12T10:00:00.000Z';
 const NOUVELLES = {
@@ -82,7 +99,6 @@ const rendre = (vue: VueCourrier, extra: Partial<Parameters<typeof Courrier>[0]>
     <Courrier
       api={api}
       nouvelles={NOUVELLES}
-      moi={AMI.id}
       vue={vue}
       onVue={rien}
       onFermer={rien}
@@ -202,6 +218,7 @@ describe('Courrier : navigation entre les vues', () => {
 describe('Courrier : le classement en podium', () => {
   const ligne = (pseudo: string, niveau: number, carnet: number, moi = false) => ({
     pseudo,
+    avatar: 'feutrine-popcorn' as const,
     niveau,
     xp: niveau * 100,
     carnet,
@@ -244,37 +261,10 @@ describe('Courrier : le classement en podium', () => {
     expect(html).toContain(TA.classement.seul);
   });
 
-  it('l’avatar d’une ligne : l’id de l’ami, le mien, sinon le pseudo', () => {
-    expect(cleAvatar(CINQ[0]!, LISTE.amis, 'moi-id')).toBe(AMI.id);
-    expect(cleAvatar(CINQ[1]!, LISTE.amis, 'moi-id')).toBe('moi-id');
-    expect(cleAvatar(CINQ[4]!, LISTE.amis, 'moi-id')).toBe('Mila');
-  });
-});
-
-describe('avatar en tête de cochon d’Inde', () => {
-  it('le même id donne toujours le même avatar', () => {
-    expect(apparenceAvatar(AMI.id)).toEqual(apparenceAvatar(AMI.id));
-    expect(hacher('Lulu')).toBe(hacher('Lulu'));
-    // Valeur figée : un changement du hachage changerait l'avatar de tout le monde.
-    expect(hacher('')).toBe(0x811c9dc5);
-  });
-
-  it('la tache n’a jamais la couleur du pelage, et les ids différents varient', () => {
-    const vus = new Set<string>();
-    for (let i = 0; i < 200; i++) {
-      const a = apparenceAvatar(`joueur-${i}`);
-      expect(PELAGES).toContain(a.pelage);
-      expect(a.tache).not.toBe(a.pelage.fond);
-      vus.add(`${a.pelage.fond}/${a.forme}/${a.tache}`);
-    }
-    expect(vus.size).toBeGreaterThan(30);
-  });
-
-  it('le dessin est un SVG décoratif, sans image ni texte', () => {
-    const html = renderToStaticMarkup(<AvatarCochon cle={AMI.id} />);
-    expect(html).toMatch(/^<svg class="avatar-cochon"[^>]*aria-hidden="true"/);
-    expect(html).not.toContain('<image');
-    expect(html).not.toContain('<text');
+  it('chaque ligne montre l’avatar choisi par le joueur', () => {
+    const lignes = CINQ.map((l, i) => ({ ...l, avatar: AVATARS[i * 10]! }));
+    const html = rendre({ vue: 'classement' }, { classementDepart: { lignes } });
+    for (const l of lignes) expect(html).toContain(`src="/avatars/${l.avatar}.webp"`);
   });
 });
 

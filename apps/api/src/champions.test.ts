@@ -63,6 +63,8 @@ async function deuxJoueurs() {
   return { ...m, zoe, tom, demander, accepter, lire, progresser };
 }
 
+const AVATAR = expect.stringMatching(/^feutrine-/);
+
 describe('/api/champions', () => {
   it('sans session : 401', async () => {
     expect((await appeler(mondeDeTest().app, 'GET', '/api/champions')).statut).toBe(401);
@@ -73,6 +75,7 @@ describe('/api/champions', () => {
     expect(await m.lire()).toEqual([
       {
         pseudo: 'Zoe',
+        avatar: AVATAR,
         moi: true,
         niveaux: {
           farm: 0,
@@ -96,6 +99,7 @@ describe('/api/champions', () => {
     await m.progresser(m.tom, 4, 5, 0);
     const zoe = {
       pseudo: 'Zoe',
+      avatar: AVATAR,
       moi: true,
       niveaux: {
         farm: 8,
@@ -120,6 +124,7 @@ describe('/api/champions', () => {
         zoe,
         {
           pseudo: 'Tom',
+          avatar: AVATAR,
           moi: false,
           niveaux: {
             farm: 3,

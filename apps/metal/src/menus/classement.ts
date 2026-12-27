@@ -1,6 +1,7 @@
 import { NIVEAUX_METAL } from '@foliii/protocol';
-import type { DifficulteMetal, LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
+import type { Avatar, DifficulteMetal, LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
 import { t } from '@foliii/langues';
+import { imageAvatar } from '@foliii/navigateur';
 import { mondeDe, MONDES, NIVEAUX, type Heros } from '../regles';
 import { DIFFICULTES_NOMS, htmlPiments, image, LIEUX, NOMS, nombre } from './index';
 
@@ -13,6 +14,7 @@ const SORTIS = NIVEAUX_METAL.filter((n) => n in NIVEAUX);
 export interface Rang {
   rang: number;
   pseudo: string;
+  avatar: Avatar;
   moi: boolean;
   heros: Heros;
   score: number;
@@ -25,7 +27,7 @@ export interface Rang {
  * montre pas un zéro à un enfant.
  */
 export function classer(lignes: readonly LigneClassementMetal[], onglet: Onglet): Rang[] {
-  const joueurs = lignes.flatMap(({ pseudo, moi, records }) => {
+  const joueurs = lignes.flatMap(({ pseudo, avatar, moi, records }) => {
     const niveaux = onglet === 'total' ? SORTIS : [onglet];
     const siens = niveaux.flatMap((n) => records[n] ?? []);
     // Au total, la tête du héros qui a fait le plus gros score.
@@ -35,6 +37,7 @@ export function classer(lignes: readonly LigneClassementMetal[], onglet: Onglet)
       ? [
           {
             pseudo,
+            avatar,
             moi,
             heros: meilleur.heros,
             score,
@@ -114,6 +117,7 @@ export function remplirClassement(
       tete.alt = NOMS[r.heros];
       li.append(
         texte('rang', String(r.rang)),
+        imageAvatar(r.avatar, 'avatar'),
         tete,
         texte('pseudo', r.pseudo),
         piments(r.difficulte),

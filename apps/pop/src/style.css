@@ -1131,11 +1131,14 @@ h1 {
 #marches li:nth-child(3) {
   grid-column: 3;
 }
-#marches .tete {
+#marches .avatar {
   order: -1;
-  width: 78%;
-  margin-bottom: -9%;
+  width: 66%;
+  margin-bottom: -5%;
   z-index: 1;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #marches .rang {
   display: grid;
@@ -1192,8 +1195,11 @@ h1 {
   border: 3px solid #fff;
   border-radius: 18px;
 }
-#suite .tete {
+#suite .avatar {
   width: 44px;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #suite .pseudo {
   flex: 1;
@@ -1253,7 +1259,7 @@ h1 {
   #marches li:nth-child(3) .rang {
     height: 34px;
   }
-  #marches .tete {
+  #marches .avatar {
     width: 52px;
     margin-bottom: -4px;
   }

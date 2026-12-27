@@ -4,7 +4,6 @@ import {
   EnregistrerGuardSchema,
   GUARD_MAX_OCTETS,
   ProgressionGuardSchema,
-  PseudoSchema,
   fusionnerGuard,
   pointsGuard,
   type EtatGuard,
@@ -12,6 +11,7 @@ import {
 } from '@foliii/protocol';
 import { jourDe, lundiDe } from '../classement.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 
 /** Popcorn Guard : la progression et le classement du joueur connecté. */
 export const guard = new Hono<Env>();
@@ -53,14 +53,7 @@ guard.put('/progression', async (c) => {
 guard.get('/classement', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const moi = c.get('joueur');
-  const amis = (await depot.listerAmities(moi.id)).filter(
-    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
-    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
-  );
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const rangs = await depot.rangsGuardDe(joueurs.map((j) => j.id));
   const lundi = lundiDe(jourDe(maintenant()));
   const lignes: LigneClassementGuard[] = joueurs.map(({ id, ...joueur }) => {

@@ -30,6 +30,7 @@ import {
 } from '@foliii/protocol';
 import { jourDe, retenirClassement } from '../classement.ts';
 import { pseudoAutorise } from '../codes.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 import { prevenir } from '../notifications.ts';
 import { validerFerme } from '../validerFerme.ts';
@@ -145,6 +146,7 @@ amis.get('/', async (c) => {
         return {
           id: l.autreId,
           pseudo: l.autrePseudo,
+          avatar: l.autreAvatar,
           niveau: Math.max(1, Math.floor(s?.niveau ?? 1)),
           carnet: Math.max(0, Math.floor(s?.carnet ?? 0)),
         };
@@ -152,11 +154,11 @@ amis.get('/', async (c) => {
       .sort(parPseudo),
     demandesRecues: lignes
       .filter((l) => l.etat === 'demande' && !l.demandeParMoi)
-      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo }))
+      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, avatar: l.autreAvatar }))
       .sort(parPseudo),
     demandesEnvoyees: lignes
       .filter((l) => l.etat === 'demande' && l.demandeParMoi)
-      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo }))
+      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, avatar: l.autreAvatar }))
       .sort(parPseudo),
   };
   return c.json(reponse, 200);
@@ -435,11 +437,7 @@ amis.get('/:id/ferme', async (c) => {
 amis.get('/classement', async (c) => {
   const { depot } = c.get('deps');
   const moi = c.get('joueur');
-  const lignesAmis = (await depot.listerAmities(moi.id)).filter((l) => l.etat === 'amis');
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...lignesAmis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const scores = await depot.classementDe(joueurs.map((j) => j.id));
   const reponse: Classement = {
     lignes: joueurs
@@ -447,6 +445,7 @@ amis.get('/classement', async (c) => {
         const s = scores.get(j.id);
         return {
           pseudo: j.pseudo,
+          avatar: j.avatar,
           niveau: Math.max(1, Math.floor(s?.niveau ?? 1)),
           xp: Math.max(0, Math.floor(s?.xp ?? 0)),
           carnet: Math.max(0, Math.floor(s?.carnet ?? 0)),

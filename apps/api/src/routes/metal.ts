@@ -6,7 +6,6 @@ import {
   PARTIE_METAL_MAX_OCTETS,
   NiveauMetalSchema,
   PartieMetalSchema,
-  PseudoSchema,
   RECORD_METAL_MAX,
   RecordMetalSchema,
   RevisionSchema,
@@ -18,6 +17,7 @@ import {
   type PartiesMetal,
 } from '@foliii/protocol';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 import type { Depot } from '../depot.ts';
 
 /** Popcorn Metal : les parties du joueur connecté (l'id vient toujours du jeton vérifié). */
@@ -60,14 +60,7 @@ metal.get('/parties', async (c) => {
 metal.get('/classement', async (c) => {
   const { depot } = c.get('deps');
   const moi = c.get('joueur');
-  const amis = (await depot.listerAmities(moi.id)).filter(
-    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
-    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
-  );
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const lignes = await depot.recordsMetalDe(joueurs.map((j) => j.id));
   const reponse: ClassementMetal = {
     lignes: joueurs.map(({ id, ...joueur }) => {

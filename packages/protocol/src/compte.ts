@@ -7,6 +7,7 @@
  * serveur.
  */
 import { z } from 'zod';
+import { AvatarSchema } from './avatars';
 import { FermeSchema } from './ferme';
 
 /* ---------- Limites techniques du protocole (pas des chiffres de jeu) ---------- */
@@ -24,6 +25,8 @@ export const CODES_ERREUR = [
   'pseudoPris',
   'pseudoInvalide',
   'pseudoRefuse',
+  /** Trop d'essais de changement de pseudo aujourd'hui. */
+  'tropDePseudos',
   'codeSecretCourt',
   'codeSecretFacile',
   'invitationInvalide',
@@ -129,6 +132,8 @@ export type Session = z.infer<typeof SessionSchema>;
 export const JoueurSchema = z.object({
   id: z.uuid(),
   pseudo: z.string().min(1),
+  /** Absent d'un compte noté sur l'appareil avant les avatars : `avatarParDefaut`. */
+  avatar: AvatarSchema.optional().catch(undefined),
   admin: z.boolean(),
 });
 export type Joueur = z.infer<typeof JoueurSchema>;
@@ -145,6 +150,7 @@ export const CreerCompteSchema = z.object({
   pseudo: PseudoSchema,
   codeSecret: CodeSecretSchema,
   invitation: InvitationSchema,
+  avatar: AvatarSchema.optional(),
   ferme: z.record(z.string(), z.unknown()).optional(),
 });
 export type CreerCompte = z.infer<typeof CreerCompteSchema>;
@@ -172,6 +178,12 @@ export type RafraichirReponse = z.infer<typeof RafraichirReponseSchema>;
 /** `GET /api/compte/moi`. */
 export const MoiSchema = z.object({ joueur: JoueurSchema });
 export type Moi = z.infer<typeof MoiSchema>;
+
+/** `PUT /api/compte/avatar` → `MoiSchema`. */
+export const ChangerAvatarSchema = z.strictObject({ avatar: AvatarSchema });
+
+/** `PUT /api/compte/pseudo` → `MoiSchema`. C'est aussi avec lui qu'on entre ensuite. */
+export const ChangerPseudoSchema = z.strictObject({ pseudo: PseudoSchema });
 
 /* ---------- Ferme sur le serveur ---------- */
 

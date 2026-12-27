@@ -51,7 +51,7 @@
 }
 #classement li {
   display: grid;
-  grid-template-columns: 2.4em 34px 1fr auto auto;
+  grid-template-columns: 2.4em 34px 34px 1fr auto auto;
   align-items: center;
   gap: 12px;
   padding: 5px 12px;
@@ -66,6 +66,13 @@
 #classement img {
   height: 30px;
   image-rendering: pixelated;
+}
+#classement .avatar {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--noir);
+  border-radius: 50%;
+  image-rendering: auto;
 }
 #classement .rang {
   text-align: right;

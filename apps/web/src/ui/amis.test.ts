@@ -244,6 +244,7 @@ describe('drapeau et classement', () => {
   it('trie par niveau (puis XP) ou par pages du carnet', () => {
     const l = (pseudo: string, niveau: number, xp: number, carnet: number): LigneClassement => ({
       pseudo,
+      avatar: 'feutrine-popcorn',
       niveau,
       xp,
       carnet,

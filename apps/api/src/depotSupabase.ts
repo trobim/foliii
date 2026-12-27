@@ -4,9 +4,11 @@ import {
   DIFFICULTES_METAL,
   EMPLACEMENTS_METAL,
   AccesJeuSchema,
+  AvatarSchema,
   HumeurSchema,
   JeuANiveauxSchema,
   StatistiquesSchema,
+  avatarParDefaut,
   type Lettre,
 } from '@foliii/protocol';
 import type {
@@ -106,15 +108,25 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     return [...new Uint8Array(sig)].map((o) => o.toString(16).padStart(2, '0')).join('');
   }
 
-  async function pseudosDe(ids: string[]): Promise<Map<string, string>> {
+  async function joueursDe(ids: string[]): Promise<Map<string, JoueurLigne>> {
     if (ids.length === 0) return new Map();
-    const { data, error } = await db.from('joueurs').select('id, pseudo').in('id', ids);
-    if (error) echec('pseudos', error);
-    return new Map((data ?? []).map((j) => [j.id as string, j.pseudo as string]));
+    const { data, error } = await db.from('joueurs').select('*').in('id', ids);
+    if (error) echec('joueurs', error);
+    return new Map((data ?? []).map((j) => [j.id as string, joueur(j)]));
+  }
+  async function pseudosDe(ids: string[]): Promise<Map<string, string>> {
+    return new Map([...(await joueursDe(ids))].map(([id, j]) => [id, j.pseudo]));
   }
 
-  const joueur = (j: { id: string; pseudo: string; admin: boolean } | null): JoueurLigne | null =>
-    j ? { id: j.id, pseudo: j.pseudo, admin: j.admin } : null;
+  const joueur = (j: Record<string, unknown>): JoueurLigne => {
+    const id = j.id as string;
+    return {
+      id,
+      pseudo: j.pseudo as string,
+      avatar: AvatarSchema.safeParse(j.avatar).data ?? avatarParDefaut(id),
+      admin: j.admin === true,
+    };
+  };
 
   return {
     async joueurParId(id) {
@@ -125,11 +137,10 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         .eq('id', id)
         .maybeSingle();
       if (error) echec('joueur', error);
-      const j = joueur(data);
-      if (!j || !data) return null;
+      if (!data) return null;
       const depuis = data.sessions_depuis as string | null;
       return {
-        ...j,
+        ...joueur(data),
         sessionsDepuis: depuis ? Date.parse(depuis) : null,
         pause: data.pause === true,
       };
@@ -138,11 +149,11 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async joueurParCle(pseudoCle) {
       const { data, error } = await db
         .from('joueurs')
-        .select('id, pseudo, admin')
+        .select('*')
         .eq('pseudo_cle', pseudoCle)
         .maybeSingle();
       if (error) echec('joueur', error);
-      return joueur(data);
+      return data ? joueur(data) : null;
     },
 
     async utiliserInvitation(codeHash) {
@@ -169,6 +180,26 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error?.code === '23505') return 'pseudoPris';
       if (error) echec('créer joueur', error);
       return { admin: data === true };
+    },
+
+    async choisirAvatar(joueurId, avatar) {
+      const { error } = await db.from('joueurs').update({ avatar }).eq('id', joueurId);
+      if (error) echec('avatar', error);
+    },
+
+    async changerPseudo(joueurId, pseudo, pseudoCle, jour, max) {
+      const { data, error } = await db.rpc('changer_pseudo', {
+        p_joueur: joueurId,
+        p_pseudo: pseudo,
+        p_pseudo_cle: pseudoCle,
+        p_jour: jour,
+        p_max: max,
+      });
+      if (error) echec('changer pseudo', error);
+      const permis = ['ok', 'pseudoPris', 'tropDePseudos', 'joueurInconnu'] as const;
+      const r = permis.find((x) => x === data);
+      if (!r) throw new Error('base : changer pseudo (réponse inattendue)');
+      return r;
     },
 
     async lireFerme(joueurId) {
@@ -770,9 +801,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return joueurs.map((j): JoueurVuLigne => {
         const vu = vus.get(j.id as string);
         return {
-          id: j.id as string,
-          pseudo: j.pseudo as string,
-          admin: j.admin === true,
+          ...joueur(j),
           creeLe: iso(j.cree_le as string),
           testeur: j.testeur === true,
           pause: j.pause === true,
@@ -1089,10 +1118,11 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       const lignes = data ?? [];
       const autre = (l: { joueur_a: string; joueur_b: string }) =>
         l.joueur_a === joueurId ? l.joueur_b : l.joueur_a;
-      const pseudos = await pseudosDe(lignes.map(autre));
+      const joueurs = await joueursDe(lignes.map(autre));
       return lignes.map((l): AmitieLigne => ({
         autreId: autre(l),
-        autrePseudo: pseudos.get(autre(l)) ?? '?',
+        autrePseudo: joueurs.get(autre(l))?.pseudo ?? '?',
+        autreAvatar: joueurs.get(autre(l))?.avatar ?? avatarParDefaut(autre(l)),
         etat: l.etat === 'amis' ? 'amis' : 'demande',
         demandeParMoi: l.demandeur === joueurId,
       }));

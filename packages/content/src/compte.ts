@@ -17,6 +17,8 @@ export const COMPTE = {
     max: 16,
     /** Lettres (accents compris), chiffres et tiret. */
     motif: /^[\p{L}0-9-]{3,16}$/u,
+    /** Changer de pseudo : essais par jour, ratés compris. */
+    essaisParJour: 5,
   },
   codeSecret: { min: 6 },
   avis: { maxCaracteres: 300, parJour: 5 },
@@ -175,6 +177,38 @@ export const TEXTES_COMPTE = traduire({
     /** Sous le bouton Créer : la ferme de l'appareil n'est jamais perdue. */
     rienPerdu: 'Ta ferme actuelle part avec toi dans le compte. Rien n’est perdu !',
   },
+  /** Le profil (page des jeux) : choisir son avatar, changer de pseudo. */
+  profil: {
+    titre: 'Profil',
+    retour: 'Retour',
+    /** Nom accessible du bouton qui montre les avatars. */
+    choisir: 'Choisir ton avatar',
+    changerPseudo: 'Changer de pseudo',
+    /** Les onglets, un style d'avatars chacun. */
+    styles: { feutrine: 'Feutrine', dessin: 'Dessin', peinture: 'Peinture' },
+    personnages: {
+      popcorn: 'Popcorn',
+      chocolat: 'Chocolat',
+      flamme: 'Foulard flamme',
+      bonnet: 'Bonnet d’hiver',
+      astronaute: 'Astronaute',
+      pirate: 'Pirate',
+      magie: 'Chapeau magique',
+      rock: 'Star du rock',
+      casque: 'Casque audio',
+      ninja: 'Ninja',
+      reine: 'Couronne',
+      lunettes: 'Lunettes d’aviateur',
+      jungle: 'Chapeau de feuilles',
+      chef: 'Toque de chef',
+      meche: 'Longue mèche',
+      cactus: 'Cactus',
+    },
+    /** Sous le nouveau pseudo : ce qui change, ce qui reste. */
+    aide: 'Tu entreras avec ce pseudo. Tes amis et tes jeux te suivent.',
+    ok: 'OK',
+    reseau: 'Pas de réseau. Réessaie un peu plus tard !',
+  },
   /** Pastille de sauvegarde (Réglages), un mot ou deux. */
   sauvegarde: {
     /** Nom accessible de la pastille (role="status"). */
@@ -222,6 +256,7 @@ export const TEXTES_COMPTE = traduire({
     pseudoPris: 'Ce pseudo est déjà pris. Invente-en un autre !',
     pseudoInvalide: 'Ce pseudo ne passe pas : 3 à 16 lettres, chiffres ou tirets.',
     pseudoRefuse: 'Ce pseudo n’est pas possible. Invente-en un autre !',
+    tropDePseudos: 'Assez de pseudos pour aujourd’hui ! Reviens demain.',
     codeSecretCourt: 'Code secret trop court : 6 caractères au moins.',
     codeSecretFacile: 'Ce code secret se devine trop vite. Mélange lettres et chiffres !',
     codesDifferents: 'Les deux codes secrets ne sont pas pareils.',

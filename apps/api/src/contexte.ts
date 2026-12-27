@@ -70,7 +70,8 @@ export const exigerJoueur: MiddlewareHandler<Env> = async (c, suite) => {
   }
   // En pause : rien ne se lit ni ne s'écrit ; les jeux gardent tout sur l'appareil.
   if (joueur.pause) return erreur(c, 'enPause', 403);
-  c.set('joueur', { id: joueur.id, pseudo: joueur.pseudo, admin: joueur.admin });
+  const { id, pseudo, avatar, admin } = joueur;
+  c.set('joueur', { id, pseudo, avatar, admin });
   await suite();
 };
 

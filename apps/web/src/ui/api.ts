@@ -28,6 +28,7 @@ import {
   OkSchema,
   RafraichirReponseSchema,
   type AccesJeu,
+  type Avatar,
   type AccesJeux,
   type Accueil,
   type AmisDuJoueur,
@@ -230,6 +231,10 @@ export function creerApi(options: OptionsApi) {
       appel({ methode: 'POST', chemin: '/compte/entrer', corps }, EntrerReponseSchema),
     moi: (): Promise<Reponse<Moi>> =>
       appel({ methode: 'GET', chemin: '/compte/moi', auth: true }, MoiSchema),
+    choisirAvatar: (avatar: Avatar): Promise<Reponse<Moi>> =>
+      appel({ methode: 'PUT', chemin: '/compte/avatar', corps: { avatar }, auth: true }, MoiSchema),
+    changerPseudo: (pseudo: string): Promise<Reponse<Moi>> =>
+      appel({ methode: 'PUT', chemin: '/compte/pseudo', corps: { pseudo }, auth: true }, MoiSchema),
     lireFerme: (): Promise<Reponse<FermeServeur>> =>
       appel({ methode: 'GET', chemin: '/ferme', auth: true }, FermeServeurSchema),
     enregistrerFerme: (

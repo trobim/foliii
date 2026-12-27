@@ -447,11 +447,11 @@ header :is(button, a) {
   --boite: clamp(30px, calc(var(--h) * 0.065), 70px);
   order: 3;
 }
-#podium .tete {
-  width: 82%;
-  height: calc(var(--h) * 0.14);
-  object-fit: contain;
-  object-position: 50% 100%;
+#podium .avatar {
+  width: min(66%, calc(var(--h) * 0.14));
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #podium .pseudo,
 #podium .total {
@@ -528,10 +528,11 @@ header :is(button, a) {
   background: var(--creme);
   border-radius: 18px;
 }
-#suite .tete {
-  width: 48px;
-  height: 46px;
-  object-fit: contain;
+#suite .avatar {
+  width: 44px;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #astuce {
   max-width: 100%;
