@@ -536,5 +536,6 @@
   "Bien trouvé !": "Çözdün!",
   "{pseudo} a trouvé !": "{pseudo} çözdü!",
   "{pseudo} n’a pas trouvé !": "{pseudo} çözemedi!",
-  "En faire un": "Ben de hazırlayayım"
+  "En faire un": "Ben de hazırlayayım",
+  "Réponds d’abord, puis envoie le tien.": "Önce cevap ver, sonra seninkini gönder."
 }

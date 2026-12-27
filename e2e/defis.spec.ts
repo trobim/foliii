@@ -224,9 +224,10 @@ test('Défis : dans Popcorn Machine, résoudre celui d’un ami', async ({ page 
   await expect(page.getByRole('heading', { name: 'Bien trouvé !' })).toBeVisible();
   await page.screenshot({ path: 'test-results/defis-machine-fin.png', animations: 'disabled' });
   expect(recu).toMatchObject([{ corps: { numero: 4, resultat: CASSE_TETE } }]);
-  // La revanche : à son tour d'en inventer un.
+  // La revanche : à son tour d'en inventer un, sans l'ampoule de la partie d'avant.
   await bouton(page, 'En faire un').click();
   await expect(bouton(page, 'Envoyer : Mila')).toBeVisible();
+  await expect(page.locator('#solution')).toBeHidden();
   await page.locator('#retour').click();
   await expect(page.locator('#carte')).toBeVisible();
 });

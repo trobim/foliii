@@ -536,5 +536,6 @@
   "Bien trouvé !": "You solved it!",
   "{pseudo} a trouvé !": "{pseudo} solved it!",
   "{pseudo} n’a pas trouvé !": "{pseudo} didn’t solve it!",
-  "En faire un": "Make one back"
+  "En faire un": "Make one back",
+  "Réponds d’abord, puis envoie le tien.": "Answer first, then send yours."
 }

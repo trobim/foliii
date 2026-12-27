@@ -28,6 +28,9 @@ const RANGEES: readonly (readonly string[])[] = [
   ['/', 'p', 'R', 'B'],
 ];
 const TIROIR = RANGEES.flat();
+/** Couché, la largeur gardée pour la flèche à gauche, et pour « Envoyer » à droite. */
+const FLECHE = 78;
+const BOUTON = 178;
 /** Ce qu'un toucher fait tourner. */
 const TOURNE: Readonly<Record<string, string>> = {
   '>': 'v',
@@ -114,9 +117,10 @@ export class Atelier {
     const pas = (this.pas = Math.min((h - 40) / long, 84));
     const large = pas * RANGEES.length + 14;
     const c = (this.c = Math.floor(
-      Math.min((h - 28) / (hauteur + 0.1), (l - large - 360) / largeur, 110),
+      Math.min((h - 28) / (hauteur + 0.1), (l - large - 22 - FLECHE - BOUTON) / largeur, 110),
     ));
-    const x = (l - largeur * c - 22 - large) / 2;
+    const tout = largeur * c + 22 + large;
+    const x = Math.max(FLECHE, Math.min((l - tout) / 2, l - BOUTON - tout));
     this.coin = { x, y: (h - hauteur * c) / 2 + 4 };
     const haut = pas * long + 14;
     this.bac = { x: x + largeur * c + 22, y: (h - haut) / 2, l: large, h: haut };
@@ -146,6 +150,10 @@ export class Atelier {
       envoyer: { x: l / 2, y: sous + (h - sous) / 2 },
       mot: { x: l / 2, y: 14, l: Math.min(l - 164, 400) },
     };
+  }
+  /** La place libre à gauche du plateau. */
+  get gauche(): number {
+    return this.coin.x;
   }
   /** Où sont le plateau et le tiroir, pour les parcours de test. */
   get reperes(): string {

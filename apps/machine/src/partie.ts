@@ -181,6 +181,10 @@ export class Partie {
       largeurMot: Math.min(l - 164, 400),
     };
   }
+  /** La place libre à gauche du plateau. */
+  get gauche(): number {
+    return this.coin.x;
+  }
   /** Où sont le plateau et le tiroir, pour les parcours de test. */
   get reperes(): string {
     const places = this.plateau.tiroir.map((_, i) => this.place(i));

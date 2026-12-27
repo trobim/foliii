@@ -42,6 +42,8 @@ export const TEXTES_DEFIS = traduire({
   compte: 'Entre dans ton compte sur la page des jeux pour défier tes amis.',
   panne: 'Pas d’Internet. Tes défis t’attendent.',
   panneEnvoi: 'Pas d’Internet. Ton score est gardé ici : réessaie.',
+  /** Il m'a défié pendant que je jouais. */
+  dAbord: 'Réponds d’abord, puis envoie le tien.',
   tropTard: 'Ce défi est fini',
   tropTardTexte: 'Personne ne perd. Lances-en un autre !',
   /** Nom accessible du point vert, et des deux scores pendant la partie. */

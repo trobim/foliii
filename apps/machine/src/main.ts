@@ -102,6 +102,8 @@ let partie: Partie | null = null;
 let niveau = 0;
 /** Le casse-tête qu'on est en train d'inventer. Jamais en même temps qu'une partie. */
 let atelier: Atelier | null = null;
+/** La solution se joue toute seule : le plateau n'écoute plus. */
+let demo = false;
 /** Le défi en cours : un casse-tête à inventer, ou celui d'un ami à résoudre. */
 let defi: PartieDefi<'machine'> | null = null;
 const compte = new Compte(stockage, (...a) => fetch(...a));
@@ -221,6 +223,14 @@ const dire = (texte: string): void => {
   if (mot.textContent !== texte) mot.textContent = texte;
 };
 function placer(): void {
+  poserEcran();
+  // Couché, le titre d'un défi tient entre la flèche et le plateau, ou s'efface.
+  const place = defi && innerWidth > innerHeight ? (ecran()?.gauche ?? 0) - 92 : null;
+  const titre = $('#numero');
+  titre.hidden = place !== null && place < 64;
+  titre.style.width = place === null ? '' : `${Math.min(place, 150)}px`;
+}
+function poserEcran(): void {
   if (atelier) {
     const { envoyer: e, mot: m } = atelier.mesurer();
     Object.assign(envoyer.style, { left: `${e.x}px`, top: `${e.y}px` });
@@ -302,6 +312,8 @@ function montrerJeu(n: number, titre: string): void {
   $('#numero').textContent = titre;
   $('#jeu').dataset.monde = mondeDe(n).nom;
   envoyer.hidden = true;
+  demo = false;
+  montrerIndices();
   dire('');
 }
 function ouvrirNiveau(n: number): void {
@@ -337,7 +349,7 @@ function ouvrirNiveau(n: number): void {
   } else if (nouveau && lesFinis() < n) decouvrir(nouveau);
 }
 function actionner(): void {
-  if (!partie || partie.reussi) return;
+  if (!partie || partie.reussi || demo) return;
   if (partie.lance) return partie.revenir();
   dire('');
   partie.lancer();
@@ -382,6 +394,8 @@ $('#retour').addEventListener('click', (e) => {
 });
 window.addEventListener('popstate', () => {
   if (fenetre.open) fenetre.close();
+  // Ce qui attendait une réponse dans cette fenêtre n'a plus à s'y montrer.
+  fenetre.replaceChildren();
   montrerCarte();
 });
 if (history.state?.niveau) history.replaceState(null, '');
@@ -404,9 +418,12 @@ let arreterDemo: (() => void) | null = null;
 /** Ce que font les boutons d'une fenêtre de défi, et Échap ou la flèche. */
 let boutons: readonly BoutonDefi[] = [];
 let quitter: (() => void) | null = null;
+/** La partie derrière la fenêtre est finie : la croix mène à la carte. */
+let versCarte = false;
 function ouvrir(html: string, croix = true): void {
   boutons = [];
   quitter = null;
+  versCarte = false;
   fenetre.innerHTML = `${croix ? `<button class="rond" type="button" data-fait="fermer" aria-label="${MOTS.fermer}">${CROIX}</button>` : ''}${html}`;
   montrerVolumes(fenetre, sons.volumes);
   if (!fenetre.open) fenetre.showModal();
@@ -466,9 +483,10 @@ fenetre.addEventListener('click', (e) => {
   // D'une fenêtre à l'autre, on ne ferme pas : seul le contenu change.
   if (fait === 'classement') return voirClassement();
   if (fait === 'menu') return ouvrirMenu();
+  if (fait === 'fermer' && versCarte) return quitterDefi();
   if (fait === 'defis') return defis.voir(null, ouvrirMenu);
   fenetre.close();
-  if (fait === 'vider') ecran()?.vider();
+  if (fait === 'vider' && !demo) ecran()?.vider();
   if (fait === 'carte') history.back();
   if (fait === 'suivant') ouvrirNiveau(niveau + 1);
 });
@@ -512,12 +530,13 @@ function ouvrirDefi(
   );
   boutons = retour ? [...lesBoutons, { mot: MOTS.retour, fait: retour }] : lesBoutons;
   quitter = retour ?? null;
+  versCarte = croix && ecran() !== null;
   fenetre.querySelector<HTMLElement>('.boutons .fort')?.focus();
 }
 /** Depuis un défi, on revient à la carte par l'historique, comme avec la flèche. */
 function quitterDefi(): void {
-  if (ecran()) return history.back();
   fenetre.close();
+  if (ecran()) return history.back();
   montrerCarte();
 }
 const defis = new Defis('machine', stockage, (...a) => fetch(...a), {
@@ -606,7 +625,8 @@ function resoudre(d: PartieDefi<'machine'>, invente: CasseTete): void {
 /** Il donne sa langue au chat : la réponse part d'abord, puis la solution se joue sous ses yeux. */
 function montrerSolution(d: PartieDefi<'machine'>, invente: CasseTete): void {
   defis.finir(d, null, async () => {
-    if (!partie) return new Promise(() => undefined);
+    // Il est parti pendant l'attente : le point est compté, on ne le dérange plus.
+    if (defi !== d) return new Promise(() => undefined);
     fenetre.close();
     const { plateau, pieces } = demonter(invente);
     await new Promise<void>((fait) => {
@@ -618,6 +638,8 @@ function montrerSolution(d: PartieDefi<'machine'>, invente: CasseTete): void {
       placer();
       celle.installer(pieces);
       actionner();
+      demo = true;
+      bouton.classList.remove('pret');
       dire(MOTS.voila);
     });
   });

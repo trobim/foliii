@@ -248,29 +248,32 @@ export class Defis<J extends JeuDefi> {
   ): Promise<void> {
     const { ami, niveau, contre } = partie;
     this.hote.ouvrir(`<h2>${T.titre}</h2><p role="status">${T.attente}</p>`, [], () => undefined);
+    const ici = this.hote.fenetre.querySelector('h2');
     const d = contre
       ? await this.demander(ami.id, '/reponse', { numero: contre.numero, resultat })
       : await this.demander(ami.id, '', { niveau, resultat });
-    void this.lister();
+    const amis = this.lister();
+    // Le jeu a changé d'écran pendant l'attente : on ne dérange plus.
+    const parti = !ici?.isConnected;
+    if (d !== null && d !== 'conflit') await avant?.();
+    if (parti) return;
     if (d === null)
       this.panne(
         () => void this.envoyer(partie, resultat, avant),
         this.autres?.panneEnvoi ?? T.panneEnvoi,
         () => this.hote.carte(),
       );
-    else if (d === 'conflit') this.tropTard();
-    else {
-      await avant?.();
-      if (contre) {
-        this.resultat(d, true);
-        return;
-      }
+    else if (d === 'conflit') {
+      const sien = !contre && (await amis)?.some((a) => a.id === ami.id && a.etat === 'moi');
+      if (sien) this.dAbord(ami);
+      else this.tropTard();
+    } else if (contre) this.resultat(d, true);
+    else
       this.hote.ouvrir(
         `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2><p>${remplir(T.partiTexte, { pseudo: ami.pseudo })}</p>`,
         [{ mot: T.ok, gros: true, fait: () => this.hote.carte() }],
         () => this.hote.carte(),
       );
-    }
   }
 
   /** `releve` : c'est moi qui viens de répondre ; sinon, l'ami a répondu au mien. */
@@ -310,6 +313,14 @@ export class Defis<J extends JeuDefi> {
     );
   }
 
+  /** Il m'a défié pendant que je préparais le mien : le sien passe avant. */
+  private dAbord({ pseudo }: PartieDefi<J>['ami']): void {
+    this.hote.ouvrir(
+      `<h2>${remplir(T.banniere, { pseudo })}</h2><p>${T.dAbord}</p>`,
+      [{ mot: T.ok, gros: true, fait: () => this.voir(null, () => this.hote.carte()) }],
+      () => this.hote.carte(),
+    );
+  }
   private tropTard(): void {
     this.hote.ouvrir(
       `<h2>${T.tropTard}</h2><p>${T.tropTardTexte}</p>`,

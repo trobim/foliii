@@ -630,7 +630,6 @@ dialog .avant {
 }
 @media (orientation: landscape) {
   #jeu.defi #numero {
-    width: 116px;
     font-size: 22px;
     line-height: 1.1;
     overflow-wrap: anywhere;
