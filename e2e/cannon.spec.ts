@@ -261,7 +261,8 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   // Il regarde d'abord le tir de Zoe : la lumière est sur elle, et les obus attendent.
   await expect(aLui(tom.page)).toHaveText('Zoe vise…');
   await expect(tom.page.locator('#obus')).toBeHidden();
-  await expect(tom.page.locator('#a-moi.visible')).toHaveText('À toi !', { timeout: 20_000 });
+  // La banderole ne reste qu'un instant ; son texte, lui, reste écrit.
+  await expect(tom.page.locator('#a-moi')).toHaveText('À toi !', { timeout: 20_000 });
   await expect(tom.page.locator('#nom-moi')).toHaveText('À toi !');
   await expect(tom.page.locator('#jeu')).toHaveAttribute('data-joue', 'moi');
   await expect(aLui(tom.page)).toBeHidden();

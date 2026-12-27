@@ -48,4 +48,4 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 
 ## Qui est qui, et à qui de jouer (27 décembre 2026)
 
-Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour, et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.
+Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour (sauf au tout premier d'un niveau, où « Niveau 12 » s'affiche), et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.
