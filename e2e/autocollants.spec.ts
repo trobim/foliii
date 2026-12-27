@@ -116,3 +116,26 @@ test('Nouvel autocollant : à la ferme, un bébé déjà accueilli', async ({ pa
   await expect(page.locator('#nouvel-autocollant')).toBeVisible({ timeout: 20_000 });
   await rangerAutocollants(page, 'farm-1');
 });
+
+test('L’album ne cache ni Popcorn ni Chocolat, debout comme couché', async ({ page }) => {
+  await connecter(page, () => []);
+  await page.goto('/');
+  for (const [width, height] of [
+    [393, 851],
+    [851, 393],
+    [820, 1180],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const album = (await bouton(page, 'Autocollants').boundingBox())!;
+    expect(album.x + album.width).toBeLessThanOrEqual(width);
+    for (const nom of ['popcorn', 'chocolat']) {
+      const c = (await page.locator(`.cochon-${nom}`).boundingBox())!;
+      const separes =
+        album.y + album.height <= c.y + 2 ||
+        album.x >= c.x + c.width ||
+        album.x + album.width <= c.x;
+      expect(separes, `${nom} en ${width} × ${height}`).toBe(true);
+    }
+  }
+});

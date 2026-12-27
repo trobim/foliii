@@ -508,8 +508,12 @@
  * Tout en bas de la page, en grand. Peu de vide au-dessus : leur tête dépasse déjà quand on arrive,
  * quitte à ce qu'un saut cache un instant le bas d'une carte.
  */
-.prairie {
+.prairie,
+.prairie-derriere {
   --cochon: min(46vw, 310px, 52dvh);
+}
+
+.prairie {
   flex: none;
   width: 100%;
   max-width: min(760px, 150dvh);
