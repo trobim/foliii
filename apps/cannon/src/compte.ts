@@ -29,19 +29,25 @@ export interface TirEnRoute {
 /** La toute première version, avant les comptes. */
 const CLE_ANCIENNE = 'popcorn-cannon.progression';
 
-export const versCompte = (p: Progression): ProgressionCannon => ({
-  version: 1,
-  etoiles: Array.from({ length: p.niveau - 1 }, (_, i) => p.etoiles[i + 1] ?? 1),
-  gagnees: p.pieces + depenseDe(p.ameliorations),
-  ameliorations: p.ameliorations,
-  equipe: p.equipe,
-  cadeau: p.cadeau,
-});
+/** Relu par le schéma : toujours les mêmes champs, dans le même ordre, donc facile à comparer. */
+export const versCompte = (p: Progression): ProgressionCannon =>
+  ProgressionCannonSchema.parse({
+    version: 1,
+    etoiles: Array.from({ length: p.niveau - 1 }, (_, i) => p.etoiles[i + 1] ?? 1),
+    gagnees: p.pieces + depenseDe(p),
+    ameliorations: p.ameliorations,
+    style: p.style,
+    styles: p.styles,
+    equipe: p.equipe,
+    cadeau: p.cadeau,
+  } satisfies ProgressionCannon);
 export const depuisCompte = (s: ProgressionCannon): Progression => ({
   niveau: s.etoiles.length + 1,
   etoiles: Object.fromEntries(s.etoiles.map((e, i) => [i + 1, e])),
-  pieces: Math.max(0, s.gagnees - depenseDe(s.ameliorations)),
+  pieces: Math.max(0, s.gagnees - depenseDe(s)),
   ameliorations: s.ameliorations,
+  style: s.style,
+  styles: s.styles,
   equipe: s.equipe,
   cadeau: s.cadeau,
 });
@@ -57,7 +63,7 @@ function lire(texte: string | null): ProgressionCannon | null {
 function lireAncienne(texte: string | null): ProgressionCannon | null {
   try {
     const p = JSON.parse(texte ?? 'null') as Progression | null;
-    return p ? (ProgressionCannonSchema.safeParse(versCompte(p)).data ?? null) : null;
+    return p ? versCompte({ ...DEBUT, ...p }) : null;
   } catch {
     return null;
   }

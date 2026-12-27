@@ -19,7 +19,13 @@ type Fenetre = Window & {
   popcornCannon: {
     robot: boolean;
     passer(dt: number): void;
-    partie: { phase: string; tirs: [number, number]; gagnant: number | null };
+    partie: {
+      phase: string;
+      tirs: [number, number];
+      gagnant: number | null;
+      boucliers: [number, number];
+      renforts: [unknown[], unknown[]];
+    };
   };
 };
 const phase = (page: Page) =>
@@ -38,7 +44,7 @@ test('Popcorn Cannon : la carte, la base, viser et tirer, la pause @fumee', asyn
   await expect(bouton(page, 'Niveau 2')).toBeDisabled();
   await page.screenshot({ path: 'test-results/cannon-carte.png' });
   await bouton(page, 'Ma base').click();
-  await expect(page.locator('.achat')).toHaveCount(4);
+  await expect(page.locator('.achat')).toHaveCount(6);
   await page.screenshot({ path: 'test-results/cannon-base.png' });
 
   await page.goto('/cannon/?niveau=1');
@@ -68,6 +74,43 @@ test('Popcorn Cannon : un combat va jusqu’à la cloche', async ({ page }) => {
     for (let i = 0; i < 9000 && scene.partie.phase !== 'fini'; i++) scene.passer(1 / 30);
   });
   await expect(page.locator('.gain')).toBeVisible({ timeout: 20_000 });
+});
+
+test('Popcorn Cannon : la boutique, rayon par rayon', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.goto('/cannon/?tout');
+  await bouton(page, 'Ma base').click();
+  const pieces = page.locator('#base .bourse');
+  await expect(pieces).toHaveText('20000');
+  // Le premier toucher explique, le deuxième achète.
+  await bouton(page, 'Bouclier').click();
+  await expect(page.locator('#pouvoir')).toContainText('Il arrête le premier tir');
+  await expect(pieces).toHaveText('20000');
+  await bouton(page, 'Bouclier').click();
+  await expect(pieces).toHaveText('19700');
+  await bouton(page, 'Canons').first().click();
+  await bouton(page, 'Canons').last().click();
+  await bouton(page, 'Canons').last().click();
+  await expect(pieces).toHaveText('19300');
+  await bouton(page, 'Obus').click();
+  await expect(page.locator('.achat')).toHaveCount(7);
+  await bouton(page, 'Équipe').click();
+  await page.getByRole('button', { name: /^Mimou/ }).click();
+  await expect(page.locator('.copain.choisi')).toHaveCount(2);
+  await bouton(page, 'Style').click();
+  await bouton(page, 'Toit numéro 2').click();
+  await expect(pieces).toHaveText('19300');
+  await bouton(page, 'Drapeau numéro 4').click();
+  await bouton(page, 'Drapeau numéro 4').click();
+  await expect(pieces).toHaveText('19000');
+  await page.screenshot({ path: 'test-results/cannon-style.png' });
+  // Le combat montre les deux canons et le bouclier.
+  await page.locator('#base').getByRole('button', { name: 'Jouer' }).click();
+  const partie = await page.evaluate(() => {
+    const { boucliers, renforts } = (window as unknown as Fenetre).popcornCannon.partie;
+    return { boucliers, canons: renforts[0].length + 1 };
+  });
+  expect(partie).toEqual({ boucliers: [1, 1], canons: 2 });
 });
 
 test('Popcorn Cannon : tout vient du compte, le cadeau, et le classement des copains', async ({

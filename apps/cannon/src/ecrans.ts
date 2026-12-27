@@ -1,20 +1,44 @@
 import { icone } from '@foliii/navigateur';
 import { adresse, type Images, type NomImage } from './images';
+import { COULEURS, dessinerDrapeau, habillerBloc, teinter } from './jeu/chateau';
 import {
   AMELIORATIONS,
   BLOC,
+  HABILLAGES,
   Hasard,
   HEROS,
+  OBUS_DES,
   PAR_MONDE,
+  PRIX_STYLES,
+  RAYONS,
+  SOL,
+  SORTES,
   construire,
   creerNiveau,
+  hauteurDe,
   places,
   prixDe,
+  prixStyle,
   type Amelioration,
+  type Habillage,
   type Heros,
   type Progression,
+  type Sorte,
+  type Style,
 } from './regles';
-import { ACHATS, EQUIPE, MOTS } from './textes';
+import {
+  ACHATS,
+  BOUTIQUE,
+  EFFETS,
+  ENTRAINEMENT,
+  EQUIPE,
+  HABILLAGES_DITS,
+  MOTS,
+  OBUS_DITS,
+  RAYONS_DITS,
+  type Carton,
+  type Rayon,
+} from './textes';
 
 const ICI = 0.42;
 /** Chaque image de la carte porte deux mondes. */
@@ -83,13 +107,19 @@ export function recentrer(ou: HTMLElement): void {
   if (ici && terre) ou.scrollLeft = terre.offsetLeft + ici.offsetLeft - ou.clientWidth * ICI;
 }
 
-/** La base telle qu'elle sera au prochain combat, avec son équipe. */
-export function dessinerBase(toile: HTMLCanvasElement, img: Images, p: Progression): void {
+/** La base telle qu'elle sera au prochain combat, avec son équipe. `style` : à l'essai. */
+export function dessinerBase(
+  toile: HTMLCanvasElement,
+  img: Images,
+  p: Progression,
+  style: Style = p.style,
+): void {
   const plan = creerNiveau(p.niveau, p.ameliorations).bases[0];
   let id = 0;
-  const { blocs, canon } = construire(0, plan, new Hasard(p.niveau * 9176 + 41), () => id++);
+  const { blocs, canons } = construire(0, plan, new Hasard(p.niveau * 9176 + 41), () => id++);
+  const cave = Math.min(2, plan.cave ?? 0);
   const l = plan.colonnes + 1.6;
-  const h = plan.hauteur + 3.6;
+  const h = hauteurDe(plan, 0) + cave + 2.6;
   // Les grands dessins des blocs font 112 pixels.
   const t = 56;
   toile.width = Math.round(l * t);
@@ -97,77 +127,188 @@ export function dessinerBase(toile: HTMLCanvasElement, img: Images, p: Progressi
   const ctx = toile.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
   const x0 = Math.min(...blocs.map((b) => b.x));
-  const sol = Math.max(...blocs.map((b) => b.y)) + BLOC;
   const X0 = (x: number): number => ((x - x0) / BLOC + 0.3) * t;
-  const Y0 = (y: number): number => toile.height - ((sol - y) / BLOC) * t;
+  const Y0 = (y: number): number => toile.height - (cave + (SOL - y) / BLOC) * t;
+  if (cave) {
+    const droite = X0(x0 + plan.colonnes * BLOC) + 0.3 * t;
+    ctx.fillStyle = '#7a4e2c';
+    ctx.beginPath();
+    ctx.roundRect(0, Y0(SOL), droite, cave * t, [0, 0, 14, 14]);
+    ctx.fill();
+    ctx.fillStyle = '#6fb53a';
+    ctx.fillRect(0, Y0(SOL) - 4, droite, 9);
+  }
   const noms = { toit: 'toit-bleu' } as Record<string, string>;
-  for (const b of blocs)
-    ctx.drawImage(
-      img(`blocs/grand-${noms[b.matiere] ?? b.matiere}` as NomImage),
-      X0(b.x),
-      Y0(b.y),
-      t,
-      t,
-    );
+  for (const b of blocs) {
+    const im = img(`blocs/grand-${noms[b.matiere] ?? b.matiere}` as NomImage);
+    ctx.drawImage(habillerBloc(im, b.matiere, style), X0(b.x), Y0(b.y), t, t);
+    if (b.matiere === 'toit')
+      dessinerDrapeau(ctx, X0(b.x) + t / 2, Y0(b.y) + 6, style.drapeau, 2.5);
+  }
   const { amis } = places(plan);
   p.equipe.forEach((q, i) => {
     const im = img(`heros/grand-${q}-joie`);
     const g = (t * 1.75) / im.height;
-    const x = X0(x0 + (amis[i % 2]! + 0.5) * BLOC);
+    const colonne = amis[i % 2]!;
+    const x = X0(x0 + (colonne + 0.5) * BLOC);
     ctx.drawImage(
       im,
       x - (im.width * g) / 2,
-      Y0(canon.y) - im.height * g + 3,
+      Y0(SOL - hauteurDe(plan, colonne) * BLOC) - im.height * g + 3,
       im.width * g,
       im.height * g,
     );
   });
-  const tube = img(`canons/tube-${Math.min(2, Math.ceil(p.ameliorations.canon / 2)) + 1}`);
+  const n = Math.min(2, Math.ceil(p.ameliorations.canon / 2)) + 1;
+  const tube = teinter(img(`canons/tube-${n}`), COULEURS.canon[style.canon] ?? null);
   const g = (t * 1.9) / tube.width;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.translate(X0(canon.x), Y0(canon.y) - t * 0.62);
-  ctx.rotate(-0.55);
-  ctx.drawImage(
-    tube,
-    -tube.width * g * 0.36,
-    (-tube.height * g) / 2,
-    tube.width * g,
-    tube.height * g,
-  );
-  ctx.restore();
-  const roue = (r: number, c: string): void => {
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.arc(X0(canon.x), Y0(canon.y) - t * 0.3, r * t, 0, 7);
-    ctx.fill();
-  };
-  roue(0.32, '#34201e');
-  roue(0.25, '#c98a4b');
-  roue(0.09, '#ffd23f');
+  for (const canon of canons) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(X0(canon.x), Y0(canon.y) - t * 0.62);
+    ctx.rotate(-0.55);
+    ctx.drawImage(
+      tube,
+      -tube.width * g * 0.36,
+      (-tube.height * g) / 2,
+      tube.width * g,
+      tube.height * g,
+    );
+    ctx.restore();
+    const roue = (r: number, c: string): void => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(X0(canon.x), Y0(canon.y) - t * 0.3, r * t, 0, 7);
+      ctx.fill();
+    };
+    roue(0.32, '#34201e');
+    roue(0.25, '#c98a4b');
+    roue(0.09, '#ffd23f');
+  }
 }
 
-export function dessinerAchats(ou: HTMLElement, p: Progression): void {
-  ou.innerHTML = (Object.keys(AMELIORATIONS) as Amelioration[])
-    .map((q) => {
-      const prix = prixDe(p.ameliorations, q);
-      const niveau = p.ameliorations[q];
-      const points = Array.from(
-        { length: AMELIORATIONS[q].max },
-        (_, i) => `<i class="${i < niveau ? 'fait' : ''}"></i>`,
-      ).join('');
-      const cher = prix !== null && prix > p.pieces;
-      return `<button type="button" class="achat${cher ? ' cher' : ''}" data-achat="${q}" ${prix === null || cher ? 'disabled' : ''}>
-        <img src="${adresse(ACHATS[q].image)}" alt="" />
-        <span class="nom">${ACHATS[q].titre}<span class="points">${points}</span></span>
-        <span class="prix">${prix === null ? icone('coche') : `${piece}${prix}`}</span>
-      </button>`;
-    })
+// --- La boutique ----------------------------------------------------------------------------------
+
+/** Ce que le joueur regarde : un premier toucher explique, le suivant achète. */
+export type Regard = { quoi: Amelioration } | { habillage: Habillage; n: number } | null;
+
+export function dessinerRayons(ou: HTMLElement, ici: Rayon): void {
+  ou.innerHTML = (Object.keys(RAYONS_DITS) as Rayon[])
+    .map(
+      (r) => `<button type="button" data-rayon="${r}" aria-pressed="${r === ici}"
+        aria-label="${RAYONS_DITS[r].titre}"><img src="${adresse(RAYONS_DITS[r].image)}" alt="" /></button>`,
+    )
     .join('');
 }
-export function dessinerEquipe(ou: HTMLElement, equipe: readonly Heros[]): void {
-  ou.innerHTML = HEROS.map(
-    (q) => `<button type="button" class="ami" data-ami="${q}" aria-pressed="${equipe.includes(q)}"
-      aria-label="${EQUIPE[q].titre}. ${EQUIPE[q].texte}"><img src="${adresse(EQUIPE[q].image)}" alt="" />${equipe.includes(q) ? icone('coche') : ''}</button>`,
-  ).join('');
+const prixEcrit = (prix: number | null): string =>
+  `<span class="prix">${prix === null ? icone('coche') : `${piece}${prix}`}</span>`;
+/** Des cases quand il y a une fin, un numéro sinon. */
+function avancee(p: Progression, q: Amelioration): string {
+  // Le premier canon est offert.
+  const plus = q === 'canons' ? 1 : 0;
+  const max = AMELIORATIONS[q].max + plus;
+  const n = p.ameliorations[q] + plus;
+  if (max > 9) return `<span class="rang">${MOTS.niveau(n + 1)}</span>`;
+  return `<span class="points">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'fait' : ''}"></i>`).join('')}</span>`;
+}
+const vu = (r: Regard, q: Amelioration): boolean => r !== null && 'quoi' in r && r.quoi === q;
+
+function tuile(
+  p: Progression,
+  q: Amelioration,
+  regard: Regard,
+  carton: Carton,
+  nom: boolean,
+): string {
+  const prix = prixDe(p.ameliorations, q);
+  const etat = prix === null ? ' fini' : prix > p.pieces ? ' cher' : '';
+  return `<button type="button" class="achat${etat}" data-achat="${q}" aria-pressed="${vu(regard, q)}" aria-label="${carton.titre}">
+    <img src="${adresse(carton.image)}" alt="" />
+    <span class="nom">${nom ? carton.titre : ''}${avancee(p, q)}</span>${prixEcrit(prix)}
+  </button>`;
+}
+function amis(p: Progression, regard: Regard): string {
+  return HEROS.map((q) => {
+    const prix = prixDe(p.ameliorations, q);
+    const { titre, image, texte } = EQUIPE[q];
+    const choisi = p.equipe.includes(q);
+    return `<div class="copain${choisi ? ' choisi' : ''}">
+      <button type="button" class="ami" data-ami="${q}" aria-pressed="${choisi}" aria-label="${titre}. ${texte}"><img src="${adresse(image)}" alt="" />${choisi ? icone('coche') : ''}</button>
+      ${avancee(p, q)}
+      <button type="button" class="achat${prix === null ? ' fini' : prix > p.pieces ? ' cher' : ''}" data-achat="${q}" aria-pressed="${vu(regard, q)}" aria-label="${BOUTIQUE.entrainer(titre)}">${prixEcrit(prix)}</button>
+    </div>`;
+  }).join('');
+}
+/** Un échantillon de chaque couleur, dessiné comme dans le jeu. */
+function echantillon(c: HTMLCanvasElement, img: Images, h: Habillage, n: number): void {
+  const ctx = c.getContext('2d')!;
+  if (h === 'drapeau') {
+    [c.width, c.height] = [20, 22];
+    dessinerDrapeau(ctx, 3, 20, n);
+    return;
+  }
+  const im =
+    h === 'toit'
+      ? teinter(img('blocs/grand-toit-bleu'), COULEURS.toit[n] ?? null)
+      : h === 'murs'
+        ? teinter(img('blocs/grand-pierre'), COULEURS.murs[n] ?? null, true)
+        : teinter(img('canons/grand-tube'), COULEURS.canon[n] ?? null);
+  [c.width, c.height] = [im.width, im.height];
+  ctx.drawImage(im, 0, 0);
+}
+function styles(p: Progression, regard: Regard): string {
+  return HABILLAGES.map((h) => {
+    const choix = PRIX_STYLES.map((_, n) => {
+      const prix = prixStyle(p, h, n);
+      const porte = p.style[h] === n;
+      const essaye = regard !== null && 'n' in regard && regard.habillage === h && regard.n === n;
+      return `<button type="button" class="habit${porte ? ' porte' : ''}${prix > p.pieces ? ' cher' : ''}" data-habit="${h}" data-n="${n}" aria-pressed="${porte || essaye}" aria-label="${BOUTIQUE.choix(HABILLAGES_DITS[h], n + 1)}"><canvas></canvas>${porte ? icone('coche') : prix ? prixEcrit(prix) : ''}</button>`;
+    }).join('');
+    return `<div class="habits"><span>${HABILLAGES_DITS[h]}</span>${choix}</div>`;
+  }).join('');
+}
+export function dessinerAchats(
+  ou: HTMLElement,
+  img: Images,
+  p: Progression,
+  rayon: Rayon,
+  regard: Regard,
+): void {
+  ou.className = rayon;
+  if (rayon === 'equipe') ou.innerHTML = amis(p, regard);
+  else if (rayon === 'style') {
+    ou.innerHTML = styles(p, regard);
+    for (const b of ou.querySelectorAll<HTMLElement>('[data-habit]'))
+      echantillon(
+        b.querySelector('canvas')!,
+        img,
+        b.dataset.habit as Habillage,
+        Number(b.dataset.n),
+      );
+  } else if (rayon === 'obus')
+    ou.innerHTML = SORTES.filter((s) => OBUS_DES[s] <= Math.max(1, p.niveau))
+      .map((s) => tuile(p, s, regard, OBUS_DITS[s], false))
+      .join('');
+  else ou.innerHTML = RAYONS[rayon].map((q) => tuile(p, q, regard, ACHATS[q], true)).join('');
+}
+/** La phrase sous la boutique : ce que fait ce qu'on regarde, et s'il se paie. */
+export function expliquerRayon(p: Progression, rayon: Rayon, regard: Regard): string {
+  const suite = (prix: number | null): string =>
+    !prix ? '' : ` <i>${prix > p.pieces ? BOUTIQUE.cher : BOUTIQUE.encore}</i>`;
+  if (rayon === 'style')
+    return regard && 'n' in regard && prixStyle(p, regard.habillage, regard.n)
+      ? `<b>${HABILLAGES_DITS[regard.habillage]}</b>${suite(prixStyle(p, regard.habillage, regard.n))}`
+      : BOUTIQUE.style;
+  if (!regard || !('quoi' in regard)) {
+    const ami = rayon === 'equipe' ? p.equipe[p.equipe.length - 1] : undefined;
+    return ami ? `<b>${EQUIPE[ami].titre}</b> ${EQUIPE[ami].texte}` : BOUTIQUE.touche;
+  }
+  const { quoi } = regard;
+  const [titre, texte] =
+    quoi in ENTRAINEMENT
+      ? [EQUIPE[quoi as Heros].titre, ENTRAINEMENT[quoi as Heros]]
+      : quoi in EFFETS
+        ? [OBUS_DITS[quoi as Sorte].titre, EFFETS[quoi as Sorte]]
+        : [ACHATS[quoi as keyof typeof ACHATS].titre, ACHATS[quoi as keyof typeof ACHATS].texte];
+  return `<b>${titre}</b> ${texte}${suite(prixDe(p.ameliorations, quoi))}`;
 }

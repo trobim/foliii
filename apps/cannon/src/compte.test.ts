@@ -3,7 +3,7 @@ import type { Stockage } from '@foliii/navigateur/compte';
 import { fusionnerCannon, type ProgressionCannon } from '@foliii/protocol';
 import { cadeauOuvert } from './cadeau';
 import { Compte, depuisCompte, versCompte } from './compte';
-import { DEBUT, acheter, noter, type Progression } from './regles';
+import { DEBUT, acheter, habiller, noter, type Progression } from './regles';
 
 const memoire = (depart: Record<string, string> = {}): Stockage => {
   const m = new Map(Object.entries(depart));
@@ -51,6 +51,26 @@ describe('la sauvegarde', () => {
     const p = avancee();
     expect(p.ameliorations.murs).toBe(1);
     expect(depuisCompte(versCompte(p))).toEqual(p);
+  });
+  it('garde aussi les nouveaux achats et l’habillage', () => {
+    let p: Progression = { ...avancee(), niveau: 60, pieces: 0 };
+    for (let n = 4; n < 60; n++) [p] = noter(p, n, 3);
+    for (const q of ['bouclier', 'cave', 'canons', 'grappe', 'mimou'] as const) p = acheter(p, q);
+    p = habiller(habiller(p, 'toit', 4), 'drapeau', 2);
+    expect(depuisCompte(versCompte(p))).toEqual(p);
+    const deux = depuisCompte(fusionnerCannon(versCompte(p), versCompte(avancee())));
+    expect(deux.ameliorations).toEqual(p.ameliorations);
+    expect(deux.styles).toEqual(['toit-4']);
+  });
+  it('une sauvegarde d’avant la grande boutique garde ses quatre améliorations', () => {
+    const ancienne = { ...versCompte(avancee()), style: undefined, styles: undefined };
+    const s = memoire({
+      'popcorn-cannon.sauvegarde.appareil': JSON.stringify({
+        ...ancienne,
+        ameliorations: { murs: 1, taille: 0, canon: 0, munitions: 0 },
+      }),
+    });
+    expect(new Compte(s, jamais).progression).toEqual(avancee());
   });
   it('se retrouve à la prochaine ouverture', () => {
     const s = memoire();

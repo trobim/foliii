@@ -4,19 +4,20 @@ import {
   ClassementCannonSchema,
   CreerCompteReponseSchema,
   EtatCannonSchema,
+  ProgressionCannonSchema,
   type ProgressionCannon,
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 
 const JOUR = 24 * 60 * 60 * 1000;
-const progression = (...etoiles: number[]): ProgressionCannon => ({
-  version: 1,
-  etoiles,
-  gagnees: 100 * etoiles.length,
-  ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
-  equipe: ['popcorn'],
-  cadeau: 0,
-});
+const progression = (...etoiles: number[]): ProgressionCannon =>
+  ProgressionCannonSchema.parse({
+    version: 1,
+    etoiles,
+    gagnees: 100 * etoiles.length,
+    ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
+    equipe: ['popcorn'],
+  });
 
 /** Samedi 12 décembre 2026, 16 h à Zurich. */
 async function deuxJoueurs() {
