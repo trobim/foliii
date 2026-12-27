@@ -18,6 +18,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with: { version: 3.7.0 } # version figée : « latest » interroge l’API GitHub et tombait sur sa limite (sauvegarde du 19/12 ratée)
+      # La base test est partagée par toutes les branches : une migration appliquée par une autre PR
+      # n'est pas dans ce dossier, et la CLI refuserait tout. On lui laisse un fichier vide à sa place.
+      - name: Migrations des autres branches (base test)
+        if: env.DB_URL != '' && github.event_name != 'push'
+        run: |
+          APPLIQUEES=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -AtF ' ' -c "select version, name from supabase_migrations.schema_migrations")
+          while read -r VERSION NOM; do
+            [[ "$VERSION" =~ ^[0-9]+$ && "$NOM" =~ ^[A-Za-z0-9_-]*$ ]] || continue
+            ICI=$(find supabase/migrations -name "${VERSION}_*.sql" -printf '%f\n')
+            if [ -z "$ICI" ]; then
+              echo "::notice::$VERSION ($NOM) vient d'une autre branche."
+              echo "-- Appliquée par une autre branche." > "supabase/migrations/${VERSION}_autre.sql"
+            elif [ "$ICI" != "${VERSION}_${NOM}.sql" ]; then
+              echo "::error::Deux migrations ont le numéro $VERSION : $ICI ici, $NOM sur la base test. Donne un autre numéro à celle-ci, elle ne serait pas appliquée."
+              exit 1
+            fi
+          done <<< "$APPLIQUEES"
       - name: Appliquer les migrations
         if: env.DB_URL != ''
         run: supabase db push --db-url "$DB_URL" --include-all --yes
