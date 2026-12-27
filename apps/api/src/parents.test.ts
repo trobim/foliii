@@ -1,3 +1,4 @@
+import { joursAvant } from './classement.ts';
 import { describe, expect, it } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import {
@@ -131,6 +132,18 @@ describe('limites', () => {
       { ...limites, weekend: -5 },
     ])
       expect((await m.parents(jeton, 'PUT', '/limites', mauvais)).statut).toBe(400);
+  });
+
+  it('« aujourd’hui » est celui des parents, à un jour près', async () => {
+    const m = await monde();
+    const jeton = await m.creerLien();
+    const donner = async (jour: string) => {
+      const r = await m.parents(jeton, 'POST', '/plus', { minutes: 15, jour });
+      return PageParentsSchema.parse(r.corps).regles.plus?.jour;
+    };
+    for (const n of [1, 0, -1]) expect(await donner(joursAvant(JOUR, n))).toBe(joursAvant(JOUR, n));
+    expect(await donner(joursAvant(JOUR, 2))).toBe(JOUR);
+    expect(await donner(joursAvant(JOUR, -9))).toBe(JOUR);
   });
 
   it('l’enfant demande, les parents répondent', async () => {

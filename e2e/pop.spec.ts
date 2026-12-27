@@ -190,6 +190,10 @@ async function connecter(page: Page, etat: Record<string, unknown>) {
   await page.route('**/api/defis/**', (route) =>
     route.fulfill({ json: { joueur: { pseudo: 'Zoe', avatar: '' }, amis: [] } }),
   );
+  // Le temps de jeu, sans limite des parents (`e2e/parents.spec.ts` les vérifie).
+  await page.route('**/api/temps', (route) =>
+    route.fulfill({ json: { maintenant: Date.now(), ailleurs: 0, regles: null } }),
+  );
   // La fenêtre « Du nouveau ! » est déjà vue (`e2e/tricycle.spec.ts` la vérifie).
   await page.addInitScript(() => localStorage.setItem('foliii.nouveautes-vues.v1.pop', 'defis'));
   await page.addInitScript(() =>
