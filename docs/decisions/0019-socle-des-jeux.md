@@ -19,7 +19,7 @@ Un nouveau jeu n'a plus besoin de migration : sa progression va dans `jeux_joueu
 
 ## La fenêtre, le menu, la pause et le classement
 
-`Fenetre` (`packages/navigateur/src/fenetre.ts`) tient la fenêtre d'un jeu : ouvrir, fermer, croix, flèche, Échap, téléphone debout, volumes, et le contenu commun du menu et de la pause (modèle de `0011-menus-et-navigation.md`). Le jeu donne ses mots, ses boutons et son style. `ClassementAmis` (`ecranClassement.ts`) dessine l'écran du classement entre amis. Guard, Steam et Cannon s'en servent ; Tricycle a déjà le classement.
+`Fenetre` (`packages/navigateur/src/fenetre.ts`) tient la fenêtre d'un jeu : ouvrir, fermer, croix, flèche, Échap, téléphone debout, volumes, et le contenu commun du menu et de la pause (modèle de `0011-menus-et-navigation.md`). Le jeu donne ses mots, ses boutons et son style. `ClassementAmis` (`ecranClassement.ts`) dessine l'écran du classement entre amis. Guard, Steam et Cannon s'en servent ; Tricycle et Machine ont déjà le classement. La fenêtre de Machine reste à part : elle est construite autrement, la refaire n'apporterait rien aux joueurs.
 
 Deux petits défauts disparaissent au passage : le toucher qui ouvre une fenêtre ne peut plus appuyer sur un de ses boutons (déjà vrai dans Steam), et deux Échap de suite ne laissent plus le jeu figé (déjà vrai dans Cannon).
 
