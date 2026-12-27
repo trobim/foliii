@@ -1,3 +1,4 @@
+import './zodSansJit';
 import type { JeuId } from '@foliii/content/jeux';
 import type { Dictionnaire } from '@foliii/langues';
 import { ouvrirEnLangue } from '@foliii/langues/page';

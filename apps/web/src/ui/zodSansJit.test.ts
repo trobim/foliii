@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 describe('Zod sans compilation à la volée (CSP sans unsafe-eval)', () => {
   it('ne crée jamais de fonction avec `new Function` en relisant une ferme', async () => {
     vi.resetModules();
-    await import('./zodSansJit');
+    await import('@foliii/navigateur/zodSansJit');
     const espion = vi.spyOn(globalThis, 'Function');
     const { FermeSchema } = await import('@foliii/protocol');
     const { creerFerme } = await import('@foliii/game-core');
