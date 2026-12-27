@@ -334,5 +334,14 @@
   "Aucune invitation pour l’instant.": "No invites yet.",
   "{pseudo} a rejoint Foliii !": "{pseudo} joined Foliii!",
   "Avec ton invitation.": "With your invite.",
-  "Avec ton invitation « {invitation} ».": "With your invite “{invitation}”."
+  "Avec ton invitation « {invitation} ».": "With your invite “{invitation}”.",
+  "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Your invitation works for {n} people, until {date}.",
+  "Pour {n} personnes, jusqu’au {date}.": "For {n} people, until {date}.",
+  "Combien de personnes ?": "How many people?",
+  "Combien de temps ?": "For how long?",
+  "Cadeau de bienvenue": "Welcome gift",
+  "Aucun": "None",
+  "Amis dès le départ": "Friends from the start",
+  "Ils auront déjà quelqu’un avec qui jouer.": "They start with a friend to play with.",
+  "{n} sur {total} sont là": "{n} of {total} joined"
 }

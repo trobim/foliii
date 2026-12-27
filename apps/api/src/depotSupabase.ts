@@ -905,6 +905,9 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         cree_par: inv.creePar,
         admin: false,
         expire_le: inv.expireLe,
+        places: inv.places,
+        pieces: inv.pieces,
+        amis: inv.amis,
       });
       if (error) echec('créer invitation', error);
     },
@@ -912,7 +915,9 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerInvitations() {
       const { data, error } = await db
         .from('invitations')
-        .select('id, apercu, nom, code, utilise_par, reserve_le, utilise_le, expire_le, cree_le')
+        .select(
+          'id, apercu, nom, code, places, parente, utilise_par, reserve_le, utilise_le, expire_le, cree_le',
+        )
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('invitations', error);
@@ -920,11 +925,19 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       const pseudos = await pseudosDe(
         lignes.map((l) => l.utilise_par as string | null).filter((x): x is string => !!x),
       );
-      return lignes.map((l): InvitationLigne => ({
+      const arrives = new Map<number, number>();
+      for (const l of lignes)
+        if (l.parente !== null && l.utilise_le !== null)
+          arrives.set(Number(l.parente), (arrives.get(Number(l.parente)) ?? 0) + 1);
+      // Une place réservée le temps de créer un compte n'est pas encore quelqu'un.
+      const vues = lignes.filter((l) => l.parente === null || l.utilise_le !== null);
+      return vues.map((l): InvitationLigne => ({
         id: Number(l.id),
         apercu: l.apercu as string,
         nom: l.nom as string,
         code: l.code as string | null,
+        places: l.places as number,
+        arrives: arrives.get(Number(l.id)) ?? 0,
         utiliseePar: l.utilise_par ? (pseudos.get(l.utilise_par as string) ?? null) : null,
         reserveLe: isoOuNull(l.reserve_le as string | null),
         utiliseLe: isoOuNull(l.utilise_le as string | null),
@@ -939,14 +952,21 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data === true;
     },
 
-    async auteurInvitation(id) {
+    async lireInvitation(id) {
       const { data, error } = await db
         .from('invitations')
-        .select('cree_par, nom')
+        .select('cree_par, nom, pieces, amis')
         .eq('id', id)
         .maybeSingle();
-      if (error) echec('auteur invitation', error);
-      return data && { joueurId: data.cree_par as string | null, nom: data.nom as string };
+      if (error) echec('lire invitation', error);
+      return (
+        data && {
+          creePar: data.cree_par as string | null,
+          nom: data.nom as string,
+          pieces: data.pieces as number | null,
+          amis: data.amis as string[],
+        }
+      );
     },
 
     async listerAvis() {

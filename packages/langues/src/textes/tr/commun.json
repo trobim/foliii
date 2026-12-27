@@ -334,5 +334,14 @@
   "Aucune invitation pour l’instant.": "Henüz davet yok.",
   "{pseudo} a rejoint Foliii !": "{pseudo} Foliii’ye katıldı!",
   "Avec ton invitation.": "Senin davetinle.",
-  "Avec ton invitation « {invitation} ».": "“{invitation}” davetinle."
+  "Avec ton invitation « {invitation} ».": "“{invitation}” davetinle.",
+  "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Davetiniz {n} kişi için, {date} tarihine kadar geçerli.",
+  "Pour {n} personnes, jusqu’au {date}.": "{n} kişi için, {date} tarihine kadar.",
+  "Combien de personnes ?": "Kaç kişi?",
+  "Combien de temps ?": "Ne kadar süre?",
+  "Cadeau de bienvenue": "Hoş geldin hediyesi",
+  "Aucun": "Yok",
+  "Amis dès le départ": "Baştan arkadaşlar",
+  "Ils auront déjà quelqu’un avec qui jouer.": "Oynayacak bir arkadaşları hazır olur.",
+  "{n} sur {total} sont là": "{total} kişiden {n} kişi katıldı"
 }

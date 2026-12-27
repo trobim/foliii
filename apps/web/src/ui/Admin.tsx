@@ -645,6 +645,8 @@ export function Admin({ api, onFermer }: Props) {
             {ecran === 'nouvelleInvitation' && (
               <NouvelleInvitation
                 api={api}
+                joueurs={joueurs}
+                pret={joueurs !== null || panneJoueurs !== null}
                 onCreee={(i) => {
                   setInvitation(i);
                   // Réponse lente : l'admin est peut-être parti ailleurs, la liste la lui montrera.

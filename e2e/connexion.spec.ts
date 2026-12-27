@@ -535,6 +535,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   const reglages: string[] = [];
   const dans = (jours: number) => new Date(Date.now() + jours * 864e5).toISOString();
   const invitation = { etat: 'libre', creeLe: dans(-4), expireLe: dans(26) };
+  let demandee: unknown = null;
   let invitations: { id: number }[] = [
     { ...invitation, id: 1, apercu: 'AAAA', nom: 'Copain du judo', code: 'AAAA-BBBB-CCCC' },
     // Créée avant qu'on garde les codes : elle ne se renvoie pas.
@@ -594,9 +595,10 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
         return r.fulfill({ json: { ok: true } });
       }
       if (methode === 'GET') return r.fulfill({ json: { invitations } });
-      const { nom } = r.request().postDataJSON();
+      demandee = r.request().postDataJSON();
+      const { nom, places } = demandee as { nom: string; places: number };
       const code = 'FOLIII-AB12-CD34-EF56';
-      invitations = [{ ...invitation, id: 9, apercu: 'FOLI', nom, code }, ...invitations];
+      invitations = [{ ...invitation, id: 9, apercu: 'FOLI', nom, code, places }, ...invitations];
       return r.fulfill({ status: 201, json: { code, expireLe: dans(30) } });
     }
     if (methode === 'PUT' || methode === 'DELETE' || chemin.includes('/sauvegardes/')) {
@@ -759,7 +761,14 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await liste.getByRole('button', { name: 'Nouvelle invitation' }).click();
   await outils.getByRole('textbox', { name: 'Pour qui ?' }).fill('Cousines');
   await page.screenshot({ path: 'test-results/admin-invitation-nouvelle.png' });
+  await outils.getByRole('group', { name: 'Combien de personnes ?' }).getByText('5').click();
+  await outils.getByRole('button', { name: '7 jours' }).click();
+  await outils.getByRole('button', { name: '100 pièces' }).click();
+  await outils.getByRole('button', { name: 'Lina', exact: true }).click();
+  await page.screenshot({ path: 'test-results/admin-invitation-choix.png' });
   await outils.getByRole('button', { name: 'Créer' }).click();
+  await expect(outils.getByTestId('admin-code-nouveau')).toContainText('Pour 5 personnes');
+  expect(demandee).toEqual({ nom: 'Cousines', places: 5, jours: 7, pieces: 100, amis: [LINA] });
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
   // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
   await expect(outils.getByRole('img', { name: 'Code à scanner' })).toBeVisible();
@@ -773,6 +782,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
 
   await outils.getByRole('button', { name: 'Retour' }).click();
   await expect(liste).toContainText('Cousines');
+  await expect(liste).toContainText('0 sur 5 sont là');
 
   // Les avis.
   await outils.getByRole('button', { name: 'Retour' }).click();

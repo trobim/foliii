@@ -11,10 +11,10 @@ import {
   type Moi,
   type RafraichirReponse,
 } from '@foliii/protocol';
+import { accueillir } from '../accueillir.ts';
 import { emailTechnique } from '../auth.ts';
 import { codeSecretFacile, empreinte, pseudoAutorise } from '../codes.ts';
 import { LIMITES, adresseIp, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
-import { prevenirArrivee } from '../notifications.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /** Champ refusé par CreerCompteSchema → code d'erreur montré à l'enfant (par priorité). */
@@ -109,7 +109,7 @@ compte.post('/creer', async (c) => {
     return erreur(c, 'pseudoPris', 409);
   }
 
-  await prevenirArrivee(deps, reservee.id, { id, pseudo });
+  await accueillir(deps, reservee.id, { id, pseudo });
 
   const session = await auth.seConnecter(email, codeSecret);
   if (!session) return erreur(c, 'interne', 500);
