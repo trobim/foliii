@@ -27,6 +27,8 @@ export const COMPTE = {
   /** Ce que l'admin choisit pour une invitation : jours, personnes, pièces offertes. */
   invitationDurees: [7, 30, 90],
   invitationPlaces: [1, 2, 5, 10],
+  /** Le lien d'un groupe, sans rien choisir (l'une d'invitationPlaces). */
+  invitationPlacesGroupe: 10,
   invitationPieces: [100, 300],
   /** Amis dès le départ, au plus. */
   invitationAmisMax: 10,

@@ -133,6 +133,34 @@ export interface Depot {
   /** Relie deux joueurs sans demande (l'admin seulement). Déjà amis : `amis`. */
   lierAmis(a: string, b: string, maxAmis: number): Promise<'amis' | 'joueurInconnu' | 'tropDAmis'>;
 
+  /* ---------- Groupes, numéro d'ami (migration 20261227220000_groupes_amis.sql) ---------- */
+
+  listerGroupes(): Promise<GroupeLigne[]>;
+  /** Les groupes de ce joueur, avec l'id de tous leurs membres. */
+  groupesDe(joueurId: string): Promise<{ id: number; nom: string; membres: string[] }[]>;
+  /** Crée le groupe (`id` null) ou le change ; tous ses membres deviennent amis. false : plus là. */
+  reglerGroupe(groupe: ReglageGroupe, maxMembres: number, maxAmis: number): Promise<boolean>;
+  /** Efface le groupe et ses liens ouverts ; les amis restent amis. */
+  effacerGroupe(id: number): Promise<boolean>;
+  rejoindreGroupe(
+    groupe: number,
+    joueurId: string,
+    maxMembres: number,
+    maxAmis: number,
+  ): Promise<'ok' | 'inconnu' | 'plein'>;
+  /** Le numéro que ce joueur dit à un ami ; le même tant qu'il marche encore. */
+  creerNumeroAmi(joueurId: string, minutes: number): Promise<{ numero: string; expireLe: string }>;
+  /** `moi` tape le numéro de quelqu'un : amis tout de suite. Compte dans les recherches du jour. */
+  ajouterParNumero(
+    moi: string,
+    numero: string,
+    jour: string,
+    maxAmis: number,
+    maxRecherchesJour: number,
+  ): Promise<{ statut: ResultatNumero; ami: string | null }>;
+  /** Des amis de ses amis (jamais à travers un admin), avec le pseudo d'amis communs. */
+  suggererAmis(joueurId: string, max: number): Promise<SuggestionLigne[]>;
+
   /* ---------- Revenir en arrière, pause (migration 20261226170000_sauvegardes.sql) ---------- */
 
   /** false si le joueur n'existe pas. */
@@ -465,6 +493,24 @@ export type ResultatDemande =
   | 'tropDAmis'
   | 'tropDeDemandes';
 
+export type ResultatNumero = Exclude<ResultatDemande, 'demande' | 'dejaDemande'>;
+
+export type SuggestionLigne = { id: string; pseudo: string; avatar: Avatar; par: string[] };
+
+export type GroupeLigne = {
+  id: number;
+  nom: string;
+  membres: { id: string; pseudo: string; avatar: Avatar }[];
+};
+
+export type ReglageGroupe = {
+  id: number | null;
+  nom: string;
+  auteur: string;
+  ajouter: string[];
+  retirer: string[];
+};
+
 /** Valeurs retenues (décimales) ; `majLe` en ms. */
 export type ClassementLigne = { xp: number; carnet: number; niveau: number; majLe: number };
 
@@ -555,6 +601,7 @@ export type NouvelleInvitation = {
   places: number;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
 };
 
 export type InvitationServie = {
@@ -562,6 +609,7 @@ export type InvitationServie = {
   nom: string;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
 };
 
 /** Dates en ISO 8601 avec fuseau. */
@@ -573,6 +621,7 @@ export type InvitationLigne = {
   places: number;
   /** Comptes créés avec une invitation à plusieurs. Chacun a aussi sa propre ligne. */
   arrives: number;
+  groupe: number | null;
   /** Pseudo du joueur qui l'a utilisée. */
   utiliseePar: string | null;
   reserveLe: string | null;

@@ -4,6 +4,7 @@ import {
   ANCRES_NOTIFICATIONS,
   JEUX,
   TEXTES,
+  TEXTES_AMIS_PORTAIL,
   TEXTES_CHAMPIONS,
   TEXTES_LETTRES,
   TEXTES_NOTIFICATIONS,
@@ -13,7 +14,7 @@ import {
 } from '@foliii/content';
 import { deuxPoints } from '@foliii/langues';
 import { Admin, type ApiAdmin } from '../Admin';
-import { BulleAvis, Trophee } from '../DessinsCourrier';
+import { BulleAvis, DeuxAmis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
@@ -38,6 +39,7 @@ import steamCarre from '../images/jeu-steam-carre.webp';
 import steamLarge from '../images/jeu-steam-large.webp';
 import tricycleCarre from '../images/jeu-tricycle-carre.webp';
 import tricycleLarge from '../images/jeu-tricycle-large.webp';
+import { Amis } from './Amis';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
@@ -50,6 +52,7 @@ import { noterNouveauteVue, nouveautesVues } from './niveaux';
 import { ProposerNotifications, ReglerNotifications } from './Notifications';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
+import { useListeAmis, type ApiAmisPortail } from './useListeAmis';
 import { useAccueil } from './useAccueil';
 import { useAvisNeufs } from './useAvisNeufs';
 import { useHorsLigne } from './useHorsLigne';
@@ -164,6 +167,7 @@ interface Props {
     | 'envoyerAvis'
   > &
     ApiAdmin &
+    ApiAmisPortail &
     ApiLettres &
     ApiNotifications;
   stockage: Stockage;
@@ -176,7 +180,7 @@ interface Props {
 
 /**
  * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
- * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
+ * et des icônes : le cadeau s'il attend, les messages, les champions, les amis, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnecter }: Props) {
@@ -197,6 +201,11 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     flushSync(() => setMessages(false));
     bulle.current?.focus();
   };
+  /** Les amis : un seul endroit pour tous les jeux (choix de Fabio, 27 décembre 2026). */
+  const [amis, setAmis] = useState(false);
+  const { liste: listeAmis, relire: relireAmis } = useListeAmis(api, joueur?.id ?? null);
+  const demandes = listeAmis?.demandesRecues.length ?? 0;
+  const boutonAmis = useRef<HTMLButtonElement>(null);
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState(false);
   const estAdmin = joueur?.admin === true;
@@ -236,6 +245,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
       course ||
       compteOuvert ||
       messages ||
+      amis ||
       admin ||
       enPause ||
       depart ||
@@ -246,13 +256,14 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     notifications.dejaPropose();
     setAccueilli(true);
   };
-  const { messages: versMessages, champions: versChampions } = ANCRES_NOTIFICATIONS;
-  useAncre([versMessages, versChampions], joueur !== null, (ancre) => {
+  const { messages: versMessages, champions: versChampions, amis: versAmis } = ANCRES_NOTIFICATIONS;
+  useAncre([versMessages, versChampions, versAmis], joueur !== null, (ancre) => {
     setCompteOuvert(false);
     setReglesNotifications(false);
     setProfil(false);
     setAdmin(false);
     setMessages(ancre === versMessages);
+    setAmis(ancre === versAmis);
     setCourse(ancre === versChampions);
   });
   const partir = () => {
@@ -288,6 +299,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           course ||
           compteOuvert ||
           messages ||
+          amis ||
           admin ||
           enPause ||
           reglesNotifications ||
@@ -333,6 +345,26 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                 onClick={() => setCourse(true)}
               >
                 <Trophee classe="portail-trophee" />
+              </button>
+              <button
+                ref={boutonAmis}
+                type="button"
+                className="bouton rond portail-messages"
+                aria-label={
+                  demandes > 0
+                    ? remplir(TEXTES_AMIS_PORTAIL.demandes, { n: demandes })
+                    : TEXTES_AMIS_PORTAIL.titre
+                }
+                aria-haspopup="dialog"
+                disabled={depart}
+                onClick={() => setAmis(true)}
+              >
+                <DeuxAmis classe="portail-trophee" />
+                {demandes > 0 && (
+                  <span className="portail-pastille" aria-hidden="true">
+                    {demandes}
+                  </span>
+                )}
               </button>
               <button
                 ref={compte}
@@ -497,6 +529,18 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
       {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
       {messages && joueur !== null && (
         <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />
+      )}
+      {amis && joueur !== null && (
+        <Amis
+          api={api}
+          joueur={joueur}
+          liste={listeAmis}
+          relire={relireAmis}
+          onFermer={() => {
+            flushSync(() => setAmis(false));
+            boutonAmis.current?.focus();
+          }}
+        />
       )}
       {course && joueur !== null && (
         <Champions

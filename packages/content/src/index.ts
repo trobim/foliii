@@ -43,6 +43,7 @@ export * from './cultures';
 
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';
+export * from './amisPortail';
 
 /* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
 export * from './neige';
