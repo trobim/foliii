@@ -23,9 +23,9 @@ Deux bases face à face, une montagne entre les deux. Chacun tire à son tour, p
 
 Première mise à jour, montrée à Fabio en images puis construite (26 décembre 2026).
 
-- **Règles** : entre amis seulement ; un tir chacun, tout de suite ou demain ; celui qui défie commence ; deux bases aux blocs identiques et les mêmes obus ; chacun amène les deux amis de sa base ; ni pièces ni améliorations ne comptent. Trois jours sans tir : le duel s'arrête et personne ne perd. Une ligne par paire d'amis garde le score.
+- **Règles** : entre amis seulement ; un tir chacun, tout de suite ou demain ; celui qui défie commence ; chacun amène les deux amis de sa base, et depuis le 28 décembre son château (voir plus bas). Trois jours sans tir : le duel s'arrête et personne ne perd. Une ligne par paire d'amis garde le score.
 - **Un duel est une graine, deux équipes et une liste de tirs.** Chaque appareil et le serveur le rejouent (`src/regles/duel.ts`) et arrivent au même point. Pour ça, les règles n'emploient que des calculs identiques dans tous les navigateurs (`src/regles/exact.ts` : pas de `Math.sin`, `Math.hypot` ni `**`, un test le vérifie). **Changer une règle qui change un tir oblige à augmenter `VERSION_DUEL`** : un test le rappelle ; les duels en cours s'arrêtent alors, sans perdant.
-- **Le serveur fait foi** : il rejoue le duel à chaque tir (environ 5 ms par tir) et dit si le tir est permis, à qui c'est et qui a gagné. D'où la dépendance de `apps/api` vers `@foliii/cannon/regles`. Les étoiles et les achats, eux, viennent toujours du navigateur comme dans les autres jeux (voir 0006) : ils ne comptent pas en duel.
+- **Le serveur fait foi** : il rejoue le duel à chaque tir (environ 5 ms par tir) et dit si le tir est permis, à qui c'est et qui a gagné. D'où la dépendance de `apps/api` vers `@foliii/cannon/regles`. Les étoiles et les achats, eux, viennent toujours du navigateur comme dans les autres jeux (voir 0006).
 - **En direct quand l'ami est là, plus tard sinon** (choix de Fabio, 27 décembre 2026). Tant que le jeu est à l'écran, il envoie son « pouls » (`src/pouls.ts`, `POST /api/cannon/pouls`) : où il est, avec quel ami, sa visée. La réponse apporte l'invitation d'un ami, sa visée et son tir. Toutes les 0,8 seconde dans la salle et en direct, 3 secondes devant un duel en différé, 4 dans les menus, 10 pendant un niveau ; rien quand la page est cachée. Pas de canal Realtime : même adresse, mêmes droits, et tout se teste avec le serveur en mémoire. Une seule ligne par joueur (`cannon_presents`), réécrite, visible de ses amis seulement ; la visée ne se montre qu'à l'ami du duel.
 - **Salle d'attente** : point vert dans la liste, puis invitation (jamais au milieu d'un niveau : à la fin), 3, 2, 1. « Plus tard » ou personne : « Commencer sans attendre », et c'est un duel en différé.
 - **Vingt secondes par tour, en direct seulement.** Ensuite le tir part comme il est visé : c'est un tir comme un autre, le serveur n'a rien à savoir du chrono. L'ami s'en va (7 secondes sans nouvelles) : plus de chrono, le duel continue plus tard. Qui a le duel sous les yeux ne reçoit pas de notification.
@@ -42,10 +42,23 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 - **Plusieurs canons** : chacun tire une fois par tour, le joueur vise chacun. Un canon coincé ou gelé passe son tour, les autres tirent. Un canon par terre reste perdu.
 - **Au niveau 5, chaque obus change** : la cosse lâche sept pois, le vent ne pousse plus la fusée, le piment se guide deux fois… Le niveau affiché est celui de la sauvegarde plus un.
 - **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20, bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
-- **Rien de tout ça ne compte en duel** : une partie sans `atouts` se joue exactement comme avant, `VERSION_DUEL` n'a pas bougé. Seul l'habillage part dans les données du duel (`styles`), et il ne change que le dessin.
+- **En duel**, tout ça compte depuis le 28 décembre (voir plus bas). L'habillage (`styles`) ne change que le dessin.
 - **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
 - Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
 
-## Qui est qui, et à qui de jouer (27 décembre 2026)
+## Chacun son château en duel (28 décembre 2026)
 
-Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour (sauf au tout premier d'un niveau, où « Niveau 12 » s'affiche), et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.
+Fabio : en duel aussi, on veut sa tour et tout ce qu'on a acheté. Ça remplace « bases égales » et « rien de tout ça ne compte en duel ».
+
+- **Chacun amène tout** : murs, taille, cave, bouclier, canons, réserve, obus, amis entraînés, vigie. Le serveur photographie les achats au départ (`ameliorations` dans les données du duel) : acheter pendant un duel compte pour le suivant. `VERSION_DUEL` 3 : les duels en cours s'arrêtent, sans perdant.
+- **Un bien plus petit château reçoit du renfort** (`renforcer`, `PART_RENFORT`) : s'il a coûté moins de 70 % de l'autre, il gagne ce qui lui manque le plus jusqu'à ces 70 %, jamais plus que l'autre. Mesuré avec des robots de même adresse, sur 30 duels par réglage : un débutant contre un château du niveau 80 gagne 0 fois sur 16 sans renfort, 11 sur 30 avec. Les deux joueurs voient qu'il y a du renfort.
+- **À plusieurs canons**, chaque joueur fait tous ses tirs avant de passer la main ; en direct, vingt secondes par tir. L'ami n'est prévenu qu'à la fin du tour.
+- **L'écran reste allumé** (`src/eveil.ts`) en duel direct, et cinq minutes au plus seul dans la salle d'attente : sinon le téléphone s'éteint pendant que l'autre vise.
+
+## Qui joue, et les messages (28 décembre 2026)
+
+Le 27 décembre, Fabio a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit ; moi toujours à gauche et en doré (`--moi`), l'autre à droite et en violet (`--lui`). Mais la banderole, les bulles et les messages passaient devant les tirs. Désormais :
+
+- **Un seul endroit pour tout dire** : la pastille `#tour`, en haut à gauche, derrière mes canons, là où aucun de mes tirs ne passe. Elle dit qui joue, le temps qui reste en direct, et le dernier message en quelques mots. Plus rien au-dessus des châteaux ni au milieu.
+- **Un cadre tout autour de l'écran** : doré quand c'est à moi, violet quand c'est à l'autre. Il s'élargit un instant à chaque tir à faire, même deux fois de suite.
+- Les obus se serrent entre les deux caves pour ne jamais cacher la cloche.

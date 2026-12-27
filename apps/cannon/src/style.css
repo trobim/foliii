@@ -613,7 +613,6 @@ header .rond .etoile {
   position: relative;
 }
 .point,
-#nom-lui.la::before,
 #salle .la p::before {
   display: inline-block;
   width: 13px;
@@ -1047,16 +1046,31 @@ header .rond .etoile {
   outline: none;
   cursor: grab;
 }
+#jeu header {
+  align-items: flex-start;
+}
+/* En haut à gauche, derrière mes canons : aucun de mes tirs ne passe là. */
+#coin {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* La place du tour est gardée : le vent ne bouge pas quand un message passe. */
+  grid-template-rows: 64px auto;
+  gap: 4px;
+  align-items: start;
+  justify-items: start;
+  pointer-events: none;
+}
 #vent {
   display: flex;
-  gap: 8px;
+  gap: 5px;
   align-items: center;
-  min-height: 48px;
-  padding: 2px 14px;
+  min-height: 34px;
+  padding: 0 9px;
   border-color: var(--encre);
 }
 #vent img {
-  height: 32px;
+  height: 24px;
   image-rendering: pixelated;
 }
 #vent span {
@@ -1064,8 +1078,8 @@ header .rond .etoile {
   gap: 2px;
 }
 #vent span i {
-  width: 14px;
-  height: 18px;
+  width: 11px;
+  height: 14px;
   background: #dccbb0;
   clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%);
 }
@@ -1082,15 +1096,16 @@ header .rond .etoile {
   bottom: max(6px, var(--bord-bas));
   left: 0;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   justify-content: center;
   pointer-events: none;
 }
 #obus button {
   position: relative;
   display: grid;
+  flex: 0 1 clamp(54px, calc(var(--h) * 0.14), 84px);
   place-items: center;
-  width: clamp(54px, calc(var(--h) * 0.14), 84px);
+  min-width: 38px;
   height: clamp(52px, calc(var(--h) * 0.13), 78px);
   padding: 2px 3px 12px;
   pointer-events: auto;
@@ -1147,135 +1162,106 @@ header .rond .etoile {
 [data-joue='lui'] #ombre::after {
   opacity: 1;
 }
-/* La banderole « À toi ! ». */
-#a-moi {
-  position: absolute;
-  inset: 34% 0 auto;
+/* Qui joue, et ce qui vient de se passer : une seule pastille, dans son coin. */
+#tour {
+  z-index: 1;
   display: flex;
-  gap: 14px;
+  gap: 8px;
   align-items: center;
-  justify-content: center;
-  height: clamp(76px, calc(var(--h) * 0.24), 150px);
-  font-size: clamp(1.9rem, calc(var(--h) * 0.12), 4.4rem);
-  font-weight: 900;
-  line-height: 1.05;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--moi) 22% 78%, transparent);
-  opacity: 0;
-  transform: translateX(-12%);
-  transition:
-    opacity 0.2s,
-    transform 0.3s var(--ressort);
-}
-#a-moi.visible {
-  opacity: 1;
-  transform: none;
-}
-#a-moi img {
-  height: 124%;
-}
-/* À la place des obus, celui qui joue. */
-#a-lui {
-  position: absolute;
-  right: 0;
-  bottom: max(8px, var(--bord-bas));
-  left: 0;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: fit-content;
-  max-width: calc(var(--l) - 24px);
-  height: 52px;
-  padding: 0 22px 0 10px;
-  margin: 0 auto;
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: #fff;
-  pointer-events: none;
-  background: var(--lui);
+  max-width: 214px;
+  min-height: 52px;
+  padding: 3px 12px 3px 5px;
+  background: var(--creme);
   border: 3px solid var(--encre);
   border-radius: 18px;
+  transition: background 0.2s;
 }
-#a-lui img {
-  height: 60px;
-  margin-top: -16px;
-  transform: scaleX(-1);
+#tour[hidden] {
+  display: none;
 }
-/* Le nom de chacun au-dessus de sa tour : moi en doré, l'autre en violet. */
-#nom-moi,
-#nom-lui {
+#tour .tete[hidden] {
+  display: none;
+}
+#tour .tete {
+  position: relative;
+  flex: none;
+}
+#tour img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+/* Le point vert : l'ami est là. */
+#tour.la .tete::after {
   position: absolute;
-  max-width: 30%;
-  padding: 1px 14px;
-  overflow: hidden;
-  font-weight: 900;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-  background: var(--moi);
-  border: 3px solid var(--encre);
-  border-radius: 999px;
-  translate: -50% -100%;
+  right: -2px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  content: '';
+  background: #35b04a;
+  border: 2px solid #fff;
+  border-radius: 50%;
 }
-#nom-lui {
+#qui {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.05;
+}
+[data-joue='moi'] #tour {
+  background: var(--moi);
+  animation: a-moi 0.5s var(--ressort);
+}
+[data-joue='moi'] #qui {
+  font-size: 1.35rem;
+}
+[data-joue='lui'] #tour {
   color: #fff;
   background: var(--lui);
 }
-/* Mon tour : une bulle, dont la pointe montre ma base. */
-#nom-moi.joue {
-  padding: 4px 16px;
-  overflow: visible;
-  font-size: 1.3rem;
-  border-radius: 14px;
+@keyframes a-moi {
+  from {
+    transform: scale(1.25);
+    transform-origin: top left;
+  }
 }
-/* À côté du vent, elle laisse la place aux messages. */
-#nom-moi.haut::after,
-#jeu:has(#annonce.visible) #nom-moi.haut {
-  visibility: hidden;
-}
-#nom-moi.joue.temps {
-  padding-right: 54px;
-}
-#nom-moi.joue::after {
+/* Tout autour de l'écran, sans rien cacher : il s'élargit au début de chaque tour. */
+#cadre {
   position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 24px;
-  height: 15px;
-  content: '';
-  background: var(--encre);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  translate: -50% 0;
-}
-/* En direct : le temps qui reste, au-dessus de celui qui vise. */
-#chrono {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-top: -34px;
+  inset: 0;
   pointer-events: none;
+  border: 0 solid transparent;
+}
+[data-joue='moi'] #cadre {
+  border: 6px solid var(--moi);
+  animation: cadre 0.9s ease-out;
+}
+[data-joue='lui'] #cadre {
+  border: 6px solid var(--lui);
+}
+@keyframes cadre {
+  0%,
+  35% {
+    border-width: 14px;
+  }
+}
+/* En direct : le temps qui reste, au bout de la pastille. */
+#chrono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--encre);
   background: conic-gradient(#d97b00 var(--part), var(--creme) 0);
   border: 3px solid var(--encre);
   border-radius: 50%;
-  translate: -50% -100%;
 }
 #chrono[hidden] {
   display: none;
 }
-#chrono:not(.lui) {
-  width: 38px;
-  height: 38px;
-  margin-top: -3px;
-}
-#chrono:not(.lui) b {
-  width: 26px;
-  height: 26px;
-  font-size: 0.95rem;
-}
 #chrono.lui {
-  margin-top: -38px;
   background: conic-gradient(var(--lui) var(--part), var(--creme) 0);
 }
 #chrono.vite {
@@ -1284,40 +1270,21 @@ header .rond .etoile {
 #chrono b {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  font-size: 1.1rem;
+  width: 26px;
+  height: 26px;
+  font-size: 0.95rem;
   font-weight: 900;
   background: var(--creme);
   border-radius: 50%;
 }
 #annonce {
-  position: absolute;
-  /* Entre le vent et la pause : jamais sur la bulle « À toi ! ». */
-  top: max(var(--marge), var(--bord-haut));
-  right: 0;
-  left: 0;
-  margin: 0 auto;
-  width: fit-content;
-  max-width: calc(var(--l) - 290px);
-  padding: 8px 20px;
-  font-size: clamp(0.95rem, calc(var(--l) * 0.026), 1.25rem);
-  font-weight: 900;
-  line-height: 1.15;
-  text-align: center;
-  pointer-events: none;
-  background: var(--creme);
-  border: 3px solid var(--encre);
-  border-radius: 999px;
-  opacity: 0;
-  transform: scale(0.8);
-  transition:
-    opacity 0.2s,
-    transform 0.3s var(--ressort);
+  display: none;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.1;
 }
 #annonce.visible {
-  opacity: 1;
-  transform: none;
+  display: block;
 }
 
 /* ---------- Fenêtres ---------- */

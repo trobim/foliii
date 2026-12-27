@@ -1,3 +1,4 @@
+export * from './atouts';
 export * from './base';
 export * from './duel';
 export * from './exact';

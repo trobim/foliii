@@ -26,6 +26,7 @@ import {
   type Regard,
 } from './ecrans';
 import { Compte } from './compte';
+import { Eveil } from './eveil';
 import { Facteur, ListeDuels, aMonTour, enDirect } from './duels';
 import { adresse, charger, type Images } from './images';
 import { defiler } from './jeu/defiler';
@@ -52,6 +53,7 @@ import {
   type Heros,
   type Niveau,
   type Partie,
+  type PlanBase,
   type Progression,
   sens,
   type Sorte,
@@ -162,7 +164,7 @@ function peindre(p: Partie, sorte: Sorte): void {
   $('#jeu').classList.toggle('attend', p.tour !== scene.moi);
   eclairer();
   const mes = p.munitions[scene.moi];
-  const connus = SORTES.filter((s) => s === 'boulet' || p.niveau.munitions[0][s]);
+  const connus = SORTES.filter((s) => s === 'boulet' || p.niveau.munitions[scene.moi][s]);
   const etat = `${sorte}|${connus.map((s) => mes[s] ?? 0).join()}`;
   if (etat === ecrit) return;
   ecrit = etat;
@@ -186,54 +188,42 @@ function dire(texte: string, duree = 1500): void {
       a.classList.remove('visible');
     }, duree);
 }
-/** La lumière est sur celui qui joue, et on dit qui c'est. */
+/**
+ * La lumière et le cadre disent qui joue, et la pastille du coin donne son nom. Pendant qu'un obus
+ * vole, tout est éclairé et la pastille garde le nom de celui qui a tiré.
+ */
 function eclairer(): void {
   const p = scene.partie;
   const qui = (p && niveau && scene.joueur) || '';
   const jeu = $('#jeu');
-  if (jeu.dataset.joue !== qui) {
-    jeu.dataset.joue = qui;
-    placerNoms();
-  }
-  const lui = $('#a-lui');
-  lui.hidden = qui !== 'lui';
-  if (!p || qui !== 'lui') return;
-  const heros = p.equipes[scene.moi ? 0 : 1][0];
-  const mot = !duel
-    ? MOTS.renards
-    : scene.attend && !scene.direct
-      ? DUELS.plusTard(duel.d.pseudo)
-      : DUELS.aLui(duel.d.pseudo);
-  const image = adresse(duel && heros ? `heros/grand-${heros}-joie` : 'renards/grand-ordre');
-  if (lui.dataset.dit === mot + image) return;
-  lui.dataset.dit = mot + image;
-  lui.lastElementChild!.textContent = mot;
-  lui.querySelector('img')!.src = image;
+  if (jeu.dataset.joue !== qui) jeu.dataset.joue = qui;
+  const tour = $('#tour');
+  tour.hidden = !p;
+  // Un autre combat : la pastille repart de rien.
+  if (!p) tour.dataset.dit = '';
+  tour.classList.toggle('la', scene.direct);
+  if (!p || (!qui && tour.dataset.dit)) return;
+  const lui = qui === 'lui';
+  const heros = p.equipes[lui === (scene.moi === 0) ? 1 : 0][0];
+  const mot = !lui
+    ? MOTS.atoi
+    : !duel
+      ? MOTS.renards
+      : scene.attend && !scene.direct
+        ? DUELS.plusTard(duel.d.pseudo)
+        : DUELS.aLui(duel.d.pseudo);
+  const image = adresse(heros ? `heros/grand-${heros}-joie` : 'renards/grand-ordre');
+  if (tour.dataset.dit === mot + image) return;
+  tour.dataset.dit = mot + image;
+  $('#qui').textContent = mot;
+  tour.querySelector('img')!.src = image;
 }
-let baisser = 0;
-/** La banderole qui passe quand c'est à nous ; le premier geste la fait partir. */
-function banderole(texte: string): void {
-  const b = $('#a-moi');
-  clearTimeout(baisser);
-  b.classList.toggle('visible', texte !== '');
-  const heros = scene.partie?.equipes[scene.moi][0];
-  if (!texte || !heros) return;
-  b.lastElementChild!.textContent = texte;
-  b.querySelector('img')!.src = adresse(`heros/grand-${heros}-joie`);
-  baisser = window.setTimeout(() => banderole(''), 1300);
-}
-$('#toile').addEventListener('pointerdown', () => banderole(''));
 let gain = 0;
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   etat: peindre,
   dire(quoi) {
     const p = scene.partie!;
     if (quoi === 'alui') return;
-    if (duel && quoi === 'coinces') {
-      dire(DUELS.sonCanon, 0);
-      return;
-    }
-    if (quoi === 'atoi') banderole(MOTS.atoi);
     // Le premier niveau montre le geste, puis comment corriger.
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
@@ -241,14 +231,12 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   },
   tire() {
     dire('');
-    banderole('');
   },
   tirDuel(tir) {
     if (!duel) return;
     void facteur.poster(duel.d.id, duel.d.numero, duel.connus++, tir).then(signaler);
   },
   cadre() {
-    placerNoms();
     placerObus();
   },
   sonne(p) {
@@ -300,7 +288,6 @@ function quitterCombat(): void {
   proposee = null;
   resultat = false;
   demande++;
-  placerNoms();
   scene.fermer();
   niveau = null;
   fenetre.fermer();
@@ -580,55 +567,38 @@ function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
   salle = null;
   duel = { d, connus: vu.tirs.length };
-  niveau = niveauDuel(vu.graine);
+  niveau = niveauDuel(vu);
   ecrit = '';
   montrer('jeu');
   const absents = scene.ouvrirDuel(vu);
   fenetre.fermer();
   if (absents) dire(DUELS.absence, 0);
   else {
-    if (d.etat === 'moi') banderole(vu.tirs.length ? DUELS.rejoue : DUELS.debut);
     dire(d.etat === 'moi' && progression.niveau === 1 ? MOTS.geste : '', 0);
   }
+  // Au premier tour de chacun, un seul mot pour dire que le plus petit château a grandi.
+  if (vu.renfort !== undefined && !scene.partie?.tirs[scene.moi])
+    dire(vu.renfort === scene.moi ? DUELS.renfort : DUELS.sonRenfort(d.pseudo), 5000);
   coupe = false;
   depuis = Date.now();
 }
-/** « Toi » et l'ami, au-dessus de leur tour. */
-function placerNoms(): void {
-  const noms = [$('#nom-moi'), $('#nom-lui')];
-  const { x, y } = scene.partie ? scene.tours() : { x: [0, 0], y: 0 };
-  noms.forEach((e, i) => {
-    // Mon tour se lit au-dessus de ma base, contre les renards aussi.
-    const joue = !i && scene.joueur === 'moi' && niveau !== null;
-    e.hidden = !duel && !joue;
-    e.textContent = i ? (duel?.d.pseudo ?? '') : joue ? MOTS.atoi : DUELS.toi;
-    e.classList.toggle('joue', joue);
-    e.classList.toggle('la', !!i && scene.direct);
-    // Sur un petit écran, ma base est tout au bord : la bulle reste entière.
-    const demi = e.offsetWidth / 2 + 8;
-    e.style.left = `clamp(${demi}px, ${x[i]! * 100}%, calc(100% - ${demi}px))`;
-    e.style.top = `${y * 100}%`;
-    // Un très grand château touche le ciel : la bulle se range à côté du vent.
-    const vent = $('#vent').getBoundingClientRect();
-    const haut = joue && e.getBoundingClientRect().top < vent.bottom + 4;
-    e.classList.toggle('haut', haut);
-    if (!haut) return;
-    e.style.left = `${vent.right + 8 + e.offsetWidth / 2}px`;
-    e.style.top = `${vent.top + (vent.height + e.offsetHeight) / 2}px`;
-  });
-}
-/** Une cave descend là où se rangent les obus : ils se poussent pour la laisser voir. */
+/** Une cave descend là où se rangent les obus : ils se serrent entre les deux, sans rien cacher. */
 function placerObus(): void {
-  const plan = scene.partie?.niveau.bases[0];
-  boutonsObus.style.translate = '';
-  if (!plan?.cave) return;
-  const fond = scene.lieuEcran(largeurBase(plan), SOL + Math.min(2, plan.cave) * BLOC);
-  const premier = boutonsObus.firstElementChild?.getBoundingClientRect();
-  const dernier = boutonsObus.lastElementChild?.getBoundingClientRect();
-  if (!premier || !dernier || premier.top > fond.y) return;
-  const place = innerWidth - 6 - dernier.right;
-  const pousse = Math.min(place, fond.x + 8 - premier.left);
-  if (pousse > 0) boutonsObus.style.translate = `${pousse}px 0`;
+  const { style } = boutonsObus;
+  style.left = style.right = '';
+  const bases = scene.partie?.niveau.bases;
+  if (!bases) return;
+  const haut = boutonsObus.getBoundingClientRect().top;
+  /** Où commence la place libre, comptée depuis le bord de l'écran, du côté de ce château. */
+  const bord = (plan: PlanBase): string => {
+    if (!plan.cave) return '';
+    const fond = scene.lieuEcran(largeurBase(plan), SOL + Math.min(2, plan.cave) * BLOC);
+    return fond.y > haut ? `${fond.x + 5}px` : '';
+  };
+  // Le champ de bataille est au milieu de l'écran : le même calcul vaut des deux côtés.
+  const [moi, lui] = scene.moi === 0 ? bases : [bases[1], bases[0]];
+  style.left = bord(moi);
+  style.right = bord(lui);
 }
 /** Mon tir est parti, ou attend le retour d'Internet. */
 let coupe = false;
@@ -714,7 +684,6 @@ function loin(): boolean {
 function suivreDirect(la: boolean, panne: boolean): void {
   if (!duel || la === scene.direct) return;
   scene.direct = la;
-  placerNoms();
   if (scene.partie?.phase === 'fini') return;
   if (fenetre.ouverte) figer();
   const { pseudo } = duel.d;
@@ -793,6 +762,7 @@ async function finVue(id: string): Promise<boolean> {
 /** La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. */
 type Salle = Ami & {
   rejoint: boolean;
+  depuis: number;
   la: boolean;
   compte: boolean;
   ecrit: string;
@@ -800,7 +770,7 @@ type Salle = Ami & {
 let salle: Salle | null = null;
 function voirSalle({ id, pseudo }: Ami, rejoint = false): void {
   quitterCombat();
-  salle = { id, pseudo, rejoint, la: false, compte: false, ecrit: '' };
+  salle = { id, pseudo, rejoint, depuis: Date.now(), la: false, compte: false, ecrit: '' };
   montrer('salle');
   $('#compte').textContent = DUELS.contreMoi;
   $('#sans-lui').hidden = false;
@@ -868,28 +838,28 @@ $('#sans-lui').addEventListener('click', () => {
 });
 
 /** En direct, vingt secondes pour tirer ; après, le tir part comme il est visé. */
+const eveil = new Eveil();
+/** Seul dans la salle plus longtemps que ça, l'écran peut s'éteindre. */
+const SALLE_MS = 5 * 60_000;
+/** Ensemble dans un duel ou dans la salle : l'écran reste allumé pendant que l'autre vise. */
+const onSAttend = (): boolean =>
+  (duel !== null && scene.direct) ||
+  (salle !== null && (salle.la || Date.now() - salle.depuis < SALLE_MS));
 let tourChrono: 'moi' | 'lui' | null = null;
 let finTour = 0;
 window.setInterval(() => {
   eclairer();
+  eveil.tenir(onSAttend());
   const c = $('#chrono');
   const qui = duel && scene.direct && !loin() ? scene.viseur : null;
   if (qui !== tourChrono) finTour = Date.now() + TOUR_MS;
   tourChrono = qui;
   c.hidden = !qui;
-  const bulle = $('#nom-moi');
-  if (bulle.classList.contains('temps') !== (qui === 'moi')) {
-    bulle.classList.toggle('temps', qui === 'moi');
-    placerNoms();
-  }
+  // Le temps prend la place du portrait : la pastille reste petite.
+  $<HTMLElement>('#tour .tete').hidden = qui !== null;
   if (!qui) return;
   const reste = Math.max(0, finTour - Date.now());
   const n = Math.ceil(reste / 1000);
-  const { x, y } = scene.tours();
-  // Le mien est dans ma bulle, au bout.
-  c.style.left =
-    qui === 'moi' ? `${bulle.offsetLeft + bulle.offsetWidth / 2 - 23}px` : `${x[1] * 100}%`;
-  c.style.top = qui === 'moi' ? `${bulle.offsetTop}px` : `${y * 100}%`;
   c.style.setProperty('--part', `${(reste / TOUR_MS) * 100}%`);
   c.classList.toggle('lui', qui === 'lui');
   c.classList.toggle('vite', n <= 5);
@@ -980,7 +950,7 @@ function direLesNouveautes(): void {
   const essayer = (): void => {
     nouveautes.noter();
     fenetre.fermer();
-    voirBase();
+    voirDuels();
   };
   fenetre.ouvrir(
     pageNouveautes(

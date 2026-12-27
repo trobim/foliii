@@ -66,7 +66,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Cannon',
     adresse: '/cannon/',
     ouvert: true,
-    nouveau: 'lumiere',
+    nouveau: 'duels-chateaux',
   },
 ];
 
@@ -78,7 +78,7 @@ export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = trad
   guard: 'Neuf nouveaux gardes à découvrir.',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',
-  cannon: 'On voit tout de suite à qui c’est de jouer !',
+  cannon: 'En duel, tu joues avec ton propre château !',
 });
 
 /** Le mot de la dernière nouveauté d'un jeu, pour sa fenêtre « Du nouveau ! ». */

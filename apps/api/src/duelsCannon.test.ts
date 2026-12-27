@@ -55,8 +55,7 @@ async function finir(m: Monde): Promise<'zoe' | 'tom'> {
   for (let i = 0; i < 80; i++) {
     const d = await m.lire(m.zoe, m.tom);
     const qui = d.etat === 'moi' ? 'zoe' : 'tom';
-    const { graine, equipes, tirs } = d.duel!;
-    const p = rejouerDuel(graine, equipes, tirs)!;
+    const p = rejouerDuel(d.duel!, d.duel!.tirs)!;
     const tir = viser(p, p.tour, 0.6, h);
     expect((await m.tirer(m[qui], qui === 'zoe' ? m.tom : m.zoe, d, tir)).statut).toBe(200);
     jouerTir(p, tir);
@@ -110,7 +109,12 @@ describe('/api/cannon/duels', () => {
       },
     });
     const d = await m.defier(m.zoe, m.tom);
-    // Son habillage acheté se voit, ses améliorations ne comptent pas.
+    // Tom vient avec tout ce qu'il a acheté ; Zoe, qui n'a rien, reçoit du renfort.
+    const [zoe, tom] = d.duel!.ameliorations;
+    expect(tom).toMatchObject({ murs: 5, taille: 4, canon: 4, munitions: 4, canons: 0 });
+    expect(d.duel!.renfort).toBe(0);
+    expect(zoe.murs).toBeGreaterThan(0);
+    expect(zoe.murs).toBeLessThanOrEqual(5);
     const uni = { drapeau: 0, toit: 0, murs: 0, canon: 0 };
     expect(d.duel!.styles).toEqual([uni, { ...uni, toit: 4, murs: 2 }]);
     expect(d).toMatchObject({ etat: 'moi', numero: 1, duel: { camp: 0, tirs: [] } });
@@ -130,6 +134,26 @@ describe('/api/cannon/duels', () => {
       duel: { camp: 1, tirs: [TIR] },
     });
     expect((await m.liste(m.tom))[0]).toMatchObject({ etat: 'moi' });
+  });
+
+  it('à deux canons, on garde la main pour le deuxième tir', async () => {
+    const m = await troisJoueurs();
+    const vues: unknown[] = [];
+    m.depot.deposerNotification = async (qui) => void vues.push(qui);
+    m.depot.jeux.set(`cannon|${m.zoe.id}`, {
+      ...{ revision: 1, gagnes: 0, points: 0, semaine: 0, lundi: null },
+      progression: {
+        ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },
+        ameliorations: { murs: 2, taille: 2, canon: 1, munitions: 0, canons: 1 },
+      },
+    });
+    const d = await m.defier(m.zoe, m.tom);
+    expect(d.duel!.renfort).toBe(1);
+    const apres = DuelCannonSchema.parse((await m.tirer(m.zoe, m.tom, d)).corps);
+    expect(apres).toMatchObject({ etat: 'moi', dernier: 'rejoue' });
+    expect(vues).toEqual([]);
+    expect((await m.tirer(m.zoe, m.tom, apres)).corps).toMatchObject({ etat: 'lui' });
+    expect(vues).toEqual([[m.tom.id]]);
   });
 
   it('refuse un tir impossible', async () => {
@@ -186,22 +210,27 @@ describe('/api/cannon/duels', () => {
     const h = new Hasard(3);
     await m.defier(m.zoe, m.tom);
     let abimes = 0;
+    // S'il tire plusieurs fois de suite, un seul tir réussi suffit.
+    let touche = false;
     for (let i = 0; i < 12 && abimes < 3; i++) {
       const d = await m.lire(m.zoe, m.tom);
       if (!d.duel || !['moi', 'lui'].includes(d.etat)) break;
       const [qui, lui] = d.etat === 'moi' ? [m.zoe, m.tom] : [m.tom, m.zoe];
-      const p = rejouerDuel(d.duel.graine, d.duel.equipes, d.duel.tirs)!;
+      const p = rejouerDuel(d.duel, d.duel.tirs)!;
       const camp = p.tour;
       const tir = viser(p, camp, 0.4, h);
       const faits: Fait[] = [];
       jouerTir(p, tir, faits);
       await m.tirer(qui, lui, d, tir);
-      const touche = faits.some(
+      touche ||= faits.some(
         (f) => (f.quoi === 'casse' || f.quoi === 'fele') && f.bloc.camp !== camp,
       );
-      if (p.gagnant !== null || p.tour === camp || p.tirs[p.tour] === 0) continue;
-      if (touche) abimes++;
-      expect((await m.lire(lui, qui)).dernier).toBe(touche ? 'touche' : 'rate');
+      if (p.gagnant !== null || p.tour === camp) continue;
+      if (p.tirs[p.tour] > 0) {
+        if (touche) abimes++;
+        expect((await m.lire(lui, qui)).dernier).toBe(touche ? 'touche' : 'rate');
+      }
+      touche = false;
     }
     expect(abimes).toBeGreaterThan(0);
   });
