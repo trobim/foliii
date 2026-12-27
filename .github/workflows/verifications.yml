@@ -7,8 +7,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verif-${{ github.ref }}
-  # Sur main, chaque merge garde sa suite complète (pas d'annulation).
+  # Sur main, chaque merge garde sa suite complète : un groupe par commit. Avec un groupe commun, un
+  # nouveau merge annulerait celui qui attend son tour.
+  group: verif-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verifier:
@@ -48,11 +49,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures-fumee, path: test-results, retention-days: 7 }
-  # Merge sur main (ou lancement manuel) : la suite complète, tablette et téléphone.
+  # Merge sur main (ou lancement manuel) : la suite complète, tablette et téléphone, en parts jouées
+  # en même temps (`e2e/partage.mjs`). Elle n'attend pas `verifier`, déjà passé sur la pull request.
+  # Machines gratuites (repo public), 20 à la fois pour tout le compte : 8 parts laissent la place
+  # à deux merges qui se suivent.
   e2e:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    needs: verifier
+    strategy:
+      # Une part qui échoue n'arrête pas les autres : on voit tous les parcours cassés d'un coup.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: e2e ${{ matrix.part }}/${{ strategy.job-total }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -61,10 +71,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - run: pnpm e2e
+      - run: pnpm e2e:part ${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: captures, path: test-results, retention-days: 7 }
+        with: { name: 'captures-${{ matrix.part }}', path: test-results, retention-days: 7 }
   # Si main casse : une issue « main est cassé » pour que l'agent responsable corrige ou annule tout de suite.
   alerte:
     if: failure() && github.event_name == 'push'
