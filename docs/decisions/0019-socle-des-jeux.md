@@ -19,13 +19,15 @@ Un nouveau jeu n'a plus besoin de migration : sa progression va dans `jeux_joueu
 
 ## Ajouter un jeu
 
-Le socle s'occupe de la sauvegarde, de la synchro, de la route `/api/<jeu>`, du classement entre amis, de l'heure de la dernière partie, du démarrage, des langues et du cadeau du jour. Il reste à décrire le jeu. Le plus simple est de partir de `apps/steam`, le plus court.
+Le socle s'occupe de la sauvegarde, de la synchro, de la route `/api/<jeu>`, du classement entre amis, de l'heure de la dernière partie, du démarrage (jeu fermé, langue) et de la prise du cadeau du jour. Il reste à décrire le jeu. `apps/tricycle` et `apps/steam` sont de bons points de départ.
 
-1. **Le catalogue** : `packages/content/src/jeux.ts` (nom, adresse, nouveautés), `champions.ts` (points par niveau) et `cadeauJour.ts` (sa part du cadeau).
-2. **La sauvegarde** : une ligne dans `SAUVEGARDES` (`packages/protocol/src/sauvegardes.ts`), avec `SAUVEGARDE_ETOILES` si le jeu garde des étoiles par niveau, et une ligne dans `statistiques.ts`. Rien à faire dans l'API ni dans la base.
-3. **Le jeu** : `apps/<jeu>` avec `depart.ts` (`demarrer`), `compte.ts` (une classe qui prolonge `CompteJeu`), les liens de l'icône dans `index.html`, puis le script `build` de `package.json` (avant `tools/hors-ligne.mjs`), `eslint.config.js` (règles pures) et `tools/territoires.json`.
+1. **Le catalogue** : `packages/content/src/jeux.ts` (nom, adresse, nouveautés), `champions.ts` (points par niveau) et `cadeauJour.ts` (sa part du cadeau). L'identifiant n'a que des lettres minuscules, 20 au plus : la base refuse le reste.
+2. **La sauvegarde** : une ligne dans `SAUVEGARDES` (`packages/protocol/src/sauvegardes.ts`), avec `SAUVEGARDE_ETOILES` si le jeu garde des étoiles par niveau, puis `JeuANiveauxSchema` et `NIVEAUX_MAX` dans `statistiques.ts`. Rien à écrire dans l'API ni dans la base.
+3. **Le jeu** : `apps/<jeu>` avec `depart.ts` (`demarrer`), `compte.ts` (une classe qui prolonge `CompteJeu`), `cadeau.ts` (ce que le cadeau donne dans ce jeu) et les liens de l'icône dans `index.html`. `main.ts` branche `garderAJour`, `garderHorsLigne`, `Nouveautes` et `CarnetParties` (sans lui, le jeu manque aux statistiques de l'admin).
 4. **La page des jeux** : images et textes dans `ChoixJeu.tsx`, `IconeJeu.tsx`, `CadeauJour.tsx`, couleur du bouton dans `portail.css`, icône `apps/web/public/icones/jeu-<jeu>-192.png` (notifications).
 5. **Les langues** : `packages/langues/src/textes/{en,de,pt,tr}/<jeu>.json` et le nom du jeu dans `couverture.test.ts`.
-6. **Les parcours** : `e2e/<jeu>.spec.ts`, et le jeu dans les listes de `derniere-version`, `icone` et `langues`.
+6. **Le workspace** : script `build` de `package.json` (avant `tools/hors-ligne.mjs`), `pnpm-lock.yaml` (`pnpm install`), `eslint.config.js` (règles pures), `tools/territoires.json`.
+7. **Les tests** : `e2e/<jeu>.spec.ts` ; le jeu dans les listes de `derniere-version`, `icone`, `langues`, `sans-internet` et `cadeau-du-jour` ; les totaux de `apps/api/src/champions.test.ts` et `apps/web/src/ui/portail/course.test.ts`.
+8. **La documentation** : une décision `00xx-popcorn-<jeu>.md`, `CLAUDE.md` (jeux et territoires), `docs/architecture.md`, `docs/carte-du-code.md`.
 
-Le compilateur refuse un jeu oublié dans la plupart de ces listes : `pnpm typecheck` montre ce qui manque.
+`pnpm typecheck` montre les oublis des étapes 1, 2 et 4 (sauf la couleur et l'icône de notification), pas ceux des étapes 5 à 8. `sans-internet` et `derniere-version` ne disent rien si le jeu manque à leur liste.
