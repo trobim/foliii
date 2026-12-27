@@ -87,6 +87,7 @@ dialog.temps-fin::backdrop {
   font-size: 1.35em;
   font-weight: 900;
   line-height: 1.25;
+  text-wrap: balance;
   text-shadow: none;
 }
 .temps-fin img {
@@ -101,6 +102,7 @@ dialog.temps-fin::backdrop {
   color: inherit;
   font-size: 1em;
   font-weight: 700;
+  text-wrap: balance;
 }
 .temps-fin .temps-reponse {
   color: var(--temps-doux);

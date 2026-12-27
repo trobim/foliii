@@ -278,54 +278,56 @@ function Enfant({
         {temps(T.weekend, PARENTS.weekend, 'weekend')}
         <p className="parents-aide">{T.finNiveau}</p>
       </Carte>
-      <Carte titre={T.calme}>
-        <div className="parents-calme">
-          <span>
-            {T.pasDeJeux}
-            <span className="parents-heures">
-              <Heure
-                nom={T.pasDeJeux}
-                choix={PARENTS.calmeDebuts}
-                valeur={calme?.debut ?? PARENTS.calme.debut}
-                actif={calme !== null}
-                onChoisir={(debut) =>
-                  calme && onLimites({ ...limites, calme: { ...calme, debut } })
-                }
-              />
-              {T.a}
-              <Heure
-                nom={T.a}
-                choix={PARENTS.calmeFins}
-                valeur={calme?.fin ?? PARENTS.calme.fin}
-                actif={calme !== null}
-                onChoisir={(fin) => calme && onLimites({ ...limites, calme: { ...calme, fin } })}
-              />
+      <div className="parents-colonne">
+        <Carte titre={T.calme}>
+          <div className="parents-calme">
+            <span>
+              {T.pasDeJeux}
+              <span className="parents-heures">
+                <Heure
+                  nom={T.pasDeJeux}
+                  choix={PARENTS.calmeDebuts}
+                  valeur={calme?.debut ?? PARENTS.calme.debut}
+                  actif={calme !== null}
+                  onChoisir={(debut) =>
+                    calme && onLimites({ ...limites, calme: { ...calme, debut } })
+                  }
+                />
+                {T.a}
+                <Heure
+                  nom={T.a}
+                  choix={PARENTS.calmeFins}
+                  valeur={calme?.fin ?? PARENTS.calme.fin}
+                  actif={calme !== null}
+                  onChoisir={(fin) => calme && onLimites({ ...limites, calme: { ...calme, fin } })}
+                />
+              </span>
             </span>
-          </span>
-          <button
-            type="button"
-            role="switch"
-            className="curseur-interrupteur"
-            aria-label={T.calme}
-            aria-checked={calme !== null}
-            onClick={() => onLimites({ ...limites, calme: calme ? null : { ...PARENTS.calme } })}
-          >
-            <span className="interrupteur-piste" aria-hidden="true">
-              <span className="interrupteur-bouton" />
-            </span>
-          </button>
-        </div>
-      </Carte>
-      {(ecole !== null || weekend !== null || calme !== null) && (
-        <Carte titre={T.justeAujourdhui}>
-          <div className="parents-deux">
-            {PARENTS.plus.map((n) => bouton(n, remplir(T.plus, { n }), 'secondaire'))}
+            <button
+              type="button"
+              role="switch"
+              className="curseur-interrupteur"
+              aria-label={T.calme}
+              aria-checked={calme !== null}
+              onClick={() => onLimites({ ...limites, calme: calme ? null : { ...PARENTS.calme } })}
+            >
+              <span className="interrupteur-piste" aria-hidden="true">
+                <span className="interrupteur-bouton" />
+              </span>
+            </button>
           </div>
-          <p className="parents-aide" role="status">
-            {enPlus > 0 ? remplir(T.donne, { n: enPlus }) : ''}
-          </p>
         </Carte>
-      )}
+        {(ecole !== null || weekend !== null || calme !== null) && (
+          <Carte titre={T.justeAujourdhui}>
+            <div className="parents-deux">
+              {PARENTS.plus.map((n) => bouton(n, remplir(T.plus, { n }), 'secondaire'))}
+            </div>
+            <p className="parents-aide" role="status">
+              {enPlus > 0 ? remplir(T.donne, { n: enPlus }) : ''}
+            </p>
+          </Carte>
+        )}
+      </div>
       <Carte titre={T.amis}>
         {amis.length === 0 && <p className="parents-aide">{T.pasDAmis}</p>}
         <ul className="parents-amis">

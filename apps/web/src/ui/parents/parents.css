@@ -107,8 +107,16 @@
   color: var(--couleur-encre-douce);
 }
 
-.parents-demande {
+.parents-demande,
+.dialogue .parents-aide {
   text-align: center;
+}
+
+/* Les heures calmes et « juste pour aujourd'hui », l'une sous l'autre à côté du temps par jour. */
+.parents-colonne {
+  display: grid;
+  gap: 12px;
+  align-content: start;
 }
 
 .parents-deux {
@@ -217,6 +225,7 @@
 }
 
 .parents-carte .admin-choix > .bouton {
+  flex: 0 1 auto;
   padding-inline: 12px;
   white-space: nowrap;
 }

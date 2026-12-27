@@ -133,7 +133,7 @@ export class Chrono {
   }
 
   /** Envoie le temps joué et reçoit les limites. Faux : on garde celles d'avant. */
-  async synchroniser(): Promise<boolean> {
+  async synchroniser(encore = false): Promise<boolean> {
     const envoye = this.lire();
     if (!envoye) return false;
     const jour = jourLocal(this.maintenant(envoye));
@@ -151,15 +151,14 @@ export class Chrono {
     // On a pu jouer pendant l'envoi : on relit avant d'écrire.
     const carnet = r && this.lire();
     if (!r || !carnet) return false;
-    // Un jour fini et reçu ne sert plus ici. Un jour « futur » (horloge remise à l'heure) non plus.
-    for (const j of Object.keys(carnet.jours)) if (j !== jour) delete carnet.jours[j];
     const decalage = r.maintenant - this.horloge();
-    this.ecrire({
-      ...carnet,
-      ailleurs: { jour, secondes: r.ailleurs },
-      regles: r.regles,
-      decalage: Math.abs(decalage) > ECART_MS ? decalage : 0,
-    });
+    carnet.decalage = Math.abs(decalage) > ECART_MS ? decalage : 0;
+    const vraiJour = jourLocal(this.maintenant(carnet));
+    // Un autre jour, reçu, ne sert plus ici ; ni un jour « futur » d'une horloge mal réglée.
+    for (const j of Object.keys(carnet.jours)) if (j !== vraiJour) delete carnet.jours[j];
+    this.ecrire({ ...carnet, ailleurs: { jour, secondes: r.ailleurs }, regles: r.regles });
+    // On a demandé le mauvais jour : une seule fois de plus, avec le bon.
+    if (vraiJour !== jour && !encore) return this.synchroniser(true);
     return true;
   }
 
