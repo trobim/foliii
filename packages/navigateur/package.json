@@ -11,6 +11,7 @@
     "./compteJeu": "./src/compteJeu.ts",
     "./depart": "./src/depart.ts",
     "./parties": "./src/parties.ts",
+    "./plantages": "./src/plantages.ts",
     "./stockage": "./src/stockage.ts",
     "./temps": "./src/tempsEcran.ts"
   },

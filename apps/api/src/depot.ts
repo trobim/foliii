@@ -16,6 +16,8 @@ import type {
   PageParents,
   PartieFinie,
   ReglesTemps,
+  Plantage,
+  PlantageVu,
   Statistiques,
 } from '@foliii/protocol';
 import type { ClesVapid } from './pousse.ts';
@@ -389,6 +391,16 @@ export interface Depot {
   enregistrerMachine(joueurId: string, finis: number, lundi: string): Promise<number>;
   /** Qui n'a jamais joué est absent. */
   rangsMachineDe(ids: readonly string[]): Promise<Map<string, RangMachineLigne>>;
+
+  /* ---------- Plantages (migration 20261227230000_plantages.sql) ---------- */
+
+  /** Compte un plantage et oublie les vieux ; vrai s'il est nouveau, ou revenu après réparation. */
+  noterPlantage(plantage: Plantage & { version: string }, oublierAvant: string): Promise<boolean>;
+  /** Le plus récent d'abord. */
+  listerPlantages(): Promise<PlantageVu[]>;
+  /** false : il n'existe pas. */
+  reparerPlantage(id: number, le: string): Promise<boolean>;
+  listerAdmins(): Promise<string[]>;
 
   /* ---------- Statistiques (migration 20261226140000_statistiques.sql) ---------- */
 
