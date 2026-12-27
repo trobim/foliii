@@ -640,6 +640,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (chemin.endsWith('/plantages')) return r.fulfill({ json: { plantages: [] } });
     if (chemin.endsWith('/statistiques')) {
       const venus = new URL(r.request().url()).searchParams.get('jours') === '30' ? 9 : 4;
       const bloque = { jeu: 'metal', niveau: 'pirates', joueurs: 6, bloques: 5, pasGagne: 1 };
@@ -1099,7 +1100,7 @@ test('champions : panne puis « Réessayer », et joueur sans copain', async ({ 
   await expect(course.getByRole('alert')).toBeVisible();
   panne = false;
   await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
-  await expect(course).toContainText('Ajoute des copains avec le bouton Amis');
+  await expect(course).toContainText('Ajoute des copains dans le menu');
   await expect(course.getByRole('alert')).toHaveCount(0);
   await expect(course.getByRole('listitem')).toContainText(/1TrobimToi20/);
   await page.screenshot({ path: 'test-results/champions-seul.png' });
