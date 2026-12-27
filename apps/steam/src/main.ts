@@ -29,7 +29,7 @@ import {
   type Progression,
 } from './regles';
 import { Sons } from './sons';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import { BONUS, IMAGES_NEUF, LECONS, MACHINES, MOTS, NEUF } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;

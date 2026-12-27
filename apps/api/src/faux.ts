@@ -16,6 +16,7 @@ import {
   type PartieFinie,
   type Session,
   type Statistiques,
+  type JeuGarde,
 } from '@foliii/protocol';
 import { echecsPourBloquer, STATISTIQUES, type GenreNotification } from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
@@ -34,8 +35,7 @@ import type {
   PresentCannonLigne,
   RecordsVus,
   RangMachineLigne,
-  RangSteamLigne,
-  RangTricycleLigne,
+  RangJeuLigne,
   RecordMetalLigne,
   JoueurLigne,
   OffrirLigne,
@@ -101,10 +101,7 @@ type AppareilFaux = AttenteLigne['appareil'] & {
   rappelLe: string | null;
 };
 
-type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
-type ArgsTricycle = Parameters<Depot['enregistrerTricycle']>;
-type ArgsSteam = Parameters<Depot['enregistrerSteam']>;
-type ArgsCannon = Parameters<Depot['enregistrerCannon']>;
+type ArgsJeu = Parameters<Depot['enregistrerJeu']>;
 
 export class FauxDepot implements Depot {
   joueurs = new Map<string, JoueurLigne & { pseudoCle: string }>();
@@ -142,34 +139,10 @@ export class FauxDepot implements Depot {
   private popJours = new Map<string, JourPopFaux>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcriturePop: (() => Promise<unknown>) | null = null;
-  /* Popcorn Guard : imite la fonction SQL de 20261225200000_guard.sql. */
-  guardJoueurs = new Map<
-    string,
-    {
-      progression: unknown;
-      revision: number;
-      points: number;
-      semaine: number;
-      lundi: string | null;
-    }
-  >();
+  /* Les jeux à niveaux, jeu|joueur → sa ligne : imite enregistrer_progression_<jeu> (SQL). */
+  jeux = new Map<string, { progression: unknown; revision: number } & RangJeuLigne>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureGuard: (() => Promise<unknown>) | null = null;
-  /* Popcorn Tricycle : imite la fonction SQL de 20261226090000_tricycle.sql. */
-  tricycleJoueurs = new Map<
-    string,
-    { progression: unknown; revision: number } & RangTricycleLigne
-  >();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureTricycle: (() => Promise<unknown>) | null = null;
-  /* Popcorn Steam : imite la fonction SQL de 20261226130000_steam.sql. */
-  steamJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureSteam: (() => Promise<unknown>) | null = null;
-  /* Popcorn Cannon : imite la fonction SQL de 20261226200000_cannon.sql. */
-  cannonJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureCannon: (() => Promise<unknown>) | null = null;
+  avantEcritureJeu: (() => Promise<unknown>) | null = null;
   /* Popcorn Machine : imite la fonction SQL de 20261226100000_machine.sql. */
   machineJoueurs = new Map<string, RangMachineLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
@@ -468,120 +441,31 @@ export class FauxDepot implements Depot {
       return [{ joueurId: id, semaine, toujours: p.niveaux + p.bonus, puzzle }];
     });
   }
-  async lireGuard(id: string) {
-    const { progression = null, revision = 0 } = this.guardJoueurs.get(id) ?? {};
+  async lireJeu(jeu: JeuGarde, id: string) {
+    const { progression = null, revision = 0 } = this.jeux.get(`${jeu}|${id}`) ?? {};
     return { progression: structuredClone(progression), revision };
   }
-  async enregistrerGuard(...[id, progression, points, attendue, lundi]: ArgsGuard) {
-    const autre = this.avantEcritureGuard;
-    this.avantEcritureGuard = null;
-    await autre?.();
-    const vide = { progression: null, revision: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.guardJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.guardJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsGuardDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.guardJoueurs.get(id);
-        const niveau = Number((l?.progression as { niveau?: number } | null)?.niveau ?? null);
-        return l
-          ? [[id, { niveau, points: l.points, semaine: l.semaine, lundi: l.lundi }] as const]
-          : [];
-      }),
-    );
-  }
-  async lireTricycle(id: string) {
-    const { progression = null, revision = 0 } = this.tricycleJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerTricycle(...[id, progression, gagnes, points, attendue, lundi]: ArgsTricycle) {
-    const autre = this.avantEcritureTricycle;
-    this.avantEcritureTricycle = null;
+  async enregistrerJeu(...[jeu, id, ligne, attendue, lundi]: ArgsJeu) {
+    const autre = this.avantEcritureJeu;
+    this.avantEcritureJeu = null;
     await autre?.();
     const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.tricycleJoueurs.get(id) ?? vide;
+    const l = this.jeux.get(`${jeu}|${id}`) ?? vide;
     if (l.revision !== attendue) return false;
-    this.tricycleJoueurs.set(id, {
-      progression: structuredClone(progression),
+    this.jeux.set(`${jeu}|${id}`, {
+      progression: structuredClone(ligne.progression),
       revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
+      gagnes: Math.max(l.gagnes, ligne.gagnes),
+      points: Math.max(l.points, ligne.points),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, ligne.points - l.points),
       lundi,
     });
     return true;
   }
-  async rangsTricycleDe(ids: readonly string[]) {
+  async rangsJeuDe(jeu: JeuGarde, ids: readonly string[]) {
     return new Map(
       ids.flatMap((id) => {
-        const l = this.tricycleJoueurs.get(id);
-        return l ? [[id, l] as const] : [];
-      }),
-    );
-  }
-  async lireSteam(id: string) {
-    const { progression = null, revision = 0 } = this.steamJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerSteam(...[id, progression, gagnes, points, attendue, lundi]: ArgsSteam) {
-    const autre = this.avantEcritureSteam;
-    this.avantEcritureSteam = null;
-    await autre?.();
-    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.steamJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.steamJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsSteamDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.steamJoueurs.get(id);
-        return l ? [[id, l] as const] : [];
-      }),
-    );
-  }
-  async lireCannon(id: string) {
-    const { progression = null, revision = 0 } = this.cannonJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerCannon(...[id, progression, gagnes, points, attendue, lundi]: ArgsCannon) {
-    const autre = this.avantEcritureCannon;
-    this.avantEcritureCannon = null;
-    await autre?.();
-    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.cannonJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.cannonJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsCannonDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.cannonJoueurs.get(id);
+        const l = this.jeux.get(`${jeu}|${id}`);
         return l ? [[id, l] as const] : [];
       }),
     );

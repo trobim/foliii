@@ -6,10 +6,15 @@
   "exports": {
     ".": "./src/index.ts",
     "./acces": "./src/acces.ts",
+    "./cadeau": "./src/cadeau.ts",
     "./compte": "./src/compte.ts",
-    "./parties": "./src/parties.ts"
+    "./compteJeu": "./src/compteJeu.ts",
+    "./depart": "./src/depart.ts",
+    "./parties": "./src/parties.ts",
+    "./stockage": "./src/stockage.ts"
   },
   "dependencies": {
+    "@foliii/content": "workspace:*",
     "@foliii/langues": "workspace:*",
     "@foliii/protocol": "workspace:*"
   },

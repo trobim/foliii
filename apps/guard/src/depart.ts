@@ -1,6 +1,5 @@
 import type { Dictionnaire } from '@foliii/langues';
-import { ouvrirEnLangue } from '@foliii/langues/page';
-import { renvoyerSiFerme } from '@foliii/navigateur/acces';
+import { demarrer } from '@foliii/navigateur/depart';
 // Le style d'abord : l'écran de chargement est déjà affiché.
 import '@fontsource-variable/nunito';
 import './style.css';
@@ -9,4 +8,4 @@ const textes = import.meta.glob<Dictionnaire>(
   '../../../packages/langues/src/textes/*/{commun,guard}.json',
   { import: 'default' },
 );
-if (!renvoyerSiFerme('guard')) void ouvrirEnLangue(textes, () => import('./main'));
+demarrer('guard', textes, () => import('./main'));

@@ -13,7 +13,7 @@ import {
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { t } from '@foliii/langues';
 import type { DuelCannon, LigneDuelCannon, NouvellesCannon, PoulsCannon } from '@foliii/protocol';
-import { cadeauOuvert } from './cadeau';
+import { cadeauOuvert } from '@foliii/navigateur/cadeau';
 import { Classement } from './classement';
 import {
   dessinerAchats,
@@ -58,7 +58,7 @@ import {
   type Sorte,
 } from './regles';
 import { Sons } from './sons';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import {
   DUELS,
   IMAGES_NEUF,

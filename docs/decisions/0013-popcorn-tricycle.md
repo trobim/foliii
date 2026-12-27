@@ -24,7 +24,7 @@ Popcorn livre du popcorn en tricycle dans un village. Il avance toujours et suit
 
 ## Le compte, les copains, le cadeau
 
-- Comme Popcorn Guard : la progression (les étoiles de chaque niveau) se garde sur l'appareil, puis dans le compte dès qu'il y a Internet. Le serveur garde le meilleur des deux (`fusionnerTricycle`), donc on ne perd jamais une étoile.
+- Comme Popcorn Guard : la progression (les étoiles de chaque niveau) se garde sur l'appareil, puis dans le compte dès qu'il y a Internet. Le serveur garde le meilleur des deux (`SAUVEGARDE_ETOILES.fusionner`), donc on ne perd jamais une étoile.
 - Le classement compte les étoiles, de la semaine ou depuis toujours, entre copains seulement. Le podium est fait de boîtes de popcorn, les clients du jeu servent de portraits.
 - Champions : 2 points par niveau gagné, comme Popcorn Guard.
 - Cadeau du jour : 4 à 18 popcorns de plus dans la carriole, au premier niveau lancé après l'ouverture.

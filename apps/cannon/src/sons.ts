@@ -1,5 +1,5 @@
 import { Volume } from '@foliii/navigateur';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import type { Matiere } from './regles';
 
 /**

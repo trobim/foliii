@@ -26,6 +26,8 @@ export const ESSAI_SANS_COMPTE = {
 export default defineConfig({
   testDir: 'e2e',
   retries: process.env.CI ? 1 : 0,
+  // Une ligne par parcours, avec sa durée : le journal de la CI dit lesquels sont lents.
+  reporter: 'list',
   // La scène 3D tourne en WebGL logiciel sur les machines de CI : on leur laisse plus de temps.
   timeout: process.env.CI ? 120_000 : 30_000,
   // La même chose pour chaque attente : la ferme met parfois plus de 5 s à charger sur ces machines.
