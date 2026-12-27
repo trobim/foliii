@@ -1,3 +1,4 @@
+import type { CoupsPop } from '@foliii/protocol';
 import type { NomImage, Planche } from '../images';
 import type { SpecialCadeau } from '@foliii/content/cadeauJour';
 import {
@@ -157,6 +158,8 @@ export class Scene {
   private readonly fond = document.createElement('canvas');
   private d: Disposition = disposer(390, 844);
   private partie: Partie | null = null;
+  /** Les échanges de la partie, dans l'ordre : de quoi la rejouer (défis). */
+  coups: CoupsPop = [];
   private convives: readonly Convive[] = [];
   private jauges: number[] = [];
   private feuilles: readonly boolean[] = [];
@@ -217,6 +220,7 @@ export class Scene {
   ouvrir(niveau: Niveau, coupsEnPlus: number, cadeau: readonly SpecialCadeau[] = []): void {
     const partie = poserCadeau(commencer(niveau, coupsEnPlus), cadeau);
     this.partie = partie;
+    this.coups = [];
     this.convives = partie.convives;
     this.feuilles = partie.feuilles;
     this.sens = partie.sens;
@@ -412,6 +416,7 @@ export class Scene {
       return;
     }
     const { partie, etapes } = jouer(avant, a, b)!;
+    this.coups.push([a, b]);
     const manquait = this.manque;
     if (partie.fin) this.ecoute.conclu(partie);
     let suite = 0;
@@ -701,8 +706,10 @@ export class Scene {
     this.toile.width = Math.round(l * dpr);
     this.toile.height = Math.round(h * dpr);
     const style = getComputedStyle(this.toile);
-    const [haut, bas] = ['--haut', '--bas'].map((v) => parseFloat(style.getPropertyValue(v)) || 0);
-    this.d = disposer(l, h, haut, bas);
+    const [haut = 0, bas = 0, contre = 0] = ['--haut', '--bas', '--contre'].map(
+      (v) => parseFloat(style.getPropertyValue(v)) || 0,
+    );
+    this.d = disposer(l, h, haut + contre, bas);
     if (this.partie) this.preparerFond(dpr);
     this.dessiner();
   }

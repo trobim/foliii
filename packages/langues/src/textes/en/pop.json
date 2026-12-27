@@ -98,5 +98,9 @@
   "Aide": "Help",
   "Encore {n} !": "{n} to go!",
   "Vide les cases sous elles : elles sortent par le bas du plateau.": "Clear the squares below them: they leave at the bottom of the board.",
-  "Retour aux jeux": "Back to the games"
+  "Retour aux jeux": "Back to the games",
+  "Défie un ami": "Challenge a friend",
+  "Même plateau": "Same board",
+  "Prends ta revanche": "Get your rematch",
+  "Mêmes aliments, mêmes coups : regarde son score monter pendant que tu joues !": "Same food, same moves: watch their score climb while you play!"
 }

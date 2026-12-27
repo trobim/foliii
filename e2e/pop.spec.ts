@@ -186,6 +186,11 @@ async function connecter(page: Page, etat: Record<string, unknown>) {
     puzzle: 0,
     ...etat,
   };
+  await page.route('**/api/defis/**', (route) =>
+    route.fulfill({ json: { joueur: { pseudo: 'Zoe', avatar: '' }, amis: [] } }),
+  );
+  // La fenêtre « Du nouveau ! » est déjà vue (`e2e/tricycle.spec.ts` la vérifie).
+  await page.addInitScript(() => localStorage.setItem('foliii.nouveautes-vues.v1.pop', 'defis'));
   await page.addInitScript(() =>
     localStorage.setItem(
       'foliii.compte.v1',

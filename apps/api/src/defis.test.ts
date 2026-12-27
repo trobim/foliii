@@ -1,0 +1,195 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { creerFerme } from '@foliii/game-core';
+import { choisirCoup, commencer, creerNiveau, jouer } from '@foliii/pop/regles';
+import {
+  AttenteDefisSchema,
+  CreerCompteReponseSchema,
+  DefiSchema,
+  ListeDefisSchema,
+  type CoupsPop,
+  type TraceTricycle,
+} from '@foliii/protocol';
+import { creerNiveau as route } from '@foliii/tricycle/regles';
+import { appeler, mondeDeTest } from './faux.ts';
+
+const JOUR = 24 * 60 * 60 * 1000;
+/** Un trajet où les `n` premiers clients sont servis. */
+const trajet = (n: number, niveau = 1): TraceTricycle => [
+  [0, 0, 0],
+  ...route(niveau)
+    .clients.map((c) => c.s)
+    .sort((a, b) => a - b)
+    .slice(0, n)
+    .map((s, i): [number, number, number] => [Math.round(s), 0, i + 1]),
+];
+
+async function troisJoueurs() {
+  const m = mondeDeTest();
+  const creer = async (pseudo: string, invitation: string) => {
+    await m.depot.ajouterInvitation(invitation);
+    const corps = { pseudo, codeSecret: 'secret1', invitation, ferme: creerFerme(m.horloge()) };
+    const r = await appeler(m.app, 'POST', '/api/compte/creer', { corps });
+    const { session, joueur } = CreerCompteReponseSchema.parse(r.corps);
+    return { jeton: session.accessToken, id: joueur.id };
+  };
+  const zoe = await creer('Zoe', 'AAAA-BBBB-CCCC');
+  const tom = await creer('Tom', 'DDDD-EEEE-FFFF');
+  const max = await creer('Max', 'GGGG-HHHH-JJJJ');
+  const [a, b] = [zoe.id, tom.id].sort() as [string, string];
+  m.depot.amities.set(`${a}|${b}`, { a, b, demandeur: a, etat: 'amis' });
+  type J = typeof zoe;
+  const demander = (qui: J, methode: string, suite: string, corps?: unknown) =>
+    appeler(m.app, methode, `/api/defis${suite}`, { jeton: qui.jeton, corps });
+  const voir = async (qui: J, ami: J, jeu = 'tricycle') =>
+    DefiSchema.parse((await demander(qui, 'GET', `/${jeu}/${ami.id}`)).corps);
+  const envoyer = (qui: J, ami: J, resultat: unknown, niveau = 1, jeu = 'tricycle') =>
+    demander(qui, 'POST', `/${jeu}/${ami.id}`, { niveau, resultat });
+  const repondre = (qui: J, ami: J, numero: number, resultat: unknown, jeu = 'tricycle') =>
+    demander(qui, 'POST', `/${jeu}/${ami.id}/reponse`, { numero, resultat });
+  const vu = async (qui: J, ami: J) =>
+    DefiSchema.parse((await demander(qui, 'POST', `/tricycle/${ami.id}/vu`)).corps);
+  const liste = async (qui: J, jeu = 'tricycle') =>
+    ListeDefisSchema.parse((await demander(qui, 'GET', `/${jeu}`)).corps).amis;
+  const attente = async (qui: J) =>
+    AttenteDefisSchema.parse((await demander(qui, 'GET', '')).corps).defis;
+  return { ...m, zoe, tom, max, demander, voir, envoyer, repondre, vu, liste, attente };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('un défi', () => {
+  it('va, revient, et compte pour le meilleur', async () => {
+    const m = await troisJoueurs();
+    expect((await m.envoyer(m.zoe, m.tom, trajet(2))).statut).toBe(200);
+    expect(await m.liste(m.zoe)).toMatchObject([{ pseudo: 'Tom', etat: 'lui', jours: 3 }]);
+    expect(await m.liste(m.tom)).toMatchObject([{ pseudo: 'Zoe', etat: 'moi', score: 2 }]);
+    // Seul celui qui répond voit comment l'autre a joué.
+    expect((await m.voir(m.zoe, m.tom)).trace).toBeNull();
+    const recu = await m.voir(m.tom, m.zoe);
+    expect(recu.trace).toEqual(trajet(2));
+
+    const r = await m.repondre(m.tom, m.zoe, recu.numero, trajet(3));
+    expect(DefiSchema.parse(r.corps)).toMatchObject({
+      etat: 'libre',
+      moi: 1,
+      lui: 0,
+      fin: { moi: 3, lui: 2 },
+    });
+    expect(await m.voir(m.zoe, m.tom)).toMatchObject({
+      etat: 'fini',
+      moi: 0,
+      lui: 1,
+      fin: { moi: 2, lui: 3 },
+    });
+    expect((await m.vu(m.zoe, m.tom)).etat).toBe('libre');
+  });
+
+  it('à égalité, ne donne de point à personne', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    const { corps } = await m.repondre(m.tom, m.zoe, 1, trajet(2));
+    expect(corps).toMatchObject({ moi: 0, lui: 0, fin: { moi: 2, lui: 2 } });
+  });
+
+  it('garde le résultat à voir quand la revanche part tout de suite', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    await m.repondre(m.tom, m.zoe, 1, trajet(3));
+    expect((await m.envoyer(m.tom, m.zoe, trajet(1, 2), 2)).statut).toBe(200);
+    expect((await m.voir(m.zoe, m.tom)).etat).toBe('fini');
+    expect(await m.vu(m.zoe, m.tom)).toMatchObject({ etat: 'moi', niveau: 2, score: 1 });
+  });
+
+  it('s’arrête au bout de trois jours, sans perdant', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    m.avancer(3 * JOUR);
+    expect(await m.liste(m.tom)).toMatchObject([{ etat: 'libre', jours: 0, moi: 0, lui: 0 }]);
+    expect((await m.repondre(m.tom, m.zoe, 1, trajet(3))).statut).toBe(409);
+    expect((await m.envoyer(m.tom, m.zoe, trajet(1))).statut).toBe(200);
+  });
+
+  it('reste entre amis', async () => {
+    const m = await troisJoueurs();
+    expect((await m.envoyer(m.max, m.zoe, trajet(2))).statut).toBe(403);
+    expect((await m.demander(m.max, 'GET', `/tricycle/${m.zoe.id}`)).statut).toBe(403);
+    expect((await m.envoyer(m.zoe, m.zoe, trajet(2))).statut).toBe(403);
+    expect((await m.demander(m.zoe, 'GET', '/farm')).statut).toBe(404);
+  });
+
+  it('ne se compte qu’une fois quand la réponse du serveur s’est perdue', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    expect((await m.envoyer(m.zoe, m.tom, trajet(2))).corps).toMatchObject({ numero: 1 });
+    await m.repondre(m.tom, m.zoe, 1, trajet(3));
+    expect((await m.repondre(m.tom, m.zoe, 1, trajet(3))).corps).toMatchObject({ moi: 1 });
+  });
+
+  it('ne remplace pas celui qui attend déjà', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    expect((await m.envoyer(m.tom, m.zoe, trajet(3))).statut).toBe(409);
+    expect((await m.envoyer(m.zoe, m.tom, trajet(3))).statut).toBe(409);
+    expect((await m.repondre(m.zoe, m.tom, 1, trajet(3))).statut).toBe(409);
+  });
+
+  it('garde un seul des deux défis lancés au même instant', async () => {
+    const m = await troisJoueurs();
+    m.depot.avantEcritureDefi = () => m.envoyer(m.tom, m.zoe, trajet(1));
+    expect((await m.envoyer(m.zoe, m.tom, trajet(2))).statut).toBe(409);
+    expect(await m.voir(m.zoe, m.tom)).toMatchObject({ etat: 'moi', score: 1 });
+  });
+
+  it('montre qui est dans le jeu en ce moment', async () => {
+    const m = await troisJoueurs();
+    await m.liste(m.tom);
+    expect(await m.liste(m.zoe)).toMatchObject([{ la: true }]);
+    expect(await m.liste(m.zoe, 'pop')).toMatchObject([{ la: false }]);
+    m.avancer(2 * 60_000);
+    expect(await m.liste(m.zoe)).toMatchObject([{ la: false }]);
+  });
+
+  it('se voit sur la page des jeux', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    expect(await m.attente(m.zoe)).toEqual([]);
+    expect(await m.attente(m.tom)).toMatchObject([
+      { jeu: 'tricycle', pseudo: 'Zoe', etat: 'moi', score: 2 },
+    ]);
+    await m.repondre(m.tom, m.zoe, 1, trajet(1));
+    expect(await m.attente(m.zoe)).toMatchObject([{ etat: 'fini' }]);
+  });
+});
+
+describe('un résultat impossible est refusé', () => {
+  it('dans Popcorn Tricycle', async () => {
+    const m = await troisJoueurs();
+    const total = route(1).clients.length;
+    for (const faux of [
+      [],
+      'tout',
+      [[0, 0, 3]],
+      [...trajet(3), [9000, 0, 1]],
+      [[900_000, 0, total + 1]],
+    ])
+      expect((await m.envoyer(m.zoe, m.tom, faux)).statut).toBe(400);
+  });
+
+  it('dans Popcorn Pop, où le serveur rejoue la partie', async () => {
+    const m = await troisJoueurs();
+    const coups: CoupsPop = [];
+    let p = commencer(creerNiveau(2));
+    while (!p.fin) {
+      const coup = choisirCoup(p, null)!;
+      coups.push(coup);
+      p = jouer(p, ...coup, false)!.partie;
+    }
+    expect((await m.envoyer(m.zoe, m.tom, coups.slice(1), 2, 'pop')).statut).toBe(400);
+    expect((await m.envoyer(m.zoe, m.tom, coups.slice(0, -1), 2, 'pop')).statut).toBe(400);
+    expect((await m.envoyer(m.zoe, m.tom, coups, 2, 'pop')).statut).toBe(200);
+    const recu = await m.voir(m.tom, m.zoe, 'pop');
+    expect(recu.score).toBe(p.score);
+    expect(recu.trace).toHaveLength(coups.length);
+    expect((recu.trace as number[]).at(-1)).toBe(p.score);
+  });
+});

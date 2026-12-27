@@ -73,6 +73,8 @@ export const MESSAGES_NOTIFICATIONS = traduire({
     texte: 'Ouvre-le sur la page des jeux.',
   },
   defi: { titre: '{pseudo} te défie !', texte: 'Un duel de canons t’attend.' },
+  defiJeu: { titre: '{pseudo} te défie !', texte: '{jeu} : à toi de faire mieux.' },
+  defiJoue: { titre: '{pseudo} a joué ton défi', texte: 'Viens voir qui gagne !' },
   tir: { titre: '{pseudo} a tiré', texte: 'À toi de jouer !' },
   /** À l'admin : quelqu'un a créé son compte avec son invitation. */
   arrivee: { titre: '{pseudo} a rejoint Foliii !', texte: 'Avec ton invitation.' },
@@ -92,4 +94,6 @@ export const ANCRES_NOTIFICATIONS = {
   courrier: '#courrier',
   /** Dans Popcorn Cannon. */
   duels: '#duels',
+  /** Dans les autres jeux. */
+  defis: '#defis',
 } as const;

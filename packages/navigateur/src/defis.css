@@ -1,0 +1,200 @@
+/* Les défis entre amis : la même disposition dans tous les jeux. Les couleurs viennent du jeu :
+   --encre, --creme-fonce, --vert ; moi en jaune, l'ami en mauve. */
+.defis {
+  max-height: min(420px, calc(100dvh - 190px));
+  margin-top: 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.defis::-webkit-scrollbar {
+  display: none;
+}
+.defis ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.defis li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 64px;
+  padding: 6px 8px;
+  text-align: left;
+  background: #fff;
+  border-radius: 20px;
+}
+.defis li:is(.moi, .fini) {
+  background: #ffe08a;
+}
+.defi-note {
+  margin-top: 6px;
+  font-size: 0.92rem;
+}
+.defi-avatar {
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.defi-tete {
+  position: relative;
+  flex: none;
+}
+.defi-tete img {
+  width: 44px;
+  height: 44px;
+}
+.defi-tete i {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  background: #3fae2a;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.defi-qui {
+  flex: 1;
+  min-width: 0;
+}
+.defi-qui b {
+  display: block;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+}
+.defi-qui small {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.defi-score {
+  flex: none;
+  font-size: 0.95rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.defis li button {
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 12px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #fff;
+  background: var(--vert);
+  border-radius: 999px;
+}
+/* Rien n'attend : le bouton se fait plus discret. */
+.defis li.libre button {
+  color: inherit;
+  background: #fbe9c6;
+}
+.defis em {
+  flex: none;
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+/* Le résultat, pareil pour les deux : le gagnant a un anneau doré. */
+.defi-fin {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.defi-fin div {
+  display: grid;
+  justify-items: center;
+  min-width: 104px;
+}
+.defi-fin img,
+.defi-parti img {
+  width: 92px;
+  height: 92px;
+  border: 6px solid transparent;
+}
+.defi-fin .gagne img {
+  border-color: #ffc233;
+}
+.defi-parti {
+  display: grid;
+  justify-items: center;
+}
+.defi-fin b {
+  font-weight: 900;
+}
+.defi-fin strong {
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* Les deux scores, pendant la partie. */
+.pastille.contre {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  pointer-events: none;
+}
+.contre span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 1px 10px 1px 3px;
+  background: #ffe08a;
+  border-radius: 999px;
+}
+.contre .lui {
+  padding: 1px 3px 1px 10px;
+  background: #e7dbff;
+}
+.contre img {
+  width: 26px;
+  height: 26px;
+}
+.contre b {
+  min-width: 1ch;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Des défis attendent : une pastille sur le bouton qui y mène. */
+.pastille-defis {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  background: #c62f26;
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+@media (max-height: 480px) {
+  .defis {
+    max-height: calc(100dvh - 120px);
+  }
+  .defis ul {
+    grid-template-columns: 1fr 1fr;
+  }
+  .defi-fin img,
+  .defi-parti img {
+    width: 64px;
+    height: 64px;
+    border-width: 4px;
+  }
+}

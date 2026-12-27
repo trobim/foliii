@@ -46,6 +46,26 @@ export interface DuelCannonLigne {
   revision: number;
 }
 
+/** Les défis de deux amis (a < b) dans un jeu, leurs victoires et le défi en cours. */
+export interface DefiLigne {
+  jeu: string;
+  a: string;
+  b: string;
+  victoiresA: number;
+  victoiresB: number;
+  numero: number;
+  version: number;
+  donnees: unknown;
+  /** Comment celui qui défie a joué ; absente des listes. */
+  trace: unknown;
+  /** Qui doit répondre ; null : aucun défi en cours. */
+  tour: string | null;
+  /** Qui n'a pas encore vu le dernier résultat. */
+  aVoir: string | null;
+  changeLe: number;
+  revision: number;
+}
+
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
  * par supabase-js avec la clé secrète ; les tests utilisent un faux dépôt en mémoire.
@@ -378,6 +398,18 @@ export interface Depot {
   noterPresentCannon(l: PresentCannonLigne): Promise<void>;
   /** Qui n'a jamais ouvert le jeu est absent. */
   presentsCannon(ids: readonly string[]): Promise<Map<string, PresentCannonLigne>>;
+
+  /* ---------- Défis entre amis (migration 20261227233000_defis.sql) ---------- */
+
+  /** Les défis du joueur dans ce jeu, ou dans tous (sans leur trace, qui y est nulle). */
+  listerDefis(joueurId: string, jeu?: string): Promise<DefiLigne[]>;
+  /** Le défi de ces deux joueurs, dans n'importe quel ordre. */
+  lireDefi(jeu: string, x: string, y: string): Promise<DefiLigne | null>;
+  /** Range la ligne si sa révision n'a pas bougé (0 : pas encore de ligne). false : à relire. */
+  ecrireDefi(l: DefiLigne): Promise<boolean>;
+  noterPresentDefis(joueurId: string, jeu: string, le: Date): Promise<void>;
+  /** Ceux de ces joueurs qui sont dans ce jeu depuis cet instant. */
+  presentsDefis(jeu: string, ids: readonly string[], depuis: Date): Promise<Set<string>>;
 
   /* ---------- Popcorn Machine (migration 20261226100000_machine.sql) ---------- */
 

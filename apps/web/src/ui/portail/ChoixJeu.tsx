@@ -6,6 +6,7 @@ import {
   TEXTES,
   TEXTES_AMIS_PORTAIL,
   TEXTES_CHAMPIONS,
+  TEXTES_DEFIS,
   TEXTES_LETTRES,
   TEXTES_NOTIFICATIONS,
   TEXTES_PORTAIL,
@@ -21,7 +22,7 @@ import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
 import { useAncre } from '../useAncre';
-import type { JeuFerme, Joueur } from '@foliii/protocol';
+import type { AttenteDefi, JeuFerme, Joueur } from '@foliii/protocol';
 import cannonCarre from '../images/jeu-cannon-carre.webp';
 import cannonLarge from '../images/jeu-cannon-large.webp';
 import farmCarre from '../images/jeu-farm-carre.webp';
@@ -42,6 +43,7 @@ import tricycleLarge from '../images/jeu-tricycle-large.webp';
 import { Amis } from './Amis';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
+import { BadgeDefi, BanniereDefi, versDefis } from './Defis';
 import { Champions } from './Champions';
 import type { ProfilJoueur } from '../synchro';
 import { LigneJoueur, MonProfil } from './MonProfil';
@@ -55,6 +57,7 @@ import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useListeAmis, type ApiAmisPortail } from './useListeAmis';
 import { useAccueil } from './useAccueil';
 import { useAvisNeufs } from './useAvisNeufs';
+import { useDefis } from './useDefis';
 import { useHorsLigne } from './useHorsLigne';
 import { useLettres, type ApiLettres } from './useLettres';
 import { useNiveaux } from './useNiveaux';
@@ -84,11 +87,13 @@ interface SceneProps {
   niveau: number | undefined;
   /** L'admin l'a fermé à ce joueur. */
   ferme: JeuFerme | 'pause' | undefined;
+  /** Un ami y attend sa réponse. */
+  defi: AttenteDefi | undefined;
   stockage: Stockage;
 }
 
 /** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », « En travaux », « Avec Internet »). */
-function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
+function SceneJeu({ jeu, joignable, niveau, ferme, defi, stockage }: SceneProps) {
   const neuf =
     !ferme && jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
   const jouable = jeu.ouvert && joignable && !ferme;
@@ -114,11 +119,12 @@ function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
     // Les réglages d'essai de l'adresse (?fps, ?qualite=…) suivent dans le jeu.
     <a
       className={`jeu jeu-${jeu.id}`}
-      href={`${jeu.adresse}${window.location.search}`}
+      href={defi ? versDefis(jeu) : `${jeu.adresse}${window.location.search}`}
       aria-label={[
         deuxPoints(T.jouer, jeu.nom),
         ...(niveau === undefined ? [] : [remplir(T.niveau, { n: niveau })]),
         ...(neuf ? [T.nouveau] : []),
+        ...(defi ? [TEXTES_DEFIS.badge] : []),
       ].join(', ')}
       onClick={() => {
         if (jeu.nouveau !== undefined) noterNouveauteVue(stockage, jeu.id, jeu.nouveau);
@@ -144,7 +150,8 @@ function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
           {niveau}
         </span>
       )}
-      {neuf && (
+      {jouable && defi && <BadgeDefi defi={defi} />}
+      {neuf && !(jouable && defi) && (
         <span className="jeu-nouveau" aria-hidden="true">
           {T.nouveau}
         </span>
@@ -165,6 +172,7 @@ interface Props {
     | 'changerPseudo'
     | 'accueil'
     | 'envoyerAvis'
+    | 'defis'
   > &
     ApiAdmin &
     ApiAmisPortail &
@@ -216,6 +224,11 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     joueur?.id ?? null,
     !admin,
   );
+  /** Un défi dans un jeu fermé, ou inconnu de cette page, ne se montre pas. */
+  const defis = useDefis(api, joueur?.id ?? null).flatMap((defi) => {
+    const jeu = JEUX.find((j) => j.id === defi.jeu);
+    return jeu?.ouvert && !fermes[jeu.id] ? [{ defi, jeu }] : [];
+  });
   const avisNeufs = estAdmin ? lus : 0;
   const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
   const notifications = useNotifications(api, stockage, joueur?.id ?? null);
@@ -391,6 +404,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
         <div className="portail-defile">
           <div className="portail-page">
             {annonce && <Annonce texte={annonce.texte} onOk={fermerAnnonce} />}
+            {defis[0] && <BanniereDefi {...defis[0]} />}
             <div className="portail-jeux" inert={depart}>
               {JEUX.map((jeu) => (
                 <SceneJeu
@@ -399,6 +413,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                   joignable={horsLigne.joignable(jeu)}
                   niveau={niveaux[jeu.id]}
                   ferme={fermes[jeu.id]}
+                  defi={defis.find((d) => d.jeu === jeu && d.defi.etat === 'moi')?.defi}
                   stockage={stockage}
                 />
               ))}

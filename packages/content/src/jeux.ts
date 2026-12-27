@@ -32,7 +32,7 @@ export const JEUX: readonly Jeu[] = [
     ouvert: true,
     nouveau: 'mer-dinosaures',
   },
-  { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true },
+  { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true, nouveau: 'defis' },
   {
     id: 'guard',
     nom: 'Popcorn Guard',
@@ -45,7 +45,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Tricycle',
     adresse: '/tricycle/',
     ouvert: true,
-    nouveau: 'sortie',
+    nouveau: 'defis',
   },
   {
     id: 'machine',
@@ -76,6 +76,8 @@ export const JEUX: readonly Jeu[] = [
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
   guard: 'Neuf nouveaux gardes à découvrir.',
+  tricycle: 'Fais la course contre tes amis !',
+  pop: 'Défie tes amis sur le même plateau !',
   cannon: 'On voit tout de suite à qui c’est de jouer !',
 });
 

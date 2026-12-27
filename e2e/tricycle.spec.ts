@@ -132,7 +132,15 @@ test('Popcorn Tricycle : la progression vient du compte, et le classement des co
       json: route.request().url().endsWith('classement') ? { lignes } : { progression },
     }),
   );
+  await page.route('**/api/defis/**', (route) =>
+    route.fulfill({ json: { joueur: { pseudo: 'Zoe', avatar: '' }, amis: [] } }),
+  );
   await page.goto('/tricycle/');
+  // Il a déjà joué : les défis s'annoncent, une seule fois.
+  await expect(page.getByRole('heading', { name: 'Du nouveau !' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/tricycle-nouveautes.png' });
+  await bouton(page, 'Fermer').click();
+  await page.reload();
   await expect(bouton(page, 'Niveau 9')).toBeInViewport();
   // Le vrai site refuse les styles écrits dans le HTML : chaque niveau doit quand même être à sa place.
   await expect(page.locator('.attend')).toBeInViewport({ ratio: 0.9 });
