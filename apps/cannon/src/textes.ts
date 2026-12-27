@@ -138,7 +138,7 @@ export const ACHATS: Readonly<Record<Exclude<Amelioration, Sorte | Heros>, Carto
     bouclier: {
       image: 'boutique/bouclier',
       titre: 'Bouclier',
-      texte: 'Il arrête le premier tir de chaque combat. Un de plus par niveau.',
+      texte: 'Il arrête le premier tir des renards. Un de plus à chaque achat.',
     },
     cave: {
       image: 'boutique/cave',
@@ -204,6 +204,7 @@ export const BOUTIQUE = traduire({
   touche: 'Touche une amélioration pour voir ce qu’elle fait.',
   encore: 'Touche encore pour l’acheter.',
   cher: 'Il te manque des pièces.',
+  equiper: (nom: string): string => t('Choisis {nom} pour en profiter.', { nom }),
   style: 'Rien que pour le plaisir. Tes copains le voient en duel.',
   entrainer: (nom: string): string => t('Entraîner {nom}', { nom }),
   choix: (nom: string, n: number): string => t('{nom} numéro {n}', { nom, n }),
@@ -265,7 +266,8 @@ export const DUELS = traduire({
   reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
   arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
   sonCanon: 'Son canon est coincé ! Tu rejoues.',
-  regle: 'Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
+  regle:
+    'Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête. Les deux châteaux ont la même force.',
   menu: 'Dans le jeu',
   niveau: 'Dans un niveau',
   duel: 'En duel',

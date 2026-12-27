@@ -101,7 +101,7 @@
   "Pas d’Internet. Ton tir partira tout seul.": "No internet. Your shot will be sent by itself.",
   "Ce duel s’est arrêté. Lance-lui un nouveau défi !": "This duel has stopped. Start a new one!",
   "Son canon est coincé ! Tu rejoues.": "Their cannon is stuck! You shoot again.",
-  "Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "One shot each, right away or tomorrow. After three days without a shot, the duel stops.",
+  "Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête. Les deux châteaux ont la même force.": "One shot each, right away or tomorrow. After three days without a shot, the duel stops. Both castles are equally strong.",
   "Ton canon est gelé ! Tu passes un tour.": "Your cannon is frozen! You miss a turn.",
   "Contre {pseudo}": "Against {pseudo}",
   "{pseudo} vise…": "{pseudo} is aiming…",
@@ -134,7 +134,7 @@
   "Taille": "Size",
   "Un château plus haut, plus large et plus épais.": "A taller, wider and thicker castle.",
   "Bouclier": "Shield",
-  "Il arrête le premier tir de chaque combat. Un de plus par niveau.": "It stops the first shot of each battle. One more per level.",
+  "Il arrête le premier tir des renards. Un de plus à chaque achat.": "It stops the foxes’ first shot. One more with each purchase.",
   "Cave": "Cellar",
   "Ta cloche se cache sous la terre, derrière des blocs solides.": "Your bell hides underground, behind solid blocks.",
   "Réparations": "Repairs",
@@ -182,5 +182,6 @@
   "Chaque niveau agrandit encore les explosions.": "Each level makes explosions even bigger.",
   "Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.": "Level 4: every other shot. Level 10: every shot.",
   "Drapeau": "Flag",
-  "Toit": "Roof"
+  "Toit": "Roof",
+  "Choisis {nom} pour en profiter.": "Pick {nom} to use it."
 }
