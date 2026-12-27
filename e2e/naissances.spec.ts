@@ -185,7 +185,7 @@ async function attendreAnnonce(page: Page, motif: RegExp) {
   await expect
     .poll(
       async () => {
-        const texte = await cactus(page).innerText();
+        const texte = await cactus(page).innerText(); console.log('Q', Date.now()%1e6, await page.evaluate(()=>Date.now()%1e7), texte.slice(0,40).replace(/\n/g,' '));
         if (motif.test(texte)) return texte;
         await page.clock.fastForward(1000);
         await page.clock.runFor(50);
@@ -536,7 +536,8 @@ test.describe('Le nid douillet à préparer', () => {
     await expect(menu(page, 'Popcorn')).toContainText('Au nid douillet');
 
     // La naissance : Piquou annonce la surprise, les bébés sont dans la ferme.
-    await passerLeTemps(page, 4);
+    const cdp=await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.RATE??1)});
+    const t0=await page.evaluate(()=>Date.now()); await passerLeTemps(page, 4); console.log('Q delta', JSON.stringify((await lireSauvegarde(page)).nid), await page.evaluate(()=>Date.now())-t0-240000);
     await attendreAnnonce(page, /Surprise dans le nid/);
     await expect(cactus(page)).toContainText(/🍼/);
     const apres = await nomsDesCochons(page);

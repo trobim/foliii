@@ -70,7 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - run: pnpm e2e:part ${{ matrix.part }}/${{ strategy.job-total }}
+      - run: pnpm exec playwright test naissances --project=tablette -g 'un bébé naît après la sieste' --repeat-each=12 --retries=0
         # Sur l'étape et pas sur le job : une part bloquée compte alors comme un échec (alerte).
         timeout-minutes: 30
       - uses: actions/upload-artifact@v4
