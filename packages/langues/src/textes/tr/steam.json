@@ -67,8 +67,9 @@
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} çark",
   "Il manque un décor": "Bir dekor eksik",
   "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Bu bölüm ilk seferinde internet ister. Yeniden bağlan, sonra tekrar dene.",
-  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "Yolun tamamı ekranına sığıyor. Bütün altın çarkların sende kalıyor!",
-  "Vue d’en haut": "Yukarıdan bakış",
-  "Tu les vois venir": "Geldiklerini görürsün",
-  "De la place pour courir": "Koşmak için daha çok yer"
+  "{pseudo} est dépassé !": "{pseudo} geride kaldı!",
+  "Même route et mêmes légumes pour vous deux. Tenir le plus longtemps, c’est gagner !": "İkiniz için de aynı yol, aynı sebzeler. En uzun dayanan kazanır!",
+  "Défie un ami": "Arkadaşına meydan oku",
+  "Ils arrivent sans fin": "Hiç durmadan geliyorlar",
+  "Qui tient le plus longtemps ?": "En uzun kim dayanır?"
 }

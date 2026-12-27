@@ -593,5 +593,11 @@
   "Tu as un autocollant de chaque jeu.": "Her oyundan bir çıkartman var.",
   "Autocollants, {n} à découvrir": "Çıkartmalar, {n} yeni",
   "{jeu} : {n} sur {total}": "{jeu}: {n}/{total}",
-  "{titre} (à gagner)": "{titre} (kazanılacak)"
+  "{titre} (à gagner)": "{titre} (kazanılacak)",
+  "Tiens plus longtemps que {pseudo}": "{pseudo} adlı arkadaşından daha uzun dayan",
+  "Tiens le plus longtemps possible": "Dayanabildiğin kadar dayan",
+  "{pseudo} aura la même route et les mêmes légumes.": "{pseudo} aynı yolu ve aynı sebzeleri görecek.",
+  "Tu as tenu plus longtemps !": "Sen daha uzun dayandın!",
+  "{pseudo} a tenu plus longtemps !": "{pseudo} daha uzun dayandı!",
+  "Tiens plus longtemps que tes amis !": "Arkadaşlarından daha uzun dayan!"
 }

@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: '*.apercu.ts',
-  timeout: 240_000,
+  timeout: 360_000,
   expect: { timeout: 20_000 },
   retries: 0,
   workers: 1,

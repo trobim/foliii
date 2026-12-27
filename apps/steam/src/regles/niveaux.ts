@@ -127,7 +127,13 @@ export function creerSiege(niveau: number): Niveau {
     ajouter({ genre, large: seul(genre) ? 1 : 3, ecart, rangs, pause: 1 });
     if (i % 3 === 1) ajouter({ genre: 'radis', rangs: 1, large: 1, ecart: 0.6 });
     if (i % 3 === 2)
-      ajouter({ genre: h.parmi(GEANTS), geant: true, rangs: 1 + Math.floor(i / 6), large: 1, ecart: 1 });
+      ajouter({
+        genre: h.parmi(GEANTS),
+        geant: true,
+        rangs: 1 + Math.floor(i / 6),
+        large: 1,
+        ecart: 1,
+      });
   }
   return { numero, vagues, siege: true };
 }

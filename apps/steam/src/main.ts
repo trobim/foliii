@@ -1,26 +1,41 @@
+import { TEXTES_DEFIS } from '@foliii/content/defis';
 import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
+import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
+import { remplir } from '@foliii/langues';
 import {
+  adresseAvatar,
   Fenetre,
   garderAJour,
   garderHorsLigne,
   Nouveautes,
   pageNouveautes,
 } from '@foliii/navigateur';
+import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
 import { Compte } from './compte';
-import { adresse, charger, chargerTerrain, type NomImage, type Planche } from './images';
+import {
+  adresse,
+  charger,
+  chargerTerrain,
+  type NomImage,
+  type Paysage,
+  type Planche,
+} from './images';
 import { Scene } from './jeu/scene';
 import {
   choisirMachine,
+  conclure,
   creerNiveau,
+  creerSiege,
   machinesConnues,
   niveauEnCours,
   prendreBonus,
   prix,
   PRIX_MACHINES,
+  tenu,
   terrainDe,
   type Machine,
   type Partie,
@@ -39,7 +54,11 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const essai = new URLSearchParams(location.search);
 const nombreEssai = (nom: string, max = 9999): number =>
   Math.min(max, Math.trunc(Math.max(0, Number(essai.get(nom)) || 0)));
-const niveauEssai = nombreEssai('niveau') || Number(essai.has('robot') || essai.has('rouages'));
+/** Depuis une notification ou la page des jeux. */
+const versDefis = (): boolean => location.hash === ANCRES_NOTIFICATIONS.defis;
+const niveauEssai = versDefis()
+  ? 0
+  : nombreEssai('niveau') || Number(essai.has('robot') || essai.has('rouages'));
 const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
@@ -51,6 +70,8 @@ const carteDEssai: Progression | null = carteEssai
 const progression = (): Progression => carteDEssai ?? compte.progression;
 /** Le niveau en cours ; 0 sur la carte. */
 let numero = 0;
+/** Le défi en cours : la même colonne pour les deux, sans cadeau, et rien ne compte dans la progression. */
+let defi: PartieDefi<'steam'> | null = null;
 
 const sons = new Sons();
 const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
@@ -128,10 +149,13 @@ const scene = new Scene(
       nombre.textContent = String(n);
       poche.setAttribute('aria-label', MOTS.poche(n));
     },
+    temps(p) {
+      if (defi) compterTemps(defi, tenu(p));
+    },
     choisir,
     bonus,
     gagne(p) {
-      if (niveauEssai || carteEssai) return;
+      if (niveauEssai || carteEssai || defi) return;
       compte.noter(numero, prix(p));
       carnet.noter(numero, true);
     },
@@ -160,17 +184,19 @@ function montrer(ecran: 'carte' | 'classement' | 'jeu'): void {
 function voirCarte(): void {
   demande++;
   numero = 0;
+  defi = null;
   fenetre.fermer();
   scene.fermer();
   montrer('carte');
   peindreCarte();
   version.arrivee();
   direLesNouveautes();
-  feter();
+  // Après un défi à ouvrir tout de suite, qui passe d'abord.
+  setTimeout(feter);
 }
 /** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
 function feter(parDessus = false): void {
-  if (niveauEssai || carteEssai) return;
+  if (niveauEssai || carteEssai || (!parDessus && $('#carte').hidden)) return;
   feterAutocollants(
     stockage,
     compte.joueurId,
@@ -195,10 +221,7 @@ function direLesNouveautes(): void {
         mot: TEXTES_NOUVEAUTES.essayer,
         icone: 'jouer',
         gros: true,
-        fait: () => {
-          fenetre.fermer();
-          void lancer(niveauEnCours(progression()));
-        },
+        fait: () => defis.voir(null, fenetre.fermer),
       },
     ],
     fenetre.fermer,
@@ -268,25 +291,96 @@ function bonus(p: Partie): void {
   );
 }
 
+// --- Défis entre amis -----------------------------------------------------------------------------
+
+const defis = new Defis('steam', stockage, (...a) => fetch(...a), {
+  fenetre: fenetre.dialog,
+  ouvrir: (html, boutons, quitter, croix = false) => {
+    // La partie est finie : la croix ramène à la carte, il n'y a rien à reprendre derrière.
+    const retour = croix && !!quitter && !numero;
+    fenetre.ouvrir(html, boutons, quitter, { croix, retour });
+  },
+  jouer: (d) => void lancerDefi(d),
+  // La route du dernier niveau gagné : on la connaît.
+  niveau: () => Math.max(1, progression().etoiles.length),
+  carte: voirCarte,
+  attendent(n) {
+    const p = $('#defis-neufs');
+    p.hidden = n === 0;
+    p.textContent = String(n);
+    p.setAttribute('aria-label', remplir(TEXTES_DEFIS.nouveaux, { n }));
+  },
+});
+let apprise = false;
+async function lancerDefi(d: PartieDefi<'steam'>): Promise<void> {
+  if (temps.fini(voirCarte)) return;
+  const siege = creerSiege(d.niveau);
+  sons.reveiller();
+  const paysage = await arriver(siege.numero);
+  if (!paysage) return;
+  numero = siege.numero;
+  defi = d;
+  avant = -1;
+  $('#depasse').hidden = true;
+  montrer('jeu');
+  scene.ouvrir(siege, paysage);
+  compterTemps(d, 0);
+  const { titre, texte } = defis.but(d);
+  // Qui n'a encore jamais joué apprend d'abord à jouer, une fois.
+  const debut = apprise || progression().etoiles.length ? [] : (LECONS[1] ?? []);
+  apprise = true;
+  expliquer([...debut, { image: 'usine', titre, texte }]);
+}
+/** Mon temps et le sien ; au moment où je le dépasse, on le dit. */
+function compterTemps(d: PartieDefi<'steam'>, moi: number): void {
+  const lui = d.contre?.score ?? null;
+  defis.compter($('#contre'), d, moi, lui);
+  const devant = lui !== null && moi > lui;
+  const e = $('#contre');
+  if (devant === e.classList.contains('devant')) return;
+  e.classList.toggle('devant', devant);
+  if (!devant) return;
+  const mot = $('#depasse');
+  mot.innerHTML = `<img class="defi-avatar" src="${adresseAvatar(d.ami.avatar)}" alt="" />${remplir(MOTS.depasse, { pseudo: d.ami.pseudo })}`;
+  mot.hidden = false;
+  sons.bonus();
+  setTimeout(() => (mot.hidden = true), 4000);
+}
+function suivreAncre(): void {
+  if (!versDefis() || numero || carteEssai) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  defis.voir();
+}
+window.addEventListener('hashchange', suivreAncre);
+
+// --- Un niveau ------------------------------------------------------------------------------------
+
 /** Le dernier niveau demandé : un paysage qui arrive trop tard ne l'ouvre plus. */
 let demande = 0;
-async function lancer(n: number): Promise<void> {
-  if (temps.fini(voirCarte)) return;
+/** Le paysage de ce niveau ; null si on a demandé autre chose entre-temps, ou s'il ne vient pas. */
+async function arriver(n: number): Promise<Paysage | null> {
   const celle = ++demande;
   sons.reveiller();
   const jouer = $('[data-fait="jouer"]');
   jouer.setAttribute('aria-busy', 'true');
   const paysage = await chargerTerrain(terrainDe(n).nom).catch(() => null);
   jouer.removeAttribute('aria-busy');
-  if (celle !== demande) return;
+  if (celle !== demande) return null;
   if (!paysage) {
     voirCarte();
     fenetre.ouvrir(`${image('cle', 'vedette')}<h2>${MOTS.absent}</h2><p>${MOTS.absentTexte}</p>`, [
       { mot: MOTS.ok, gros: true, fait: fenetre.fermer },
     ]);
-    return;
   }
+  return paysage;
+}
+async function lancer(n: number): Promise<void> {
+  if (temps.fini(voirCarte)) return;
+  const paysage = await arriver(n);
+  if (!paysage) return;
   numero = n;
+  defi = null;
+  $('#contre').hidden = $('#depasse').hidden = true;
   avant = -1;
   montrer('jeu');
   // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
@@ -319,6 +413,12 @@ function expliquer(reste: (typeof LECONS)[number][number][]): void {
 }
 
 function fini(p: Partie): void {
+  if (defi) {
+    sons.perdu();
+    $('#depasse').hidden = true;
+    defis.finir(defi, conclure(scene.releve, p));
+    return;
+  }
   const n = prix(p);
   if (!n) {
     if (!niveauEssai && !carteEssai) carnet.noter(numero, false);
@@ -338,13 +438,35 @@ function fini(p: Partie): void {
     `<div class="moisson" role="img" aria-label="${MOTS.sur(n, 3)}">${[1, 2, 3]
       .map((k) => image(k > n ? 'prix-vide' : 'prix'))
       .join('')}</div>${image('fete', 'fete')}<h2>${MOTS.bravo}</h2>`,
-    [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
+    [
+      { mot: MOTS.ok, gros: true, fait: voirCarte },
+      {
+        mot: TEXTES_DEFIS.defier,
+        icone: 'joueurs',
+        fait: () => {
+          voirCarte();
+          defis.voir();
+        },
+      },
+    ],
     voirCarte,
   );
   feter(true);
 }
 
 function pause(): void {
+  if (defi) {
+    const { titre, texte } = defis.but(defi);
+    fenetre.ouvrir(
+      `<h2>${remplir(TEXTES_DEFIS.contre, { pseudo: defi.ami.pseudo })}</h2>${fenetre.rappel({ image: image('usine'), but: titre, texte })}${fenetre.reglages()}`,
+      [
+        fenetre.reprendre,
+        { mot: TEXTES_DEFIS.arreter, icone: 'carte', fait: voirCarte },
+        fenetre.changer,
+      ],
+    );
+    return;
+  }
   fenetre.pause({
     titre: MOTS.niveau(numero),
     image: image('usine'),
@@ -358,6 +480,7 @@ function pause(): void {
 function menu(): void {
   demande++;
   fenetre.menu([
+    { mot: TEXTES_DEFIS.titre, icone: 'joueurs', fait: () => defis.voir(null, menu) },
     { mot: MOTS.classement, icone: 'copains', fait: voirClassement },
     { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
   ]);
@@ -398,6 +521,8 @@ void compte.synchroniser();
 
 if (niveauEssai) void lancer(niveauEssai);
 else voirCarte();
+if (!niveauEssai && !carteEssai) defis.veiller();
+suivreAncre();
 
 // Les essais automatiques lisent l'état de la partie au lieu de deviner les images.
 if (location.search) Object.assign(window, { popcornSteam: scene });

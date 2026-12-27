@@ -103,7 +103,10 @@ export function commencer(niveau: Niveau): Partie {
     popcorn: USINE.popcorn,
     sifflet: SIFFLET.attente / 2,
     pauses: niveau.siege
-      ? Array.from({ length: Math.ceil(SIEGE.duree / SIEGE.bonus) - 1 }, (_, i) => (i + 1) * SIEGE.bonus)
+      ? Array.from(
+          { length: Math.ceil(SIEGE.duree / SIEGE.bonus) - 1 },
+          (_, i) => (i + 1) * SIEGE.bonus,
+        )
       : niveau.numero < BONUS.des
         ? []
         : BONUS.moments.map((part) => quand * part),

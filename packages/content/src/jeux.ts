@@ -59,7 +59,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Steam',
     adresse: '/steam/',
     ouvert: true,
-    nouveau: 'vue-large',
+    nouveau: 'defis',
   },
   {
     id: 'cannon',
@@ -79,6 +79,7 @@ export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = trad
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',
   machine: 'Invente un casse-tête pour un ami !',
+  steam: 'Tiens plus longtemps que tes amis !',
   cannon: 'On voit tout de suite à qui c’est de jouer !',
 });
 

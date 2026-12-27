@@ -1044,3 +1044,72 @@ dialog:has(.nouveautes) {
     linear-gradient(45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%);
 }
+
+/* ---------- Défis entre amis ---------- */
+#carte header .rond {
+  position: relative;
+}
+/* Entre la poche et la pause : la route reste libre. */
+#jeu .contre {
+  height: 44px;
+  padding: 4px;
+  font-size: 1.1rem;
+  color: var(--encre);
+  background: var(--creme);
+  border-radius: 999px;
+}
+#jeu .contre span {
+  height: 100%;
+}
+#jeu .contre.devant span:first-child {
+  background: #b9df7a;
+}
+#depasse {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 6px 18px 6px 8px;
+  font-weight: 900;
+  pointer-events: none;
+  background: var(--creme);
+  border: 3px solid #d29a4b;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+  translate: -50% 0;
+  animation: arrive 0.32s var(--ressort);
+}
+#depasse img {
+  width: 34px;
+  height: 34px;
+}
+/* Écran couché : l'usine est au milieu, le mot se pose dans le coin. */
+@media (orientation: landscape) {
+  #depasse {
+    left: max(var(--marge), env(safe-area-inset-left));
+    translate: none;
+  }
+}
+@media (max-width: 349px) {
+  .fermer ~ h2 {
+    margin-inline: 44px;
+    white-space: nowrap;
+    font-size: 1.25rem;
+  }
+  #jeu .contre img {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  #jeu .contre {
+    font-size: 0.95rem;
+  }
+  #jeu .contre span {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+}

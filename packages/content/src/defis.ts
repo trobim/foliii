@@ -1,4 +1,4 @@
-import { remplir, traduire } from '@foliii/langues';
+import { nombre, remplir, traduire } from '@foliii/langues';
 
 /**
  * Les défis entre amis : ce que tous les jeux et la page des jeux disent pareil. Les modèles se
@@ -64,6 +64,14 @@ export const TEXTES_DEFIS = traduire({
     amiPerdu: '{pseudo} n’a pas trouvé !',
     revanche: 'En faire un',
   },
+  /** Popcorn Steam : qui tient le plus longtemps. */
+  siege: {
+    but: 'Tiens plus longtemps que {pseudo}',
+    premier: 'Tiens le plus longtemps possible',
+    premierTexte: '{pseudo} aura la même route et les mêmes légumes.',
+    gagne: 'Tu as tenu plus longtemps !',
+    perdu: '{pseudo} a tenu plus longtemps !',
+  },
   /** Un score, avec son unité. */
   unites: {
     tricycle: '{n} {n|servi|servis}',
@@ -71,9 +79,16 @@ export const TEXTES_DEFIS = traduire({
   },
 });
 
-/** « 12 servis », « 4 250 points » ; null pour un jeu sans score. `n` est déjà mis en forme. */
-export function direScore(jeu: string, n: string): string | null {
+/** Un score tel qu'il se lit : « 4 250 », ou « 2:21 » pour un temps tenu, compté en secondes. */
+export const direNombre = (jeu: string, n: number): string =>
+  jeu === 'steam'
+    ? `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`
+    : nombre(n);
+
+/** « 12 servis », « 4 250 points », « 2:21 » ; null pour un jeu sans score. */
+export function direScore(jeu: string, n: number): string | null {
+  if (jeu === 'steam') return direNombre(jeu, n);
   const unites: Readonly<Record<string, string>> = TEXTES_DEFIS.unites;
   const modele = Object.hasOwn(unites, jeu) ? unites[jeu] : undefined;
-  return modele ? remplir(modele, { n }) : null;
+  return modele ? remplir(modele, { n: direNombre(jeu, n) }) : null;
 }

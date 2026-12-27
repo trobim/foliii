@@ -11,6 +11,7 @@ import {
   type CoupsPop,
   type TraceTricycle,
 } from '@foliii/protocol';
+import { creerSiege } from '@foliii/steam/regles';
 import { conclure, creerNiveau as route, jouer as rouler, tracer } from '@foliii/tricycle/regles';
 import { appeler, mondeDeTest } from './faux.ts';
 import { JUGES } from './juges.ts';
@@ -212,6 +213,17 @@ describe('un casse-tête de Popcorn Machine', () => {
   });
 });
 
+it('dans Popcorn Steam, celui qui tient le plus longtemps gagne', async () => {
+  const m = await troisJoueurs();
+  const releve = (secondes: number) => [...Array<number>(secondes).fill(20), 0];
+  expect((await m.envoyer(m.zoe, m.tom, releve(3), 4, 'steam')).statut).toBe(400);
+  expect((await m.envoyer(m.zoe, m.tom, releve(141), 4, 'steam')).statut).toBe(200);
+  const recu = await m.voir(m.tom, m.zoe, 'steam');
+  expect(recu).toMatchObject({ niveau: 4, score: 141 });
+  const { corps } = await m.repondre(m.tom, m.zoe, 1, releve(201), 'steam');
+  expect(corps).toMatchObject({ moi: 1, lui: 0, fin: { moi: 201, lui: 141 } });
+});
+
 describe('un résultat impossible est refusé', () => {
   it('dans Popcorn Tricycle', async () => {
     const m = await troisJoueurs();
@@ -291,10 +303,12 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
   expect({
     machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
+    steam: [JUGES.steam.version, empreinte([2, 9, 40].map(creerSiege))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
   }).toEqual({
     machine: [1, 'fca3563a73b8'],
     pop: [1, '6d6f0057503f'],
+    steam: [1, 'a584587871ee'],
     tricycle: [1, '231daf1ff925'],
   });
 });

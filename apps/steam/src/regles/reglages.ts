@@ -73,17 +73,19 @@ export const COLONNE = {
 export const SIEGE = {
   /** Personne ne tient aussi longtemps ; un défi s'arrête là. */
   duree: 600,
+  /** Et de quoi battre les derniers. */
+  reste: 120,
   /** Secondes entre deux bonus. */
   bonus: 60,
   /** Vie de zombie par seconde, à la première vague ; puis fois `hausse` à chacune. */
-  depart: 7,
-  hausse: 1.12,
+  depart: 8,
+  hausse: 1.08,
   vague: 19,
   calme: 60,
-  solide: 1.5,
+  solide: 1.6,
   parSecondes: 30,
   /** Entre deux rangs, au plus serré. */
-  ecart: 0.3,
+  ecart: 0.6,
 } as const;
 
 /** Le prix de chaque taille. */

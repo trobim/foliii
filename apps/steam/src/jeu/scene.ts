@@ -13,6 +13,7 @@ import {
   reste,
   Robot,
   THEIERE,
+  tracer,
   USINE,
   VENTILO,
   type GenreMachine,
@@ -77,6 +78,8 @@ const image = (m: Machine): NomImage => `${m.genre!}-${Math.max(1, m.taille) as 
 
 export interface Suivi {
   compteur(rouages: number): void;
+  /** À chaque image. */
+  temps(partie: Partie): void;
   /** On a touché un carré libre : quelle machine y mettre ? */
   choisir(machine: Machine): void;
   /** Le jeu attend un bonus. */
@@ -89,6 +92,8 @@ export interface Suivi {
 
 export class Scene {
   partie: Partie | null = null;
+  /** Le relevé de la partie, seconde après seconde, pour un défi. */
+  releve: number[] = [];
   calme = false;
   robot = false;
   private readonly ctx: CanvasRenderingContext2D;
@@ -142,6 +147,7 @@ export class Scene {
     this.paysage = paysage;
     this.partie = commencer(niveau);
     this.partie.poche += rouages;
+    this.releve = [];
     this.joueur = new Robot(EXPERT);
     this.effets.vider();
     this.pousses.clear();
@@ -298,12 +304,16 @@ export class Scene {
     this.reste = reste;
     if (!n) return;
     const retard = n * PAS;
-    for (let i = 0; i < n; i++) avancer(p, this.diriger(), PAS);
+    for (let i = 0; i < n; i++) {
+      avancer(p, this.diriger(), PAS);
+      tracer(this.releve, p);
+    }
     this.temps += retard;
     this.raconter(p);
     this.effets.avancer(retard);
     this.cadrer(1 - Math.exp(-5 * retard));
     this.suivi.compteur(p.poche);
+    this.suivi.temps(p);
     this.peindre();
     if (p.etat === 'joue' || this.annoncee) return;
     this.fin += retard;

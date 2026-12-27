@@ -56,6 +56,10 @@ export const CasseTeteSchema = z
   .length(PLATEAU_MACHINE.hauteur);
 export type CasseTete = z.infer<typeof CasseTeteSchema>;
 
+/** Steam : le popcorn qui reste dans l'usine à chaque seconde, puis à la fin. Le score : les secondes. */
+export const ReleveSteamSchema = z.array(z.number().int().min(0).max(20)).min(1).max(721);
+export type ReleveSteam = z.infer<typeof ReleveSteamSchema>;
+
 /**
  * `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. `reponse` : ce que l'ami renvoie,
  * si c'est autre chose qu'un `envoi`. Un jeu de plus = une ligne.
@@ -65,6 +69,7 @@ export const DEFIS = {
   pop: { envoi: CoupsPopSchema, trace: TracePopSchema },
   /** La réponse : le même plateau, résolu ; null, il a demandé la solution. */
   machine: { envoi: CasseTeteSchema, trace: CasseTeteSchema, reponse: CasseTeteSchema.nullable() },
+  steam: { envoi: ReleveSteamSchema, trace: ReleveSteamSchema },
 } as const;
 export type JeuDefi = keyof typeof DEFIS;
 export const JEUX_DEFIS = Object.keys(DEFIS) as readonly JeuDefi[];

@@ -121,16 +121,17 @@ export const MOTS = traduire({
   musique: 'Musique',
   but: 'Protège le popcorn',
   butTexte: 'Arrête les légumes zombies avant l’usine.',
+  depasse: '{pseudo} est dépassé !',
   poche: (n: number): string => t('Rouages : {n}', { n }),
   sur: (n: number, total: number): string => t('{n} sur {total}', { n, total }),
 });
 
 /** La fenêtre des nouveautés : à récrire à chaque mise à jour (voir docs/decisions/0011). */
 export const NEUF = traduire(
-  'Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !',
+  'Même route et mêmes légumes pour vous deux. Tenir le plus longtemps, c’est gagner !',
 );
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'usine', titre: 'Vue d’en haut' },
-  { image: 'carotte', titre: 'Tu les vois venir' },
-  { image: 'popcorn-face-1', titre: 'De la place pour courir' },
+  { image: 'popcorn-face-1', titre: 'Défie un ami' },
+  { image: 'aubergine', titre: 'Ils arrivent sans fin' },
+  { image: 'usine', titre: 'Qui tient le plus longtemps ?' },
 ]);
