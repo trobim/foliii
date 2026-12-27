@@ -467,7 +467,7 @@ const facteur = new Facteur(compte, stockage, (ami, d) => {
   else voirDuels(DUELS.arrete);
 });
 const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) =>
-  enDirect(l) ? voirSalle(l, false, l.etat !== 'libre') : void ouvrirDuel(l),
+  enDirect(l) ? voirSalle(l) : void ouvrirDuel(l),
 );
 defiler($('#amis'), 'y');
 
@@ -571,7 +571,8 @@ const TOUR_MS = 20_000;
 /** Ce que le jeu dit de moi au serveur. */
 function ouSuisJe(): PoulsCannon {
   const rien = { refus, avec: null, visee: null, connu: null };
-  if (salle) return { ...rien, ou: 'salle', avec: salle.id };
+  // Rien de connu : le serveur dit donc si un duel est en cours.
+  if (salle) return { ...rien, ou: 'salle', avec: salle.id, connu: { numero: 0, tirs: 0 } };
   const enCours = niveau !== null && scene.partie?.phase !== 'fini';
   // Devant le score aussi, on est encore ensemble : l'ami voit peut-être le dernier tir voler.
   if (duel) return { ...rien, ...duelVu(duel) };
@@ -589,10 +590,15 @@ const pouls = new Pouls(
     if (ici) {
       const parti = await facteur.envoyer();
       if (duel !== ici) return null;
-      signaler(parti);
-      if (!parti) return null;
+      if (!parti) {
+        signaler(false);
+        return null;
+      }
     }
-    return compte.pouls(p);
+    const n = await compte.pouls(p);
+    // Rien à envoyer ne prouve pas qu'Internet est revenu : une réponse, si.
+    if (n && duel === ici) signaler(true);
+    return n;
   },
   ouSuisJe,
   () =>
@@ -611,7 +617,8 @@ const pouls = new Pouls(
       invitation = n.invite && n.invite.id !== refus ? n.invite : null;
       proposer();
     }
-    if (dit.ou === 'salle' && salle?.id === dit.avec && n?.lui) dansLaSalle(salle, n.lui);
+    if (dit.ou === 'salle' && salle?.id === dit.avec && n?.lui)
+      dansLaSalle(salle, n.lui, n.duel?.etat);
     if (dit.ou !== 'duel' || !duel || duel.d.id !== dit.avec) return;
     if (n?.lui?.la) vuLa = Date.now();
     suivreDirect(n ? n.lui?.la === true : Date.now() - vuLa < PARTI_MS, !n);
@@ -631,6 +638,7 @@ function suivreDirect(la: boolean, panne: boolean): void {
   scene.direct = la;
   placerNoms();
   if (scene.partie?.phase === 'fini') return;
+  if (fenetre.open) figer();
   const { pseudo } = duel.d;
   if (!la && panne) signaler(false);
   else if (!la) dire(DUELS.parti(pseudo), scene.attend ? 0 : 2200);
@@ -704,21 +712,17 @@ async function finVue(id: string): Promise<boolean> {
   return vu !== null;
 }
 
-/**
- * La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. `enCours` : un duel nous attend
- * déjà, l'ami est peut-être devant.
- */
+/** La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. */
 type Salle = Ami & {
   rejoint: boolean;
-  enCours: boolean;
   la: boolean;
   compte: boolean;
   ecrit: string;
 };
 let salle: Salle | null = null;
-function voirSalle({ id, pseudo }: Ami, rejoint = false, enCours = false): void {
+function voirSalle({ id, pseudo }: Ami, rejoint = false): void {
   quitterCombat();
-  salle = { id, pseudo, rejoint, enCours, la: false, compte: false, ecrit: '' };
+  salle = { id, pseudo, rejoint, la: false, compte: false, ecrit: '' };
   montrer('salle');
   $('#compte').textContent = DUELS.contreMoi;
   $('#sans-lui').hidden = false;
@@ -734,10 +738,14 @@ function camp(qui: 'moi' | 'lui', nom: string, heros: Heros[], etat: string, la:
     .join('')}</div><p>${etat}</p>`;
   s.querySelector('h2')!.textContent = nom;
 }
-function dansLaSalle(ici: Salle, lui: NonNullable<NouvellesCannon['lui']>): void {
-  // Je l'ai invité, et il est encore devant le score d'avant : il n'a pas dit oui. Sinon, « en duel »
-  // veut dire qu'il m'y attend déjà.
-  const la = lui.la && (lui.ou === 'salle' || ici.enCours || ici.rejoint || ici.compte);
+function dansLaSalle(
+  ici: Salle,
+  lui: NonNullable<NouvellesCannon['lui']>,
+  etatDuel?: LigneDuelCannon['etat'],
+): void {
+  // Devant le duel en cours, il m'attend. Devant le score d'avant, il n'a pas encore dit oui.
+  const enCours = etatDuel === 'moi' || etatDuel === 'lui';
+  const la = lui.la && (lui.ou === 'salle' || enCours || ici.compte);
   ici.la = la;
   const etat = la
     ? DUELS.pret
@@ -1000,7 +1008,7 @@ debout.addEventListener('change', () => {
   if (fenetre.open) {
     fenetre.close();
     poser();
-    if (duel) figer();
+    if (duel && scene.partie?.phase !== 'fini') figer();
   } else if (debout.matches) arreter();
   if (enLigne && !debout.matches) pouls.relancer();
 });

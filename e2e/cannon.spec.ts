@@ -320,8 +320,8 @@ function duelPresqueFini() {
     }
   }
 }
-test('Popcorn Cannon : la cloche sonne en direct, et la revanche aussi', async ({ browser }) => {
-  test.slow();
+/** Zoe et Tom finissent un duel en direct : le score est à l'écran des deux. */
+async function finEnDirect(browser: Browser) {
   const { zoe, tom, depot, horloge } = await deuxAmis(browser);
   const { graine, equipes, tirs, sorte, haut, fort } = duelPresqueFini();
   const [a, b] = [zoe.id, tom.id].sort() as [string, string];
@@ -352,6 +352,11 @@ test('Popcorn Cannon : la cloche sonne en direct, et la revanche aussi', async (
     timeout: 25_000,
   });
 
+  return { zoe, tom };
+}
+test('Popcorn Cannon : la cloche sonne en direct, et la revanche aussi', async ({ browser }) => {
+  test.slow();
+  const { zoe, tom } = await finEnDirect(browser);
   // La revanche se demande et s'accepte devant le score, même avec un réseau lent.
   await tom.page.route('**/vu', async (route) => {
     await new Promise((fait) => setTimeout(fait, 3000));
@@ -365,6 +370,26 @@ test('Popcorn Cannon : la cloche sonne en direct, et la revanche aussi', async (
   await tom.page.waitForTimeout(2000);
   await expect(tom.page.locator('#chrono.lui')).toBeVisible();
   await expect(tom.page.locator('#fenetre')).toBeHidden();
+});
+
+test('Popcorn Cannon : la revanche rejoint l’ami qui a déjà commencé', async ({ browser }) => {
+  test.slow();
+  const { zoe, tom } = await finEnDirect(browser);
+  // Tom n'a pas encore reçu l'invitation que Zoe joue déjà le duel suivant.
+  let ouvrir = (): void => {};
+  const attente = new Promise<void>((fait) => (ouvrir = fait));
+  await tom.page.route('**/pouls', async (route) => {
+    await attente;
+    await route.fallback();
+  });
+  await bouton(zoe.page, 'Revanche').click();
+  await bouton(zoe.page, 'Commencer sans attendre').click();
+  await expect(zoe.page.locator('#salle')).toBeHidden();
+  await bouton(tom.page, 'Revanche').click();
+  await expect(tom.page.locator('#salle-lui')).toBeVisible();
+  ouvrir();
+  await expect(tom.page.locator('#chrono')).toBeVisible({ timeout: 25_000 });
+  await expect(zoe.page.locator('#chrono')).toBeVisible({ timeout: 25_000 });
 });
 
 /** Un duel joué par deux robots, dont le dernier tir fait sonner la cloche du camp 0. */
