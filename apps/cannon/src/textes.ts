@@ -180,11 +180,11 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Point vert : ton copain est dans le jeu. Invite-le, et regarde-le viser en direct !',
+  texte: 'La lumière montre qui joue. Toi, tu es toujours à gauche, en doré !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'heros/grand-mimou-joie', titre: 'Invite' },
-  { image: 'canons/grand-tube', titre: 'En direct' },
+  { image: 'heros/grand-popcorn-joie', titre: 'À toi !' },
+  { image: 'canons/grand-tube', titre: 'Vise' },
   { image: 'blocs/grand-cloche', titre: 'Ding dong !' },
 ]);
 
@@ -192,6 +192,7 @@ export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé
 
 export const MOTS = traduire({
   atoi: 'À toi !',
+  renards: 'Les renards visent…',
   coince: 'Ton canon est coincé ! Tu passes un tour.',
   coinces: 'Leur canon est coincé ! Tu rejoues.',
   gele: 'Canon gelé ! Tu rejoues.',

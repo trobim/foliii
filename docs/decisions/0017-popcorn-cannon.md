@@ -33,3 +33,7 @@ Première mise à jour, montrée à Fabio en images puis construite (26 décembr
 - **Chacun se voit à gauche** : le joueur du camp 1 a tout l'écran en miroir, les règles ne changent pas.
 - Un tir part dès qu'on lâche et reste sur l'appareil jusqu'à la réponse : fermer le jeu ne permet pas de recommencer un tir raté. Seul le piment attend d'avoir été guidé.
 - La fin d'un duel se montre à celui qui ne l'a pas encore vue, même si l'autre a déjà lancé la revanche (`fin`).
+
+## Qui est qui, et à qui de jouer (27 décembre 2026)
+
+Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour, et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.

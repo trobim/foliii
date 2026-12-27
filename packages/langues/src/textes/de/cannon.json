@@ -128,6 +128,7 @@
   "{pseudo} est là !": "{pseudo} ist da!",
   "{pseudo} jouera plus tard": "{pseudo} spielt später",
   "{n} {n|seconde|secondes}": "{n} {n|Sekunde|Sekunden}",
-  "Point vert : ton copain est dans le jeu. Invite-le, et regarde-le viser en direct !": "Grüner Punkt: Dein Freund ist im Spiel. Lade ihn ein und sieh ihm live beim Zielen zu!",
-  "Invite": "Einladen"
+  "Les renards visent…": "Die Füchse zielen…",
+  "La lumière montre qui joue. Toi, tu es toujours à gauche, en doré !": "Das Licht zeigt, wer dran ist. Du bist immer links, in Gold!",
+  "Vise": "Ziele"
 }

@@ -128,6 +128,7 @@
   "{pseudo} est là !": "{pseudo} chegou!",
   "{pseudo} jouera plus tard": "{pseudo} joga mais tarde",
   "{n} {n|seconde|secondes}": "{n} {n|segundo|segundos}",
-  "Point vert : ton copain est dans le jeu. Invite-le, et regarde-le viser en direct !": "Ponto verde: o teu amigo está no jogo. Convida-o e vê-o apontar ao vivo!",
-  "Invite": "Convida"
+  "Les renards visent…": "As raposas estão a apontar…",
+  "La lumière montre qui joue. Toi, tu es toujours à gauche, en doré !": "A luz mostra quem joga. Tu estás sempre à esquerda, a dourado!",
+  "Vise": "Aponta"
 }

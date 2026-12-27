@@ -405,6 +405,11 @@ export class Scene {
     const p = this.partie;
     return !p ? null : this.aMoi(p) ? 'moi' : this.attend ? 'lui' : null;
   }
+  /** À qui de tirer, même si un de ses tirs reste à regarder ; null : un tir vole, ou c'est fini. */
+  get joueur(): 'moi' | 'lui' | null {
+    const p = this.partie;
+    return p?.phase !== 'vise' ? null : p.tour === this.moi ? 'moi' : 'lui';
+  }
   /** La visée du joueur, pour l'ami ; null tant qu'il n'y a pas touché. */
   get maVisee(): Visee | null {
     if (!this.vise || this.viseur !== 'moi') return null;
