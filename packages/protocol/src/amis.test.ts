@@ -167,8 +167,11 @@ describe('amis', () => {
       amis: [{ id: UUID, pseudo: 'Lulu', avatar: 'dessin-rock', niveau: 3, carnet: 7 }],
       demandesRecues: [{ id: UUID2, pseudo: 'Zoé', avatar: 'dessin-rock' }],
       demandesEnvoyees: [],
+      groupes: [{ id: 1, nom: 'Famille', amis: [UUID] }],
     };
     expect(ListeAmisSchema.parse(liste)).toEqual(liste);
+    // Un serveur d'avant n'envoie pas les groupes.
+    expect(ListeAmisSchema.parse({ ...liste, groupes: undefined }).groupes).toEqual([]);
     expect(
       ListeAmisSchema.safeParse({ ...liste, amis: [{ ...liste.amis[0], id: 'pas-un-uuid' }] })
         .success,
