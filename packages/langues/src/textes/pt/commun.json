@@ -527,5 +527,14 @@
   "{n} points": "{n} pontos",
   "Fais la course contre tes amis !": "Faz uma corrida contra os teus amigos!",
   "Défie tes amis sur le même plateau !": "Desafia os teus amigos no mesmo tabuleiro!",
-  "Lancer": "Lançar"
+  "Lancer": "Lançar",
+  "Invente un casse-tête pour un ami !": "Inventa um quebra-cabeça para um amigo!",
+  "{jeu} : un casse-tête rien que pour toi.": "{jeu}: um quebra-cabeça só para ti.",
+  "Son défi t’attend": "Fez um quebra-cabeça para ti",
+  "Inventer": "Inventar",
+  "Pas d’Internet. Rien n’est perdu : réessaie.": "Sem Internet. Nada se perdeu: tenta de novo.",
+  "Bien trouvé !": "Resolveste!",
+  "{pseudo} a trouvé !": "{pseudo} resolveu!",
+  "{pseudo} n’a pas trouvé !": "{pseudo} não resolveu!",
+  "En faire un": "Fazer um"
 }

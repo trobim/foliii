@@ -122,6 +122,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Serveur : `apps/api/src/routes/defis.ts` (défier, répondre, voir, qui est là), `apps/api/src/juges.ts` (relit chaque résultat avec les règles du jeu), `supabase/migrations/20261227233000_defis.sql`.
 - Fenêtres (liste d'amis, résultat, revanche, les deux scores) : `packages/navigateur/src/defis.ts` et `defis.css`. Chaque jeu y branche sa partie dans son `main.ts` (`lancerDefi`).
 - Ce que l'on voit de l'ami : Tricycle `apps/tricycle/src/regles/trace.ts` et `fantome` dans `apps/tricycle/src/jeu/scene.ts` ; Pop, son score après chaque coup.
+- Popcorn Machine, le casse-tête inventé : `apps/machine/src/regles/atelier.ts` (la grille, ce qui lui manque, la réponse), `apps/machine/src/atelier.ts` (l'écran où on le construit).
 - Page des jeux : `apps/web/src/ui/portail/Defis.tsx`, `useDefis.ts`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0020-defis-entre-amis.md`.
 

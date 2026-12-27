@@ -527,5 +527,14 @@
   "{n} points": "{n} Punkte",
   "Fais la course contre tes amis !": "Fahr gegen deine Freunde um die Wette!",
   "Défie tes amis sur le même plateau !": "Fordere deine Freunde auf dem gleichen Brett heraus!",
-  "Lancer": "Starten"
+  "Lancer": "Starten",
+  "Invente un casse-tête pour un ami !": "Erfinde ein Rätsel für einen Freund!",
+  "{jeu} : un casse-tête rien que pour toi.": "{jeu}: ein Rätsel nur für dich.",
+  "Son défi t’attend": "Hat ein Rätsel für dich",
+  "Inventer": "Erfinden",
+  "Pas d’Internet. Rien n’est perdu : réessaie.": "Kein Internet. Nichts ist verloren: Versuch es noch mal.",
+  "Bien trouvé !": "Gelöst!",
+  "{pseudo} a trouvé !": "{pseudo} hat es gelöst!",
+  "{pseudo} n’a pas trouvé !": "{pseudo} hat es nicht gelöst!",
+  "En faire un": "Selbst eins bauen"
 }

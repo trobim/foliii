@@ -1,4 +1,5 @@
 import { commencer, creerNiveau, jouer } from '@foliii/pop/regles';
+import { defaut, resout } from '@foliii/machine/regles';
 import { DEFIS, TRACE_TRICYCLE, type JeuDefi } from '@foliii/protocol';
 import { ALLURE, creerNiveau as niveauTricycle, TURBO } from '@foliii/tricycle/regles';
 
@@ -12,6 +13,11 @@ interface Juge {
   version: number;
   /** null : ce résultat n'est pas possible sur ce niveau. */
   juger(niveau: number, resultat: unknown): Jugement | null;
+  /**
+   * Quand répondre n'est pas refaire la même chose : ce que vaut la réponse à `trace`, pour lui et
+   * pour celui qui a lancé le défi.
+   */
+  repondre?(trace: unknown, resultat: unknown): { score: number; contre: number } | null;
 }
 
 /** Le résultat d'un défi, relu avec les règles du jeu : un jeu de plus = un juge de plus. */
@@ -50,6 +56,21 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
       }
       // Une partie abandonnée ne compte pas.
       return partie.fin ? { score: partie.score, trace } : null;
+    },
+  },
+  machine: {
+    version: 1,
+    juger(_, resultat) {
+      const invente = DEFIS.machine.envoi.safeParse(resultat).data;
+      return invente && !defaut(invente) ? { score: 0, trace: invente } : null;
+    },
+    repondre(trace, resultat) {
+      const invente = DEFIS.machine.trace.safeParse(trace).data;
+      const lu = DEFIS.machine.reponse.safeParse(resultat);
+      if (!invente || !lu.success) return null;
+      // Il a demandé la solution : le point va à celui qui a inventé.
+      if (lu.data === null) return { score: 0, contre: 1 };
+      return resout(invente, lu.data) ? { score: 1, contre: 0 } : null;
     },
   },
 };

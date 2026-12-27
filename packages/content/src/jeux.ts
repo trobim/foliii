@@ -52,7 +52,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Machine',
     adresse: '/machine/',
     ouvert: true,
-    nouveau: 'sortie',
+    nouveau: 'casse-tete',
   },
   {
     id: 'steam',
@@ -78,6 +78,7 @@ export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = trad
   guard: 'Neuf nouveaux gardes à découvrir.',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',
+  machine: 'Invente un casse-tête pour un ami !',
   cannon: 'On voit tout de suite à qui c’est de jouer !',
 });
 

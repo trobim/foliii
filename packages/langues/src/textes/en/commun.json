@@ -527,5 +527,14 @@
   "{n} points": "{n} points",
   "Fais la course contre tes amis !": "Race against your friends!",
   "Défie tes amis sur le même plateau !": "Challenge your friends on the same board!",
-  "Lancer": "Start"
+  "Lancer": "Start",
+  "Invente un casse-tête pour un ami !": "Make a puzzle for a friend!",
+  "{jeu} : un casse-tête rien que pour toi.": "{jeu}: a puzzle made just for you.",
+  "Son défi t’attend": "Made a puzzle for you",
+  "Inventer": "Create",
+  "Pas d’Internet. Rien n’est perdu : réessaie.": "No internet. Nothing is lost: try again.",
+  "Bien trouvé !": "You solved it!",
+  "{pseudo} a trouvé !": "{pseudo} solved it!",
+  "{pseudo} n’a pas trouvé !": "{pseudo} didn’t solve it!",
+  "En faire un": "Make one back"
 }

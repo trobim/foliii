@@ -47,6 +47,9 @@ const TEINTES: Readonly<Record<Couleur, readonly [string, string]>> = {
   bleu: ['#2b86ea', '#cfe6ff'],
 };
 
+export const imageGrain = (couleur: Couleur): NomImage =>
+  couleur === 'rouge' ? 'grain-rouge' : couleur === 'bleu' ? 'grain-bleu' : 'jaune';
+
 /** Ce que la scène ajoute aux règles : où en est chaque mouvement. */
 export interface Vue {
   monde: Monde;
@@ -216,14 +219,7 @@ export function peindrePlateau(
   for (const { x, y, dx, dy } of p.torches)
     ajouter(y, () => {
       ombre(x, y, 0.26);
-      // Vers la gauche, on retourne l'image plutôt que de mettre la torche sur le dos.
-      g.save();
-      g.translate(milieu(x), milieu(y));
-      if (dx < 0) g.scale(-1, 1);
-      else g.rotate(Math.atan2(dy, dx));
-      const t = c * COUVRE;
-      g.drawImage(images.torche, -t / 2, -t / 2, t, t);
-      g.restore();
+      peindreTorche(g, images, dx, dy, milieu(x), milieu(y), c);
     });
   p.grains.forEach(({ x, y, couleur }, i) =>
     ajouter(y, () => {
@@ -240,9 +236,8 @@ export function peindrePlateau(
       ombre(x, y, 0.24);
       if (p.chute && y + 1 < p.hauteur && !en(p.murs, x, y + 1))
         peindreEtagere(g, milieu(x), milieu(y), c);
-      const nom = couleur === 'rouge' ? 'grain-rouge' : couleur === 'bleu' ? 'grain-bleu' : 'jaune';
       // Un grain bien éclairé frétille : il est prêt à sauter.
-      poser(nom, x, y, 0.86, 0.02, allume ? Math.sin(temps * 26 + i) * 0.13 : 0);
+      poser(imageGrain(couleur), x, y, 0.86, 0.02, allume ? Math.sin(temps * 26 + i) * 0.13 : 0);
     }),
   );
   for (const { x, y } of p.marmites)
@@ -323,6 +318,25 @@ export function peindrePlateau(
   objets.sort((a, b) => a.y - b.y).forEach((o) => o.peindre());
 }
 
+export function peindreTorche(
+  g: CanvasRenderingContext2D,
+  images: Images,
+  dx: number,
+  dy: number,
+  x: number,
+  y: number,
+  c: number,
+): void {
+  g.save();
+  g.translate(x, y);
+  // Vers la gauche, on retourne l'image plutôt que de mettre la torche sur le dos.
+  if (dx < 0) g.scale(-1, 1);
+  else g.rotate(Math.atan2(dy, dx));
+  const t = c * COUVRE;
+  g.drawImage(images.torche, -t / 2, -t / 2, t, t);
+  g.restore();
+}
+
 /** Un objet seul, tenu au doigt ou rangé dans le tiroir. */
 export function peindreObjet(
   g: CanvasRenderingContext2D,
@@ -344,4 +358,30 @@ export function peindreObjet(
     return peindrePoids(g, x, y + c * 0.05, c * 0.92, poidsDe(piece.outil));
   const t = c * COUVRE;
   g.drawImage(images.loupe, x - t / 2, y - t / 2, t, t);
+}
+
+/** Le tiroir de bois, vide. */
+export function peindreTiroir(
+  g: CanvasRenderingContext2D,
+  bac: { x: number; y: number; l: number; h: number },
+): void {
+  g.lineJoin = 'round';
+  g.fillStyle = 'rgb(58 32 18 / 0.25)';
+  g.beginPath();
+  g.roundRect(bac.x + 2, bac.y + 6, bac.l, bac.h, 20);
+  g.fill();
+  g.beginPath();
+  g.roundRect(bac.x, bac.y, bac.l, bac.h, 20);
+  g.fillStyle = '#c17c45';
+  g.fill();
+  g.strokeStyle = ENCRE;
+  g.lineWidth = 4;
+  g.stroke();
+  g.save();
+  g.setLineDash([8, 7]);
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(bac.x + 8, bac.y + 8, bac.l - 16, bac.h - 16, 13);
+  g.stroke();
+  g.restore();
 }

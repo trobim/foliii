@@ -45,5 +45,20 @@
   "Ajoute des copains sur la page des jeux pour les défier ici.": "Add friends on the games page to challenge them here.",
   "Personne devant toi. Garde ta place !": "Nobody ahead of you. Hold your place!",
   "Cadeau du jour": "Daily gift",
-  "Un cadeau pour toi !": "A gift for you!"
+  "Un cadeau pour toi !": "A gift for you!",
+  "Mon casse-tête": "My puzzle",
+  "Signé {pseudo}": "{pseudo}’s puzzle",
+  "Solution": "Solution",
+  "Tu veux la voir ? Alors {pseudo} gagne le point.": "Want to see it? Then {pseudo} gets the point.",
+  "Continuer": "Keep trying",
+  "Voilà la solution !": "Here is the solution!",
+  "Pose une torche.": "Place a torch.",
+  "Ajoute un grain.": "Add a kernel.",
+  "Éclaire tous les grains.": "Light up every kernel.",
+  "Trop facile ! Ajoute un miroir.": "Too easy! Add a mirror.",
+  "Six objets, pas plus !": "Six objects, no more!",
+  "Invente un casse-tête": "Make a puzzle",
+  "Envoie-le à un ami": "Send it to a friend",
+  "À ton ami de chercher !": "Can your friend solve it?",
+  "Ton ami trouve ? Le point est pour lui. Sinon, il est pour toi !": "Your friend solves it? They get the point. If not, it’s yours!"
 }

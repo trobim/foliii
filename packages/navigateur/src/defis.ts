@@ -11,6 +11,7 @@ import {
   type JeuDefi,
   type LigneDefi,
   type MoiDefi,
+  type ReponseDefi,
   type TraceDefi,
 } from '@foliii/protocol';
 import { adresseAvatar } from './avatar';
@@ -24,6 +25,10 @@ import type { Icone } from './icones';
  */
 
 const T = TEXTES_DEFIS;
+/** Les jeux sans score à battre : on invente, l'ami résout. */
+const SANS_SCORE: Readonly<Partial<Record<JeuDefi, typeof T.casseTete>>> = {
+  machine: T.casseTete,
+};
 
 export interface BoutonDefi {
   mot: string;
@@ -73,6 +78,7 @@ const avatar = (j: Pick<MoiDefi, 'avatar'>): string =>
   `<img class="defi-avatar" src="${adresseAvatar(j.avatar)}" alt="" />`;
 
 export class Defis<J extends JeuDefi> {
+  private readonly autres: typeof T.casseTete | undefined;
   /** Moi, tel que le serveur me connaît. */
   private moi: MoiDefi | null = null;
   private readonly serveur: ServeurJoueur;
@@ -83,6 +89,7 @@ export class Defis<J extends JeuDefi> {
     leFetch: typeof fetch,
     private readonly hote: JeuAvecDefis<J>,
   ) {
+    this.autres = SANS_SCORE[jeu];
     this.serveur = new ServeurJoueur(stockage, leFetch, '/api/defis');
   }
 
@@ -169,10 +176,10 @@ export class Defis<J extends JeuDefi> {
     });
   }
   private ligne(a: LigneDefi, partage: APartager<J> | null): string {
-    const score = a.score === null ? '' : direScore(this.jeu, nombre(a.score))!;
+    const score = (a.score !== null && direScore(this.jeu, nombre(a.score))) || '';
     const phrase = {
       fini: T.repondu,
-      moi: remplir(T.aToi, { score }),
+      moi: this.autres?.aToi ?? remplir(T.aToi, { score }),
       lui: remplir(T.reste, { n: a.jours }),
       libre: a.la ? T.la : T.libre,
     }[a.etat];
@@ -180,7 +187,7 @@ export class Defis<J extends JeuDefi> {
       fini: T.voir,
       moi: T.jouer,
       lui: null,
-      libre: partage?.resultat ? T.envoyer : T.lancer,
+      libre: partage?.resultat ? T.envoyer : (this.autres?.lancer ?? T.lancer),
     }[a.etat];
     return `<li class="${a.etat}"><span class="defi-tete">${avatar(a)}${a.la ? '<i></i>' : ''}</span><span class="defi-qui"><b>${a.pseudo}</b><small>${phrase}</small></span><span class="defi-score">${a.moi} : ${a.lui}</span>${
       mot
@@ -208,7 +215,7 @@ export class Defis<J extends JeuDefi> {
       const vu = await this.demander(ami.id, '/vu', {});
       void this.lister();
       if (partie()) return;
-      this.resultat(vu && vu !== 'conflit' ? vu : d);
+      this.resultat(vu && vu !== 'conflit' ? vu : d, false);
     } else if (d.etat === 'moi') this.relever(d);
     // Entre-temps, il s'est arrêté.
     else this.tropTard();
@@ -223,11 +230,22 @@ export class Defis<J extends JeuDefi> {
     this.hote.jouer({ ami: d, niveau: d.niveau, contre });
   }
 
-  /** La partie est jouée : elle part chez l'ami, ou répond à son défi. */
-  finir(partie: PartieDefi<J>, resultat: EnvoiDefi<J>): void {
-    void this.envoyer(partie, resultat);
+  /**
+   * La partie est jouée : elle part chez l'ami, ou répond à son défi. `avant` : ce que le jeu
+   * fait une fois qu'elle est bien partie, avant la fenêtre qui le dit.
+   */
+  finir(
+    partie: PartieDefi<J>,
+    resultat: EnvoiDefi<J> | ReponseDefi<J>,
+    avant?: () => Promise<void>,
+  ): void {
+    void this.envoyer(partie, resultat, avant);
   }
-  private async envoyer(partie: PartieDefi<J>, resultat: EnvoiDefi<J>): Promise<void> {
+  private async envoyer(
+    partie: PartieDefi<J>,
+    resultat: EnvoiDefi<J> | ReponseDefi<J>,
+    avant?: () => Promise<void>,
+  ): Promise<void> {
     const { ami, niveau, contre } = partie;
     this.hote.ouvrir(`<h2>${T.titre}</h2><p role="status">${T.attente}</p>`, [], () => undefined);
     const d = contre
@@ -236,28 +254,38 @@ export class Defis<J extends JeuDefi> {
     void this.lister();
     if (d === null)
       this.panne(
-        () => void this.envoyer(partie, resultat),
-        T.panneEnvoi,
+        () => void this.envoyer(partie, resultat, avant),
+        this.autres?.panneEnvoi ?? T.panneEnvoi,
         () => this.hote.carte(),
       );
     else if (d === 'conflit') this.tropTard();
-    else if (contre) this.resultat(d);
-    else
+    else {
+      await avant?.();
+      if (contre) {
+        this.resultat(d, true);
+        return;
+      }
       this.hote.ouvrir(
         `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2><p>${remplir(T.partiTexte, { pseudo: ami.pseudo })}</p>`,
         [{ mot: T.ok, gros: true, fait: () => this.hote.carte() }],
         () => this.hote.carte(),
       );
+    }
   }
 
-  private resultat(d: Defi): void {
+  /** `releve` : c'est moi qui viens de répondre ; sinon, l'ami a répondu au mien. */
+  private resultat(d: Defi, releve: boolean): void {
     const { fin } = d;
     if (!fin) {
       this.tropTard();
       return;
     }
+    const { autres } = this;
+    const titre = (modele: string): string => remplir(modele, { pseudo: d.pseudo });
+    const gagne = (releve && autres?.trouve) || titre(autres?.amiPerdu ?? T.gagne);
+    const perdu = titre((!releve && autres?.amiTrouve) || T.perdu);
     const cote = (j: MoiDefi | null, score: number, gagne: boolean): string =>
-      `<div class="${gagne ? 'gagne' : ''}">${j ? avatar(j) : ''}<b>${j?.pseudo ?? ''}</b><strong>${nombre(score)}</strong></div>`;
+      `<div class="${gagne ? 'gagne' : ''}">${j ? avatar(j) : ''}<b>${j?.pseudo ?? ''}</b>${autres ? '' : `<strong>${nombre(score)}</strong>`}</div>`;
     const revanche = (): void => {
       if (d.etat === 'moi') this.relever(d);
       else
@@ -269,11 +297,13 @@ export class Defis<J extends JeuDefi> {
     };
     this.hote.ouvrir(
       `<div class="defi-fin">${cote(this.moi, fin.moi, fin.moi > fin.lui)}${cote(d, fin.lui, fin.lui > fin.moi)}</div>
-       <h2>${fin.moi > fin.lui ? T.gagne : fin.lui > fin.moi ? remplir(T.perdu, { pseudo: d.pseudo }) : T.egalite}</h2>
+       <h2>${fin.moi > fin.lui ? gagne : fin.lui > fin.moi ? perdu : T.egalite}</h2>
        <p>${remplir(T.entre, { moi: d.moi, lui: d.lui })}</p>`,
       [
         // Un autre défi est déjà parti chez lui : on attend sa réponse.
-        ...(d.etat === 'lui' ? [] : [{ mot: T.revanche, gros: true, fait: revanche }]),
+        ...(d.etat === 'lui'
+          ? []
+          : [{ mot: autres?.revanche ?? T.revanche, gros: true, fait: revanche }]),
         { mot: T.ok, fait: () => this.hote.carte() },
       ],
       () => this.hote.carte(),

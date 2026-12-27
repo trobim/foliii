@@ -527,5 +527,14 @@
   "{n} points": "{n} puan",
   "Fais la course contre tes amis !": "Arkadaşlarınla yarış!",
   "Défie tes amis sur le même plateau !": "Arkadaşlarına aynı tahtada meydan oku!",
-  "Lancer": "Başlat"
+  "Lancer": "Başlat",
+  "Invente un casse-tête pour un ami !": "Bir arkadaşın için bulmaca hazırla!",
+  "{jeu} : un casse-tête rien que pour toi.": "{jeu}: sana özel bir bulmaca.",
+  "Son défi t’attend": "Sana bir bulmaca hazırladı",
+  "Inventer": "Hazırla",
+  "Pas d’Internet. Rien n’est perdu : réessaie.": "İnternet yok. Hiçbir şey kaybolmadı: tekrar dene.",
+  "Bien trouvé !": "Çözdün!",
+  "{pseudo} a trouvé !": "{pseudo} çözdü!",
+  "{pseudo} n’a pas trouvé !": "{pseudo} çözemedi!",
+  "En faire un": "Ben de hazırlayayım"
 }

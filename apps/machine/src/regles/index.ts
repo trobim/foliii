@@ -1,3 +1,4 @@
+export * from './atelier';
 export * from './essai';
 export * from './lumiere';
 export * from './niveaux';
