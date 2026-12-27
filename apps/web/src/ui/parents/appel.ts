@@ -1,4 +1,5 @@
 import { PageParentsSchema, type Limites, type PageParents } from '@foliii/protocol';
+import { jourDe } from './semaine';
 
 const DELAI_MS = 10_000;
 
@@ -28,4 +29,4 @@ export const reglerLimites = (jeton: string, limites: Limites): Promise<Reponse>
   appel(jeton, 'PUT', '/limites', limites);
 /** 0 : non à la demande. */
 export const donnerPlus = (jeton: string, minutes: number): Promise<Reponse> =>
-  appel(jeton, 'POST', '/plus', { minutes });
+  appel(jeton, 'POST', '/plus', { minutes, jour: jourDe(new Date()) });
