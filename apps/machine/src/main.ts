@@ -13,7 +13,7 @@ import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
 import { deuxPoints, remplir } from '@foliii/langues';
 import { Defis, type BoutonDefi, type PartieDefi } from '@foliii/navigateur/defis';
-import { CasseTeteSchema, PLATEAU_MACHINE, type CasseTete } from '@foliii/protocol';
+import { CasseTeteSchema, mesuresMachine, PLATEAU_MACHINE, type CasseTete } from '@foliii/protocol';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { Atelier } from './atelier';
 import { Indices } from './cadeau';
@@ -29,6 +29,7 @@ import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import { CAUSES, DECOUVERTES, DEFAUTS, MOTS, NEUF } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** `?robot` : chaque niveau ouvert se résout tout seul. */
@@ -465,6 +466,11 @@ function decouvrir(quoi: Decouverte): void {
   );
   arreterDemo = montrer(fenetre.querySelector('canvas')!, images, mondeDe(niveau), quoi);
 }
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (horsCompte) return;
+  feterAutocollants(stockage, compte.joueurId, 'machine', mesuresMachine(compte), parDessus);
+}
 /** La fenêtre ouverte est celle de la victoire. */
 let fete = false;
 function gagner(): void {
@@ -473,6 +479,7 @@ function gagner(): void {
     `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" /><div class="boutons">${large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte)}</div>`,
     false,
   );
+  feter(true);
 }
 fenetre.addEventListener('click', (e) => {
   const cible = e.target as Element;
@@ -693,7 +700,9 @@ new ResizeObserver(placer).observe(toile);
 
 // Un autre appareil est allé plus loin : le chemin se met à jour, jamais pendant un niveau.
 compte.change = () => {
-  if (!ecran() && !horsCompte) montrerCarte();
+  if (ecran() || horsCompte) return;
+  montrerCarte();
+  feter();
 };
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void compte.synchroniser();
@@ -708,6 +717,7 @@ if (!horsCompte) defis.veiller();
 suivreAncre();
 if (!fenetre.open) annoncerCadeau();
 direLesNouveautes();
+feter();
 
 let avant = performance.now();
 function image(maintenant: number): void {

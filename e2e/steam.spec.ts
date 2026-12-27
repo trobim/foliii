@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Steam : un jeu à part, servi sous /steam/ par le même site que la ferme. */
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -158,6 +159,7 @@ test('Popcorn Steam : gagner ouvre le niveau suivant, même après un retour', a
     p.file.splice(1);
   });
   await expect(page.locator('.moisson')).toBeVisible({ timeout: 60_000 });
+  await rangerAutocollants(page, 'steam-1');
   await bouton(page, 'OK').click();
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
   await page.goto('/steam/');
@@ -237,6 +239,7 @@ test('Popcorn Steam : la progression vient du compte, et le classement des copai
   await page.screenshot({ path: 'test-results/steam-nouveautes.png' });
   await bouton(page, 'Fermer').click();
   await page.reload();
+  await rangerAutocollants(page, 'steam-1', 'steam-2');
   await expect(page.locator('#points')).toHaveText('20');
   await expect(page.locator('#fenetre')).toBeHidden();
 

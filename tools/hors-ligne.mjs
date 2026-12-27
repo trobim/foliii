@@ -12,6 +12,9 @@ const SORTIE = 'hors-ligne.json';
 /** Pour le système (icône posée sur l'écran d'accueil), jamais demandés par une page ouverte. */
 const INUTILES = /^\/(sw\.js|hors-ligne\.json|manifest\.webmanifest|icones\/.*-(96|192|512).*)$/;
 
+/** Demande le serveur, et ses fichiers sont rangés avec ceux de la page des jeux : pas un jeu à garder. */
+const EN_LIGNE = ['/parents/'];
+
 const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 16);
 const lire = (adresse) => readFileSync(DIST + adresse.slice(1));
 
@@ -22,7 +25,8 @@ const tout = readdirSync(DIST, { recursive: true, withFileTypes: true })
   .sort();
 const pages = tout
   .filter((a) => a.endsWith('/index.html'))
-  .map((a) => a.slice(0, -'index.html'.length));
+  .map((a) => a.slice(0, -'index.html'.length))
+  .filter((p) => !EN_LIGNE.includes(p));
 const fichiers = tout.filter((a) => !a.endsWith('/index.html'));
 
 /** Le jeu dont c'est le dossier ; '/' pour ce qui est à la racine. */
@@ -45,6 +49,13 @@ const jeux = pages.map((page) => ({
   page,
   fichiers: Object.fromEntries(fichiersDe(page).map((a) => [a, empreinte(lire(a))])),
 }));
+for (const { page, fichiers } of jeux) {
+  // Le navigateur (sw.js) refuse une page dont un fichier manque à la liste, et ne finit jamais.
+  const html = lire(`${page}index.html`).toString();
+  const cites = [...html.matchAll(/(?:src|href)="(\/[^"]*assets\/[^"]+)"/g)].map((m) => m[1]);
+  const manque = cites.filter((a) => !(a in fichiers));
+  if (manque.length > 0) throw new Error(`${page} : ${manque.join(' ')} hors de la liste`);
+}
 // La page elle-même compte dans la version : elle peut changer seule.
 const version = empreinte(
   JSON.stringify([jeux, pages.map((p) => empreinte(lire(`${p}index.html`)))]),
