@@ -8,6 +8,7 @@ Date : 27 décembre 2026. Fabio veut quelque chose que tous les jeux remplissent
 - **Rien de plus à sauvegarder.** Un autocollant se lit dans ce que le jeu garde déjà : une mesure (un nombre qui ne redescend jamais) atteint un but. Les joueurs reçoivent donc tout de suite ce qu'ils ont déjà gagné, et il n'y a ni table ni migration.
 - **L'album est posé dans l'herbe**, entre Popcorn et Chocolat, en bas de la page des jeux : pas de bouton de plus en haut. Une pastille compte ceux qu'on n'a pas encore regardés.
 - **« Nouvel autocollant ! »** s'ouvre dans le jeu après une victoire ou en arrivant sur la carte, jamais pendant un niveau. Cette fenêtre fait connaître l'album : les huit cartes ne se rallument pas « Nouveau ! » pour lui.
+- **Ce qu'on a fêté est retenu appareil par appareil** : sur une deuxième tablette, la fenêtre se montre une fois de plus. Et effacer une partie de Popcorn Metal retire du compte les autocollants qu'elle seule donnait ; l'appareil qui les a fêtés les garde.
 - **À soi seulement** : l'API ne répond que pour le joueur connecté.
 
 ## Où c'est

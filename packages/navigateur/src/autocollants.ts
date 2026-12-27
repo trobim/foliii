@@ -10,7 +10,7 @@ import './autocollants.css';
 import type { Stockage } from './compte';
 
 /**
- * L'album d'autocollants, côté appareil (voir docs/decisions/0020). Le compte sait déjà tout, par
+ * L'album d'autocollants, côté appareil (voir docs/decisions/0021). Le compte sait déjà tout, par
  * les sauvegardes ; ici on retient seulement ce qui a été fêté et vu, et l'album marche sans réseau.
  * Une clé par joueur : la tablette se partage.
  */
@@ -70,6 +70,12 @@ export function prendreNouveaux(
 }
 
 const ID = 'nouvel-autocollant';
+/** La même règle que #tourner dans les jeux couchés. */
+const DEBOUT = '(orientation: portrait) and (max-width: 600px)';
+
+/** Un jeu couché, téléphone debout : sa page « Tourne ton téléphone » passe d'abord. */
+const tourneToi = (): boolean =>
+  (document.getElementById('tourner')?.getClientRects().length ?? 0) > 0;
 
 /**
  * « Nouvel autocollant ! » : à appeler une fois le niveau gagné et rangé, et en arrivant sur la
@@ -85,13 +91,12 @@ export function feterAutocollants(
   parDessus = false,
 ): void {
   if (document.getElementById(ID) || (!parDessus && document.querySelector('dialog[open]'))) return;
-  // Un jeu couché, téléphone debout : sa page « Tourne ton téléphone » d'abord.
-  if (document.getElementById('tourner')?.checkVisibility()) return;
+  if (tourneToi()) return;
   const neufs = prendreNouveaux(stockage, joueurId, jeu, mesures);
   if (neufs.length > 0) montrer(jeu, neufs);
 }
 
-/** La fenêtre des autocollants est ouverte : la manette doit lui parler, pas au jeu. */
+/** Le OK de la fenêtre des autocollants, si elle est ouverte : elle passe avant le reste du jeu. */
 export const okAutocollants = (): HTMLButtonElement | null =>
   document.querySelector(`#${ID} button`);
 
@@ -127,8 +132,23 @@ function montrer(jeu: JeuId, neufs: readonly Autocollant[]): void {
   // Rien ne passe au jeu dessous, ni les touches ni le toucher.
   for (const quoi of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click'] as const)
     fenetre.addEventListener(quoi, (e) => e.stopPropagation());
-  fenetre.addEventListener('close', () => fenetre.remove());
-  document.body.append(fenetre);
-  fenetre.showModal();
-  ok.focus();
+  const poser = (): void => {
+    document.body.append(fenetre);
+    fenetre.showModal();
+    ok.focus();
+  };
+  // Le jeu rouvre sa propre fenêtre quand on tourne le téléphone : celle-ci repasse devant, sinon
+  // elle réapparaîtrait en plein niveau. (Retirée de la page, elle ne se « ferme » pas.)
+  const debout = matchMedia(DEBOUT);
+  const tourner = (): void => {
+    fenetre.remove();
+    fenetre.open = false;
+    if (!tourneToi()) poser();
+  };
+  debout.addEventListener('change', tourner);
+  fenetre.addEventListener('close', () => {
+    debout.removeEventListener('change', tourner);
+    fenetre.remove();
+  });
+  poser();
 }

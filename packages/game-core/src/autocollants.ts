@@ -2,7 +2,7 @@ import { TYPES } from '@foliii/content';
 import { niveauDe } from './niveaux';
 import type { Ferme } from './types';
 
-/** Les bébés naissent toujours d'une de ces sortes au début ; les autres peuvent venir d'un monde. */
+/** Les sortes qui n'arrivent qu'en bébé : nés ici, ou offerts par un copain (le carnet ne dit pas lequel). */
 const NAISSANCES = new Set(TYPES.filter((t) => t.source === 'naissance').map((t) => t.id));
 
 /**

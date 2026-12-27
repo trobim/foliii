@@ -51,7 +51,7 @@ const parfaits = (n: number): Ligne => [
 
 const LIGNES: Readonly<Record<JeuId, readonly Ligne[]>> = {
   farm: [
-    [t('Premier bébé'), t('Un bébé est né dans ta ferme.'), 'bebes', 1],
+    [t('Premier bébé'), t('Un bébé est arrivé dans ta ferme.'), 'bebes', 1],
     [
       t('{n} cochons d’Inde', { n: 10 }),
       t('Tu as accueilli {n} cochons d’Inde.', { n: 10 }),
@@ -88,8 +88,8 @@ const LIGNES: Readonly<Record<JeuId, readonly Ligne[]>> = {
   tricycle: [
     [t('Première tournée'), t('Tu as fini ta première tournée.'), 'niveaux', 1],
     [t('Le port'), t('Tu es arrivé jusqu’au port.'), 'niveaux', 5],
-    [t('La neige'), t('Tu as roulé dans la neige.'), 'niveaux', 10],
-    [t('La nuit'), t('Tu as livré en pleine nuit.'), 'niveaux', 15],
+    [t('La neige'), t('Tu as roulé dans la neige.'), 'niveaux', 11],
+    [t('La nuit'), t('Tu as livré en pleine nuit.'), 'niveaux', 16],
     [t('La fête foraine'), t('Tu es arrivé jusqu’à la fête foraine.'), 'niveaux', 20],
     [
       t('{n} tournées parfaites', { n: 10 }),
@@ -110,7 +110,7 @@ const LIGNES: Readonly<Record<JeuId, readonly Ligne[]>> = {
   cannon: [
     [t('Première victoire'), t('Les renards ont filé.'), 'niveaux', 1],
     niveau(10),
-    [t('Sur la lune'), t('Tu as gagné jusqu’à la lune.'), 'niveaux', 14],
+    [t('Sur la lune'), t('Tu as gagné jusqu’à la lune.'), 'niveaux', 15],
     [t('Deuxième canon'), t('Ton château a deux canons.'), 'canons', 1],
     parfaits(10),
     niveau(50),

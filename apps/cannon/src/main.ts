@@ -71,7 +71,7 @@ import {
   type Carton,
   type Rayon,
 } from './textes';
-import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { feterAutocollants, okAutocollants } from '@foliii/navigateur/autocollants';
 import { mesuresCannon } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -375,6 +375,9 @@ function offrir(): void {
   if (!relu || fenetre.open || $('#carte').hidden || progression.niveau === 1) return;
   const cadeau = cadeauOuvert(stockage, compte.joueurId);
   if (cadeau <= progression.cadeau) return;
+  // Une fenêtre à la fois : le cadeau attend que l'autocollant soit rangé.
+  const autocollant = okAutocollants()?.closest('dialog');
+  if (autocollant) return autocollant.addEventListener('close', offrir, { once: true });
   const n = cadeauNumero(cadeau).cannon.pieces;
   changer({ ...progression, pieces: progression.pieces + n, cadeau });
   bourse();
