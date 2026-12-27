@@ -292,5 +292,9 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
     machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
-  }).toEqual({ machine: [1, 'fca3563a73b8'], pop: [1, '6d6f0057503f'], tricycle: [1, '231daf1ff925'] });
+  }).toEqual({
+    machine: [1, 'fca3563a73b8'],
+    pop: [1, '6d6f0057503f'],
+    tricycle: [1, '231daf1ff925'],
+  });
 });
