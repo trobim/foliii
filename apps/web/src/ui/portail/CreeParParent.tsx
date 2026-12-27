@@ -44,7 +44,7 @@ export function CreeParParent({
         onFermer={() => onFini(false)}
         onCode={async (choisi) => {
           const r = await api.creerCodeParents(choisi);
-          if (!r.ok) return texteErreur(r.erreur);
+          if (!r.ok) return T.pasEnregistre;
           setLien(lienParents(r.donnees.jeton!));
           return null;
         }}
@@ -113,7 +113,7 @@ function SurMonTelephone({
           <IconeCommune nom="partager" classe="reglage-icone" />
           {copie ? TEXTES_INVITATION.copie : T.telephoneEnvoyer}
         </button>
-        <p className="code-aide">{remplir(T.telephoneAide, { pseudo })}</p>
+        <p className="code-aide">{T.telephoneAide}</p>
         <button type="button" className="bouton dialogue-bouton principal" onClick={fini}>
           {T.fini}
         </button>

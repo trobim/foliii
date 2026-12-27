@@ -131,7 +131,10 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, ici, stockag
                       type="button"
                       className="bouton"
                       aria-pressed={j === jeton}
-                      onClick={() => setChoisi(j)}
+                      onClick={() => {
+                        setChoisi(j);
+                        setCode('');
+                      }}
                     >
                       <AvatarJoueur avatar={p.avatar} />
                       {p.pseudo}
@@ -172,7 +175,8 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, ici, stockag
             />
           )}
           <div className="parents-colonne">
-            <ChoixLangue inactif={false} />
+            {/* Sur l'appareil de l'enfant, la langue se choisit dans son menu : elle recharge la page. */}
+            {!ici && <ChoixLangue inactif={false} />}
             {jeton !== null && page && (
               <Carte titre={T.code}>
                 <p className="parents-aide">{remplir(T.codeOuvre, { pseudo: page.pseudo })}</p>

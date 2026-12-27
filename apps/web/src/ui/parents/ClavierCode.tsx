@@ -32,7 +32,8 @@ export function ClavierCode({ consigne, aide, onCode, onRetour, onFermer }: Prop
       setSouci('');
       if (tape.current.length < chiffres) return;
       setEnvoi(true);
-      const mot = await onCode(tape.current);
+      // Une panne de l'appareil (stockage refusé) ne fige pas le clavier.
+      const mot = await onCode(tape.current).catch(() => T.pasEnregistre);
       if (mot === null) return;
       tape.current = '';
       setCode('');
@@ -41,15 +42,19 @@ export function ClavierCode({ consigne, aide, onCode, onRetour, onFermer }: Prop
     },
     [onCode],
   );
+  // Le code est parti : on attend la réponse, sinon le parent ne verrait jamais son lien.
+  const retour = useCallback(() => {
+    if (tape.current.length < chiffres) onRetour();
+  }, [onRetour]);
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onRetour();
+      if (e.key === 'Escape') retour();
       else if (/^\d$/.test(e.key)) void taper(e.key);
       else if (e.key === 'Backspace') void taper(null);
     };
     document.addEventListener('keydown', touche);
     return () => document.removeEventListener('keydown', touche);
-  }, [taper, onRetour]);
+  }, [taper, retour]);
 
   const bouton = (c: string) => (
     <button key={c} type="button" className="bouton" onClick={() => void taper(c)}>
@@ -62,8 +67,10 @@ export function ClavierCode({ consigne, aide, onCode, onRetour, onFermer }: Prop
       classe="fenetre-code"
       fermer={TI.fermer}
       retour={T.retour}
-      onAnnuler={onRetour}
-      onFermer={onFermer}
+      onAnnuler={retour}
+      onFermer={() => {
+        if (!envoi) onFermer();
+      }}
     >
       <p className="dialogue-texte code-consigne">{consigne}</p>
       <p

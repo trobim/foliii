@@ -176,6 +176,8 @@ describe('code des parents', () => {
     expect((await m.parents(jeton!)).statut).toBe(200);
     expect((await m.noter(TABLETTE, [])).regles?.code).toBe(true);
     expect(await m.essayer('1234')).toEqual({ jeton, bloque: false });
+    // Rechargé avant d'avoir vu le lien : le même code le rend.
+    expect(await m.appel('PUT', '1234')).toMatchObject({ statut: 200, corps: { jeton } });
     // Une seule fois : l'enfant ne remplace pas ses parents.
     expect((await m.appel('PUT', '9999')).statut).toBe(409);
     expect(m.depot.codesParents.get(m.tom.id)!.code).not.toContain('1234');

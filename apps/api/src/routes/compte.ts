@@ -225,20 +225,29 @@ compte.put('/pseudo', exigerJoueur, async (c) => {
 /**
  * Le parent vient de créer le compte de son enfant : il choisit son code, et reçoit le lien de sa
  * page. Une seule fois, et peu après la création : après, un enfant s'en servirait pour lui-même.
+ * Rechargé avant d'avoir vu le lien, il retape le même code et le retrouve (essais comptés).
  */
 compte.put('/parents', exigerJoueur, async (c) => {
   const lu = CodeParentsSchema.safeParse(await lireJson(c));
   if (!lu.success) return erreur(c, 'interne', 400);
   const { depot, maintenant } = c.get('deps');
+  const { id } = c.get('joueur');
   const jeton = nouveauJeton();
   const fait = await depot.creerParentsCode(
-    c.get('joueur').id,
+    id,
     jeton,
     await empreinteCode(jeton, lu.data.code),
     new Date(maintenant() - PARENTS.code.creerMinutes * 60_000),
   );
-  if (!fait) return erreur(c, 'interne', 409);
-  return c.json({ jeton } satisfies LienParents, 201);
+  if (fait) return c.json({ jeton } satisfies LienParents, 201);
+  const parents = await depot.parentsDe(id);
+  if (!parents?.aCode) return erreur(c, 'interne', 409);
+  const essai = await depot.essayerCodeParents(
+    id,
+    await empreinteCode(parents.jeton, lu.data.code),
+  );
+  if (!essai.bon) return erreur(c, 'interne', 409);
+  return c.json({ jeton: parents.jeton } satisfies LienParents, 200);
 });
 
 /** « Parents » dans le menu de l'enfant : le bon code ouvre la page, sur cet appareil. */

@@ -53,4 +53,9 @@ Décision de Fabio, 27 décembre 2026 : le parent crée le compte avec l'invitat
 - Cinq erreurs de suite, et le code attend un quart d'heure (compté par la base, ligne verrouillée). On
   garde son empreinte salée avec le jeton. Quatre chiffres se retrouvent vite pour qui lit la base : le
   jeton y est déjà en clair, le code ne protège que l'appareil de l'enfant.
+- Rechargé avant d'avoir noté le lien, le parent retape le même code et le retrouve ; l'essai est compté.
+- Le lien s'ouvre sans code : envoyé depuis la tablette de l'enfant, il reste dans ses messages envoyés.
+  L'écran dit de le garder pour soi, et scanner le QR ne laisse rien.
+- Dans le doute (l'enfant a créé son compte seul), l'admin coupe le lien et en crée un neuf.
+- La question n'est posée que sur la page des jeux, pas dans les réglages de la ferme.
 - Oublié ou pas encore choisi : il se change sur la page des parents. Couper le lien enlève aussi le code.

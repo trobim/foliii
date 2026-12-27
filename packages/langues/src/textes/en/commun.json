@@ -545,7 +545,7 @@
   "Aussi sur votre téléphone": "On your phone too",
   "Scannez-le avec votre téléphone.": "Scan it with your own phone.",
   "M’envoyer le lien": "Send me the link",
-  "{pseudo} ne voit jamais ce lien. Pas de code à taper.": "{pseudo} never sees this link. No code to type.",
+  "Gardez ce lien pour vous : il s’ouvre sans code.": "Keep this link to yourself: it opens without a code.",
   "Terminé": "Done",
   "Retour aux jeux": "Back to the games"
 }

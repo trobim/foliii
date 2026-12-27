@@ -73,7 +73,7 @@ export const TEXTES_PARENTS = traduire({
   telephone: 'Aussi sur votre téléphone',
   telephoneScanner: 'Scannez-le avec votre téléphone.',
   telephoneEnvoyer: 'M’envoyer le lien',
-  telephoneAide: '{pseudo} ne voit jamais ce lien. Pas de code à taper.',
+  telephoneAide: 'Gardez ce lien pour vous : il s’ouvre sans code.',
   fini: 'Terminé',
   retourJeux: 'Retour aux jeux',
   lien: 'Lien des parents',

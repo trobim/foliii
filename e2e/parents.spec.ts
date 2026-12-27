@@ -205,6 +205,11 @@ test('le parent crée le compte, choisit son code et l’ouvre dans le menu @fum
   await expect(page.getByRole('img', { name: 'Lien des parents' })).toBeVisible();
   await photo(page, 'telephone');
   await sansFauteAxe(page, '.dialogue');
+  // Rechargée avant « Terminé » (retour de la messagerie) : le même code rend le lien.
+  await page.reload();
+  await bouton(question, 'Oui').click();
+  await page.keyboard.type('1234');
+  await expect(page.getByRole('img', { name: 'Lien des parents' })).toBeVisible();
   await bouton(page, 'Terminé').click();
 
   const fermer = page.getByRole('dialog').getByRole('button', { name: /^(Fermer|OK|Plus tard)$/ });
