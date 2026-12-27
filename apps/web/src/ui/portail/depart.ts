@@ -1,3 +1,4 @@
+import '@foliii/navigateur/zodSansJit';
 import type { Dictionnaire } from '@foliii/langues';
 import { ouvrirEnLangue } from '@foliii/langues/page';
 import { guetterPlantages } from '@foliii/navigateur/plantages';
