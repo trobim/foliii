@@ -7,7 +7,7 @@
  * serveur.
  */
 import { z } from 'zod';
-import { AvatarSchema } from './avatars';
+import { AvatarLuSchema, AvatarSchema } from './avatars';
 import { FermeSchema } from './ferme';
 
 /* ---------- Limites techniques du protocole (pas des chiffres de jeu) ---------- */
@@ -160,6 +160,13 @@ export const CreerCompteReponseSchema = z.object({
   joueur: JoueurSchema,
   ferme: FermeSchema,
   revision: Revision,
+  /** Le groupe de son invitation, et les amis qui l'y attendent. */
+  groupe: z
+    .object({
+      nom: z.string(),
+      amis: z.array(z.object({ pseudo: z.string(), avatar: AvatarLuSchema })),
+    })
+    .optional(),
 });
 export type CreerCompteReponse = z.infer<typeof CreerCompteReponseSchema>;
 
@@ -235,6 +242,8 @@ export const CreerInvitationSchema = z.object({
   pieces: z.number().int().nullable().default(null),
   /** Amis dès le départ. */
   amis: z.array(z.uuid()).default([]),
+  /** Le groupe où ils entrent en arrivant. */
+  groupe: z.number().int().positive().nullable().default(null),
 });
 export type CreerInvitation = z.input<typeof CreerInvitationSchema>;
 
@@ -258,6 +267,8 @@ export const ListeInvitationsSchema = z.object({
       places: z.number().int().default(1),
       /** Comptes déjà créés avec une invitation à plusieurs. */
       arrives: z.number().int().default(0),
+      /** Le groupe où elle fait entrer. */
+      groupe: z.number().int().optional(),
       creeLe: Horodatage,
       /** null : n'expire jamais (code fondateur). */
       expireLe: Horodatage.nullable(),
@@ -265,6 +276,35 @@ export const ListeInvitationsSchema = z.object({
   ),
 });
 export type ListeInvitations = z.infer<typeof ListeInvitationsSchema>;
+
+const NomGroupe = z.string().trim().min(1).max(INVITATION_NOM_MAX);
+
+/** `POST /api/admin/groupes` : un nouveau groupe, où tout le monde devient ami. */
+export const CreerGroupeSchema = z.object({ nom: NomGroupe, membres: z.array(z.uuid()) });
+export type CreerGroupe = z.infer<typeof CreerGroupeSchema>;
+
+/**
+ * `PUT /api/admin/groupes/:id` → `OkSchema`. Seulement ce qui change : quelqu'un arrivé par le lien
+ * pendant ce temps reste dans le groupe. (`DELETE` l'efface.)
+ */
+export const ReglerGroupeSchema = z.object({
+  nom: NomGroupe,
+  ajouter: z.array(z.uuid()),
+  retirer: z.array(z.uuid()),
+});
+export type ReglerGroupe = z.infer<typeof ReglerGroupeSchema>;
+
+/** `GET /api/admin/groupes`. */
+export const ListeGroupesSchema = z.object({
+  groupes: z.array(
+    z.object({
+      id: z.number().int(),
+      nom: z.string(),
+      membres: z.array(z.object({ id: z.uuid(), pseudo: z.string(), avatar: AvatarLuSchema })),
+    }),
+  ),
+});
+export type ListeGroupes = z.infer<typeof ListeGroupesSchema>;
 
 /** `GET /api/admin/avis` (marquer lu : `POST /api/admin/avis/:id/lu` → `OkSchema`). */
 export const ListeAvisSchema = z.object({

@@ -16,6 +16,7 @@ import {
 } from '@foliii/langues';
 import { INVITATION_NOM_MAX, type ListeInvitations, type ListeJoueurs } from '@foliii/protocol';
 import { Choix } from './AdminCadeaux';
+import { MesGroupes, type Groupe } from './AdminGroupes';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
 import { dateCourte } from './dates';
@@ -38,6 +39,8 @@ export interface APartager {
   expireLe: string | null;
   /** Pour combien de personnes. */
   places: number;
+  /** Le groupe où il fait entrer. */
+  groupe?: number | undefined;
 }
 
 /** Les textes communs des autres langues, chargés seulement si l'admin les choisit. */
@@ -85,13 +88,17 @@ export function Invitations({
   attente,
   onNouvelle,
   onPartager,
+  onGroupe,
 }: {
-  api: Pick<Api, 'listerInvitations' | 'effacerInvitation'>;
+  api: Pick<Api, 'listerInvitations' | 'effacerInvitation' | 'listerGroupes' | 'creerInvitation'>;
   attente: ReactNode;
   onNouvelle: () => void;
   onPartager: (invitation: APartager) => void;
+  /** Change un groupe, ou en fait un (null). */
+  onGroupe: (groupe: Groupe | null) => void;
 }) {
   const [liste, setListe] = useState<Invitation[] | null>(null);
+  const [mesGroupes, setMesGroupes] = useState<Groupe[] | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const [envoi, setEnvoi] = useState(false);
   /** Effacer demande un deuxième appui sur le même bouton. */
@@ -103,6 +110,11 @@ export function Invitations({
     void api.listerInvitations().then((r) => {
       if (!actif) return;
       if (r.ok) setListe(r.donnees.invitations);
+      else setErreur(r.erreur);
+    });
+    void api.listerGroupes().then((r) => {
+      if (!actif) return;
+      if (r.ok) setMesGroupes(r.donnees.groupes);
       else setErreur(r.erreur);
     });
     return () => {
@@ -145,9 +157,20 @@ export function Invitations({
 
   return (
     <div className="admin-section" data-testid="admin-invitations">
+      {mesGroupes && liste && (
+        <MesGroupes
+          api={api}
+          groupes={mesGroupes}
+          invitations={liste}
+          onPartager={onPartager}
+          onChanger={onGroupe}
+          onErreur={setErreur}
+        />
+      )}
+      <h3 className="admin-sous-titre">{T.groupes.sansGroupe}</h3>
       <button
         type="button"
-        className="bouton dialogue-bouton principal admin-principal"
+        className="bouton dialogue-bouton secondaire admin-principal"
         onClick={onNouvelle}
       >
         {T.nouvelle}
@@ -185,7 +208,13 @@ export function Invitations({
                         className="bouton rond admin-rond"
                         aria-label={`${T.renvoyer} ${nomDe(i)}`}
                         onClick={() =>
-                          onPartager({ code, nom: i.nom, expireLe: i.expireLe, places: i.places })
+                          onPartager({
+                            code,
+                            nom: i.nom,
+                            expireLe: i.expireLe,
+                            places: i.places,
+                            groupe: i.groupe,
+                          })
                         }
                       >
                         <IconeCommune nom="partager" />
@@ -226,6 +255,7 @@ export function NouvelleInvitation({
   api,
   joueurs,
   pret,
+  groupe,
   onCreee,
 }: {
   api: Pick<Api, 'creerInvitation'>;
@@ -233,10 +263,12 @@ export function NouvelleInvitation({
   joueurs: ListeJoueurs['joueurs'] | null;
   /** La liste des joueurs est lue, ou ne viendra pas : sinon, l'ami du départ manquerait. */
   pret: boolean;
+  /** Un lien pour ce groupe : son nom et ses amis sont déjà là. */
+  groupe: { id: number; nom: string } | null;
   onCreee: (invitation: APartager) => void;
 }) {
   const [nom, setNom] = useState('');
-  const [places, setPlaces] = useState<number>(1);
+  const [places, setPlaces] = useState<number>(groupe ? COMPTE.invitationPlacesGroupe : 1);
   const [jours, setJours] = useState<number>(COMPTE.invitationJours);
   const [pieces, setPieces] = useState(0);
   /** null : pas touché, l'admin seul. */
@@ -251,15 +283,17 @@ export function NouvelleInvitation({
   const creer = async () => {
     setEnvoi(true);
     setErreur(null);
+    const nomFinal = groupe?.nom ?? nom.trim();
     const r = await api.creerInvitation({
-      nom: nom.trim(),
+      nom: nomFinal,
       places,
       jours,
       pieces: pieces || null,
-      amis: [...amis],
+      amis: groupe ? [] : [...amis],
+      groupe: groupe?.id ?? null,
     });
     setEnvoi(false);
-    if (r.ok) onCreee({ ...r.donnees, nom: nom.trim(), places });
+    if (r.ok) onCreee({ ...r.donnees, nom: nomFinal, places, groupe: groupe?.id });
     else setErreur(r.erreur);
   };
   return (
@@ -271,21 +305,25 @@ export function NouvelleInvitation({
         if (!envoi && pret) void creer();
       }}
     >
-      <label className="admin-sous-titre" htmlFor="invitation-nom">
-        {T.pourQui}
-      </label>
-      <input
-        id="invitation-nom"
-        className="champ-saisie"
-        value={nom}
-        maxLength={INVITATION_NOM_MAX}
-        autoComplete="off"
-        aria-describedby="invitation-nom-aide"
-        onChange={(e) => setNom(e.target.value)}
-      />
-      <p className="champ-aide" id="invitation-nom-aide">
-        {T.pourQuiAide}
-      </p>
+      {!groupe && (
+        <>
+          <label className="admin-sous-titre" htmlFor="invitation-nom">
+            {T.pourQui}
+          </label>
+          <input
+            id="invitation-nom"
+            className="champ-saisie"
+            value={nom}
+            maxLength={INVITATION_NOM_MAX}
+            autoComplete="off"
+            aria-describedby="invitation-nom-aide"
+            onChange={(e) => setNom(e.target.value)}
+          />
+          <p className="champ-aide" id="invitation-nom-aide">
+            {T.pourQuiAide}
+          </p>
+        </>
+      )}
       <h3 className="admin-sous-titre">{T.combien}</h3>
       <Choix
         nom={T.combien}
@@ -310,7 +348,7 @@ export function NouvelleInvitation({
         }))}
         onChoisir={setPieces}
       />
-      {possibles.length > 0 && (
+      {!groupe && possibles.length > 0 && (
         <>
           <h3 className="admin-sous-titre">{T.amis}</h3>
           <div className="admin-choix admin-amis-depart" role="group" aria-label={T.amis}>
@@ -350,8 +388,17 @@ export function NouvelleInvitation({
 const enHaut = (e: HTMLElement | null) => e?.closest('.admin-panneau')?.scrollTo(0, 0);
 
 /** Envoyer une invitation : à scanner, ou un message dans la langue de l'invité. */
-export function PartagerInvitation({ invitation }: { invitation: APartager }) {
-  const { code, expireLe, places } = invitation;
+export function PartagerInvitation({
+  invitation,
+  onAutreLien,
+}: {
+  invitation: APartager;
+  /** Pour un groupe : un lien avec d'autres choix. */
+  onAutreLien: () => void;
+}) {
+  const { code, expireLe, places, groupe } = invitation;
+  /** Un groupe va droit au but : la langue et le reste attendent derrière « Autres choix ». */
+  const [choix, setChoix] = useState(groupe === undefined);
   const [l, setL] = useState<Langue>(langue());
   const [textes, setTextes] = useState<{ l: Langue; d: Dictionnaire } | null>(null);
   const [copie, setCopie] = useState(false);
@@ -372,34 +419,12 @@ export function PartagerInvitation({ invitation }: { invitation: APartager }) {
   const fin = (pour: Langue) => (expireLe === null ? '' : jourDeFin(expireLe, pour));
   const message = messageInvitation(lien, fin(l), places, textes?.d ?? {});
   const partage = typeof navigator.share === 'function';
-  return (
-    <div className="admin-section admin-invitation" data-testid="admin-code-nouveau">
-      <div className="admin-code" ref={enHaut}>
-        <Suspense fallback={<span className="admin-qr" />}>
-          <CodeQr texte={lien} nom={T.qr} />
-        </Suspense>
-        <span className="admin-date">{T.scanner}</span>
-        <code className="admin-code-texte">{code}</code>
-        <span className="admin-date">
-          {remplir(places > 1 ? T.dureeGroupe : T.duree, { date: fin(langue()), n: places })}
-        </span>
-      </div>
-      <h3 className="admin-sous-titre">{T.langue}</h3>
-      <div className="admin-langues">
-        <Choix
-          nom={T.langue}
-          valeur={l}
-          options={LANGUES.map((v) => ({ v, texte: NOMS_LANGUES[v] }))}
-          onChoisir={(v) => {
-            setL(v);
-            setCopie(false);
-          }}
-        />
-      </div>
-      <h3 className="admin-sous-titre">{T.apercu}</h3>
-      <p className="lettre-bulle lettre-admin admin-message" lang={l} aria-busy={!pret}>
-        {pret ? message : ''}
-      </p>
+  const duree = remplir(places > 1 ? T.dureeGroupe : T.duree, {
+    date: fin(langue()),
+    n: places,
+  });
+  const boutons = (
+    <>
       {partage && (
         <button
           type="button"
@@ -411,7 +436,7 @@ export function PartagerInvitation({ invitation }: { invitation: APartager }) {
           }}
         >
           <IconeCommune nom="partager" classe="reglage-icone" />
-          {T.partager}
+          {groupe === undefined ? T.partager : T.groupes.envoyer}
         </button>
       )}
       <button
@@ -422,9 +447,68 @@ export function PartagerInvitation({ invitation }: { invitation: APartager }) {
       >
         {T.copier}
       </button>
-      <p className="champ-aide" role="status">
+      <p className="champ-aide admin-centre" role="status">
         {copie ? T.copie : ''}
       </p>
+    </>
+  );
+  return (
+    <div className="admin-section admin-invitation" data-testid="admin-code-nouveau">
+      <div className="admin-code" ref={enHaut}>
+        <Suspense fallback={<span className="admin-qr" />}>
+          <CodeQr texte={lien} nom={T.qr} />
+        </Suspense>
+        <span className="admin-date">{T.scanner}</span>
+        <code className="admin-code-texte">{code}</code>
+        {choix && <span className="admin-date">{duree}</span>}
+      </div>
+      {groupe !== undefined && boutons}
+      {!choix && (
+        <button
+          type="button"
+          className="bouton admin-joueur admin-autres-choix"
+          onClick={() => setChoix(true)}
+        >
+          <span className="admin-joueur-nom">
+            {T.groupes.choix}
+            <span className="admin-date">
+              {duree} {NOMS_LANGUES[l]}
+            </span>
+          </span>
+          <IconeCommune nom="crayon" />
+        </button>
+      )}
+      {choix && (
+        <>
+          <h3 className="admin-sous-titre">{T.langue}</h3>
+          <div className="admin-langues">
+            <Choix
+              nom={T.langue}
+              valeur={l}
+              options={LANGUES.map((v) => ({ v, texte: NOMS_LANGUES[v] }))}
+              onChoisir={(v) => {
+                setL(v);
+                setCopie(false);
+              }}
+            />
+          </div>
+          <h3 className="admin-sous-titre">{T.apercu}</h3>
+          <p className="lettre-bulle lettre-admin admin-message" lang={l} aria-busy={!pret}>
+            {pret ? message : ''}
+          </p>
+          {groupe === undefined ? (
+            boutons
+          ) : (
+            <button
+              type="button"
+              className="bouton dialogue-bouton secondaire admin-principal"
+              onClick={onAutreLien}
+            >
+              {T.groupes.autreLien}
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

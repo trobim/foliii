@@ -350,12 +350,8 @@
   "Crée un compte pour jouer avec tes copains !": "Arkadaşlarınla oynamak için hesap oluştur!",
   "Copains": "Arkadaşlar",
   "Piquou relève le courrier…": "Piquou postayı alıyor…",
-  "Pas encore de copains. Ajoute le pseudo d’un ami !": "Henüz arkadaş yok. Bir arkadaşının takma adını ekle!",
-  "Pseudo de ton copain": "Arkadaşının takma adı",
   "{n} pages": "{n} sayfa",
-  "{n}/30 amis": "{n}/30 arkadaş",
   "{pseudo} n’a pas encore répondu": "{pseudo} henüz yanıtlamadı",
-  "Demande envoyée à {pseudo} !": "İstek gönderildi: {pseudo}!",
   "{pseudo} et toi, vous êtes amis !": "{pseudo} ve sen artık arkadaşsınız!",
   "Retirer {pseudo} de tes amis ?": "{pseudo} arkadaşlarından çıkarılsın mı?",
   "{pseudo} n’est plus dans ta liste.": "{pseudo} artık listende değil.",
@@ -403,7 +399,6 @@
   "Vous êtes déjà amis !": "Zaten arkadaşsınız!",
   "Pseudo inconnu. Vérifie chaque lettre !": "Bilinmeyen takma ad. Her harfi kontrol et!",
   "C’est ton pseudo ! Tu es déjà ton meilleur ami.": "Bu senin takma adın! Zaten kendinin en iyi arkadaşısın.",
-  "Déjà 30 amis ! Retire-en un pour en ajouter un autre.": "30 arkadaşın var bile! Yenisi için birini çıkar.",
   "Assez de demandes pour aujourd’hui. La suite demain !": "Bugünlük bu kadar istek yeter. Devamı yarın!",
   "Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.": "Bu hediye gönderilemez. Bir yavru veya mantar seç.",
   "Fais de la place dans la cabane d’abord !": "Önce kulübede yer aç!",
@@ -1240,5 +1235,7 @@
   "{n} h": "{n} sa",
   "{n} min": "{n} dk",
   "{a} et {b}": "{a} ve {b}",
-  "Reposer": "Yerleştir"
+  "Reposer": "Yerleştir",
+  "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "100 arkadaşın var bile! Yenisi için birini çıkar.",
+  "Pas encore de copains. Touche « Ajouter » !": "Henüz arkadaşın yok. “Ekle”ye dokun!"
 }

@@ -350,12 +350,8 @@
   "Crée un compte pour jouer avec tes copains !": "Create an account to play with your friends!",
   "Copains": "Friends",
   "Piquou relève le courrier…": "Piquou is fetching the mail…",
-  "Pas encore de copains. Ajoute le pseudo d’un ami !": "No friends yet. Add a friend’s nickname!",
-  "Pseudo de ton copain": "Your friend’s nickname",
   "{n} pages": "{n} {n|page|pages}",
-  "{n}/30 amis": "{n}/30 friends",
   "{pseudo} n’a pas encore répondu": "{pseudo} hasn’t answered yet",
-  "Demande envoyée à {pseudo} !": "Request sent to {pseudo}!",
   "{pseudo} et toi, vous êtes amis !": "You and {pseudo} are friends!",
   "Retirer {pseudo} de tes amis ?": "Remove {pseudo} from your friends?",
   "{pseudo} n’est plus dans ta liste.": "{pseudo} is no longer in your list.",
@@ -403,7 +399,6 @@
   "Vous êtes déjà amis !": "You’re already friends!",
   "Pseudo inconnu. Vérifie chaque lettre !": "Unknown nickname. Check every letter!",
   "C’est ton pseudo ! Tu es déjà ton meilleur ami.": "That’s your nickname! You’re already your own best friend.",
-  "Déjà 30 amis ! Retire-en un pour en ajouter un autre.": "30 friends already! Remove one to add another.",
   "Assez de demandes pour aujourd’hui. La suite demain !": "Enough requests for today. More tomorrow!",
   "Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.": "This gift can’t be sent. Choose a baby or a mushroom.",
   "Fais de la place dans la cabane d’abord !": "Make room in the cabin first!",
@@ -1240,5 +1235,7 @@
   "{n} h": "{n} h",
   "{n} min": "{n} min",
   "{a} et {b}": "{a} and {b}",
-  "Reposer": "Put back"
+  "Reposer": "Put back",
+  "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "100 friends already! Remove one to add another.",
+  "Pas encore de copains. Touche « Ajouter » !": "No friends yet. Tap “Add”!"
 }

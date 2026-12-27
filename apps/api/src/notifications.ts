@@ -30,6 +30,7 @@ const ENTRE_TOURNEES_MS = 4 * 60 * 1000;
 
 const COURRIER = `/farm/${ANCRES_NOTIFICATIONS.courrier}`;
 const DUELS = `/cannon/${ANCRES_NOTIFICATIONS.duels}`;
+const AMIS_PORTAIL = `/${ANCRES_NOTIFICATIONS.amis}`;
 const MESSAGES = `/${ANCRES_NOTIFICATIONS.messages}`;
 
 const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
@@ -52,7 +53,7 @@ const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
 const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   cadeauAmi: COURRIER,
   dessin: COURRIER,
-  demande: COURRIER,
+  demande: AMIS_PORTAIL,
   accepte: COURRIER,
   reponse: MESSAGES,
   cadeauAdmin: MESSAGES,

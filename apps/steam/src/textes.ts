@@ -87,7 +87,7 @@ export const BONUS: Readonly<Record<GenreBonus, string>> = traduire({
 export const RANGS = traduire({
   attente: 'Les scores arrivent…',
   panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
-  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  seul: 'Ajoute des copains sur la page des jeux pour les défier ici.',
   absent: 'Gagne un niveau pour entrer dans le classement.',
   doubler: (n: number, pseudo: string): string =>
     t('Encore {n} {n|rouage doré|rouages dorés} pour doubler {pseudo}.', { n, pseudo }),

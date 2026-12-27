@@ -9,7 +9,10 @@ import {
   FermeAmiSchema,
   FermeServeurSchema,
   avatarParDefaut,
+  AjouterAmiReponseSchema,
   ListeAmisSchema,
+  NumeroAmiSchema,
+  SuggestionsSchema,
   NouvellesSchema,
 } from '@foliii/protocol';
 import { jourDe } from './classement.ts';
@@ -137,6 +140,7 @@ describe('amis et demandes', () => {
     expect(vueZoe).toEqual({
       amis: [],
       demandesRecues: [],
+      groupes: [],
       demandesEnvoyees: [{ id: tom.id, pseudo: 'Tom', avatar: avatarParDefaut(tom.id) }],
     });
     const vueTom = ListeAmisSchema.parse((await get(m, tom, '/api/amis')).corps);
@@ -288,6 +292,91 @@ describe('amis et demandes', () => {
     // 00:01 à Zurich : nouveau jour.
     m.avancer(2 * MIN);
     expect((await post(m, zoe, '/api/amis/demandes', { pseudo: 'Copain-10' })).statut).toBe(200);
+  });
+});
+
+describe('la page des jeux : numéro, ajouter, « Tu les connais ? »', () => {
+  const ajouter = (m: Monde, j: Joueur, qui: string) => post(m, j, '/api/amis/ajouter', { qui });
+  const numeroDe = async (m: Monde, j: Joueur) =>
+    NumeroAmiSchema.parse((await post(m, j, '/api/amis/numero')).corps);
+
+  it('le numéro rend amis tout de suite, pendant AMIS.numeroMinutes', async () => {
+    const m = mondeDeTest();
+    const zoe = await creer(m, 'Zoe');
+    const tom = await creer(m, 'Tom');
+    const lea = await creer(m, 'Lea');
+    const { numero, expireLe } = await numeroDe(m, zoe);
+    expect(Date.parse(expireLe)).toBe(m.horloge() + AMIS.numeroMinutes * MIN);
+    // Dit en deux morceaux, il marche aussi.
+    const r = await ajouter(m, tom, `${numero.slice(0, 2)} ${numero.slice(2)}`);
+    expect(AjouterAmiReponseSchema.parse(r.corps).ami?.pseudo).toBe('Zoe');
+    expect(await m.depot.sontAmis(zoe.id, tom.id)).toBe(true);
+    expect((await ajouter(m, tom, numero)).corps).toEqual({ erreur: 'dejaAmis' });
+    expect((await ajouter(m, zoe, numero)).corps).toEqual({ erreur: 'soiMeme' });
+    // Redemandé, c'est le même, et il repart pour dix minutes.
+    m.avancer((AMIS.numeroMinutes - 1) * MIN);
+    expect((await numeroDe(m, zoe)).numero).toBe(numero);
+    m.avancer((AMIS.numeroMinutes + 1) * MIN);
+    expect((await ajouter(m, lea, numero)).corps).toEqual({ erreur: 'joueurInconnu' });
+  });
+
+  it('le pseudo envoie une demande ; croisée, elle rend amis', async () => {
+    const m = mondeDeTest();
+    const zoe = await creer(m, 'Zoe');
+    const chiffres = await creer(m, '12345');
+    expect((await ajouter(m, zoe, '12345')).corps).toEqual({ ami: null });
+    const liste = ListeAmisSchema.parse((await get(m, zoe, '/api/amis')).corps);
+    expect(liste.demandesEnvoyees.map((d) => d.pseudo)).toEqual(['12345']);
+    const r = await ajouter(m, chiffres, ' zoé ');
+    expect(AjouterAmiReponseSchema.parse(r.corps).ami?.pseudo).toBe('Zoe');
+    expect((await ajouter(m, zoe, 'Personne')).statut).toBe(404);
+    expect((await ajouter(m, zoe, '!')).statut).toBe(404);
+  });
+
+  it('les essais au hasard s’arrêtent à la limite du jour', async () => {
+    const m = mondeDeTest();
+    const zoe = await creer(m, 'Zoe');
+    const tom = await creer(m, 'Tom');
+    const { numero } = await numeroDe(m, tom);
+    for (let i = 0; i < AMIS.recherchesParJour; i++) await ajouter(m, zoe, `Inconnu${i}`);
+    expect((await ajouter(m, zoe, numero)).corps).toEqual({ erreur: 'tropDeDemandes' });
+  });
+
+  it('propose les amis de ses amis, jamais à travers un admin', async () => {
+    const m = mondeDeTest();
+    const [zoe, tom, lea, papa, max] = [
+      await creer(m, 'Zoe'),
+      await creer(m, 'Tom'),
+      await creer(m, 'Lea'),
+      await creer(m, 'Papa'),
+      await creer(m, 'Max'),
+    ];
+    m.depot.joueurs.get(papa.id)!.admin = true;
+    await devenirAmis(m, zoe, tom);
+    await devenirAmis(m, tom, lea);
+    await devenirAmis(m, tom, papa);
+    await devenirAmis(m, zoe, papa);
+    await devenirAmis(m, papa, max);
+    const lire = async () =>
+      SuggestionsSchema.parse((await get(m, zoe, '/api/amis/suggestions')).corps).suggestions;
+    expect((await lire()).map((s) => [s.pseudo, s.par])).toEqual([['Lea', ['Tom']]]);
+    // Une fois demandée, elle n'est plus proposée.
+    await ajouter(m, zoe, 'Lea');
+    expect(await lire()).toEqual([]);
+  });
+
+  it('un groupe ne montre à chacun que ses amis', async () => {
+    const m = mondeDeTest();
+    const [zoe, tom, lea] = [await creer(m, 'Zoe'), await creer(m, 'Tom'), await creer(m, 'Lea')];
+    await m.depot.reglerGroupe(
+      { id: null, nom: 'Judo', auteur: zoe.id, ajouter: [zoe.id, tom.id, lea.id], retirer: [] },
+      AMIS.groupeMax,
+      AMIS.maxAmis,
+    );
+    await m.depot.retirerAmi(zoe.id, lea.id);
+    const liste = ListeAmisSchema.parse((await get(m, zoe, '/api/amis')).corps);
+    expect(liste.groupes).toEqual([{ id: 1, nom: 'Judo', amis: [tom.id] }]);
+    expect(JSON.stringify(liste)).not.toContain(lea.id);
   });
 });
 

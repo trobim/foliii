@@ -350,12 +350,8 @@
   "Crée un compte pour jouer avec tes copains !": "Erstelle ein Konto, um mit deinen Freunden zu spielen!",
   "Copains": "Freunde",
   "Piquou relève le courrier…": "Piquou holt die Post…",
-  "Pas encore de copains. Ajoute le pseudo d’un ami !": "Noch keine Freunde. Füge den Spitznamen eines Freundes hinzu!",
-  "Pseudo de ton copain": "Spitzname deines Freundes",
   "{n} pages": "{n} {n|Seite|Seiten}",
-  "{n}/30 amis": "{n}/30 Freunde",
   "{pseudo} n’a pas encore répondu": "{pseudo} hat noch nicht geantwortet",
-  "Demande envoyée à {pseudo} !": "Anfrage an {pseudo} geschickt!",
   "{pseudo} et toi, vous êtes amis !": "Du und {pseudo}, ihr seid Freunde!",
   "Retirer {pseudo} de tes amis ?": "{pseudo} aus deinen Freunden entfernen?",
   "{pseudo} n’est plus dans ta liste.": "{pseudo} ist nicht mehr in deiner Liste.",
@@ -403,7 +399,6 @@
   "Vous êtes déjà amis !": "Ihr seid schon Freunde!",
   "Pseudo inconnu. Vérifie chaque lettre !": "Spitzname unbekannt. Prüfe jeden Buchstaben!",
   "C’est ton pseudo ! Tu es déjà ton meilleur ami.": "Das ist dein Spitzname! Du bist schon dein bester Freund.",
-  "Déjà 30 amis ! Retire-en un pour en ajouter un autre.": "Schon 30 Freunde! Entferne einen, um einen anderen hinzuzufügen.",
   "Assez de demandes pour aujourd’hui. La suite demain !": "Genug Anfragen für heute. Morgen geht’s weiter!",
   "Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.": "Dieses Geschenk geht nicht. Wähle ein Baby oder einen Pilz.",
   "Fais de la place dans la cabane d’abord !": "Mach erst Platz in der Hütte!",
@@ -1240,5 +1235,7 @@
   "{n} h": "{n} Std",
   "{n} min": "{n} Min",
   "{a} et {b}": "{a} und {b}",
-  "Reposer": "Aufstellen"
+  "Reposer": "Aufstellen",
+  "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "Schon 100 Freunde! Entferne einen, um einen anderen hinzuzufügen.",
+  "Pas encore de copains. Touche « Ajouter » !": "Noch keine Freunde. Tippe auf „Hinzufügen“!"
 }

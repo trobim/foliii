@@ -350,12 +350,8 @@
   "Crée un compte pour jouer avec tes copains !": "Cria uma conta para jogar com os teus amigos!",
   "Copains": "Amigos",
   "Piquou relève le courrier…": "Piquou vai buscar o correio…",
-  "Pas encore de copains. Ajoute le pseudo d’un ami !": "Ainda sem amigos. Adiciona a alcunha de um amigo!",
-  "Pseudo de ton copain": "Alcunha do teu amigo",
   "{n} pages": "{n} {n|página|páginas}",
-  "{n}/30 amis": "{n}/30 amigos",
   "{pseudo} n’a pas encore répondu": "{pseudo} ainda não respondeu",
-  "Demande envoyée à {pseudo} !": "Pedido enviado a {pseudo}!",
   "{pseudo} et toi, vous êtes amis !": "Tu e {pseudo} são amigos!",
   "Retirer {pseudo} de tes amis ?": "Retirar {pseudo} dos teus amigos?",
   "{pseudo} n’est plus dans ta liste.": "{pseudo} já não está na tua lista.",
@@ -403,7 +399,6 @@
   "Vous êtes déjà amis !": "Já são amigos!",
   "Pseudo inconnu. Vérifie chaque lettre !": "Alcunha desconhecida. Verifica cada letra!",
   "C’est ton pseudo ! Tu es déjà ton meilleur ami.": "É a tua alcunha! Já és o teu melhor amigo.",
-  "Déjà 30 amis ! Retire-en un pour en ajouter un autre.": "Já tens 30 amigos! Retira um para adicionares outro.",
   "Assez de demandes pour aujourd’hui. La suite demain !": "Já chega de pedidos por hoje. Amanhã há mais!",
   "Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.": "Esse presente não pode ir. Escolhe um bebé ou um cogumelo.",
   "Fais de la place dans la cabane d’abord !": "Arranja primeiro espaço na cabana!",
@@ -1240,5 +1235,7 @@
   "{n} h": "{n} h",
   "{n} min": "{n} min",
   "{a} et {b}": "{a} e {b}",
-  "Reposer": "Repor"
+  "Reposer": "Repor",
+  "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "Já tens 100 amigos! Retira um para adicionares outro.",
+  "Pas encore de copains. Touche « Ajouter » !": "Ainda não tens amigos. Toca em «Adicionar»!"
 }
