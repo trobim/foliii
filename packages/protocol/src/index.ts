@@ -18,3 +18,4 @@ export * from './guard';
 export * from './parents';
 export * from './jeu';
 export * from './sauvegardes';
+export * from './defis';

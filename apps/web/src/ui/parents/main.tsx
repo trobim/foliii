@@ -1,5 +1,5 @@
 // En tout premier : Zod sans `new Function` (CSP), avant que @foliii/protocol crée ses schémas.
-import '../zodSansJit';
+import '@foliii/navigateur/zodSansJit';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { garderAJour } from '@foliii/navigateur';

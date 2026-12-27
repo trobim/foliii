@@ -2,9 +2,15 @@ import {
   brancherVolumes,
   garderAJour,
   garderHorsLigne,
+  Nouveautes,
+  pageNouveautes,
   icone,
   type Icone,
 } from '@foliii/navigateur';
+import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
+import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
+import { TEXTES_DEFIS } from '@foliii/content/defis';
+import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { Carte, preparerCarte } from './carte';
 import { prendreCadeau } from './cadeau';
@@ -24,9 +30,10 @@ import {
   type Progression,
 } from './regles';
 import { Sons } from './sons';
+import { remplir } from '@foliii/langues';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
-import { MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+import { MOTS, NEUF, NOUVEAUTES, VICTOIRES } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=4 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue.
@@ -38,6 +45,7 @@ const essai = nombreEssai('niveau');
 const carteEssai = nombreEssai('carte');
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
+const nouveautes = new Nouveautes(stockage, 'tricycle', nouveauDe('tricycle'));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'tricycle');
 const carteDEssai: Progression | null = carteEssai
   ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
@@ -49,6 +57,12 @@ const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;
 /** Le niveau en cours ; 0 sur la carte. */
 let numero = 0;
+/** Le défi en cours : le même niveau pour les deux, sans cadeau, et rien ne compte dans la progression. */
+let defi: PartieDefi<'tricycle'> | null = null;
+/** Le cadeau du jour a servi dans cette partie. */
+let aidee = false;
+/** La partie est finie : fermer une fenêtre ramène à la carte. */
+let finie = false;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
@@ -121,9 +135,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, s
       $(ou).classList.toggle('vide', p.popcorn < POPCORN.cornet);
     montrerEtat(p);
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
+    defis.compter($('#contre'), defi, n, scene.servisRival);
   },
   conclu(p) {
-    if (essai || carteEssai) return;
+    if (essai || carteEssai || defi) return;
     compte.noter(p.niveau.numero, etoiles(p));
     // Tout de suite : la page peut se fermer pendant la fête.
     if (etoiles(p)) carnet.noter(p.niveau.numero, true);
@@ -178,7 +193,7 @@ fenetre.addEventListener('click', (e) => {
   const sujet = cible.closest<HTMLElement>('[data-aide]');
   if (b) actions[Number(b.dataset.i)]?.fait();
   else if (sujet) aide(Number(sujet.dataset.aide));
-  else if (cible.closest('[data-ferme]')) fermer();
+  else if (cible.closest('[data-ferme]')) (finie ? voirCarte : fermer)();
   else if (cible.closest('[data-retour]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
@@ -186,10 +201,55 @@ fenetre.addEventListener('cancel', (e) => {
   echap();
 });
 
+// --- Défis entre amis -----------------------------------------------------------------------------
+
+const defis = new Defis('tricycle', stockage, (...a) => fetch(...a), {
+  fenetre,
+  ouvrir,
+  jouer: lancerDefi,
+  // Le dernier niveau gagné : on le connaît, il est à la bonne hauteur.
+  niveau: () => Math.max(1, progression().etoiles.length),
+  carte: voirCarte,
+  attendent(n) {
+    const p = $('#defis-neufs');
+    p.hidden = n === 0;
+    p.textContent = String(n);
+    p.setAttribute('aria-label', remplir(TEXTES_DEFIS.nouveaux, { n }));
+  },
+});
+let apprise = false;
+function lancerDefi(d: PartieDefi<'tricycle'>): void {
+  if (temps.fini(voirCarte)) return;
+  defi = d;
+  numero = d.niveau;
+  aidee = finie = false;
+  sons.reveiller();
+  montrer('jeu');
+  scene.ouvrir(
+    creerNiveau(d.niveau),
+    0,
+    d.contre && { pseudo: d.ami.pseudo, trace: d.contre.trace },
+  );
+  const { titre, texte } = defis.but(d);
+  // Qui n'a encore jamais roulé apprend d'abord à rouler, une fois.
+  const debut = apprise || progression().etoiles.length ? [] : (NOUVEAUTES[1] ?? []);
+  apprise = true;
+  expliquer([...debut, { image: 'avant', titre, texte }]);
+}
+/** Depuis une notification ou la page des jeux. */
+function suivreAncre(): void {
+  if (location.hash !== ANCRES_NOTIFICATIONS.defis || numero || carteEssai) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  defis.voir();
+}
+window.addEventListener('hashchange', suivreAncre);
+
 // --- Écrans ---------------------------------------------------------------------------------------
 
 function voirCarte(): void {
   numero = 0;
+  defi = null;
+  finie = false;
   fermer();
   scene.fermer();
   montrer('carte');
@@ -203,7 +263,9 @@ function peindreCarte(): void {
 }
 // Un autre appareil est allé plus loin.
 compte.change = () => {
-  if (!$('#carte').hidden) peindreCarte();
+  if ($('#carte').hidden) return;
+  peindreCarte();
+  direLesNouveautes();
 };
 
 const classement = new Classement($('#classement'));
@@ -213,13 +275,34 @@ function voirClassement(): void {
   void classement.montrer(() => compte.classement());
 }
 
+/** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
+function direLesNouveautes(): void {
+  if (carteEssai || fenetre.open || !nouveautes.aMontrer(progression().etoiles.length > 0)) return;
+  nouveautes.noter();
+  ouvrir(
+    pageNouveautes(
+      TEXTES_NOUVEAUTES.titre,
+      NEUF.images.map((n) => ({ image: image(n.image), titre: n.titre })),
+      NEUF.texte,
+    ),
+    [{ mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: () => defis.voir() }],
+    fermer,
+    true,
+  );
+}
+
 function lancer(n: number): void {
   if (temps.fini(voirCarte)) return;
   numero = n;
+  defi = null;
   sons.reveiller();
   montrer('jeu');
   // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
   const cadeau = essai || carteEssai || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  aidee = cadeau > 0;
+  finie = false;
+  // Qui découvre le jeu n'a pas de nouveautés à rattraper.
+  if (!essai && !carteEssai && !progression().etoiles.length) nouveautes.noter();
   scene.ouvrir(creerNiveau(n), cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
   const neuf = essai || n > progression().etoiles.length;
@@ -244,20 +327,32 @@ function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): 
 }
 
 function fini(p: Partie): void {
+  finie = true;
+  if (defi) {
+    if (etoiles(p)) sons.gagne();
+    defis.finir(defi, scene.trajet);
+    return;
+  }
   const e = etoiles(p);
   const n = servis(p);
   if (!e && !essai && !carteEssai) carnet.noter(p.niveau.numero, false);
   if (e) {
     sons.gagne();
-    ouvrir(
-      `<div class="moisson" role="img" aria-label="${MOTS.sur(e, 3)}">${[1, 2, 3]
-        .map((k) => image(k > e ? 'etoile-vide' : 'etoile'))
-        .join('')}</div>
+    const partage = { niveau: p.niveau.numero, resultat: aidee ? null : scene.trajet };
+    const resultat = (): void =>
+      ouvrir(
+        `<div class="moisson" role="img" aria-label="${MOTS.sur(e, 3)}">${[1, 2, 3]
+          .map((k) => image(k > e ? 'etoile-vide' : 'etoile'))
+          .join('')}</div>
        <h2>${VICTOIRES[p.niveau.numero % VICTOIRES.length]}</h2>
        <p class="score livres" role="img" aria-label="${MOTS.servis(n, p.niveau.clients.length)}">${image('cornet')}${n} / ${p.niveau.clients.length}</p>`,
-      [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
-      voirCarte,
-    );
+        [
+          { mot: TEXTES_DEFIS.defier, gros: true, fait: () => defis.voir(partage, resultat) },
+          { mot: MOTS.ok, fait: voirCarte },
+        ],
+        voirCarte,
+      );
+    resultat();
     return;
   }
   sons.perdu();
@@ -297,6 +392,20 @@ const changer: Bouton = {
 };
 /** Pause : ce qu'il faut faire dans ce niveau, puis reprendre, recommencer ou partir. */
 function pause(n: number): void {
+  if (defi) {
+    const { titre, texte } = defis.but(defi);
+    ouvrir(
+      `<h2>${remplir(TEXTES_DEFIS.contre, { pseudo: defi.ami.pseudo })}</h2>
+     <div class="rappel">${image('cornet')}<p><b>${titre}</b>${texte}</p></div>
+     ${reglages()}`,
+      [
+        { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
+        { mot: TEXTES_DEFIS.arreter, icone: 'carte', fait: voirCarte },
+        changer,
+      ],
+    );
+    return;
+  }
   const { but, clients } = creerNiveau(n);
   ouvrir(
     `<h2>${MOTS.niveau(n)}</h2>
@@ -315,6 +424,7 @@ function menu(): void {
   ouvrir(
     `<h2>${MOTS.menu}</h2>${reglages()}`,
     [
+      { mot: TEXTES_DEFIS.titre, icone: 'joueurs', fait: () => defis.voir(null, menu) },
       { mot: MOTS.classement, icone: 'copains', fait: voirClassement },
       { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
       changer,
@@ -359,6 +469,9 @@ void compte.synchroniser();
 
 if (essai) lancer(essai);
 else voirCarte();
+if (!essai && !carteEssai) defis.veiller();
+suivreAncre();
+if (!essai) direLesNouveautes();
 
 // Les essais automatiques lisent l'état de la partie au lieu de deviner les images.
 if (essai) Object.assign(window, { popcornTricycle: scene });

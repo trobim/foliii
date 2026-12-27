@@ -4,7 +4,7 @@ Date : 27 décembre 2026. Fabio : « How do I find friends? How do I add them? �
 
 ## Ce que voit le joueur
 
-- Un bouton **Amis** en haut de la page des jeux, avec le nombre de demandes reçues. Un seul endroit pour tous les jeux.
+- **Amis** est une ligne du menu de la page des jeux (la roue), un seul endroit pour tous les jeux. Le nombre de demandes reçues est dessus et sur la roue. Il a d'abord eu son bouton à côté de la roue ; Fabio, le même soir : « The friends part should be in the gear menu, not a new icon. »
 - **Ajouter un ami** de trois façons :
   - un **numéro** de cinq chiffres à dire à son ami, bon dix minutes : amis tout de suite, sur les deux écrans, car celui qui donne son numéro est d'accord ;
   - le **pseudo** exact : une demande part, l'autre dit Oui ou Non ;

@@ -18,6 +18,7 @@ import { ferme } from './routes/ferme.ts';
 import { notifications } from './routes/notifications.ts';
 import { metal } from './routes/metal.ts';
 import { pop } from './routes/pop.ts';
+import { defis } from './routes/defis.ts';
 import { cannon } from './routes/cannon.ts';
 import { machine } from './routes/machine.ts';
 import { parties } from './routes/parties.ts';
@@ -97,6 +98,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/champions', champions);
   app.route('/cadeau-jour', cadeauJour);
   app.route('/pop', pop);
+  app.route('/defis', defis);
   for (const jeu of JEUX_GARDES) app.route(`/${jeu}`, jeu === 'cannon' ? cannon : routesJeu(jeu));
   app.route('/machine', machine);
   app.route('/parties', parties);

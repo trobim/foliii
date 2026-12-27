@@ -186,6 +186,11 @@ async function connecter(page: Page, etat: Record<string, unknown>) {
     puzzle: 0,
     ...etat,
   };
+  await page.route('**/api/defis/**', (route) =>
+    route.fulfill({ json: { joueur: { pseudo: 'Zoe', avatar: '' }, amis: [] } }),
+  );
+  // La fenêtre « Du nouveau ! » est déjà vue (`e2e/tricycle.spec.ts` la vérifie).
+  await page.addInitScript(() => localStorage.setItem('foliii.nouveautes-vues.v1.pop', 'defis'));
   await page.addInitScript(() =>
     localStorage.setItem(
       'foliii.compte.v1',
@@ -308,4 +313,7 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
   await expect(page.locator('#coups')).toContainText('coup');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(bouton(page, 'Suivant')).toBeVisible({ timeout: 45_000 });
+  // Gagné avec une aide : un défi demande de rejouer sans elle.
+  await bouton(page, 'Défier un ami').click();
+  await expect(page.getByText('Tu avais une aide')).toBeVisible();
 });

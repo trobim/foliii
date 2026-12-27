@@ -70,6 +70,7 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 - Sauvegarde et classement de Guard, Tricycle, Steam et Cannon : ce que chaque jeu décrit dans `packages/protocol/src/sauvegardes.ts` (sur le modèle de `packages/protocol/src/jeu.ts`), le serveur `apps/api/src/routes/jeu.ts`, l'appareil et la synchro `packages/navigateur/src/compteJeu.ts`.
 - Pour tous les jeux : démarrage `packages/navigateur/src/depart.ts`, session et appels `packages/navigateur/src/compte.ts`, stockage `packages/navigateur/src/stockage.ts`, cadeau du jour `packages/navigateur/src/cadeau.ts`.
+- Fenêtre, menu et pause : `packages/navigateur/src/fenetre.ts` ; volumes `packages/navigateur/src/volumes.ts` ; écran du classement entre amis `packages/navigateur/src/ecranClassement.ts`.
 - La table des nouveaux jeux : `supabase/migrations/20261227210000_jeux.sql`.
 - Pourquoi c'est fait ainsi, et la liste pour ajouter un jeu : `docs/decisions/0019-socle-des-jeux.md`.
 
@@ -114,6 +115,15 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Compte et classement : `apps/cannon/src/compte.ts`, `apps/cannon/src/classement.ts`, `packages/protocol/src/cannon.ts`, `apps/api/src/routes/cannon.ts`, `supabase/migrations/20261226200000_cannon.sql`. Carte de la page des jeux : `tools/cannon/portail.py`.
 - Duels entre amis : `apps/cannon/src/regles/duel.ts` (rejouer un duel), `apps/cannon/src/regles/exact.ts` (calculs identiques partout), `apps/cannon/src/duels.ts` (liste, envoi des tirs), `apps/api/src/routes/duelsCannon.ts`, `supabase/migrations/20261226220000_cannon_duels.sql`. En direct (présence, invitations, salle d'attente, chrono) : `apps/cannon/src/pouls.ts`, `apps/cannon/src/main.ts`, `poulsCannon` dans la même route, `supabase/migrations/20261227160000_cannon_presents.sql`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0017-popcorn-cannon.md`.
+
+## Défis entre amis (communs à tous les jeux)
+
+- Messages et ce que chaque jeu envoie : `packages/protocol/src/defis.ts`. Textes : `packages/content/src/defis.ts`.
+- Serveur : `apps/api/src/routes/defis.ts` (défier, répondre, voir, qui est là), `apps/api/src/juges.ts` (relit chaque résultat avec les règles du jeu), `supabase/migrations/20261227233000_defis.sql`.
+- Fenêtres (liste d'amis, résultat, revanche, les deux scores) : `packages/navigateur/src/defis.ts` et `defis.css`. Chaque jeu y branche sa partie dans son `main.ts` (`lancerDefi`).
+- Ce que l'on voit de l'ami : Tricycle `apps/tricycle/src/regles/trace.ts` et `fantome` dans `apps/tricycle/src/jeu/scene.ts` ; Pop, son score après chaque coup.
+- Page des jeux : `apps/web/src/ui/portail/Defis.tsx`, `useDefis.ts`.
+- Pourquoi c'est fait ainsi : `docs/decisions/0020-defis-entre-amis.md`.
 
 ## Cadeau du jour (commun à tous les jeux)
 

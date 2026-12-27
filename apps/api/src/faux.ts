@@ -39,6 +39,7 @@ import type {
   AnnonceLigne,
   AttenteLigne,
   AvisLigne,
+  DefiLigne,
   DuelCannonLigne,
   ClassementLigne,
   Depot,
@@ -519,6 +520,38 @@ export class FauxDepot implements Depot {
   }
   async presentsCannon(ids: readonly string[]) {
     return new Map([...this.presentsCannonVus].filter(([id]) => ids.includes(id)));
+  }
+  defis = new Map<string, DefiLigne>();
+  /** Appelé juste avant l'écriture d'un défi (simule l'autre joueur au même instant). */
+  avantEcritureDefi: (() => Promise<unknown>) | null = null;
+  async listerDefis(id: string, jeu?: string) {
+    return [...this.defis.values()]
+      .filter((l) => (l.a === id || l.b === id) && (jeu === undefined || l.jeu === jeu))
+      .map((l) => ({ ...structuredClone(l), trace: null }));
+  }
+  async lireDefi(jeu: string, x: string, y: string) {
+    return structuredClone(this.defis.get(`${jeu}|${paire(x, y)}`) ?? null);
+  }
+  async ecrireDefi(l: DefiLigne) {
+    const autre = this.avantEcritureDefi;
+    this.avantEcritureDefi = null;
+    await autre?.();
+    const cle = `${l.jeu}|${paire(l.a, l.b)}`;
+    if ((this.defis.get(cle)?.revision ?? 0) !== l.revision) return false;
+    this.defis.set(cle, { ...structuredClone(l), revision: l.revision + 1 });
+    return true;
+  }
+  presents = new Map<string, { jeu: string; le: number }>();
+  async noterPresentDefis(id: string, jeu: string, le: Date) {
+    this.presents.set(id, { jeu, le: le.getTime() });
+  }
+  async presentsDefis(jeu: string, ids: readonly string[], depuis: Date) {
+    return new Set(
+      ids.filter((id) => {
+        const p = this.presents.get(id);
+        return p?.jeu === jeu && p.le >= depuis.getTime();
+      }),
+    );
   }
   async enregistrerMachine(id: string, finis: number, lundi: string) {
     const l = this.machineJoueurs.get(id) ?? { finis: 0, semaine: 0, lundi: null };

@@ -59,9 +59,15 @@ importers:
       '@foliii/langues':
         specifier: workspace:*
         version: link:../../packages/langues
+      '@foliii/pop':
+        specifier: workspace:*
+        version: link:../pop
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@foliii/tricycle':
+        specifier: workspace:*
+        version: link:../tricycle
       '@supabase/supabase-js':
         specifier: ^2.120.0
         version: 2.120.0
