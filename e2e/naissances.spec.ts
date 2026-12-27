@@ -246,7 +246,11 @@ async function attendreEtatDuNid(page: Page, etat: string) {
     .toBe(etat);
 }
 
-/** Points du bord du panier (x, z autour du centre), côté caméra d'abord : hors des places des parents. */
+/**
+ * Points du bord du panier (x, z autour du centre), côté caméra d'abord : hors des places des
+ * parents. Puis le reste du tour : un cochon arrêté devant et la boîte aux lettres, à droite,
+ * peuvent cacher tout le côté caméra.
+ */
 const BORD_DU_NID: [number, number][] = [
   [0.5, 0.5],
   [0.7, 0.2],
@@ -255,6 +259,11 @@ const BORD_DU_NID: [number, number][] = [
   [0.6, 0.35],
   [-0.1, 0.65],
   [0.65, -0.1],
+  [-0.35, 0.6],
+  [-0.5, 0.5],
+  [-0.65, 0.2],
+  [-0.5, -0.5],
+  [0.5, -0.5],
 ];
 
 /** Un vrai toucher du doigt sur le nid dans la scène (pas le bouton caché). */
