@@ -4,11 +4,14 @@ import {
   DuelsCannonSchema,
   ErreurSchema,
   EtatCannonSchema,
+  NouvellesCannonSchema,
   ProgressionCannonSchema,
   fusionnerCannon,
   type DuelCannon,
   type LigneClassementCannon,
   type LigneDuelCannon,
+  type NouvellesCannon,
+  type PoulsCannon,
   type ProgressionCannon,
 } from '@foliii/protocol';
 import { ServeurJoueur, type Reponse, type Stockage } from '@foliii/navigateur/compte';
@@ -144,6 +147,11 @@ export class Compte {
     const [methode, suite] = quoi === 'lire' ? ['GET', ''] : ['POST', quoi === 'vu' ? '/vu' : ''];
     const r = await this.serveur.appel(methode!, `duels/${ami}${suite}`);
     return r?.statut === 200 ? (DuelCannonSchema.safeParse(r.json).data ?? null) : null;
+  }
+  /** « Je suis là », et ce que ça m'apprend ; null : injoignable. */
+  async pouls(p: PoulsCannon): Promise<NouvellesCannon | null> {
+    const r = await this.serveur.appel('POST', 'pouls', p);
+    return r?.statut === 200 ? (NouvellesCannonSchema.safeParse(r.json).data ?? null) : null;
   }
   /** 'refuse' : le serveur n'en veut pas, inutile de le renvoyer. null : injoignable. */
   async envoyerTir({ ami, ...corps }: TirEnRoute): Promise<DuelCannon | 'refuse' | null> {

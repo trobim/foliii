@@ -12,7 +12,7 @@ import {
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { t } from '@foliii/langues';
-import type { DuelCannon, LigneDuelCannon } from '@foliii/protocol';
+import type { DuelCannon, LigneDuelCannon, NouvellesCannon, PoulsCannon } from '@foliii/protocol';
 import { cadeauOuvert } from './cadeau';
 import { Classement } from './classement';
 import {
@@ -25,14 +25,16 @@ import {
   recentrer,
 } from './ecrans';
 import { Compte } from './compte';
-import { Facteur, ListeDuels, aMonTour } from './duels';
+import { Facteur, ListeDuels, aMonTour, enDirect } from './duels';
 import { adresse, charger, type Images } from './images';
 import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
+import { Pouls, RYTHME } from './pouls';
 import {
   OBUS_DES,
   SORTES,
   VERSION_DUEL,
+  aDeux,
   acheter,
   creerNiveau,
   etoilesDe,
@@ -81,7 +83,7 @@ function changer(p: Progression): void {
 
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const ecrans = ['chargement', 'carte', 'classement', 'duels', 'base', 'jeu'] as const;
+const ecrans = ['chargement', 'carte', 'classement', 'duels', 'salle', 'base', 'jeu'] as const;
 let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
@@ -111,6 +113,7 @@ const [images] = await Promise.all([
 
 function montrer(ecran: (typeof ecrans)[number]): void {
   for (const e of ecrans) $(`#${e}`).hidden = e !== ecran;
+  if (enLigne) pouls.relancer();
 }
 
 // --- Le combat : obus, vent, annonces -------------------------------------------------------------
@@ -155,7 +158,8 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   dire(quoi) {
     const p = scene.partie!;
     if (quoi === 'alui' || (duel && quoi === 'coinces')) {
-      if (duel) dire(quoi === 'alui' ? DUELS.aLui(duel.d.pseudo) : DUELS.sonCanon, 0);
+      if (duel && quoi === 'alui') direAttente();
+      else if (duel) dire(DUELS.sonCanon, 0);
       return;
     }
     // Le premier niveau montre le geste, puis comment corriger.
@@ -273,8 +277,10 @@ const bourse = (): void => {
 
 function quitterCombat(): void {
   duel = null;
+  salle = null;
+  proposee = null;
+  resultat = false;
   demande++;
-  clearTimeout(veille);
   placerNoms();
   scene.fermer();
   niveau = null;
@@ -379,6 +385,8 @@ const aPresenter = ({ numero, monde }: Niveau): Carton[] => [
     .map((s) => OBUS_DITS[s]),
 ];
 function lancer(numero: number): void {
+  // Un ami attend depuis la fin du niveau d'avant : on le dit d'abord.
+  if (niveau && proposer(() => lancer(numero))) return;
   // Qui découvre le jeu n'a pas de nouveautés à rattraper.
   if (progression.niveau === 1 && !essai && !tout) nouveautes.noter();
   sons.reveiller();
@@ -413,6 +421,8 @@ function fini(p: Partie): void {
   const { numero } = p.niveau;
   const n = etoilesDe(p);
   dire('');
+  // Un ami attend peut-être la fin de ce niveau.
+  if (enLigne) pouls.relancer();
   const rejouer: Bouton = { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(numero) };
   const base: Bouton = { mot: MOTS.base, icone: 'copains', fait: voirBase };
   const carte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
@@ -443,8 +453,9 @@ function fini(p: Partie): void {
 
 /** Le duel à l'écran : ce qu'en dit le serveur, et le nombre de tirs connus ici. */
 let duel: { d: DuelCannon; connus: number } | null = null;
-let veille = 0;
+/** L'heure où ce duel s'est ouvert, et la dernière fois que l'ami y était. */
 let depuis = 0;
+let vuLa = 0;
 /** Une seule demande à la fois : un double toucher ne lance pas deux duels. */
 let occupe = false;
 /** Change dès qu'on part ailleurs : une réponse trop lente n'ouvre plus rien. */
@@ -455,7 +466,9 @@ const facteur = new Facteur(compte, stockage, (ami, d) => {
   // Refusé : le duel a bougé ailleurs (un autre appareil, trois jours passés).
   else voirDuels(DUELS.arrete);
 });
-const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) => void ouvrirDuel(l));
+const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) =>
+  enDirect(l) ? voirSalle(l) : void ouvrirDuel(l),
+);
 defiler($('#amis'), 'y');
 
 function compterATour(lignes: readonly LigneDuelCannon[] | null): void {
@@ -487,7 +500,7 @@ async function rafraichirDuels(avis = ''): Promise<void> {
 }
 window.setInterval(() => {
   if (!$('#duels').hidden && !document.hidden) void rafraichirDuels();
-}, 12_000);
+}, 5000);
 
 async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void> {
   if (occupe) return;
@@ -505,6 +518,7 @@ async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void
 }
 function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
+  salle = null;
   duel = { d, connus: vu.tirs.length };
   niveau = niveauDuel(vu.graine);
   ecrit = '';
@@ -512,12 +526,11 @@ function commencerDuel(d: DuelCannon): void {
   const absents = scene.ouvrirDuel(vu);
   fermer();
   if (absents) dire(DUELS.absence, 0);
-  else if (d.etat === 'lui') dire(DUELS.aLui(d.pseudo), 0);
+  else if (d.etat === 'lui') direAttente();
   else if (progression.niveau === 1) dire(MOTS.geste, 0);
   else dire(vu.tirs.length ? DUELS.rejoue : DUELS.debut, 0);
   coupe = false;
   depuis = Date.now();
-  veiller();
 }
 /** « Toi » et l'ami, au-dessus de leur tour. */
 function placerNoms(): void {
@@ -526,6 +539,7 @@ function placerNoms(): void {
   noms.forEach((e, i) => {
     e.hidden = !duel;
     e.textContent = i ? (duel?.d.pseudo ?? '') : DUELS.toi;
+    e.classList.toggle('la', !i || scene.direct);
     e.style.left = `${x[i]! * 100}%`;
     e.style.top = `${y * 100}%`;
   });
@@ -536,28 +550,272 @@ function signaler(parti: boolean): void {
   if (!duel || (parti && !coupe)) return;
   coupe = !parti;
   if (!parti) dire(DUELS.reessaie, 0);
-  else dire(scene.attend ? DUELS.aLui(duel.d.pseudo) : '', 0);
+  else if (scene.attend) direAttente();
+  else dire('');
 }
-/** Pendant que l'ami joue, on demande des nouvelles : son tir arrive tout seul. */
-function veiller(dans = Date.now() - depuis > 180_000 ? 10_000 : 4000): void {
-  clearTimeout(veille);
-  const ici = duel;
-  if (!ici) return;
-  veille = window.setTimeout(async () => {
-    const p = scene.partie;
-    if (!document.hidden && p?.phase !== 'fini') {
+/** C'est à l'ami. Absent, on ne l'attend pas devant l'écran : son tir viendra plus tard. */
+function direAttente(): void {
+  if (!duel) return;
+  const { pseudo } = duel.d;
+  if (scene.direct) dire(DUELS.aLui(pseudo), 1200);
+  else dire(DUELS.plusTard(pseudo), 0);
+}
+
+// --- En direct : le pouls, les invitations, la salle d'attente, le chrono ---------------------------
+
+const enLigne = compte.joueurId !== null && !essai && !tout;
+/** Sans nouvelles de l'ami depuis ce temps-là (réseau coupé), le duel n'est plus en direct. */
+const PARTI_MS = 7000;
+const TOUR_MS = 20_000;
+
+/** Ce que le jeu dit de moi au serveur. */
+function ouSuisJe(): PoulsCannon {
+  const rien = { refus, avec: null, visee: null, connu: null };
+  // Rien de connu : le serveur dit donc si un duel est en cours.
+  if (salle) return { ...rien, ou: 'salle', avec: salle.id, connu: { numero: 0, tirs: 0 } };
+  const enCours = niveau !== null && scene.partie?.phase !== 'fini';
+  // Devant le score aussi, on est encore ensemble : l'ami voit peut-être le dernier tir voler.
+  if (duel) return { ...rien, ...duelVu(duel) };
+  return { ...rien, ou: enCours ? 'niveau' : 'menu' };
+}
+function duelVu(ici: NonNullable<typeof duel>): Omit<PoulsCannon, 'refus'> {
+  return {
+    ...{ ou: 'duel', avec: ici.d.id, visee: scene.maVisee },
+    connu: scene.attend ? { numero: ici.d.numero, tirs: ici.connus } : null,
+  };
+}
+const pouls = new Pouls(
+  async (p) => {
+    const ici = duel;
+    if (ici) {
       const parti = await facteur.envoyer();
-      if (duel !== ici) return;
-      signaler(parti);
-      if (parti && scene.attend) {
-        const d = await compte.duel(ici.d.id);
-        if (duel !== ici) return;
-        if (d) nouvelles(ici, d);
+      if (duel !== ici) return null;
+      if (!parti) {
+        signaler(false);
+        return null;
       }
     }
-    if (duel === ici) veiller();
-  }, dans);
+    const n = await compte.pouls(p);
+    // Rien à envoyer ne prouve pas qu'Internet est revenu : une réponse, si.
+    if (n && duel === ici) signaler(true);
+    return n;
+  },
+  ouSuisJe,
+  () =>
+    RYTHME[
+      duel && scene.partie?.phase === 'fini'
+        ? 'fin'
+        : duel && scene.direct
+          ? 'direct'
+          : ouSuisJe().ou
+    ],
+  loin,
+  (n, dit) => {
+    if (n) {
+      // Il n'attend plus (un autre ami passe devant lui : là, on ne sait pas).
+      if (!n.invite) refus = null;
+      invitation = n.invite && n.invite.id !== refus ? n.invite : null;
+      proposer();
+    }
+    if (dit.ou === 'salle' && salle?.id === dit.avec && n?.lui)
+      dansLaSalle(salle, n.lui, n.duel?.etat);
+    if (dit.ou !== 'duel' || !duel || duel.d.id !== dit.avec) return;
+    if (n?.lui?.la) vuLa = Date.now();
+    suivreDirect(n ? n.lui?.la === true : Date.now() - vuLa < PARTI_MS, !n);
+    scene.voirViser(n?.lui?.visee ?? null);
+    if (n?.duel) nouvelles(duel, n.duel);
+  },
+);
+
+/** Personne ne regarde le jeu : pour l'ami, c'est comme s'il était fermé. */
+function loin(): boolean {
+  return document.hidden || debout.matches;
 }
+
+/** L'ami arrive devant notre duel, ou s'en va. `panne` : c'est moi qui n'ai plus Internet. */
+function suivreDirect(la: boolean, panne: boolean): void {
+  if (!duel || la === scene.direct) return;
+  scene.direct = la;
+  placerNoms();
+  if (scene.partie?.phase === 'fini') return;
+  if (fenetre.open) figer();
+  const { pseudo } = duel.d;
+  if (!la && panne) signaler(false);
+  else if (!la) dire(DUELS.parti(pseudo), scene.attend ? 0 : 2200);
+  // Venu avec moi de la salle : inutile de le dire.
+  else if (Date.now() - depuis > 4000) dire(DUELS.arrivee(pseudo));
+  else if (scene.attend) direAttente();
+}
+
+type Ami = { id: string; pseudo: string };
+/** Un ami m'attend dans la salle ; et celui à qui j'ai dit « plus tard », tant qu'il attend. */
+let invitation: Ami | null = null;
+let refus: string | null = null;
+/** L'invitation à l'écran, et où aller si elle s'en va. */
+let proposee: { id: string; sinon: () => void } | null = null;
+/** Le score du duel est à l'écran. */
+let resultat = false;
+/** On part déjà pour la salle : rien ne doit s'ouvrir entre-temps. */
+let enPartance = false;
+/**
+ * Montre l'invitation si rien ne l'empêche : jamais pendant un niveau. `suite` : le niveau vient de
+ * finir, et voilà ce qui venait après. true : elle est à l'écran.
+ */
+function proposer(suite?: () => void): boolean {
+  if (enPartance) return false;
+  if (proposee && proposee.id !== invitation?.id) {
+    const { sinon } = proposee;
+    proposee = null;
+    sinon();
+  }
+  if (!invitation || proposee) return proposee !== null;
+  const { id, pseudo } = invitation;
+  // Nous venons de finir un duel ensemble : il demande sa revanche.
+  const encore = duel?.d.id === id && resultat;
+  const libre = !niveau && !salle && !fenetre.open && $('#chargement').hidden;
+  if (!suite && !encore && !libre) return false;
+  const sinon = suite ?? (encore ? () => voirDuels() : fermer);
+  proposee = { id, sinon };
+  const plusTard = (): void => {
+    proposee = null;
+    invitation = null;
+    refus = id;
+    pouls.relancer();
+    sinon();
+  };
+  const rejoindre = async (): Promise<void> => {
+    proposee = null;
+    if (!duel || (await finVue(id))) voirSalle({ id, pseudo }, true);
+  };
+  sons.gagne();
+  ouvrir(
+    `<img class="vedette" src="${adresse(`heros/grand-${listeDuels.herosDe(pseudo)}-joie`)}" alt="" /><h2></h2>`,
+    [
+      { mot: DUELS.rejoindre, gros: true, fait: () => void rejoindre() },
+      { mot: DUELS.tard, fait: plusTard },
+    ],
+    plusTard,
+  );
+  // Un pseudo est écrit par un joueur : jamais de HTML.
+  fenetre.querySelector('h2')!.textContent = DUELS.invite(pseudo);
+  return true;
+}
+
+/** La fin est vue : sinon elle se remontrerait. false : pas moyen de le dire, ou parti ailleurs. */
+async function finVue(id: string): Promise<boolean> {
+  const ici = demande;
+  enPartance = true;
+  const vu = await compte.duel(id, 'vu');
+  enPartance = false;
+  if (ici !== demande) return false;
+  if (!vu) voirDuels(DUELS.panne);
+  return vu !== null;
+}
+
+/** La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. */
+type Salle = Ami & {
+  rejoint: boolean;
+  la: boolean;
+  compte: boolean;
+  ecrit: string;
+};
+let salle: Salle | null = null;
+function voirSalle({ id, pseudo }: Ami, rejoint = false): void {
+  quitterCombat();
+  salle = { id, pseudo, rejoint, la: false, compte: false, ecrit: '' };
+  montrer('salle');
+  $('#compte').textContent = DUELS.contreMoi;
+  $('#sans-lui').hidden = false;
+  camp('moi', DUELS.toi, aDeux(progression.equipe), DUELS.pret, true);
+  const premier = listeDuels.herosDe(pseudo);
+  camp('lui', pseudo, aDeux([premier]), DUELS.arrive, false);
+}
+function camp(qui: 'moi' | 'lui', nom: string, heros: Heros[], etat: string, la: boolean): void {
+  const s = $(`#salle-${qui}`);
+  s.classList.toggle('la', la);
+  s.innerHTML = `<h2></h2><div>${heros
+    .map((h) => `<img src="${adresse(`heros/grand-${h}-${la ? 'joie' : 'calme'}`)}" alt="" />`)
+    .join('')}</div><p>${etat}</p>`;
+  s.querySelector('h2')!.textContent = nom;
+}
+function dansLaSalle(
+  ici: Salle,
+  lui: NonNullable<NouvellesCannon['lui']>,
+  etatDuel?: LigneDuelCannon['etat'],
+): void {
+  // Devant le duel en cours, il m'attend. Devant le score d'avant, il n'a pas encore dit oui.
+  const enCours = etatDuel === 'moi' || etatDuel === 'lui';
+  const la = lui.la && (lui.ou === 'salle' || enCours || ici.rejoint || ici.compte);
+  ici.la = la;
+  const etat = la
+    ? DUELS.pret
+    : lui.refuse
+      ? DUELS.tard
+      : lui.ou === null
+        ? DUELS.absent
+        : lui.ou === 'niveau'
+          ? DUELS.finit
+          : lui.ou === 'menu' || lui.la
+            ? DUELS.arrive
+            : DUELS.duel;
+  const equipe = lui.equipe ?? aDeux([listeDuels.herosDe(ici.pseudo)]);
+  const ecrit = `${etat}|${equipe.join()}`;
+  if (ecrit !== ici.ecrit) camp('lui', ici.pseudo, equipe, etat, la);
+  ici.ecrit = ecrit;
+  $('#sans-lui').hidden = la;
+  if (!la || ici.compte) return;
+  ici.compte = true;
+  compter(ici, 3);
+}
+/** Trois, deux, un : qui a invité ouvre le duel et tire le premier, l'autre le rejoint juste après. */
+function compter(ici: Salle, n: number): void {
+  if (salle !== ici) return;
+  if (!ici.la) {
+    ici.compte = false;
+    $('#compte').textContent = DUELS.contreMoi;
+    return;
+  }
+  $('#compte').textContent = String(Math.max(1, n));
+  if (n === 0) {
+    void ouvrirDuel({ id: ici.id, etat: 'libre' });
+    return;
+  }
+  sons.clic();
+  window.setTimeout(() => compter(ici, n - 1), ici.rejoint ? 1000 : 700);
+}
+$('#sans-lui').textContent = DUELS.sansLui;
+$('#sans-lui').addEventListener('click', () => {
+  sons.clic();
+  if (salle) void ouvrirDuel({ id: salle.id, etat: 'libre' });
+});
+
+/** En direct, vingt secondes pour tirer ; après, le tir part comme il est visé. */
+let tourChrono: 'moi' | 'lui' | null = null;
+let finTour = 0;
+window.setInterval(() => {
+  const c = $('#chrono');
+  const qui = duel && scene.direct && !loin() ? scene.viseur : null;
+  if (qui !== tourChrono) finTour = Date.now() + TOUR_MS;
+  tourChrono = qui;
+  c.hidden = !qui;
+  if (!qui) return;
+  const reste = Math.max(0, finTour - Date.now());
+  const n = Math.ceil(reste / 1000);
+  const { x, y } = scene.tours();
+  c.style.left = `${x[qui === 'moi' ? 0 : 1] * 100}%`;
+  c.style.top = `${y * 100}%`;
+  c.style.setProperty('--part', `${(reste / TOUR_MS) * 100}%`);
+  c.classList.toggle('lui', qui === 'lui');
+  c.classList.toggle('vite', n <= 5);
+  if (c.firstElementChild!.textContent !== String(n)) {
+    c.firstElementChild!.textContent = String(n);
+    c.setAttribute('aria-label', DUELS.secondes(n));
+  }
+  if (reste || qui === 'lui') return;
+  fermer();
+  scene.tirerSeul();
+}, 200);
+
 function nouvelles(ici: NonNullable<typeof duel>, d: DuelCannon): void {
   // La revanche a pu commencer : la fin de ce duel est alors dans `fin`.
   const vu = d.numero === ici.d.numero ? d.duel : d.fin;
@@ -569,7 +827,6 @@ function nouvelles(ici: NonNullable<typeof duel>, d: DuelCannon): void {
   ici.d = d;
   if (!neufs.length) return;
   ici.connus += neufs.length;
-  depuis = Date.now();
   scene.recevoir(neufs);
 }
 async function finDuel(p: Partie): Promise<void> {
@@ -583,12 +840,13 @@ async function finDuel(p: Partie): Promise<void> {
   const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (gagne ? 0 : 1)];
   if (gagne) sons.gagne();
   else sons.perdu();
+  resultat = true;
   const heros = gagne ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
   ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${heros}-joie`)}" alt="" />
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
     [
-      { mot: DUELS.revanche, gros: true, fait: () => void revanche(id) },
+      { mot: DUELS.revanche, gros: true, fait: () => void revanche(id, pseudo) },
       { mot: DUELS.duels, icone: 'joueurs', fait: () => voirDuels() },
     ],
     () => voirDuels(),
@@ -596,13 +854,17 @@ async function finDuel(p: Partie): Promise<void> {
   // Un pseudo est écrit par un joueur : jamais de HTML.
   fenetre.querySelector('h2')!.textContent = gagne ? DUELS.gagne(pseudo) : DUELS.perdu(pseudo);
 }
-async function revanche(id: string): Promise<void> {
+/** L'ami est encore là : on se retrouve dans la salle. */
+async function revanche(id: string, pseudo: string): Promise<void> {
+  const ensemble = scene.direct;
   // La fin d'abord bien vue : sinon elle se remontrerait.
-  const ici = demande;
-  const vu = await compte.duel(id, 'vu');
-  if (ici !== demande) return;
-  if (vu) await ouvrirDuel({ id, etat: 'libre' });
-  else voirDuels(DUELS.panne);
+  if (!(await finVue(id))) return;
+  if (ensemble) voirSalle({ id, pseudo });
+  else await ouvrirDuel({ id, etat: 'libre' });
+}
+/** En direct, l'ami joue en ce moment : derrière la fenêtre, le duel continue. */
+function figer(): void {
+  scene.gele = debout.matches || !scene.direct;
 }
 function pauseDuel(pseudo: string): void {
   ouvrir(
@@ -616,6 +878,7 @@ function pauseDuel(pseudo: string): void {
     ],
   );
   fenetre.querySelector('h2')!.textContent = DUELS.contre(pseudo);
+  figer();
 }
 
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
@@ -714,8 +977,11 @@ document.addEventListener('click', (e) => {
   else if (fait === 'carte') voirCarte();
   else if (fait === 'base') voirBase();
   else if (fait === 'classement') voirClassement();
-  else if (fait === 'duels') voirDuels();
-  else if (!niveau) menu();
+  else if (fait === 'duels') {
+    // Venu puis reparti : on ne me redemande pas tout de suite.
+    if (salle?.rejoint) refus = salle.id;
+    voirDuels();
+  } else if (!niveau) menu();
   else if (scene.partie?.phase !== 'fini') pause(niveau);
 });
 /** Au doigt, un toucher cache les barres du navigateur, comme dans Popcorn Metal. */
@@ -742,7 +1008,9 @@ debout.addEventListener('change', () => {
   if (fenetre.open) {
     fenetre.close();
     poser();
+    if (duel && scene.partie?.phase !== 'fini') figer();
   } else if (debout.matches) arreter();
+  if (enLigne && !debout.matches) pouls.relancer();
 });
 /** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
 document.addEventListener('fullscreenchange', () => {
@@ -752,9 +1020,12 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   // En duel, on peut aller voir ailleurs en attendant : rien ne se passe sans nous.
-  if (duel) {
-    if (!document.hidden) veiller(0);
-  } else if (document.hidden) arreter();
+  if (!document.hidden && enLigne) {
+    tourChrono = null;
+    pouls.relancer();
+  }
+  if (duel) return;
+  if (document.hidden) arreter();
   else if (!essai && !tout) void relire();
 });
 /** Le compte d'abord : les pièces du cadeau s'ajoutent à ce qu'il a gagné ailleurs. */

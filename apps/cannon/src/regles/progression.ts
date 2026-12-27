@@ -1,3 +1,4 @@
+import { HEROS } from './reglages';
 import type { Heros } from './types';
 
 export interface Ameliorations {
@@ -32,6 +33,10 @@ export const DEBUT: Progression = {
   equipe: ['popcorn', 'chocolat'],
   cadeau: 0,
 };
+
+/** L'équipe d'un duel : les deux de sa base ; s'il n'en a gardé qu'un, un autre vient l'aider. */
+export const aDeux = (equipe: readonly Heros[]): Heros[] =>
+  [...new Set([...equipe, ...HEROS])].slice(0, 2);
 
 export const prixDe = (a: Ameliorations, quoi: Amelioration): number | null => {
   const { max, prix } = AMELIORATIONS[quoi];

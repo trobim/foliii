@@ -10,9 +10,13 @@ const ORDRE: Record<LigneDuelCannon['etat'], number> = { fini: 0, moi: 0, lui: 1
 export const aMonTour = (l: LigneDuelCannon): boolean => l.etat === 'moi' || l.etat === 'fini';
 export const scoreDe = (l: Pick<LigneDuelCannon, 'moi' | 'lui'>): string => `${l.moi} : ${l.lui}`;
 
+/** Il est dans le jeu et rien ne l'occupe : on peut l'inviter à jouer en direct. */
+export const enDirect = (l: LigneDuelCannon): boolean =>
+  l.etat !== 'fini' && (l.ici === 'menu' || l.ici === 'niveau');
+
 const phrase = (l: LigneDuelCannon): string =>
   l.etat === 'libre'
-    ? ''
+    ? DUELS[l.ici ?? 'absent']
     : l.etat === 'moi'
       ? DUELS[l.dernier]
       : DUELS[l.etat === 'lui' ? 'vise' : 'fini'];
@@ -50,7 +54,10 @@ export class ListeDuels {
     this.dire(lignes.length ? '' : RANGS.seul);
     if (pareil && this.liste.childElementCount) return;
     const rangees = [...lignes].sort(
-      (a, b) => ORDRE[a.etat] - ORDRE[b.etat] || a.pseudo.localeCompare(b.pseudo),
+      (a, b) =>
+        ORDRE[a.etat] - ORDRE[b.etat] ||
+        Number(enDirect(b)) - Number(enDirect(a)) ||
+        a.pseudo.localeCompare(b.pseudo),
     );
     this.liste.replaceChildren(...rangees.map((l) => this.rangee(l)));
   }
@@ -61,8 +68,16 @@ export class ListeDuels {
     const score = element('span', 'score', scoreDe(l));
     score.setAttribute('aria-label', DUELS.score(l.moi, l.lui));
     score.setAttribute('role', 'img');
-    li.append(dessin(`heros/grand-${this.herosDe(l.pseudo)}-calme`, 'cochon'), qui, score);
-    if (l.etat === 'lui') {
+    const portrait = element('div', 'portrait');
+    portrait.append(dessin(`heros/grand-${this.herosDe(l.pseudo)}-calme`, 'cochon'));
+    if (l.ici) {
+      const point = element('i', 'point');
+      point.setAttribute('role', 'img');
+      point.setAttribute('aria-label', DUELS.la);
+      portrait.append(point);
+    }
+    li.append(portrait, qui, score);
+    if (l.etat === 'lui' && !enDirect(l)) {
       // On peut quand même aller voir : son tir arrivera sous nos yeux.
       const b = element('button', 'petit attends', DUELS.attends);
       b.type = 'button';
@@ -70,8 +85,10 @@ export class ListeDuels {
       li.append(b);
       return li;
     }
-    const mot = { moi: DUELS.jouer, fini: DUELS.voir, libre: DUELS.defier }[l.etat];
-    const b = element('button', aMonTour(l) ? 'gros' : 'petit', mot);
+    const mot = enDirect(l)
+      ? DUELS.direct
+      : { moi: DUELS.jouer, fini: DUELS.voir, libre: DUELS.defier, lui: DUELS.attends }[l.etat];
+    const b = element('button', aMonTour(l) || enDirect(l) ? 'gros' : 'petit', mot);
     b.type = 'button';
     b.dataset.ami = l.id;
     li.append(b);

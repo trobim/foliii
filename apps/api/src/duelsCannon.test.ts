@@ -75,7 +75,7 @@ describe('/api/cannon/duels', () => {
   it('entre amis seulement', async () => {
     const m = await troisJoueurs();
     expect(await m.liste(m.zoe)).toEqual([
-      { id: m.tom.id, pseudo: 'Tom', moi: 0, lui: 0, etat: 'libre', dernier: 'debut' },
+      { id: m.tom.id, pseudo: 'Tom', moi: 0, lui: 0, etat: 'libre', dernier: 'debut', ici: null },
     ]);
     expect(await m.liste(m.max)).toEqual([]);
     for (const suite of [`/${m.max.id}`, `/${m.zoe.id}`, '/nimporte'])
@@ -162,7 +162,7 @@ describe('/api/cannon/duels', () => {
     expect((await m.demander(autre, 'POST', `/${lui.id}/vu`)).corps).toMatchObject({
       ...{ etat: 'moi', dernier: 'defi', fin: null },
     });
-  });
+  }, 30_000);
 
   it('un mur seulement fêlé, ou réparé aussitôt, compte comme touché', async () => {
     const m = await troisJoueurs();

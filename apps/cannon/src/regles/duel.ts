@@ -8,7 +8,7 @@ import type { Fait, Heros, Munitions, Niveau, Partie, PlanBase, Visee } from './
  * serveur, les rejouent et arrivent au même point. À augmenter dès qu'une règle change le résultat
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
-export const VERSION_DUEL = 1;
+export const VERSION_DUEL = 2;
 /** Personne ne gagne : le duel s'arrête. */
 export const TIRS_DUEL_MAX = 100;
 

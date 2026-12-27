@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import {
   DEBUT,
-  HEROS,
+  aDeux,
   TIRS_DUEL_MAX,
   VERSION_DUEL,
   jouerTir,
@@ -14,17 +14,22 @@ import {
   DUEL_CANNON_JOURS,
   AmiDuelSchema,
   DuelRangeCannonSchema,
+  LieuCannonSchema,
   LigneDuelCannonSchema,
+  PoulsCannonSchema,
   ProgressionCannonSchema,
   PseudoSchema,
   TirerCannonSchema,
+  ViseeCannonSchema,
   type DuelAJouerCannon,
   type DuelCannon,
   type DuelRangeCannon,
+  type LieuCannon,
   type LigneDuelCannon,
+  type NouvellesCannon,
 } from '@foliii/protocol';
 import { erreur, lireJson, type Deps, type Env } from '../contexte.ts';
-import type { DuelCannonLigne } from '../depot.ts';
+import type { DuelCannonLigne, PresentCannonLigne } from '../depot.ts';
 import { prevenir } from '../notifications.ts';
 
 /**
@@ -39,6 +44,31 @@ const DUREE_MS = DUEL_CANNON_JOURS * 24 * 60 * 60 * 1000;
 const PRESENT_MS = 12_000;
 /** On ne note pas sa présence à chaque question. */
 const NOTER_MS = 3_000;
+
+/** Sans nouvelles depuis ce temps-là, il n'y est plus. Plus long là où le jeu en donne moins souvent. */
+const FRAIS_MS: Record<LieuCannon, number> = {
+  menu: 12_000,
+  niveau: 25_000,
+  salle: 7_000,
+  duel: 7_000,
+};
+/** Où est ce joueur à cet instant ; null : pas dans le jeu. */
+function lieuDe(l: PresentCannonLigne | undefined, t: number): LieuCannon | null {
+  const ou = LieuCannonSchema.safeParse(l?.ou).data;
+  return l && ou && t - l.vuLe < FRAIS_MS[ou] ? ou : null;
+}
+/** Il est avec moi : dans la salle d'attente, ou devant notre duel. */
+const estLa = (l: PresentCannonLigne | undefined, moi: string, t: number): boolean =>
+  l?.avec === moi && ['salle', 'duel'].includes(lieuDe(l, t) ?? '');
+/** Ce que mes amis en voient : « en duel » veut dire pris par quelqu'un d'autre que moi. */
+function iciDe(l: PresentCannonLigne | undefined, moi: string, t: number): LigneDuelCannon['ici'] {
+  const ou = lieuDe(l, t);
+  return ou === 'salle' || ou === 'duel' ? (l?.avec === moi ? 'menu' : 'duel') : ou;
+}
+
+/** Savoir qui est là est un plus : si la table ne répond pas, les duels continuent sans. */
+const presentsOuPersonne = ({ depot }: Deps, ids: string[]) =>
+  depot.presentsCannon(ids).catch(() => new Map<string, PresentCannonLigne>());
 
 interface Ami {
   id: string;
@@ -63,7 +93,7 @@ function ligneDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): L
           ? 'moi'
           : 'lui';
   const dernier = LigneDuelCannonSchema.shape.dernier.safeParse(l?.dernier).data ?? 'debut';
-  return { ...ami, ...score(l, moi), etat, dernier };
+  return { ...ami, ...score(l, moi), etat, dernier, ici: null };
 }
 function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): DuelCannon {
   const ligne = ligneDe(l, moi, ami, t);
@@ -84,15 +114,15 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
   };
 }
 
-/** Les deux de sa base ; s'il n'en a gardé qu'un, un autre vient l'aider. */
 async function equipeDe({ depot }: Deps, id: string): Promise<Heros[]> {
   const { progression } = await depot.lireCannon(id);
   const equipe = ProgressionCannonSchema.safeParse(progression).data?.equipe ?? DEBUT.equipe;
-  return [...new Set([...equipe, ...HEROS])].slice(0, 2);
+  return aDeux(equipe);
 }
 
 duelsCannon.get('/', async (c) => {
-  const { depot, maintenant } = c.get('deps');
+  const deps = c.get('deps');
+  const { depot, maintenant } = deps;
   const moi = c.get('joueur').id;
   const [amities, duels] = await Promise.all([
     depot.listerAmities(moi),
@@ -100,22 +130,82 @@ duelsCannon.get('/', async (c) => {
   ]);
   const avec = new Map(duels.map((l) => [l.a === moi ? l.b : l.a, l]));
   const t = maintenant();
-  const lignes = amities
-    .filter((l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success)
-    .map((l) =>
-      ligneDe(avec.get(l.autreId) ?? null, moi, { id: l.autreId, pseudo: l.autrePseudo }, t),
-    );
+  const amis = amisDans(amities);
+  const presents = await presentsOuPersonne(
+    deps,
+    amis.map((a) => a.id),
+  );
+  const lignes = amis.map((ami) => ({
+    ...ligneDe(avec.get(ami.id) ?? null, moi, ami, t),
+    ici: iciDe(presents.get(ami.id), moi, t),
+  }));
   return c.json({ duels: lignes }, 200);
 });
 
+const amisDans = (amities: Awaited<ReturnType<Deps['depot']['listerAmities']>>): Ami[] =>
+  amities
+    .filter((l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success)
+    .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo }));
 /** L'ami de l'adresse ; null : ce n'est pas un ami. */
 async function amiDe(deps: Deps, moi: string, brut: string | undefined): Promise<Ami | null> {
   const id = AmiDuelSchema.safeParse(brut).data;
   if (!id) return null;
-  const l = (await deps.depot.listerAmities(moi)).find(
-    (x) => x.autreId === id && x.etat === 'amis' && PseudoSchema.safeParse(x.autrePseudo).success,
+  return amisDans(await deps.depot.listerAmities(moi)).find((a) => a.id === id) ?? null;
+}
+
+/**
+ * « Je suis là » : le jeu le répète tant qu'il est à l'écran (chaque seconde en direct), et reçoit
+ * ce qui le concerne. Un joueur ne voit que ses amis, et la visée d'un ami seulement s'ils jouent
+ * ensemble.
+ */
+export async function poulsCannon(c: Context<Env>) {
+  const lu = PoulsCannonSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'partieInvalide', 400);
+  const deps = c.get('deps');
+  const { depot } = deps;
+  const moi = c.get('joueur').id;
+  const { ou, avec, refus, visee, connu } = lu.data;
+  const t = deps.maintenant();
+  const [amities] = await Promise.all([
+    depot.listerAmities(moi),
+    depot.noterPresentCannon({ joueurId: moi, vuLe: t, ou, avec, refus, visee }),
+  ]);
+  const amis = amisDans(amities);
+  const ami = amis.find((a) => a.id === avec);
+  const [presents, ligne, equipe] = await Promise.all([
+    depot.presentsCannon(amis.map((a) => a.id)),
+    ami && connu ? depot.lireDuelCannon(moi, ami.id) : null,
+    ami && ou === 'salle' ? equipeDe(deps, ami.id) : null,
+  ]);
+  const invites = amis.filter((a) => {
+    const l = presents.get(a.id);
+    return l?.avec === moi && lieuDe(l, t) === 'salle';
+  });
+  // Celui à qui j'ai dit « plus tard » ne cache pas les autres.
+  const invite = invites.find((a) => a.id !== refus) ?? invites[0];
+  const lui = ami && presents.get(ami.id);
+  const la = estLa(lui, moi, t);
+  const vue = ami && connu ? vueDe(ligne, moi, ami, t) : null;
+  const pareil =
+    vue?.etat !== 'libre' &&
+    vue?.numero === connu?.numero &&
+    vue?.duel?.tirs.length === connu?.tirs;
+  return c.json(
+    {
+      invite: invite ?? null,
+      lui: ami
+        ? {
+            ou: lieuDe(lui, t),
+            la,
+            refuse: lui?.refus === moi && lieuDe(lui, t) !== null,
+            visee: la ? (ViseeCannonSchema.safeParse(lui?.visee).data ?? null) : null,
+            equipe,
+          }
+        : null,
+      duel: pareil ? null : vue,
+    } satisfies NouvellesCannon,
+    200,
   );
-  return l ? { id, pseudo: l.autrePseudo } : null;
 }
 
 duelsCannon.get('/:ami', async (c) => {
@@ -229,7 +319,9 @@ duelsCannon.post('/:ami/tirs', async (c) => {
       changeLe: t,
     };
     if (!(await deps.depot.ecrireDuelCannon(neuf))) continue;
-    const present = t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS;
+    const present =
+      t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS ||
+      estLa((await presentsOuPersonne(deps, [ami.id])).get(ami.id), moi, t);
     if (!present && (gagnant !== null || neuf.tour === ami.id))
       await prevenir(deps, ami.id, {
         message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',

@@ -29,6 +29,7 @@ import type {
   ClassementLigne,
   Depot,
   MessageLigne,
+  PresentCannonLigne,
   RecordsVus,
   RangMachineLigne,
   RangSteamLigne,
@@ -544,6 +545,13 @@ export class FauxDepot implements Depot {
   async noterPresenceDuelCannon(id: string, autreId: string, le: Date) {
     const l = this.duelsCannon.get(paire(id, autreId));
     if (l) l[l.a === id ? 'presentA' : 'presentB'] = le.getTime();
+  }
+  presentsCannonVus = new Map<string, PresentCannonLigne>();
+  async noterPresentCannon(l: PresentCannonLigne) {
+    this.presentsCannonVus.set(l.joueurId, structuredClone(l));
+  }
+  async presentsCannon(ids: readonly string[]) {
+    return new Map([...this.presentsCannonVus].filter(([id]) => ids.includes(id)));
   }
   async enregistrerMachine(id: string, finis: number, lundi: string) {
     const l = this.machineJoueurs.get(id) ?? { finis: 0, semaine: 0, lundi: null };
