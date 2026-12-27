@@ -80,6 +80,10 @@ type Invitation = {
   code: string | null;
   nom: string;
   creePar: string | null;
+  places: number;
+  pieces: number | null;
+  amis: string[];
+  parente: number | null;
   apercu: string;
   admin: boolean;
   reserveLe: number | null;
@@ -177,11 +181,15 @@ export class FauxDepot implements Depot {
 
   async ajouterInvitation(code: string, options: { admin?: boolean; expireLe?: number } = {}) {
     const inv: Invitation = {
-      id: this.invitations.length + 1,
+      id: Math.max(0, ...this.invitations.map((i) => i.id)) + 1,
       codeHash: await empreinte(code),
       code: null,
       nom: '',
       creePar: null,
+      places: 1,
+      pieces: null,
+      amis: [],
+      parente: null,
       apercu: code.slice(0, 4),
       admin: options.admin ?? false,
       reserveLe: null,
@@ -221,10 +229,31 @@ export class FauxDepot implements Depot {
         (x.expireLe === null || x.expireLe > t),
     );
     if (!i) return null;
+    if (i.places > 1) {
+      const abandonnee = (x: Invitation) =>
+        x.parente === i.id && x.utiliseLe === null && (x.reserveLe ?? 0) < t - 10 * 60_000;
+      this.invitations = this.invitations.filter((x) => !abandonnee(x));
+      if (this.invitations.filter((x) => x.parente === i.id).length >= i.places) return null;
+      const place = {
+        ...i,
+        id: Math.max(...this.invitations.map((x) => x.id)) + 1,
+        codeHash: '',
+        code: null,
+        places: 1,
+        parente: i.id,
+        reserveLe: t,
+        creeLe: t,
+      };
+      this.invitations.push(place);
+      return { id: place.id, admin: false };
+    }
     i.reserveLe = t;
     return { id: i.id, admin: i.admin };
   }
   async libererInvitation(id: number) {
+    this.invitations = this.invitations.filter(
+      (x) => x.id !== id || x.parente === null || x.utiliseLe !== null,
+    );
     const i = this.invitations.find((x) => x.id === id);
     if (i && i.utiliseLe === null) i.reserveLe = null;
   }
@@ -781,6 +810,10 @@ export class FauxDepot implements Depot {
       code: inv.code,
       nom: inv.nom,
       creePar: inv.creePar,
+      places: inv.places,
+      pieces: inv.pieces,
+      amis: inv.amis,
+      parente: null,
       apercu: inv.apercu,
       admin: false,
       reserveLe: null,
@@ -809,8 +842,11 @@ export class FauxDepot implements Depot {
   }
   async listerInvitations() {
     const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
-    return this.invitations.map((i) => ({
+    const vues = this.invitations.filter((i) => i.parente === null || i.utiliseLe !== null);
+    return vues.map((i) => ({
       id: i.id,
+      places: i.places,
+      arrives: vues.filter((x) => x.parente === i.id).length,
       apercu: i.apercu,
       nom: i.nom,
       code: i.code,
@@ -822,20 +858,19 @@ export class FauxDepot implements Depot {
     }));
   }
   async effacerInvitation(id: number) {
-    const t = this.horloge();
-    const n = this.invitations.findIndex(
-      (i) =>
-        i.id === id &&
-        !i.admin &&
-        i.utiliseLe === null &&
-        (i.reserveLe === null || i.reserveLe < t - 10 * 60_000),
-    );
-    if (n >= 0) this.invitations.splice(n, 1);
-    return n >= 0;
-  }
-  async auteurInvitation(id: number) {
+    const recente = (i: Invitation) =>
+      i.utiliseLe === null && i.reserveLe !== null && i.reserveLe >= this.horloge() - 10 * 60_000;
     const i = this.invitations.find((x) => x.id === id);
-    return i ? { joueurId: i.creePar, nom: i.nom } : null;
+    if (!i || i.admin || i.utiliseLe !== null || recente(i)) return false;
+    if (this.invitations.some((x) => x.parente === id && recente(x))) return false;
+    this.invitations = this.invitations.filter(
+      (x) => x !== i && (x.parente !== id || x.utiliseLe !== null),
+    );
+    for (const x of this.invitations) if (x.parente === id) x.parente = null;
+    return true;
+  }
+  async lireInvitation(id: number) {
+    return this.invitations.find((x) => x.id === id) ?? null;
   }
   async listerAvis() {
     return this.avis.map(({ joueurId, creeLe, ...a }) => ({

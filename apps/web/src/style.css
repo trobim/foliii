@@ -4635,6 +4635,14 @@ body,
   text-align: center;
 }
 
+.admin-amis-depart {
+  flex-wrap: wrap;
+}
+
+.admin-choix.admin-amis-depart > .bouton {
+  flex: 0 1 auto;
+}
+
 .admin-qr {
   align-self: center;
   width: 200px;

@@ -382,7 +382,7 @@ describe('une invitation qui sert', () => {
       ['Lou a rejoint Foliii !', 'Avec ton invitation.'],
     ]);
     // Une panne ici n'empêche jamais un compte de se créer.
-    m.depot.auteurInvitation = () => Promise.reject(new Error('panne'));
+    m.depot.lireInvitation = () => Promise.reject(new Error('panne'));
     await inviter('', 'Eva');
     expect(m.poussees).toHaveLength(2);
   });

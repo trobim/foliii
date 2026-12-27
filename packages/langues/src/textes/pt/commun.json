@@ -358,5 +358,14 @@
   "{pseudo} a rejoint Foliii !": "{pseudo} entrou no Foliii!",
   "Avec ton invitation.": "Com o teu convite.",
   "Avec ton invitation « {invitation} ».": "Com o teu convite «{invitation}».",
-  "On voit tout de suite à qui c’est de jouer !": "Vê-se logo de quem é a vez!"
+  "On voit tout de suite à qui c’est de jouer !": "Vê-se logo de quem é a vez!",
+  "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "O vosso convite funciona para {n} pessoas, até {date}.",
+  "Pour {n} personnes, jusqu’au {date}.": "Para {n} pessoas, até {date}.",
+  "Combien de personnes ?": "Quantas pessoas?",
+  "Combien de temps ?": "Durante quanto tempo?",
+  "Cadeau de bienvenue": "Presente de boas-vindas",
+  "Aucun": "Nenhum",
+  "Amis dès le départ": "Amigos desde o início",
+  "Ils auront déjà quelqu’un avec qui jouer.": "Já terão alguém com quem jogar.",
+  "{n} sur {total} sont là": "{n} de {total} já entraram"
 }

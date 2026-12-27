@@ -19,12 +19,26 @@ export const MESSAGE_INVITATION = [
   'Ton invitation marche une seule fois, jusqu’au {date}.',
 ] as const;
 
+/** La dernière ligne, quand elle est pour plusieurs. */
+export const MESSAGE_INVITATION_GROUPE =
+  'Votre invitation marche pour {n} personnes, jusqu’au {date}.';
+
 export const TEXTES_INVITATION = traduire({
   message: MESSAGE_INVITATION,
+  messageGroupe: MESSAGE_INVITATION_GROUPE,
   /** Écran de l'admin. */
   nouvelle: 'Nouvelle invitation',
   duree: 'Marche une seule fois, jusqu’au {date}.',
+  dureeGroupe: 'Pour {n} personnes, jusqu’au {date}.',
   pourQui: 'Pour qui ?',
+  combien: 'Combien de personnes ?',
+  tempsVoulu: 'Combien de temps ?',
+  jours: '{n} {n|jour|jours}',
+  cadeau: 'Cadeau de bienvenue',
+  aucun: 'Aucun',
+  pieces: '{n} pièces',
+  amis: 'Amis dès le départ',
+  amisAide: 'Ils auront déjà quelqu’un avec qui jouer.',
   pourQuiAide: 'Un mot que toi seul vois. Pas de vrai nom.',
   creer: 'Créer',
   scanner: 'À côté de toi ? Il suffit de scanner.',
@@ -39,6 +53,7 @@ export const TEXTES_INVITATION = traduire({
   expirees: 'Expirées',
   arrives: 'Ils ont rejoint Foliii',
   reste: 'Encore {n} {n|jour|jours}',
+  arrivesSur: '{n} sur {total} sont là',
   toujours: 'Sans date de fin',
   personne: 'Personne ne s’en est servi.',
   avec: '{date}, avec « {nom} »',

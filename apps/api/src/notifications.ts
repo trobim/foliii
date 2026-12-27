@@ -127,25 +127,6 @@ export async function prevenir(
   }
 }
 
-/** À l'admin qui a créé l'invitation : quelqu'un vient de s'en servir. Ne lève jamais. */
-export async function prevenirArrivee(
-  deps: Deps,
-  invitation: number,
-  { id, pseudo }: { id: string; pseudo: string },
-): Promise<void> {
-  try {
-    const auteur = await deps.depot.auteurInvitation(invitation);
-    if (!auteur?.joueurId) return;
-    await prevenir(deps, auteur.joueurId, {
-      message: auteur.nom ? 'arriveeNommee' : 'arrivee',
-      de: id,
-      valeurs: { pseudo, invitation: auteur.nom },
-    });
-  } catch (e) {
-    console.error('[api] notifications :', (e as Error).message);
-  }
-}
-
 /**
  * Le message tel que l'appareil le reçoit. C'est la forme « Declarative Web Push » : un iPhone sait
  * l'afficher seul, même si son service worker a été effacé ; ailleurs, sw.js la lit.

@@ -137,6 +137,88 @@ describe('administration', () => {
     expect((await creer('x'.repeat(25))).statut).toBe(400);
   });
 
+  it('à plusieurs : une ligne par arrivé, son cadeau et ses amis, puis complète', async () => {
+    const m = await monde();
+    const admin = m.depot.joueurs.values().next().value!.id;
+    const inconnu = '00000000-0000-4000-8000-000000000009';
+    const r = await appeler(m.app, 'POST', '/api/admin/invitations', {
+      jeton: m.jetonAdmin,
+      corps: { nom: 'Cousins', places: 2, jours: 7, pieces: 100, amis: [admin, inconnu] },
+    });
+    const { code, expireLe } = InvitationCreeeSchema.parse(r.corps);
+    expect(Date.parse(expireLe)).toBe(m.horloge() + 7 * 24 * 3600_000);
+    const lire = async () =>
+      ListeInvitationsSchema.parse(
+        (await appeler(m.app, 'GET', '/api/admin/invitations', { jeton: m.jetonAdmin })).corps,
+      ).invitations.filter((i) => i.nom === 'Cousins');
+    const creer = (pseudo: string) =>
+      appeler(m.app, 'POST', '/api/compte/creer', {
+        corps: { pseudo, codeSecret: 'secret1', invitation: code },
+      });
+    // Un pseudo déjà pris rend la place.
+    expect((await creer('Zoe')).corps).toEqual({ erreur: 'pseudoPris' });
+    const lou = await creer('Lou');
+    expect(lou.statut).toBe(201);
+    const { joueur } = lou.corps as { joueur: { id: string } };
+    expect(await m.depot.sontAmis(joueur.id, admin)).toBe(true);
+    expect((await m.depot.lettresDe(joueur.id)).map((l) => l.cadeau)).toEqual([
+      { quoi: 'pieces', nombre: 100 },
+    ]);
+    expect((await lire()).map((i) => [i.etat, i.places, i.arrives, i.utiliseePar])).toEqual([
+      ['libre', 2, 1, undefined],
+      ['utilisee', 1, 0, 'Lou'],
+    ]);
+    // Une place réservée puis abandonnée redevient libre au bout de dix minutes.
+    expect(await m.depot.utiliserInvitation(await empreinte(code))).not.toBeNull();
+    expect((await creer('Max')).corps).toEqual({ erreur: 'invitationInvalide' });
+    m.avancer(11 * 60_000);
+    // Un cadeau en panne n'empêche ni le compte ni les amis.
+    m.depot.envoyerCadeau = () => Promise.reject(new Error('panne'));
+    const max = await creer('Max');
+    expect(max.statut).toBe(201);
+    const { joueur: arrive } = max.corps as { joueur: { id: string } };
+    expect(await m.depot.sontAmis(arrive.id, admin)).toBe(true);
+    expect((await creer('Eva')).corps).toEqual({ erreur: 'invitationInvalide' });
+    const complete = (await lire())[0]!;
+    expect(complete).toMatchObject({ etat: 'utilisee', arrives: 2 });
+    expect(complete.code).toBeUndefined();
+  });
+
+  it('effacer une invitation à plusieurs garde ceux qui sont arrivés', async () => {
+    const m = await monde();
+    const r = await appeler(m.app, 'POST', '/api/admin/invitations', {
+      jeton: m.jetonAdmin,
+      corps: { nom: 'Club', places: 5 },
+    });
+    const { code } = InvitationCreeeSchema.parse(r.corps);
+    const groupe = m.depot.invitations.at(-1)!.id;
+    const creer = (pseudo: string) =>
+      appeler(m.app, 'POST', '/api/compte/creer', {
+        corps: { pseudo, codeSecret: 'secret1', invitation: code },
+      });
+    expect((await creer('Lou')).statut).toBe(201);
+    const chemin = `/api/admin/invitations/${groupe}`;
+    // Quelqu'un est en train de créer son compte avec une place.
+    await m.depot.utiliserInvitation(await empreinte(code));
+    expect((await appeler(m.app, 'DELETE', chemin, { jeton: m.jetonAdmin })).statut).toBe(404);
+    m.avancer(11 * 60_000);
+    expect((await appeler(m.app, 'DELETE', chemin, { jeton: m.jetonAdmin })).statut).toBe(200);
+    expect((await creer('Max')).corps).toEqual({ erreur: 'invitationInvalide' });
+    expect(m.depot.invitations.filter((i) => i.nom === 'Club')).toHaveLength(1);
+  });
+
+  it.each([{ places: 3 }, { places: 0 }, { jours: 365 }, { pieces: 5000 }, { amis: ['moi'] }])(
+    'refuse un choix qui n’existe pas : %o',
+    async (corps) => {
+      const m = await monde();
+      const r = await appeler(m.app, 'POST', '/api/admin/invitations', {
+        jeton: m.jetonAdmin,
+        corps,
+      });
+      expect(r.statut).toBe(400);
+    },
+  );
+
   it('efface une invitation dont personne ne s’est servi, jamais une autre', async () => {
     const m = await monde();
     const effacer = async (id: number | string) =>

@@ -1,5 +1,11 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
-import { MESSAGE_INVITATION, TEXTES, TEXTES_INVITATION } from '@foliii/content';
+import {
+  COMPTE,
+  MESSAGE_INVITATION,
+  MESSAGE_INVITATION_GROUPE,
+  TEXTES,
+  TEXTES_INVITATION,
+} from '@foliii/content';
 import {
   langue,
   LANGUES,
@@ -8,7 +14,7 @@ import {
   type Dictionnaire,
   type Langue,
 } from '@foliii/langues';
-import { INVITATION_NOM_MAX, type ListeInvitations } from '@foliii/protocol';
+import { INVITATION_NOM_MAX, type ListeInvitations, type ListeJoueurs } from '@foliii/protocol';
 import { Choix } from './AdminCadeaux';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
@@ -30,6 +36,8 @@ export interface APartager {
   code: string;
   nom: string;
   expireLe: string | null;
+  /** Pour combien de personnes. */
+  places: number;
 }
 
 /** Les textes communs des autres langues, chargés seulement si l'admin les choisit. */
@@ -42,8 +50,16 @@ const DICTIONNAIRES = import.meta.glob<Dictionnaire>(
 const jourDeFin = (expireLe: string, l: Langue) =>
   new Date(expireLe).toLocaleDateString(LOCALES[l], { day: 'numeric', month: 'long' });
 
-export const messageInvitation = (lien: string, date: string, d: Dictionnaire): string =>
-  MESSAGE_INVITATION.map((l) => remplir(d[l] ?? l, { date, lien })).join('\n');
+export function messageInvitation(
+  lien: string,
+  date: string,
+  places: number,
+  d: Dictionnaire,
+): string {
+  const lignes: string[] = [...MESSAGE_INVITATION];
+  if (places > 1) lignes[lignes.length - 1] = MESSAGE_INVITATION_GROUPE;
+  return lignes.map((l) => remplir(d[l] ?? l, { date, lien, n: places })).join('\n');
+}
 
 /** Copie dans le presse-papiers ; rend faux si le navigateur refuse. */
 export async function copier(texte: string): Promise<boolean> {
@@ -119,6 +135,8 @@ export function Invitations({
     const date = dateCourte(i.utiliseeLe ?? i.creeLe);
     return i.nom && i.utiliseePar ? remplir(T.avec, { date, nom: i.nom }) : date;
   };
+  // Un groupe au complet : chacun de ses joueurs a déjà sa ligne.
+  const visibles = liste?.filter((i) => i.places === 1 || i.etat !== 'utilisee');
   const groupes = [
     { titre: T.attente, etat: 'libre' },
     { titre: T.expirees, etat: 'expiree' },
@@ -138,7 +156,7 @@ export function Invitations({
       {!liste && !erreur && attente}
       {liste?.length === 0 && <p className="admin-vide">{A.aucuneInvitation}</p>}
       {groupes.map(({ titre, etat }) => {
-        const lignes = liste?.filter((i) => i.etat === etat) ?? [];
+        const lignes = visibles?.filter((i) => i.etat === etat) ?? [];
         if (lignes.length === 0) return null;
         return (
           <section key={etat} className="admin-section" aria-label={titre}>
@@ -150,16 +168,25 @@ export function Invitations({
                   <li key={String(i.id)} className={`admin-ligne invitation-${i.etat}`}>
                     <span className="admin-etat">
                       {etat === 'utilisee' ? (i.utiliseePar ?? T.utilisee) : nomDe(i)}
-                      <span className="admin-date">
-                        {etat === 'utilisee' ? arrivee(i) : quand(i)}
-                      </span>
+                      {i.places > 1 && (
+                        <span className="admin-date">
+                          {remplir(T.arrivesSur, { n: i.arrives, total: i.places })}
+                        </span>
+                      )}
+                      {(etat !== 'expiree' || i.arrives === 0) && (
+                        <span className="admin-date">
+                          {etat === 'utilisee' ? arrivee(i) : quand(i)}
+                        </span>
+                      )}
                     </span>
                     {code !== undefined && sur !== i.id && (
                       <button
                         type="button"
                         className="bouton rond admin-rond"
                         aria-label={`${T.renvoyer} ${nomDe(i)}`}
-                        onClick={() => onPartager({ code, nom: i.nom, expireLe: i.expireLe })}
+                        onClick={() =>
+                          onPartager({ code, nom: i.nom, expireLe: i.expireLe, places: i.places })
+                        }
                       >
                         <IconeCommune nom="partager" />
                       </button>
@@ -194,23 +221,45 @@ export function Invitations({
   );
 }
 
-/** Une nouvelle invitation : pour qui, puis Créer. */
+/** Une nouvelle invitation : pour qui, combien, combien de temps, et ce qui attend à l'arrivée. */
 export function NouvelleInvitation({
   api,
+  joueurs,
+  pret,
   onCreee,
 }: {
   api: Pick<Api, 'creerInvitation'>;
+  /** Les amis possibles ; null : pas encore lus. */
+  joueurs: ListeJoueurs['joueurs'] | null;
+  /** La liste des joueurs est lue, ou ne viendra pas : sinon, l'ami du départ manquerait. */
+  pret: boolean;
   onCreee: (invitation: APartager) => void;
 }) {
   const [nom, setNom] = useState('');
+  const [places, setPlaces] = useState<number>(1);
+  const [jours, setJours] = useState<number>(COMPTE.invitationJours);
+  const [pieces, setPieces] = useState(0);
+  /** null : pas touché, l'admin seul. */
+  const [choisis, setChoisis] = useState<readonly string[] | null>(null);
+  // L'admin d'abord, puis les autres par ordre alphabétique.
+  const possibles = [...(joueurs ?? [])].sort(
+    (a, b) => Number(b.admin) - Number(a.admin) || a.pseudo.localeCompare(b.pseudo),
+  );
+  const amis = choisis ?? possibles.filter((j) => j.admin).map((j) => j.id);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
   const creer = async () => {
     setEnvoi(true);
     setErreur(null);
-    const r = await api.creerInvitation({ nom: nom.trim() });
+    const r = await api.creerInvitation({
+      nom: nom.trim(),
+      places,
+      jours,
+      pieces: pieces || null,
+      amis: [...amis],
+    });
     setEnvoi(false);
-    if (r.ok) onCreee({ ...r.donnees, nom: nom.trim() });
+    if (r.ok) onCreee({ ...r.donnees, nom: nom.trim(), places });
     else setErreur(r.erreur);
   };
   return (
@@ -219,7 +268,7 @@ export function NouvelleInvitation({
       data-testid="admin-invitation-nouvelle"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!envoi) void creer();
+        if (!envoi && pret) void creer();
       }}
     >
       <label className="admin-sous-titre" htmlFor="invitation-nom">
@@ -237,10 +286,57 @@ export function NouvelleInvitation({
       <p className="champ-aide" id="invitation-nom-aide">
         {T.pourQuiAide}
       </p>
+      <h3 className="admin-sous-titre">{T.combien}</h3>
+      <Choix
+        nom={T.combien}
+        valeur={places}
+        options={COMPTE.invitationPlaces.map((v) => ({ v, texte: v }))}
+        onChoisir={setPlaces}
+      />
+      <h3 className="admin-sous-titre">{T.tempsVoulu}</h3>
+      <Choix
+        nom={T.tempsVoulu}
+        valeur={jours}
+        options={COMPTE.invitationDurees.map((v) => ({ v, texte: remplir(T.jours, { n: v }) }))}
+        onChoisir={setJours}
+      />
+      <h3 className="admin-sous-titre">{T.cadeau}</h3>
+      <Choix
+        nom={T.cadeau}
+        valeur={pieces}
+        options={[0, ...COMPTE.invitationPieces].map((v) => ({
+          v,
+          texte: v === 0 ? T.aucun : remplir(T.pieces, { n: v }),
+        }))}
+        onChoisir={setPieces}
+      />
+      {possibles.length > 0 && (
+        <>
+          <h3 className="admin-sous-titre">{T.amis}</h3>
+          <div className="admin-choix admin-amis-depart" role="group" aria-label={T.amis}>
+            {possibles.map((j) => {
+              const la = amis.includes(j.id);
+              return (
+                <button
+                  key={j.id}
+                  type="button"
+                  className="bouton"
+                  aria-pressed={la}
+                  disabled={!la && amis.length >= COMPTE.invitationAmisMax}
+                  onClick={() => setChoisis(la ? amis.filter((a) => a !== j.id) : [...amis, j.id])}
+                >
+                  {j.pseudo}
+                </button>
+              );
+            })}
+          </div>
+          <p className="champ-aide">{T.amisAide}</p>
+        </>
+      )}
       <button
         type="submit"
         className="bouton dialogue-bouton principal admin-principal"
-        disabled={envoi}
+        disabled={envoi || !pret}
         aria-busy={envoi}
       >
         {T.creer}
@@ -250,9 +346,12 @@ export function NouvelleInvitation({
   );
 }
 
+/** L'écran d'avant était peut-être descendu : le code à scanner se montre en premier. */
+const enHaut = (e: HTMLElement | null) => e?.closest('.admin-panneau')?.scrollTo(0, 0);
+
 /** Envoyer une invitation : à scanner, ou un message dans la langue de l'invité. */
 export function PartagerInvitation({ invitation }: { invitation: APartager }) {
-  const { code, expireLe } = invitation;
+  const { code, expireLe, places } = invitation;
   const [l, setL] = useState<Langue>(langue());
   const [textes, setTextes] = useState<{ l: Langue; d: Dictionnaire } | null>(null);
   const [copie, setCopie] = useState(false);
@@ -271,17 +370,19 @@ export function PartagerInvitation({ invitation }: { invitation: APartager }) {
   const pret = textes?.l === l;
   const lien = lienInvitation(code, l);
   const fin = (pour: Langue) => (expireLe === null ? '' : jourDeFin(expireLe, pour));
-  const message = messageInvitation(lien, fin(l), textes?.d ?? {});
+  const message = messageInvitation(lien, fin(l), places, textes?.d ?? {});
   const partage = typeof navigator.share === 'function';
   return (
     <div className="admin-section admin-invitation" data-testid="admin-code-nouveau">
-      <div className="admin-code">
+      <div className="admin-code" ref={enHaut}>
         <Suspense fallback={<span className="admin-qr" />}>
           <CodeQr texte={lien} nom={T.qr} />
         </Suspense>
         <span className="admin-date">{T.scanner}</span>
         <code className="admin-code-texte">{code}</code>
-        <span className="admin-date">{remplir(T.duree, { date: fin(langue()) })}</span>
+        <span className="admin-date">
+          {remplir(places > 1 ? T.dureeGroupe : T.duree, { date: fin(langue()), n: places })}
+        </span>
       </div>
       <h3 className="admin-sous-titre">{T.langue}</h3>
       <div className="admin-langues">

@@ -110,8 +110,8 @@ export interface Depot {
   listerInvitations(): Promise<InvitationLigne[]>;
   /** false : utilisée, inconnue, ou un compte est en train de se créer avec elle. */
   effacerInvitation(id: number): Promise<boolean>;
-  /** Qui a créé cette invitation (null : code fondateur), et le nom donné. */
-  auteurInvitation(id: number): Promise<{ joueurId: string | null; nom: string } | null>;
+  /** Qui a créé cette invitation (null : code fondateur), et ce qu'elle offre. */
+  lireInvitation(id: number): Promise<InvitationServie | null>;
   listerAvis(): Promise<AvisLigne[]>;
   /** L'avis est lu et fait ; false s'il n'existe pas. */
   marquerAvisFait(id: number): Promise<boolean>;
@@ -606,6 +606,16 @@ export type NouvelleInvitation = {
   creePar: string;
   /** ISO 8601. */
   expireLe: string | null;
+  places: number;
+  pieces: number | null;
+  amis: string[];
+};
+
+export type InvitationServie = {
+  creePar: string | null;
+  nom: string;
+  pieces: number | null;
+  amis: string[];
 };
 
 /** Dates en ISO 8601 avec fuseau. */
@@ -614,6 +624,9 @@ export type InvitationLigne = {
   apercu: string;
   nom: string;
   code: string | null;
+  places: number;
+  /** Comptes créés avec une invitation à plusieurs. Chacun a aussi sa propre ligne. */
+  arrives: number;
   /** Pseudo du joueur qui l'a utilisée. */
   utiliseePar: string | null;
   reserveLe: string | null;

@@ -224,11 +224,19 @@ export type Ok = z.infer<typeof OkSchema>;
 
 /* ---------- Administration ---------- */
 
-/** `POST /api/admin/invitations` : pour qui elle est, un mot que seul l'admin relit. */
+/** `POST /api/admin/invitations`. Les choix permis sont dans `COMPTE` (content). */
 export const CreerInvitationSchema = z.object({
+  /** Pour qui elle est, un mot que seul l'admin relit. */
   nom: z.string().trim().max(INVITATION_NOM_MAX).default(''),
+  /** Combien de comptes elle peut créer. */
+  places: z.number().int().optional(),
+  jours: z.number().int().optional(),
+  /** Cadeau de bienvenue ; null : aucun. */
+  pieces: z.number().int().nullable().default(null),
+  /** Amis dès le départ. */
+  amis: z.array(z.uuid()).default([]),
 });
-export type CreerInvitation = z.infer<typeof CreerInvitationSchema>;
+export type CreerInvitation = z.input<typeof CreerInvitationSchema>;
 
 /** Sa réponse : le code en clair, et jusqu'à quand il marche. */
 export const InvitationCreeeSchema = z.object({ code: z.string().min(4), expireLe: Horodatage });
@@ -247,6 +255,9 @@ export const ListeInvitationsSchema = z.object({
       /** Pseudo du joueur qui l'a utilisée. */
       utiliseePar: z.string().optional(),
       utiliseeLe: Horodatage.optional(),
+      places: z.number().int().default(1),
+      /** Comptes déjà créés avec une invitation à plusieurs. */
+      arrives: z.number().int().default(0),
       creeLe: Horodatage,
       /** null : n'expire jamais (code fondateur). */
       expireLe: Horodatage.nullable(),

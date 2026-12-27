@@ -49,12 +49,24 @@ admin.post('/invitations', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const lu = CreerInvitationSchema.safeParse((await lireJson(c)) ?? {});
   if (!lu.success) return erreur(c, 'interne', 400);
+  const { nom, places = 1, jours = COMPTE.invitationJours, pieces, amis } = lu.data;
+  const permis = (choix: readonly number[], n: number) => choix.includes(n);
+  if (
+    !permis(COMPTE.invitationPlaces, places) ||
+    !permis(COMPTE.invitationDurees, jours) ||
+    (pieces !== null && !permis(COMPTE.invitationPieces, pieces)) ||
+    amis.length > COMPTE.invitationAmisMax
+  )
+    return erreur(c, 'interne', 400);
   const code = nouveauCodeInvitation();
-  const expireLe = new Date(maintenant() + COMPTE.invitationJours * JOUR_MS).toISOString();
+  const expireLe = new Date(maintenant() + jours * JOUR_MS).toISOString();
   await depot.creerInvitation({
     codeHash: await empreinte(code),
     code,
-    nom: lu.data.nom,
+    nom,
+    places,
+    pieces,
+    amis: [...new Set(amis.map((a) => a.toLowerCase()))],
     apercu: code.slice(0, 4),
     creePar: c.get('joueur').id,
     expireLe,
@@ -64,7 +76,7 @@ admin.post('/invitations', async (c) => {
 });
 
 function etat(i: InvitationLigne, maintenant: number) {
-  if (i.utiliseLe) return 'utilisee' as const;
+  if (i.utiliseLe || (i.places > 1 && i.arrives >= i.places)) return 'utilisee' as const;
   if (i.reserveLe && Date.parse(i.reserveLe) > maintenant - RESERVATION_MS) return 'utilisee';
   if (i.expireLe && Date.parse(i.expireLe) <= maintenant) return 'expiree' as const;
   return 'libre' as const;
@@ -84,6 +96,8 @@ admin.get('/invitations', async (c) => {
         ...(e === 'libre' && i.code ? { code: i.code } : {}),
         ...(i.utiliseePar ? { utiliseePar: i.utiliseePar } : {}),
         ...(i.utiliseLe ? { utiliseeLe: i.utiliseLe } : {}),
+        places: i.places,
+        arrives: i.arrives,
         creeLe: i.creeLe,
         expireLe: i.expireLe,
       };

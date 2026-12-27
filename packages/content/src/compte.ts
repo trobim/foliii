@@ -24,6 +24,12 @@ export const COMPTE = {
   avis: { maxCaracteres: 300, parJour: 5 },
   /** Un code d'invitation expire au bout de N jours (sauf le code fondateur). */
   invitationJours: 30,
+  /** Ce que l'admin choisit pour une invitation : jours, personnes, pièces offertes. */
+  invitationDurees: [7, 30, 90],
+  invitationPlaces: [1, 2, 5, 10],
+  invitationPieces: [100, 300],
+  /** Amis dès le départ, au plus. */
+  invitationAmisMax: 10,
 } as const;
 
 /**

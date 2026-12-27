@@ -358,5 +358,14 @@
   "{pseudo} a rejoint Foliii !": "{pseudo} ist jetzt bei Foliii!",
   "Avec ton invitation.": "Mit deiner Einladung.",
   "Avec ton invitation « {invitation} ».": "Mit deiner Einladung „{invitation}“.",
-  "On voit tout de suite à qui c’est de jouer !": "Du siehst sofort, wer dran ist!"
+  "On voit tout de suite à qui c’est de jouer !": "Du siehst sofort, wer dran ist!",
+  "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Eure Einladung gilt für {n} Personen, bis {date}.",
+  "Pour {n} personnes, jusqu’au {date}.": "Für {n} Personen, bis {date}.",
+  "Combien de personnes ?": "Wie viele Personen?",
+  "Combien de temps ?": "Wie lange?",
+  "Cadeau de bienvenue": "Willkommensgeschenk",
+  "Aucun": "Keins",
+  "Amis dès le départ": "Freunde von Anfang an",
+  "Ils auront déjà quelqu’un avec qui jouer.": "So ist gleich jemand zum Spielen da.",
+  "{n} sur {total} sont là": "{n} von {total} sind da"
 }
