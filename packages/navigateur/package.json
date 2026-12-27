@@ -14,7 +14,8 @@
     "./depart": "./src/depart.ts",
     "./parties": "./src/parties.ts",
     "./plantages": "./src/plantages.ts",
-    "./stockage": "./src/stockage.ts"
+    "./stockage": "./src/stockage.ts",
+    "./zodSansJit": "./src/zodSansJit.ts"
   },
   "dependencies": {
     "@foliii/content": "workspace:*",

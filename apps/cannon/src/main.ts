@@ -2,13 +2,12 @@ import { cadeauNumero } from '@foliii/content/cadeauJour';
 import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
 import {
-  brancherVolumes,
+  type Bouton,
+  Fenetre,
   garderAJour,
   garderHorsLigne,
-  icone,
   Nouveautes,
   pageNouveautes,
-  type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { t } from '@foliii/langues';
@@ -96,14 +95,30 @@ function changer(p: Progression): void {
 }
 
 const sons = new Sons();
-const fenetre = $<HTMLDialogElement>('#fenetre');
+// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
+const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
+  mots: MOTS,
+  volumes: sons.volumes,
+  figer: (fige) => {
+    scene.gele = fige;
+    if (!fige && niveau) $('#toile').focus({ preventScroll: true });
+  },
+  regle: (quoi, lache) => {
+    sons.reveiller();
+    // Un petit bruit pour entendre la force choisie.
+    if (quoi === 'son' && lache) sons.tir();
+  },
+  touche: (bouton) => bouton && sons.clic(),
+  debout,
+});
 const ecrans = ['chargement', 'carte', 'classement', 'duels', 'salle', 'base', 'jeu'] as const;
 let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un combat, seulement au chargement ou sur la carte. */
 const version = garderAJour({
-  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: () => !fenetre.ouverte && (!$('#chargement').hidden || !$('#carte').hidden),
   avant: () => compte.synchroniser(),
 });
 
@@ -261,66 +276,7 @@ boutonsObus.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   const s = SORTES[Number(e.key) - 1];
-  if (niveau && !fenetre.open && s) scene.choisir(s);
-});
-
-// --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
-
-type Bouton = {
-  mot: string;
-  fait: () => void;
-  gros?: boolean;
-  icone?: Icone;
-  /** Quitte le jeu. */
-  partir?: boolean;
-};
-let actions: Bouton[] = [];
-/** L'action quand on ferme avec Échap. */
-let echap: () => void = fermer;
-
-/** `croix` : une croix en haut à droite, qui ferme (même règle que tous les jeux). */
-function ouvrir(
-  html: string,
-  boutons: Bouton[],
-  quitter: () => void = fermer,
-  croix = false,
-): void {
-  actions = boutons;
-  echap = quitter;
-  scene.gele = true;
-  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
-    .map(
-      (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.partir ? ' data-partir' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
-    )
-    .join('')}</div>`;
-  if (!fenetre.open) poser();
-  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
-}
-/** Debout, la fenêtre cachée ne bloque pas la page : « Changer de jeu » doit répondre. */
-function poser(): void {
-  if (debout.matches) fenetre.show();
-  else fenetre.showModal();
-}
-function fermer(): void {
-  if (fenetre.open) fenetre.close();
-  scene.gele = false;
-  if (niveau) $('#toile').focus({ preventScroll: true });
-}
-fenetre.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
-  if (b) {
-    sons.clic();
-    actions[Number(b.dataset.i)]?.fait();
-  } else if ((e.target as Element).closest('[data-ferme]')) echap();
-});
-fenetre.addEventListener('cancel', (e) => {
-  e.preventDefault();
-  if (!debout.matches) echap();
-});
-// Deux Échap de suite : le navigateur ferme sans demander. Le combat ne reste pas figé.
-fenetre.addEventListener('close', () => {
-  if (!fenetre.open && scene.gele) echap();
+  if (niveau && !fenetre.ouverte && s) scene.choisir(s);
 });
 
 // --- La carte et la base --------------------------------------------------------------------------
@@ -343,7 +299,7 @@ function quitterCombat(): void {
   placerNoms();
   scene.fermer();
   niveau = null;
-  fermer();
+  fenetre.fermer();
 }
 function voirCarte(): void {
   quitterCombat();
@@ -358,7 +314,7 @@ function voirCarte(): void {
 /** Les pièces du cadeau du jour, une seule fois ; après le premier niveau, qui apprend à viser. */
 let relu = false;
 function offrir(): void {
-  if (!relu || fenetre.open || $('#carte').hidden || progression.niveau === 1) return;
+  if (!relu || fenetre.ouverte || $('#carte').hidden || progression.niveau === 1) return;
   const cadeau = cadeauOuvert(stockage, compte.joueurId);
   if (cadeau <= progression.cadeau) return;
   const n = cadeauNumero(cadeau).cannon.pieces;
@@ -366,10 +322,10 @@ function offrir(): void {
   bourse();
   sons.piece();
   const apres = (): void => {
-    fermer();
+    fenetre.fermer();
     direLesNouveautes();
   };
-  ouvrir(
+  fenetre.ouvrir(
     `<img class="vedette" src="${adresse('heros/grand-popcorn-joie')}" alt="" />
      <h2>${MOTS.cadeau}</h2><p>${MOTS.cadeauTexte}</p><p class="gain">+${n}${piece}</p>`,
     [{ mot: MOTS.ok, gros: true, fait: apres }],
@@ -502,11 +458,11 @@ function lancer(numero: number): void {
 function expliquer(reste: Carton[], apres: () => void): void {
   const n = reste.shift();
   if (!n) {
-    fermer();
+    fenetre.fermer();
     apres();
     return;
   }
-  ouvrir(
+  fenetre.ouvrir(
     `<img class="vedette" src="${adresse(n.image)}" alt="" /><h2>${n.titre}</h2><p>${n.texte}</p>`,
     [{ mot: MOTS.ok, gros: true, fait: () => expliquer(reste, apres) }],
     () => expliquer(reste, apres),
@@ -529,7 +485,7 @@ function fini(p: Partie): void {
   if (n) {
     sons.gagne();
     const reste = p.blocs.filter((b) => b.camp === 0).length / p.depart[0];
-    ouvrir(
+    fenetre.ouvrir(
       `<img class="vedette" src="${adresse(`heros/grand-${p.equipes[0][0] ?? 'popcorn'}-joie`)}" alt="" />
        <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
        <div class="etoiles" role="img" aria-label="${t('{n} sur {total}', { n, total: 3 })}">${[1, 2, 3].map((k) => etoile(k <= n)).join('')}</div>
@@ -539,7 +495,7 @@ function fini(p: Partie): void {
     );
   } else {
     sons.perdu();
-    ouvrir(
+    fenetre.ouvrir(
       `<img class="vedette" src="${adresse('renards/grand-rit')}" alt="" />
        <h2>${MOTS.perdu}</h2><p>${MOTS.revanche}</p>${gagne}`,
       [{ ...rejouer, gros: true }, base, carte],
@@ -623,7 +579,7 @@ function commencerDuel(d: DuelCannon): void {
   ecrit = '';
   montrer('jeu');
   const absents = scene.ouvrirDuel(vu);
-  fermer();
+  fenetre.fermer();
   if (absents) dire(DUELS.absence, 0);
   else {
     if (d.etat === 'moi') banderole(vu.tirs.length ? DUELS.rejoue : DUELS.debut);
@@ -755,7 +711,7 @@ function suivreDirect(la: boolean, panne: boolean): void {
   scene.direct = la;
   placerNoms();
   if (scene.partie?.phase === 'fini') return;
-  if (fenetre.open) figer();
+  if (fenetre.ouverte) figer();
   const { pseudo } = duel.d;
   if (!la && panne) signaler(false);
   else if (!la) dire(DUELS.parti(pseudo), 4000);
@@ -788,9 +744,9 @@ function proposer(suite?: () => void): boolean {
   const { id, pseudo } = invitation;
   // Nous venons de finir un duel ensemble : il demande sa revanche.
   const encore = duel?.d.id === id && resultat;
-  const libre = !niveau && !salle && !fenetre.open && $('#chargement').hidden;
+  const libre = !niveau && !salle && !fenetre.ouverte && $('#chargement').hidden;
   if (!suite && !encore && !libre) return false;
-  const sinon = suite ?? (encore ? () => voirDuels() : fermer);
+  const sinon = suite ?? (encore ? () => voirDuels() : fenetre.fermer);
   proposee = { id, sinon };
   const plusTard = (): void => {
     proposee = null;
@@ -804,7 +760,7 @@ function proposer(suite?: () => void): boolean {
     if (!duel || (await finVue(id))) voirSalle({ id, pseudo }, true);
   };
   sons.gagne();
-  ouvrir(
+  fenetre.ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${listeDuels.herosDe(pseudo)}-joie`)}" alt="" /><h2></h2>`,
     [
       { mot: DUELS.rejoindre, gros: true, fait: () => void rejoindre() },
@@ -813,7 +769,7 @@ function proposer(suite?: () => void): boolean {
     plusTard,
   );
   // Un pseudo est écrit par un joueur : jamais de HTML.
-  fenetre.querySelector('h2')!.textContent = DUELS.invite(pseudo);
+  fenetre.dialog.querySelector('h2')!.textContent = DUELS.invite(pseudo);
   return true;
 }
 
@@ -936,7 +892,7 @@ window.setInterval(() => {
     c.setAttribute('aria-label', DUELS.secondes(n));
   }
   if (reste || qui === 'lui') return;
-  fermer();
+  fenetre.fermer();
   scene.tirerSeul();
 }, 200);
 
@@ -966,7 +922,7 @@ async function finDuel(p: Partie): Promise<void> {
   else sons.perdu();
   resultat = true;
   const heros = gagne ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
-  ouvrir(
+  fenetre.ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${heros}-joie`)}" alt="" />
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
     [
@@ -976,7 +932,9 @@ async function finDuel(p: Partie): Promise<void> {
     () => voirDuels(),
   );
   // Un pseudo est écrit par un joueur : jamais de HTML.
-  fenetre.querySelector('h2')!.textContent = gagne ? DUELS.gagne(pseudo) : DUELS.perdu(pseudo);
+  fenetre.dialog.querySelector('h2')!.textContent = gagne
+    ? DUELS.gagne(pseudo)
+    : DUELS.perdu(pseudo);
 }
 /** L'ami est encore là : on se retrouve dans la salle. */
 async function revanche(id: string, pseudo: string): Promise<void> {
@@ -991,36 +949,34 @@ function figer(): void {
   scene.gele = debout.matches || !scene.direct;
 }
 function pauseDuel(pseudo: string): void {
-  ouvrir(
-    `<h2></h2>
-     <div class="rappel"><img src="${adresse('blocs/grand-cloche')}" alt="" /><p><b>${MOTS.but}</b>${DUELS.regle}</p></div>
-     ${reglages()}`,
+  fenetre.ouvrir(
+    `<h2></h2>${fenetre.rappel({ image: CLOCHE, but: MOTS.but, texte: DUELS.regle })}${fenetre.reglages()}`,
     [
-      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
+      fenetre.reprendre,
       { mot: DUELS.duels, icone: 'joueurs', fait: () => voirDuels() },
-      versJeux,
+      fenetre.changer,
     ],
   );
-  fenetre.querySelector('h2')!.textContent = DUELS.contre(pseudo);
+  fenetre.dialog.querySelector('h2')!.textContent = DUELS.contre(pseudo);
   figer();
 }
 
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
-  if (essai || tout || fenetre.open || $('#carte').hidden) return;
+  if (essai || tout || fenetre.ouverte || $('#carte').hidden) return;
   if (!nouveautes.aMontrer(progression.niveau > 1)) return;
   const vu = (): void => {
     nouveautes.noter();
-    fermer();
+    fenetre.fermer();
     // Le cadeau du jour attendait derrière.
     offrir();
   };
   const essayer = (): void => {
     nouveautes.noter();
-    fermer();
+    fenetre.fermer();
     voirBase();
   };
-  ouvrir(
+  fenetre.ouvrir(
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
       IMAGES_NEUF.map((n) => ({
@@ -1031,66 +987,39 @@ function direLesNouveautes(): void {
     ),
     [{ mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: essayer }],
     vu,
-    true,
+    { croix: true },
   );
 }
 
-/** Son et musique : un curseur et un interrupteur chacun, sans refermer la fenêtre. */
-const reglages = (): string =>
-  `<div class="reglages">${(['son', 'musique'] as const)
-    .map(
-      (quoi) =>
-        `<div class="reglage">${icone(quoi)}<span>${MOTS[quoi]}</span><input type="range" min="0" max="100" step="10" data-volume="${quoi}" aria-label="${MOTS[quoi]}" value="${sons.volumes[quoi].niveau}" aria-valuetext="${sons.volumes[quoi].niveau} %" /><button type="button" role="switch" data-son="${quoi}" aria-label="${MOTS[quoi]}" aria-checked="${sons.volumes[quoi].allume}"><i></i></button></div>`,
-    )
-    .join('')}</div>`;
-const versJeux: Bouton = {
-  mot: MOTS.changer,
-  icone: 'jeux',
-  partir: true,
-  fait: () => location.assign('/'),
-};
+const CLOCHE = `<img src="${adresse('blocs/grand-cloche')}" alt="" />`;
 /** Pause : ce qu'il faut faire, puis reprendre, rejouer ou retourner à la carte. */
 function pause(n: Niveau): void {
   if (duel) {
     pauseDuel(duel.d.pseudo);
     return;
   }
-  ouvrir(
-    `<h2>${MOTS.niveau(n.numero)}</h2>
-     <div class="rappel"><img src="${adresse('blocs/grand-cloche')}" alt="" /><p><b>${MOTS.but}</b>${MOTS.butTexte}</p></div>
-     ${reglages()}`,
-    [
-      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
-      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n.numero) },
-      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
-      versJeux,
-    ],
-  );
+  fenetre.pause({
+    titre: MOTS.niveau(n.numero),
+    image: CLOCHE,
+    but: MOTS.but,
+    texte: MOTS.butTexte,
+    rejouer: () => lancer(n.numero),
+    carte: voirCarte,
+  });
 }
 /** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
 function menu(): void {
-  ouvrir(
-    `<h2>${MOTS.menu}</h2>${reglages()}`,
-    [
-      {
-        mot: MOTS.classement,
-        icone: 'copains',
-        fait: () => {
-          fermer();
-          voirClassement();
-        },
+  fenetre.menu([
+    {
+      mot: MOTS.classement,
+      icone: 'copains',
+      fait: () => {
+        fenetre.fermer();
+        voirClassement();
       },
-      versJeux,
-    ],
-    fermer,
-    true,
-  );
+    },
+  ]);
 }
-brancherVolumes(fenetre, sons.volumes, (quoi, lache) => {
-  sons.reveiller();
-  // Un petit bruit pour entendre la force choisie.
-  if (quoi === 'son' && lache) sons.tir();
-});
 
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-fait]');
@@ -1119,10 +1048,8 @@ function pleinEcran(e: PointerEvent): void {
 window.addEventListener('click', (e) => pleinEcran(e as PointerEvent), { capture: true });
 /** On ne voit plus le combat : il se met en pause. */
 function arreter(): void {
-  if (niveau && !fenetre.open && scene.partie?.phase !== 'fini') pause(niveau);
+  if (niveau && !fenetre.ouverte && scene.partie?.phase !== 'fini') pause(niveau);
 }
-// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
-const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
 /** À la première ouverture debout, on demande seulement de tourner ; « Changer de jeu » vient après. */
 function entrer(): void {
   if (!debout.matches) $('#tourner a').hidden = false;
@@ -1130,9 +1057,8 @@ function entrer(): void {
 entrer();
 debout.addEventListener('change', () => {
   entrer();
-  if (fenetre.open) {
-    fenetre.close();
-    poser();
+  if (fenetre.ouverte) {
+    fenetre.reposer();
     if (duel && scene.partie?.phase !== 'fini') figer();
   } else if (debout.matches) arreter();
   if (enLigne && !debout.matches) pouls.relancer();
@@ -1141,7 +1067,7 @@ debout.addEventListener('change', () => {
 document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement || document.hidden || debout.matches) return;
   if (niveau) arreter();
-  else if (!fenetre.open && !$('#carte').hidden) menu();
+  else if (!fenetre.ouverte && !$('#carte').hidden) menu();
 });
 document.addEventListener('visibilitychange', () => {
   // En duel, on peut aller voir ailleurs en attendant : rien ne se passe sans nous.
