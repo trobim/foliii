@@ -56,6 +56,15 @@ describe('les duels', () => {
     }
   });
 
+  it('aucune base n’est enterrée dans la montagne', () => {
+    for (let graine = 1; graine <= 200; graine++) {
+      const { relief, blocs, niveau } = creerPartie(niveauDuel(graine), EQUIPES);
+      // Une stalactite peut descendre assez bas ; un pan de roche, jamais.
+      const pris = blocs.filter((b) => relief.lire(b.x + BLOC / 2, b.y + BLOC / 2));
+      expect([graine, niveau.obstacle, pris.length]).toEqual([graine, niveau.obstacle, 0]);
+    }
+  }, 60_000);
+
   it('se rejouent à l’identique depuis la liste des tirs, et se finissent', () => {
     for (const graine of [5, 6, 7, 8]) {
       const { p, tirs } = duelDeRobots(graine);
@@ -105,7 +114,7 @@ describe('les duels', () => {
     );
     expect(parties.some((p) => p.blocs.length < p.depart[0] + p.depart[1])).toBe(true);
     const total = parties.reduce((n, p) => (Math.imul(n, 31) + empreinte(p)) | 0, 0);
-    expect([VERSION_DUEL, total]).toEqual([1, 1801094592]);
+    expect([VERSION_DUEL, total]).toEqual([2, -998594113]);
   });
 
   it('n’emploient aucun calcul qui change d’un navigateur à l’autre', () => {

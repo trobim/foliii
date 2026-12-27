@@ -14,6 +14,16 @@ import type {
 } from '@foliii/protocol';
 import type { ClesVapid } from './pousse.ts';
 
+/** Où est un joueur de Popcorn Cannon en ce moment, et ce que voit l'ami avec qui il joue. */
+export interface PresentCannonLigne {
+  joueurId: string;
+  vuLe: number;
+  ou: string;
+  avec: string | null;
+  refus: string | null;
+  visee: unknown;
+}
+
 /** Le duel de deux amis dans Popcorn Cannon (a < b), et leur score. */
 export interface DuelCannonLigne {
   a: string;
@@ -363,6 +373,10 @@ export interface Depot {
   ecrireDuelCannon(l: DuelCannonLigne): Promise<boolean>;
   /** Le joueur a ce duel sous les yeux : inutile de lui envoyer une notification. */
   noterPresenceDuelCannon(joueurId: string, autreId: string, le: Date): Promise<void>;
+  /** Une seule ligne par joueur : la dernière remplace celle d'avant. */
+  noterPresentCannon(l: PresentCannonLigne): Promise<void>;
+  /** Qui n'a jamais ouvert le jeu est absent. */
+  presentsCannon(ids: readonly string[]): Promise<Map<string, PresentCannonLigne>>;
 
   /* ---------- Popcorn Machine (migration 20261226100000_machine.sql) ---------- */
 

@@ -603,6 +603,33 @@ header .rond .etoile {
   font-size: 0.9rem;
   line-height: 1.15;
 }
+/* Le point vert : il est dans le jeu. */
+#amis .portrait {
+  position: relative;
+}
+.point,
+#nom-moi.la::before,
+#nom-lui.la::before,
+#salle .la p::before {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  content: '';
+  background: #35b04a;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--encre);
+}
+#amis .point {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
 #amis .score {
   font-weight: 900;
   white-space: nowrap;
@@ -621,6 +648,78 @@ header .rond .etoile {
   height: 0;
   padding: 0;
   margin-top: -8px;
+}
+
+/* ---------- La salle d'attente ---------- */
+#salle {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) minmax(56px, auto);
+  gap: 6px;
+  justify-items: center;
+  padding: max(8px, var(--bord-haut)) max(var(--marge), var(--bord-droit))
+    max(14px, var(--bord-bas)) max(var(--marge), var(--bord-gauche));
+  background:
+    linear-gradient(rgba(255, 250, 235, 0.25) 0 100%),
+    url('./images/mondes/prairie.webp') 50% 70% / cover;
+}
+#salle header {
+  position: static;
+  justify-content: flex-end;
+  width: 100%;
+}
+#face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  align-self: center;
+  width: min(100%, 660px);
+}
+#face section {
+  padding: 12px 14px;
+  font-weight: 800;
+  text-align: center;
+  background: var(--creme);
+  border-radius: 26px;
+  box-shadow: 0 4px 0 rgba(52, 32, 30, 0.16);
+}
+#face #salle-lui {
+  background: #e6d4ff;
+}
+#face h2 {
+  overflow: hidden;
+  font-size: 1.3rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#face div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+#face img {
+  width: min(48%, 104px);
+  height: clamp(64px, 27vh, 104px);
+  object-fit: contain;
+}
+#salle-lui img {
+  transform: scaleX(-1);
+}
+#salle-lui:not(.la) img {
+  filter: grayscale(1) opacity(0.45);
+}
+#compte {
+  font-size: 2.3rem;
+  font-weight: 900;
+  color: #fff;
+  text-align: center;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 8px var(--encre);
+}
+#sans-lui {
+  min-height: 54px;
+  padding: 0 26px;
 }
 
 /* ---------- Ma base ---------- */
@@ -901,6 +1000,39 @@ header .rond .etoile {
 }
 #nom-lui {
   background: #e6d4ff;
+}
+/* En direct : le temps qui reste, au-dessus de celui qui vise. */
+#chrono {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: -34px;
+  pointer-events: none;
+  background: conic-gradient(#3f9a2c var(--part), var(--creme) 0);
+  border: 3px solid var(--encre);
+  border-radius: 50%;
+  translate: -50% -100%;
+}
+#chrono[hidden] {
+  display: none;
+}
+#chrono.lui {
+  background: conic-gradient(#8a58c4 var(--part), var(--creme) 0);
+}
+#chrono.vite {
+  background: conic-gradient(#d42f1e var(--part), var(--creme) 0);
+}
+#chrono b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  background: var(--creme);
+  border-radius: 50%;
 }
 #annonce {
   position: absolute;

@@ -146,13 +146,31 @@ export const DUELS = traduire({
   touche: 'A touché ta base. À toi !',
   rate: 'A raté ta base. À toi !',
   rejoue: 'Tu rejoues !',
-  vise: 'En train de viser',
+  vise: 'C’est à son tour',
   fini: 'La cloche a sonné. Viens voir !',
   absence: 'Pendant ton absence…',
   reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
   arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
   sonCanon: 'Son canon est coincé ! Tu rejoues.',
   regle: 'Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
+  menu: 'Dans le jeu',
+  niveau: 'Dans un niveau',
+  duel: 'En duel',
+  absent: 'Pas là pour l’instant',
+  direct: 'En direct',
+  la: 'Là maintenant',
+  pret: 'C’est prêt',
+  arrive: 'En route…',
+  finit: 'Finit son niveau…',
+  tard: 'Plus tard',
+  sansLui: 'Commencer sans attendre',
+  rejoindre: 'Rejoindre',
+  contreMoi: 'VS',
+  invite: (pseudo: string): string => t('{pseudo} te défie !', { pseudo }),
+  parti: (pseudo: string): string => t('{pseudo} a dû partir', { pseudo }),
+  arrivee: (pseudo: string): string => t('{pseudo} est là !', { pseudo }),
+  plusTard: (pseudo: string): string => t('{pseudo} jouera plus tard', { pseudo }),
+  secondes: (n: number): string => t('{n} {n|seconde|secondes}', { n }),
   contre: (pseudo: string): string => t('Contre {pseudo}', { pseudo }),
   aLui: (pseudo: string): string => t('{pseudo} vise…', { pseudo }),
   gagne: (pseudo: string): string => t('Tu as battu {pseudo} !', { pseudo }),
@@ -162,11 +180,11 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Défie tes copains, chacun sa base ! Vous tirez à tour de rôle, quand vous voulez.',
+  texte: 'Point vert : ton copain est dans le jeu. Invite-le, et regarde-le viser en direct !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'canons/grand-tube', titre: 'Un duel' },
-  { image: 'heros/grand-mimou-joie', titre: 'Tes copains' },
+  { image: 'heros/grand-mimou-joie', titre: 'Invite' },
+  { image: 'canons/grand-tube', titre: 'En direct' },
   { image: 'blocs/grand-cloche', titre: 'Ding dong !' },
 ]);
 

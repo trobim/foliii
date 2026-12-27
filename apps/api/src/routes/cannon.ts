@@ -11,7 +11,7 @@ import {
   type LigneClassementCannon,
 } from '@foliii/protocol';
 import { jourDe, lundiDe } from '../classement.ts';
-import { duelsCannon } from './duelsCannon.ts';
+import { duelsCannon, poulsCannon } from './duelsCannon.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 
 /** Popcorn Cannon : la progression et le classement du joueur connecté. */
@@ -24,6 +24,7 @@ cannon.use(
 );
 
 cannon.route('/duels', duelsCannon);
+cannon.post('/pouls', poulsCannon);
 
 /** Une progression abîmée est montrée absente : la prochaine sauvegarde prend sa place. */
 const relire = (donnees: unknown) => ProgressionCannonSchema.safeParse(donnees).data ?? null;

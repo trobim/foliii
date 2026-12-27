@@ -596,6 +596,40 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error) echec('présence au duel', error);
     },
 
+    async noterPresentCannon(l) {
+      const { error } = await db.from('cannon_presents').upsert({
+        joueur_id: l.joueurId,
+        vu_le: new Date(l.vuLe).toISOString(),
+        ou: l.ou,
+        avec: l.avec,
+        refus: l.refus,
+        visee: l.visee,
+      });
+      if (error) echec('présence dans cannon', error);
+    },
+
+    async presentsCannon(ids) {
+      if (ids.length === 0) return new Map();
+      const { data, error } = await db
+        .from('cannon_presents')
+        .select('joueur_id, vu_le, ou, avec, refus, visee')
+        .in('joueur_id', ids);
+      if (error) echec('présents dans cannon', error);
+      return new Map(
+        (data ?? []).map((l) => [
+          l.joueur_id as string,
+          {
+            joueurId: l.joueur_id as string,
+            vuLe: Date.parse(l.vu_le as string),
+            ou: l.ou as string,
+            avec: l.avec as string | null,
+            refus: l.refus as string | null,
+            visee: l.visee as unknown,
+          },
+        ]),
+      );
+    },
+
     async rangsCannonDe(ids) {
       const { data, error } = await db
         .from('cannon_joueurs')

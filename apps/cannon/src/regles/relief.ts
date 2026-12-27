@@ -124,7 +124,8 @@ function onde(h: Hasard, pas: number, force: number): (x: number) => number {
   return (x) => {
     const p = Math.max(0, (x + MARGE) / pas);
     const i = Math.min(points.length - 2, Math.floor(p));
-    const f = p - i;
+    // Au-delà du dernier point, la ligne reste plate : prolongée, elle enterrerait une base.
+    const f = Math.min(1, p - i);
     const s = f * f * (3 - 2 * f);
     return (points[i]! * (1 - s) + points[i + 1]! * s) * force;
   };

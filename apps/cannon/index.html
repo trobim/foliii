@@ -92,6 +92,20 @@
       <p id="etat-duels" role="status"></p>
     </main>
 
+    <main id="salle" class="ecran" hidden>
+      <header>
+        <button class="rond" type="button" data-fait="duels" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="face">
+        <section id="salle-moi"></section>
+        <p id="compte" aria-live="assertive"></p>
+        <section id="salle-lui"></section>
+      </div>
+      <button id="sans-lui" class="petit" type="button"></button>
+    </main>
+
     <main id="base" class="ecran" hidden>
       <img id="fond-base" class="fond" alt="" />
       <header>
@@ -144,6 +158,7 @@
       </header>
       <p class="nom" id="nom-moi" hidden></p>
       <p class="nom" id="nom-lui" hidden></p>
+      <p id="chrono" role="timer" hidden><b></b></p>
       <p id="annonce" role="status"></p>
       <div id="obus" role="group" aria-label="Obus"></div>
     </main>

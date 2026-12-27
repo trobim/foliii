@@ -142,6 +142,8 @@ export const LigneDuelCannonSchema = z.object({
   etat: z.enum(['moi', 'lui', 'fini', 'libre']),
   /** Ce qui s'est passé juste avant mon tour. */
   dernier: z.enum(['debut', 'defi', 'touche', 'rate', 'rejoue']),
+  /** Où il est dans le jeu en ce moment (`duel` : pris par quelqu'un d'autre) ; null : pas là. */
+  ici: z.enum(['menu', 'niveau', 'duel']).nullable().default(null),
 });
 export type LigneDuelCannon = z.infer<typeof LigneDuelCannonSchema>;
 
@@ -166,3 +168,44 @@ export type DuelCannon = z.infer<typeof DuelCannonSchema>;
 
 /** POST /api/cannon/duels/:ami/tirs. `rang` : le nombre de tirs déjà faits, les deux joueurs ensemble. */
 export const TirerCannonSchema = z.object({ numero: Entier, rang: Entier, tir: TirCannonSchema });
+
+/* ---------- En direct ---------- */
+
+/** Où est le joueur : un menu, un niveau, la salle d'attente ou un duel (avec `avec`). */
+export const LieuCannonSchema = z.enum(['menu', 'niveau', 'salle', 'duel']);
+export type LieuCannon = z.infer<typeof LieuCannonSchema>;
+/** Sa visée, montrée à l'ami pendant qu'il la règle. */
+export const ViseeCannonSchema = TirCannonSchema.omit({ touche: true });
+export type ViseeCannon = z.infer<typeof ViseeCannonSchema>;
+
+/** POST /api/cannon/pouls : « je suis là », répété tant que le jeu est à l'écran. */
+export const PoulsCannonSchema = z.object({
+  ou: LieuCannonSchema,
+  avec: AmiDuelSchema.nullable(),
+  /** L'ami à qui je viens de dire « plus tard ». */
+  refus: AmiDuelSchema.nullable(),
+  visee: ViseeCannonSchema.nullable(),
+  /** Le duel tel que je le connais : la réponse ne le redonne que s'il a changé. */
+  connu: z.object({ numero: Entier, tirs: Entier }).nullable(),
+});
+export type PoulsCannon = z.infer<typeof PoulsCannonSchema>;
+
+export const NouvellesCannonSchema = z.object({
+  /** Un ami m'attend dans la salle. */
+  invite: z.object({ id: z.uuid(), pseudo: PseudoSchema }).nullable(),
+  /** Celui avec qui je suis ; null : je ne suis avec personne. */
+  lui: z
+    .object({
+      /** null : il n'est pas dans le jeu. */
+      ou: LieuCannonSchema.nullable(),
+      /** Il est avec moi, dans la salle ou devant notre duel. */
+      la: z.boolean(),
+      refuse: z.boolean(),
+      visee: ViseeCannonSchema.nullable(),
+      /** Ses deux héros, dans la salle seulement. */
+      equipe: EquipeSchema.nullable(),
+    })
+    .nullable(),
+  duel: DuelCannonSchema.nullable(),
+});
+export type NouvellesCannon = z.infer<typeof NouvellesCannonSchema>;
