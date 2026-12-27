@@ -83,6 +83,7 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import {
   DifficulteMetalSchema,
   NIVEAUX_METAL,
@@ -164,10 +165,13 @@ let courante: string | null = parties.recente?.id ?? null;
 let creation: { place: number | undefined } | null = null;
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, ni la pause. */
+const rienEnCours = () => ['chargement', 'titre', 'parties', 'carte'].includes(ecran);
 const version = garderAJour({
-  calme: () => ['chargement', 'titre', 'parties', 'carte'].includes(ecran),
+  calme: rienEnCours,
   avant: () => parties.envoyer(),
 });
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({ jeu: 'metal', calme: rienEnCours, pause: () => pause() });
 let herosVu: Heros = 'popcorn';
 const CLE_HEROS = 'popcorn-metal.heros';
 /** Mimou et Poupi se gagnent ; une fois gagnés, ils servent dans toutes les parties. */
@@ -461,6 +465,7 @@ let panne: string | null = null;
 async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   const p0 = partie();
   if (!p0) return aller('titre');
+  if (temps.fini(() => aller('carte'))) return;
   const [depuis, choisi, id] = [ecran, niveauVu, courante];
   // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
   const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;

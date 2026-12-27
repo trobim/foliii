@@ -27,6 +27,8 @@ import {
   ListePlantagesSchema,
   SauvegardesSchema,
   StatistiquesSchema,
+  LienParentsSchema,
+  TempsReponseSchema,
   MoiSchema,
   OkSchema,
   RafraichirReponseSchema,
@@ -65,6 +67,9 @@ import {
   type ListePlantages,
   type Sauvegardes,
   type Statistiques,
+  type LienParents,
+  type NoterTemps,
+  type TempsReponse,
   type Moi,
   type Ok,
   type Session,
@@ -343,6 +348,30 @@ export function creerApi(options: OptionsApi) {
         { methode: 'POST', chemin: `/admin/joueurs/${id}/sauvegardes/${sauvegarde}`, auth: true },
         OkSchema,
       ),
+    /** Le lien de la page des parents ; `null` : pas encore, ou coupé. */
+    lienParents: (id: string): Promise<Reponse<LienParents>> =>
+      appel(
+        { methode: 'GET', chemin: `/admin/joueurs/${id}/parents`, auth: true },
+        LienParentsSchema,
+      ),
+    creerLienParents: (id: string): Promise<Reponse<LienParents>> =>
+      appel(
+        { methode: 'PUT', chemin: `/admin/joueurs/${id}/parents`, auth: true },
+        LienParentsSchema,
+      ),
+    couperLienParents: (id: string): Promise<Reponse<LienParents>> =>
+      appel(
+        { methode: 'DELETE', chemin: `/admin/joueurs/${id}/parents`, auth: true },
+        LienParentsSchema,
+      ),
+    /** Le temps joué sur cet appareil ; la réponse dit les limites des parents. */
+    noterTemps: (corps: NoterTemps): Promise<Reponse<TempsReponse>> =>
+      appel(
+        { methode: 'POST', chemin: '/temps', corps, auth: true, keepalive: true },
+        TempsReponseSchema,
+      ),
+    demanderPlus: (): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: '/temps/demande', auth: true }, OkSchema),
     listerAvis: (): Promise<Reponse<ListeAvis>> =>
       appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
     repondreAvis: (id: string | number, texte: string): Promise<Reponse<Ok>> =>

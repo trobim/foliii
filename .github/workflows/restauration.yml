@@ -90,6 +90,10 @@ jobs:
             if to_regclass('public.appareils') is not null then
               truncate public.appareils, public.notifications_attente, public.notifications_cles;
             end if;
+            -- Les liens privés des parents n'ouvrent que le vrai site.
+            if to_regclass('public.parents') is not null then
+              truncate public.parents;
+            end if;
           end $$;
           SQL
           fi

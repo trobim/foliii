@@ -58,6 +58,7 @@ import {
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import {
   DUELS,
   IMAGES_NEUF,
@@ -117,10 +118,13 @@ let niveau: Niveau | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un combat, seulement au chargement ou sur la carte. */
+const rienEnCours = () => !fenetre.ouverte && (!$('#chargement').hidden || !$('#carte').hidden);
 const version = garderAJour({
-  calme: () => !fenetre.ouverte && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
 });
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({ jeu: 'cannon', calme: rienEnCours, pause: () => !duel && arreter() });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Images> {
@@ -440,6 +444,7 @@ function nouveauChezLesRenards(numero: number): Carton[] {
   return quoi ? [RENFORTS_DITS[quoi]] : [];
 }
 function lancer(numero: number): void {
+  if (temps.fini(voirCarte)) return;
   // Un ami attend depuis la fin du niveau d'avant : on le dit d'abord.
   if (niveau && proposer(() => lancer(numero))) return;
   // Qui découvre le jeu n'a pas de nouveautés à rattraper.
@@ -522,7 +527,7 @@ const facteur = new Facteur(compte, stockage, (ami, d) => {
   else voirDuels(DUELS.arrete);
 });
 const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) =>
-  enDirect(l) ? voirSalle(l) : void ouvrirDuel(l),
+  enDirect(l) && !temps.fini() ? voirSalle(l) : void ouvrirDuel(l),
 );
 defiler($('#amis'), 'y');
 
@@ -558,7 +563,7 @@ window.setInterval(() => {
 }, 5000);
 
 async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void> {
-  if (occupe) return;
+  if (occupe || temps.fini(voirCarte)) return;
   occupe = true;
   const ici = ++demande;
   const parti = await facteur.envoyer();
@@ -756,6 +761,7 @@ function proposer(suite?: () => void): boolean {
     sinon();
   };
   const rejoindre = async (): Promise<void> => {
+    if (temps.fini(plusTard)) return;
     proposee = null;
     if (!duel || (await finVue(id))) voirSalle({ id, pseudo }, true);
   };
@@ -940,7 +946,7 @@ async function finDuel(p: Partie): Promise<void> {
 async function revanche(id: string, pseudo: string): Promise<void> {
   const ensemble = scene.direct;
   // La fin d'abord bien vue : sinon elle se remontrerait.
-  if (!(await finVue(id))) return;
+  if (!(await finVue(id)) || temps.fini(voirDuels)) return;
   if (ensemble) voirSalle({ id, pseudo });
   else await ouvrirDuel({ id, etat: 'libre' });
 }

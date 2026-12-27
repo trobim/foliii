@@ -15,6 +15,7 @@ export * from './accueil';
 export * from './pop';
 export * from './machine';
 export * from './guard';
+export * from './parents';
 export * from './jeu';
 export * from './sauvegardes';
 export * from './defis';
