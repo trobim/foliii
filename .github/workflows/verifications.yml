@@ -62,7 +62,6 @@ jobs:
       matrix:
         part: [1, 2, 3, 4, 5, 6, 7, 8]
     name: e2e ${{ matrix.part }}/${{ strategy.job-total }}
-    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -72,6 +71,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm e2e:part ${{ matrix.part }}/${{ strategy.job-total }}
+        # Sur l'étape et pas sur le job : une part bloquée compte alors comme un échec (alerte).
+        timeout-minutes: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'captures-${{ matrix.part }}', path: test-results, retention-days: 7 }
