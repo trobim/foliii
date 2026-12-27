@@ -3,7 +3,7 @@ export class Tourne {
   private readonly vues: HTMLCanvasElement[] = [];
   private readonly cote: number;
   constructor(
-    private readonly img: HTMLImageElement,
+    private readonly img: HTMLImageElement | HTMLCanvasElement,
     private readonly echelle: number,
     /** Le point fixe, entre 0 et 1 dans la largeur. */
     private readonly pivot = 0.5,

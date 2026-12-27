@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Hasard,
   jouerTir,
@@ -65,6 +65,17 @@ async function finir(m: Monde): Promise<'zoe' | 'tom'> {
   throw new Error('le duel ne finit pas');
 }
 
+// Toujours les mêmes terrains : sur certains, un tir coince un canon, ou ne touche jamais rien.
+let graine = 0;
+beforeEach(() => {
+  graine = 1233;
+  vi.spyOn(crypto, 'getRandomValues').mockImplementation((t) => {
+    (t as Uint32Array)[0] = ++graine * 2;
+    return t;
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
 describe('/api/cannon/duels', () => {
   it('sans session : 401', async () => {
     const { app } = mondeDeTest();
@@ -93,9 +104,14 @@ describe('/api/cannon/duels', () => {
       progression: {
         ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },
         ameliorations: { murs: 5, taille: 4, canon: 4, munitions: 4 },
+        style: { toit: 4, murs: 2, canon: 5 },
+        styles: ['toit-4'],
       },
     });
     const d = await m.defier(m.zoe, m.tom);
+    // Son habillage acheté se voit, ses améliorations ne comptent pas.
+    const uni = { drapeau: 0, toit: 0, murs: 0, canon: 0 };
+    expect(d.duel!.styles).toEqual([uni, { ...uni, toit: 4, murs: 2 }]);
     expect(d).toMatchObject({ etat: 'moi', numero: 1, duel: { camp: 0, tirs: [] } });
     expect(d.duel!.equipes).toEqual([
       ['popcorn', 'chocolat'],

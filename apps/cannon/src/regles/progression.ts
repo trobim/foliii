@@ -1,26 +1,77 @@
-import { HEROS } from './reglages';
-import type { Heros } from './types';
+import { HEROS, SORTES } from './reglages';
+import type { Heros, Sorte } from './types';
 
-export interface Ameliorations {
-  murs: number;
-  taille: number;
-  canon: number;
-  munitions: number;
+/** Ce qui s'achète, par rayon de la boutique. */
+export const RAYONS = {
+  chateau: ['murs', 'taille', 'bouclier', 'cave', 'reparation', 'ventilateur'],
+  canons: ['canon', 'canons', 'munitions', 'vigie'],
+  obus: SORTES,
+  equipe: HEROS,
+} as const;
+export type Amelioration = (typeof RAYONS)[keyof typeof RAYONS][number];
+export type Ameliorations = Record<Amelioration, number>;
+export const TOUTES: readonly Amelioration[] = Object.values(RAYONS).flat();
+export const AMELIORATIONS_VIDES = Object.fromEntries(TOUTES.map((q) => [q, 0])) as Ameliorations;
+
+interface Tarif {
+  /** Infinity : ça ne s'arrête jamais. */
+  max: number;
+  prix: number;
+  /** Les premiers niveaux multiplient le prix par 1,7 ; ensuite, il monte de `pas`. */
+  vite: number;
+  pas: number;
 }
-export type Amelioration = keyof Ameliorations;
-export const AMELIORATIONS_VIDES: Ameliorations = { murs: 0, taille: 0, canon: 0, munitions: 0 };
-export const AMELIORATIONS: Record<Amelioration, { max: number; prix: number }> = {
-  murs: { max: 5, prix: 60 },
-  taille: { max: 4, prix: 90 },
-  canon: { max: 4, prix: 80 },
-  munitions: { max: 4, prix: 50 },
+const tarif = (max: number, prix: number, vite: number, pas: number): Tarif => ({
+  max,
+  prix,
+  vite,
+  pas,
+});
+const obus = tarif(9, 150, 0, 70);
+const ami = tarif(9, 180, 0, 65);
+export const AMELIORATIONS: Record<Amelioration, Tarif> = {
+  murs: tarif(Infinity, 60, 4, 90),
+  taille: tarif(8, 90, 3, 160),
+  bouclier: tarif(3, 300, 0, 400),
+  cave: tarif(3, 250, 0, 325),
+  reparation: tarif(3, 300, 0, 350),
+  ventilateur: tarif(3, 400, 0, 400),
+  canon: tarif(Infinity, 80, 3, 90),
+  canons: tarif(2, 400, 0, 800),
+  munitions: tarif(8, 50, 3, 90),
+  vigie: tarif(4, 150, 0, 200),
+  boulet: obus,
+  mortier: obus,
+  grappe: obus,
+  foreuse: obus,
+  rebond: obus,
+  fusee: obus,
+  guide: obus,
+  popcorn: ami,
+  chocolat: ami,
+  mimou: ami,
+  poupi: ami,
 };
+
+/** L'habillage : rien que pour le plaisir, et les amis le voient en duel. */
+export const HABILLAGES = ['drapeau', 'toit', 'murs', 'canon'] as const;
+export type Habillage = (typeof HABILLAGES)[number];
+export type Style = Record<Habillage, number>;
+export const STYLE_DE_DEPART: Style = { drapeau: 0, toit: 0, murs: 0, canon: 0 };
+/** Six choix par habillage ; les trois premiers sont offerts. */
+export const PRIX_STYLES: readonly number[] = [0, 0, 0, 300, 350, 400];
+/** Un habillage acheté, tel que le compte le garde : `toit-3`. */
+export const cleStyle = (h: Habillage, n: number): string => `${h}-${n}`;
+
 export interface Progression {
   /** Le prochain niveau à gagner. */
   niveau: number;
   etoiles: Record<number, number>;
   pieces: number;
   ameliorations: Ameliorations;
+  style: Style;
+  /** Les habillages achetés. */
+  styles: string[];
   equipe: Heros[];
   /** Le dernier cadeau du jour reçu. */
   cadeau: number;
@@ -30,6 +81,8 @@ export const DEBUT: Progression = {
   etoiles: {},
   pieces: 0,
   ameliorations: AMELIORATIONS_VIDES,
+  style: STYLE_DE_DEPART,
+  styles: [],
   equipe: ['popcorn', 'chocolat'],
   cadeau: 0,
 };
@@ -38,16 +91,23 @@ export const DEBUT: Progression = {
 export const aDeux = (equipe: readonly Heros[]): Heros[] =>
   [...new Set([...equipe, ...HEROS])].slice(0, 2);
 
+const dizaine = (n: number): number => Math.round(n / 10) * 10;
+/** Le prix du niveau suivant ; null : c'est le dernier. */
 export const prixDe = (a: Ameliorations, quoi: Amelioration): number | null => {
-  const { max, prix } = AMELIORATIONS[quoi];
-  return a[quoi] >= max ? null : Math.round((prix * 1.7 ** a[quoi]) / 10) * 10;
+  const { max, prix, vite, pas } = AMELIORATIONS[quoi];
+  const n = a[quoi];
+  return n >= max ? null : dizaine(prix * 1.7 ** Math.min(n, vite) + Math.max(0, n - vite) * pas);
 };
-/** Tout ce que ces améliorations ont coûté. */
-export const depenseDe = (a: Ameliorations): number =>
-  (Object.keys(AMELIORATIONS) as Amelioration[]).reduce((total, quoi) => {
-    for (let k = 0; k < a[quoi]; k++) total += prixDe({ ...a, [quoi]: k }, quoi) ?? 0;
+export const prixStyle = (p: Pick<Progression, 'styles'>, h: Habillage, n: number): number =>
+  p.styles.includes(cleStyle(h, n)) ? 0 : PRIX_STYLES[n]!;
+/** Tout ce que ces achats ont coûté. */
+export const depenseDe = (p: Pick<Progression, 'ameliorations' | 'styles'>): number =>
+  TOUTES.reduce((total, quoi) => {
+    for (let k = 0; k < p.ameliorations[quoi]; k++)
+      total += prixDe({ ...p.ameliorations, [quoi]: k }, quoi) ?? 0;
     return total;
-  }, 0);
+  }, 0) + p.styles.reduce((total, s) => total + (PRIX_STYLES[Number(s.split('-')[1])] ?? 0), 0);
+
 export function acheter(p: Progression, quoi: Amelioration): Progression {
   const prix = prixDe(p.ameliorations, quoi);
   if (prix === null || prix > p.pieces) return p;
@@ -57,9 +117,24 @@ export function acheter(p: Progression, quoi: Amelioration): Progression {
     ameliorations: { ...p.ameliorations, [quoi]: p.ameliorations[quoi] + 1 },
   };
 }
+/** Met cet habillage, en l'achetant s'il le faut. */
+export function habiller(p: Progression, h: Habillage, n: number): Progression {
+  const prix = prixStyle(p, h, n);
+  if (prix > p.pieces) return p;
+  return {
+    ...p,
+    pieces: p.pieces - prix,
+    styles: prix ? [...p.styles, cleStyle(h, n)].sort() : p.styles,
+    style: { ...p.style, [h]: n },
+  };
+}
+
 /** Les pièces d'une victoire : bien plus la première fois, et selon les étoiles. */
 export const gainDe = (numero: number, etoiles: number, deja: boolean): number =>
-  Math.round((deja ? 0.4 : 1) * (40 + Math.min(numero, 30) * 4 + etoiles * 10));
+  Math.round(
+    (deja ? 0.4 : 1) *
+      (40 + Math.min(numero, 30) * 4 + Math.max(0, numero - 30) * 2 + etoiles * 10),
+  );
 /** Perdre rapporte un peu : on revient plus fort. */
 export const CONSOLATION = 20;
 
@@ -76,3 +151,9 @@ export function noter(p: Progression, numero: number, etoiles: number): [Progres
     gain,
   ];
 }
+
+/** Les niveaux d'obus que ce joueur a payés. */
+export const niveauxObus = (a: Ameliorations): Partial<Record<Sorte, number>> =>
+  Object.fromEntries(SORTES.map((s) => [s, a[s]]));
+export const niveauxHeros = (a: Ameliorations): Partial<Record<Heros, number>> =>
+  Object.fromEntries(HEROS.map((q) => [q, a[q]]));

@@ -165,6 +165,10 @@ export class Sons {
       this.note(520 * 2 ** (n / 12), 0.16, 0.08, undefined, k * 0.06),
     );
   }
+  /** Un bouclier arrête un tir : du verre qui tinte. */
+  bouclier(): void {
+    [12, 19, 24].forEach((n, k) => this.note(520 * 2 ** (n / 12), 0.35, 0.09, undefined, k * 0.03));
+  }
   repare(): void {
     this.bruit('pose', 0.5);
   }
