@@ -16,6 +16,7 @@ import {
   PRIX,
   PRIX_MACHINES,
   ROUAGE,
+  SIEGE,
   SIFFLET,
   THEIERE,
   TIR,
@@ -56,6 +57,7 @@ export function commencer(niveau: Niveau): Partie {
         return Array.from({ length: v.large }, (_, i) => ({
           genre: v.genre,
           geant: v.geant ?? false,
+          solide: v.solide ?? 1,
           voie: v.large === 1 ? 0 : (2 * i) / (v.large - 1) - 1,
           route,
           quand,
@@ -100,7 +102,11 @@ export function commencer(niveau: Niveau): Partie {
     poche: niveau.numero > 1 ? POCHE_DEPART : 0,
     popcorn: USINE.popcorn,
     sifflet: SIFFLET.attente / 2,
-    pauses: niveau.numero < BONUS.des ? [] : BONUS.moments.map((part) => quand * part),
+    pauses: niveau.siege
+      ? Array.from({ length: Math.ceil(SIEGE.duree / SIEGE.bonus) - 1 }, (_, i) => (i + 1) * SIEGE.bonus)
+      : niveau.numero < BONUS.des
+        ? []
+        : BONUS.moments.map((part) => quand * part),
     choix: null,
     bonus: new Set(),
     gel: 0,
@@ -187,6 +193,7 @@ function laisserTomber(p: Partie, z: Zombie): void {
 function arriver(
   p: Partie,
   z: Pick<Zombie, 'genre' | 'geant' | 'voie' | 'route'> & {
+    readonly solide: number;
     readonly d?: number;
     readonly id?: number;
   },
@@ -194,9 +201,13 @@ function arriver(
   p.zombies.push(naitre({ id: p.suivant++, ...z }));
 }
 function naitre(
-  z: Pick<Zombie, 'id' | 'genre' | 'geant' | 'voie' | 'route'> & { readonly d?: number },
+  z: Pick<Zombie, 'id' | 'genre' | 'geant' | 'voie' | 'route'> & {
+    readonly solide: number;
+    readonly d?: number;
+  },
 ): Zombie {
-  const fiche = z.geant ? GEANT : ZOMBIES[z.genre];
+  const simple = z.geant ? GEANT : ZOMBIES[z.genre];
+  const fiche = z.solide === 1 ? simple : { ...simple, pv: simple.pv * z.solide };
   const { id, genre, geant, voie, route, d = 0 } = z;
   return {
     id,
@@ -233,6 +244,8 @@ function eclater(p: Partie, z: Zombie): void {
     arriver(p, {
       genre: petit,
       geant: false,
+      // Aussi solides que le gros dont ils sortent.
+      solide: z.fiche.pv / ZOMBIES.chou.pv,
       voie: i - 1,
       route: z.route,
       d: Math.max(0, z.d - 30 * Math.abs(i - 1)),

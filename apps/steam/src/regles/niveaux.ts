@@ -1,5 +1,5 @@
 import { Hasard } from './hasard';
-import { COLONNE, PETITS_CHOUX, ZOMBIES } from './reglages';
+import { COLONNE, PETITS_CHOUX, SIEGE, ZOMBIES } from './reglages';
 import { mondeDe, PAR_MONDE, terrainDe } from './terrains';
 import type { GenreZombie, Niveau, Vague } from './types';
 
@@ -96,4 +96,38 @@ export function creerNiveau(numero: number): Niveau {
     { genre: 'tomate', rangs: 26, large: 3, ecart: 6 / f, pause: 2.5 },
   );
   return { numero, vagues };
+}
+
+/**
+ * Le défi « qui tient le plus longtemps », sur la route de ce niveau : le même numéro donne la même
+ * colonne aux deux amis. Le niveau 1 apprend à jouer : son défi prend la route du 2.
+ */
+export function creerSiege(niveau: number): Niveau {
+  const numero = Math.max(2, niveau);
+  const h = new Hasard(numero * 4409 + 5);
+  const vagues: Vague[] = [];
+  let quand = 0;
+  const ajouter = (v: Omit<Vague, 'solide'>): void => {
+    const solide = SIEGE.solide ** Math.max(0, (quand - SIEGE.calme) / SIEGE.parSecondes);
+    vagues.push({ ...v, solide });
+    quand += (v.pause ?? 0) + v.rangs * v.ecart;
+  };
+  ajouter({ genre: 'tomate', rangs: 13, large: 2, ecart: 1.05, pause: 1 });
+  let avant: GenreZombie = 'tomate';
+  for (let i = 0; quand < SIEGE.duree; i++) {
+    const f = SIEGE.depart * SIEGE.hausse ** i * terrainDe(numero).force;
+    const ecartDe = (g: GenreZombie): number => ((seul(g) ? 1 : 3) * vie(g)) / f;
+    // Une espèce de plus à chaque vague ; quand ça se corse, les petits laissent la place aux gros.
+    const connus = COLONNES.slice(0, 2 + i).map(([genre]) => genre);
+    const choix = connus.filter((g) => g !== avant && ecartDe(g) > SIEGE.ecart);
+    const genre = choix.length ? h.parmi(choix) : 'aubergine';
+    avant = genre;
+    const ecart = Math.max(SIEGE.ecart, ecartDe(genre));
+    const rangs = Math.max(2, Math.round(SIEGE.vague / ecart));
+    ajouter({ genre, large: seul(genre) ? 1 : 3, ecart, rangs, pause: 1 });
+    if (i % 3 === 1) ajouter({ genre: 'radis', rangs: 1, large: 1, ecart: 0.6 });
+    if (i % 3 === 2)
+      ajouter({ genre: h.parmi(GEANTS), geant: true, rangs: 1 + Math.floor(i / 6), large: 1, ecart: 1 });
+  }
+  return { numero, vagues, siege: true };
 }
