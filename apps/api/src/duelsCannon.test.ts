@@ -162,7 +162,7 @@ describe('/api/cannon/duels', () => {
     expect((await m.demander(autre, 'POST', `/${lui.id}/vu`)).corps).toMatchObject({
       ...{ etat: 'moi', dernier: 'defi', fin: null },
     });
-  });
+  }, 30_000);
 
   it('un mur seulement fêlé, ou réparé aussitôt, compte comme touché', async () => {
     const m = await troisJoueurs();

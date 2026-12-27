@@ -66,6 +66,10 @@ function iciDe(l: PresentCannonLigne | undefined, moi: string, t: number): Ligne
   return ou === 'salle' || ou === 'duel' ? (l?.avec === moi ? 'menu' : 'duel') : ou;
 }
 
+/** Savoir qui est là est un plus : si la table ne répond pas, les duels continuent sans. */
+const presentsOuPersonne = ({ depot }: Deps, ids: string[]) =>
+  depot.presentsCannon(ids).catch(() => new Map<string, PresentCannonLigne>());
+
 interface Ami {
   id: string;
   pseudo: string;
@@ -117,7 +121,8 @@ async function equipeDe({ depot }: Deps, id: string): Promise<Heros[]> {
 }
 
 duelsCannon.get('/', async (c) => {
-  const { depot, maintenant } = c.get('deps');
+  const deps = c.get('deps');
+  const { depot, maintenant } = deps;
   const moi = c.get('joueur').id;
   const [amities, duels] = await Promise.all([
     depot.listerAmities(moi),
@@ -126,7 +131,10 @@ duelsCannon.get('/', async (c) => {
   const avec = new Map(duels.map((l) => [l.a === moi ? l.b : l.a, l]));
   const t = maintenant();
   const amis = amisDans(amities);
-  const presents = await depot.presentsCannon(amis.map((a) => a.id));
+  const presents = await presentsOuPersonne(
+    deps,
+    amis.map((a) => a.id),
+  );
   const lignes = amis.map((ami) => ({
     ...ligneDe(avec.get(ami.id) ?? null, moi, ami, t),
     ici: iciDe(presents.get(ami.id), moi, t),
@@ -169,10 +177,12 @@ export async function poulsCannon(c: Context<Env>) {
     ami && connu ? depot.lireDuelCannon(moi, ami.id) : null,
     ami && ou === 'salle' ? equipeDe(deps, ami.id) : null,
   ]);
-  const invite = amis.find((a) => {
+  const invites = amis.filter((a) => {
     const l = presents.get(a.id);
     return l?.avec === moi && lieuDe(l, t) === 'salle';
   });
+  // Celui à qui j'ai dit « plus tard » ne cache pas les autres.
+  const invite = invites.find((a) => a.id !== refus) ?? invites[0];
   const lui = ami && presents.get(ami.id);
   const la = estLa(lui, moi, t);
   const vue = ami && connu ? vueDe(ligne, moi, ami, t) : null;
@@ -311,7 +321,7 @@ duelsCannon.post('/:ami/tirs', async (c) => {
     if (!(await deps.depot.ecrireDuelCannon(neuf))) continue;
     const present =
       t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS ||
-      estLa((await deps.depot.presentsCannon([ami.id])).get(ami.id), moi, t);
+      estLa((await presentsOuPersonne(deps, [ami.id])).get(ami.id), moi, t);
     if (!present && (gagnant !== null || neuf.tour === ami.id))
       await prevenir(deps, ami.id, {
         message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',

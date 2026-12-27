@@ -278,6 +278,8 @@ const bourse = (): void => {
 function quitterCombat(): void {
   duel = null;
   salle = null;
+  proposee = null;
+  resultat = false;
   demande++;
   placerNoms();
   scene.fermer();
@@ -419,6 +421,8 @@ function fini(p: Partie): void {
   const { numero } = p.niveau;
   const n = etoilesDe(p);
   dire('');
+  // Un ami attend peut-être la fin de ce niveau.
+  if (enLigne) pouls.relancer();
   const rejouer: Bouton = { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(numero) };
   const base: Bouton = { mot: MOTS.base, icone: 'copains', fait: voirBase };
   const carte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
@@ -463,7 +467,7 @@ const facteur = new Facteur(compte, stockage, (ami, d) => {
   else voirDuels(DUELS.arrete);
 });
 const listeDuels = new ListeDuels($('#amis'), $('#etat-duels'), (l) =>
-  enDirect(l) ? voirSalle(l) : void ouvrirDuel(l),
+  enDirect(l) ? voirSalle(l, false, l.etat !== 'libre') : void ouvrirDuel(l),
 );
 defiler($('#amis'), 'y');
 
@@ -569,10 +573,14 @@ function ouSuisJe(): PoulsCannon {
   const rien = { refus, avec: null, visee: null, connu: null };
   if (salle) return { ...rien, ou: 'salle', avec: salle.id };
   const enCours = niveau !== null && scene.partie?.phase !== 'fini';
-  if (!duel || !enCours) return { ...rien, ou: enCours ? 'niveau' : 'menu' };
+  // Devant le score aussi, on est encore ensemble : l'ami voit peut-être le dernier tir voler.
+  if (duel) return { ...rien, ...duelVu(duel) };
+  return { ...rien, ou: enCours ? 'niveau' : 'menu' };
+}
+function duelVu(ici: NonNullable<typeof duel>): Omit<PoulsCannon, 'refus'> {
   return {
-    ...{ refus, ou: 'duel', avec: duel.d.id, visee: scene.maVisee },
-    connu: scene.attend ? { numero: duel.d.numero, tirs: duel.connus } : null,
+    ...{ ou: 'duel', avec: ici.d.id, visee: scene.maVisee },
+    connu: scene.attend ? { numero: ici.d.numero, tirs: ici.connus } : null,
   };
 }
 const pouls = new Pouls(
@@ -587,30 +595,45 @@ const pouls = new Pouls(
     return compte.pouls(p);
   },
   ouSuisJe,
-  () => RYTHME[duel && scene.direct ? 'direct' : ouSuisJe().ou],
+  () =>
+    RYTHME[
+      duel && scene.partie?.phase === 'fini'
+        ? 'fin'
+        : duel && scene.direct
+          ? 'direct'
+          : ouSuisJe().ou
+    ],
+  loin,
   (n, dit) => {
     if (n) {
-      if (n.invite?.id !== refus) refus = null;
+      // Il n'attend plus (un autre ami passe devant lui : là, on ne sait pas).
+      if (!n.invite) refus = null;
       invitation = n.invite && n.invite.id !== refus ? n.invite : null;
       proposer();
     }
     if (dit.ou === 'salle' && salle?.id === dit.avec && n?.lui) dansLaSalle(salle, n.lui);
     if (dit.ou !== 'duel' || !duel || duel.d.id !== dit.avec) return;
     if (n?.lui?.la) vuLa = Date.now();
-    suivreDirect(n ? n.lui?.la === true : Date.now() - vuLa < PARTI_MS);
+    suivreDirect(n ? n.lui?.la === true : Date.now() - vuLa < PARTI_MS, !n);
     scene.voirViser(n?.lui?.visee ?? null);
     if (n?.duel) nouvelles(duel, n.duel);
   },
 );
 
-/** L'ami arrive devant notre duel, ou s'en va. */
-function suivreDirect(la: boolean): void {
+/** Personne ne regarde le jeu : pour l'ami, c'est comme s'il était fermé. */
+function loin(): boolean {
+  return document.hidden || debout.matches;
+}
+
+/** L'ami arrive devant notre duel, ou s'en va. `panne` : c'est moi qui n'ai plus Internet. */
+function suivreDirect(la: boolean, panne: boolean): void {
   if (!duel || la === scene.direct) return;
   scene.direct = la;
   placerNoms();
   if (scene.partie?.phase === 'fini') return;
   const { pseudo } = duel.d;
-  if (!la) dire(DUELS.parti(pseudo), scene.attend ? 0 : 2200);
+  if (!la && panne) signaler(false);
+  else if (!la) dire(DUELS.parti(pseudo), scene.attend ? 0 : 2200);
   // Venu avec moi de la salle : inutile de le dire.
   else if (Date.now() - depuis > 4000) dire(DUELS.arrivee(pseudo));
   else if (scene.attend) direAttente();
@@ -622,11 +645,16 @@ let invitation: Ami | null = null;
 let refus: string | null = null;
 /** L'invitation à l'écran, et où aller si elle s'en va. */
 let proposee: { id: string; sinon: () => void } | null = null;
+/** Le score du duel est à l'écran. */
+let resultat = false;
+/** On part déjà pour la salle : rien ne doit s'ouvrir entre-temps. */
+let enPartance = false;
 /**
  * Montre l'invitation si rien ne l'empêche : jamais pendant un niveau. `suite` : le niveau vient de
  * finir, et voilà ce qui venait après. true : elle est à l'écran.
  */
 function proposer(suite?: () => void): boolean {
+  if (enPartance) return false;
   if (proposee && proposee.id !== invitation?.id) {
     const { sinon } = proposee;
     proposee = null;
@@ -635,7 +663,7 @@ function proposer(suite?: () => void): boolean {
   if (!invitation || proposee) return proposee !== null;
   const { id, pseudo } = invitation;
   // Nous venons de finir un duel ensemble : il demande sa revanche.
-  const encore = duel?.d.id === id && scene.partie?.phase === 'fini' && fenetre.open;
+  const encore = duel?.d.id === id && resultat;
   const libre = !niveau && !salle && !fenetre.open && $('#chargement').hidden;
   if (!suite && !encore && !libre) return false;
   const sinon = suite ?? (encore ? () => voirDuels() : fermer);
@@ -649,9 +677,7 @@ function proposer(suite?: () => void): boolean {
   };
   const rejoindre = async (): Promise<void> => {
     proposee = null;
-    // La fin d'abord bien vue : sinon elle se remontrerait.
-    if (duel) await compte.duel(id, 'vu');
-    voirSalle({ id, pseudo }, true);
+    if (!duel || (await finVue(id))) voirSalle({ id, pseudo }, true);
   };
   sons.gagne();
   ouvrir(
@@ -667,12 +693,32 @@ function proposer(suite?: () => void): boolean {
   return true;
 }
 
-/** La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. */
-type Salle = Ami & { rejoint: boolean; la: boolean; compte: boolean; ecrit: string };
+/** La fin est vue : sinon elle se remontrerait. false : pas moyen de le dire, ou parti ailleurs. */
+async function finVue(id: string): Promise<boolean> {
+  const ici = demande;
+  enPartance = true;
+  const vu = await compte.duel(id, 'vu');
+  enPartance = false;
+  if (ici !== demande) return false;
+  if (!vu) voirDuels(DUELS.panne);
+  return vu !== null;
+}
+
+/**
+ * La salle d'attente. `rejoint` : j'y viens parce qu'on m'a invité. `enCours` : un duel nous attend
+ * déjà, l'ami est peut-être devant.
+ */
+type Salle = Ami & {
+  rejoint: boolean;
+  enCours: boolean;
+  la: boolean;
+  compte: boolean;
+  ecrit: string;
+};
 let salle: Salle | null = null;
-function voirSalle({ id, pseudo }: Ami, rejoint = false): void {
+function voirSalle({ id, pseudo }: Ami, rejoint = false, enCours = false): void {
   quitterCombat();
-  salle = { id, pseudo, rejoint, la: false, compte: false, ecrit: '' };
+  salle = { id, pseudo, rejoint, enCours, la: false, compte: false, ecrit: '' };
   montrer('salle');
   $('#compte').textContent = DUELS.contreMoi;
   $('#sans-lui').hidden = false;
@@ -689,8 +735,11 @@ function camp(qui: 'moi' | 'lui', nom: string, heros: Heros[], etat: string, la:
   s.querySelector('h2')!.textContent = nom;
 }
 function dansLaSalle(ici: Salle, lui: NonNullable<NouvellesCannon['lui']>): void {
-  ici.la = lui.la;
-  const etat = lui.la
+  // Je l'ai invité, et il est encore devant le score d'avant : il n'a pas dit oui. Sinon, « en duel »
+  // veut dire qu'il m'y attend déjà.
+  const la = lui.la && (lui.ou === 'salle' || ici.enCours || ici.rejoint || ici.compte);
+  ici.la = la;
+  const etat = la
     ? DUELS.pret
     : lui.refuse
       ? DUELS.tard
@@ -698,15 +747,15 @@ function dansLaSalle(ici: Salle, lui: NonNullable<NouvellesCannon['lui']>): void
         ? DUELS.absent
         : lui.ou === 'niveau'
           ? DUELS.finit
-          : lui.ou === 'menu'
+          : lui.ou === 'menu' || lui.la
             ? DUELS.arrive
             : DUELS.duel;
   const equipe = lui.equipe ?? aDeux([listeDuels.herosDe(ici.pseudo)]);
   const ecrit = `${etat}|${equipe.join()}`;
-  if (ecrit !== ici.ecrit) camp('lui', ici.pseudo, equipe, etat, lui.la);
+  if (ecrit !== ici.ecrit) camp('lui', ici.pseudo, equipe, etat, la);
   ici.ecrit = ecrit;
-  $('#sans-lui').hidden = lui.la;
-  if (!lui.la || ici.compte) return;
+  $('#sans-lui').hidden = la;
+  if (!la || ici.compte) return;
   ici.compte = true;
   compter(ici, 3);
 }
@@ -737,7 +786,7 @@ let tourChrono: 'moi' | 'lui' | null = null;
 let finTour = 0;
 window.setInterval(() => {
   const c = $('#chrono');
-  const qui = duel && scene.direct && !document.hidden ? scene.viseur : null;
+  const qui = duel && scene.direct && !loin() ? scene.viseur : null;
   if (qui !== tourChrono) finTour = Date.now() + TOUR_MS;
   tourChrono = qui;
   c.hidden = !qui;
@@ -779,17 +828,17 @@ async function finDuel(p: Partie): Promise<void> {
   if (duel !== ici) return;
   dire('');
   const { id, pseudo, moi, lui } = ici.d;
-  const ensemble = scene.direct;
   // Pas encore arrivé au serveur : on compte ici.
   const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (gagne ? 0 : 1)];
   if (gagne) sons.gagne();
   else sons.perdu();
+  resultat = true;
   const heros = gagne ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
   ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${heros}-joie`)}" alt="" />
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
     [
-      { mot: DUELS.revanche, gros: true, fait: () => void revanche(id, pseudo, ensemble) },
+      { mot: DUELS.revanche, gros: true, fait: () => void revanche(id, pseudo) },
       { mot: DUELS.duels, icone: 'joueurs', fait: () => voirDuels() },
     ],
     () => voirDuels(),
@@ -797,15 +846,17 @@ async function finDuel(p: Partie): Promise<void> {
   // Un pseudo est écrit par un joueur : jamais de HTML.
   fenetre.querySelector('h2')!.textContent = gagne ? DUELS.gagne(pseudo) : DUELS.perdu(pseudo);
 }
-/** `ensemble` : l'ami est encore là, on se retrouve dans la salle. */
-async function revanche(id: string, pseudo: string, ensemble: boolean): Promise<void> {
+/** L'ami est encore là : on se retrouve dans la salle. */
+async function revanche(id: string, pseudo: string): Promise<void> {
+  const ensemble = scene.direct;
   // La fin d'abord bien vue : sinon elle se remontrerait.
-  const ici = demande;
-  const vu = await compte.duel(id, 'vu');
-  if (ici !== demande) return;
-  if (vu && ensemble) voirSalle({ id, pseudo });
-  else if (vu) await ouvrirDuel({ id, etat: 'libre' });
-  else voirDuels(DUELS.panne);
+  if (!(await finVue(id))) return;
+  if (ensemble) voirSalle({ id, pseudo });
+  else await ouvrirDuel({ id, etat: 'libre' });
+}
+/** En direct, l'ami joue en ce moment : derrière la fenêtre, le duel continue. */
+function figer(): void {
+  scene.gele = debout.matches || !scene.direct;
 }
 function pauseDuel(pseudo: string): void {
   ouvrir(
@@ -819,6 +870,7 @@ function pauseDuel(pseudo: string): void {
     ],
   );
   fenetre.querySelector('h2')!.textContent = DUELS.contre(pseudo);
+  figer();
 }
 
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
@@ -917,8 +969,11 @@ document.addEventListener('click', (e) => {
   else if (fait === 'carte') voirCarte();
   else if (fait === 'base') voirBase();
   else if (fait === 'classement') voirClassement();
-  else if (fait === 'duels') voirDuels();
-  else if (!niveau) menu();
+  else if (fait === 'duels') {
+    // Venu puis reparti : on ne me redemande pas tout de suite.
+    if (salle?.rejoint) refus = salle.id;
+    voirDuels();
+  } else if (!niveau) menu();
   else if (scene.partie?.phase !== 'fini') pause(niveau);
 });
 /** Au doigt, un toucher cache les barres du navigateur, comme dans Popcorn Metal. */
@@ -945,7 +1000,9 @@ debout.addEventListener('change', () => {
   if (fenetre.open) {
     fenetre.close();
     poser();
+    if (duel) figer();
   } else if (debout.matches) arreter();
+  if (enLigne && !debout.matches) pouls.relancer();
 });
 /** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
 document.addEventListener('fullscreenchange', () => {
