@@ -9,6 +9,7 @@ import type {
   Avatar,
   Humeur,
   InscrireAppareil,
+  JeuGarde,
   Lettre,
   PartieFinie,
   Statistiques,
@@ -320,68 +321,23 @@ export interface Depot {
   /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
   niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
 
-  /* ---------- Popcorn Guard (migration 20261225200000_guard.sql) ---------- */
+  /* ---------- Les jeux à niveaux (SAUVEGARDES de @foliii/protocol) : une table par jeu ---------- */
 
   /** Révision 0 : jamais joué. */
-  lireGuard(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  lireJeu(jeu: JeuGarde, joueurId: string): Promise<{ progression: unknown; revision: number }>;
   /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerGuard(
+  enregistrerJeu(
+    jeu: JeuGarde,
     joueurId: string,
-    progression: unknown,
-    points: number,
+    ligne: { progression: unknown; gagnes: number; points: number },
     revisionAttendue: number,
     lundi: string,
   ): Promise<boolean>;
   /** Qui n'a jamais joué est absent. */
-  rangsGuardDe(ids: readonly string[]): Promise<Map<string, RangGuardLigne>>;
+  rangsJeuDe(jeu: JeuGarde, ids: readonly string[]): Promise<Map<string, RangJeuLigne>>;
 
-  /* ---------- Popcorn Tricycle (migration 20261226090000_tricycle.sql) ---------- */
+  /* ---------- Duels de Popcorn Cannon (migration 20261226220000_cannon_duels.sql) ---------- */
 
-  /** Révision 0 : jamais joué. */
-  lireTricycle(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerTricycle(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsTricycleDe(ids: readonly string[]): Promise<Map<string, RangTricycleLigne>>;
-
-  /* ---------- Popcorn Steam (migration 20261226130000_steam.sql) ---------- */
-
-  /** Révision 0 : jamais joué. */
-  lireSteam(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerSteam(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsSteamDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
-
-  /* ---------- Popcorn Cannon (migration 20261226200000_cannon.sql) ---------- */
-
-  /** Révision 0 : jamais joué. */
-  lireCannon(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerCannon(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsCannonDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
   /** Tous les duels du joueur (sans leurs tirs : `donnees` y est nul). */
   listerDuelsCannon(joueurId: string): Promise<DuelCannonLigne[]>;
   /** Le duel de ces deux joueurs, dans n'importe quel ordre. */
@@ -444,19 +400,9 @@ export type RangMachineLigne = {
   lundi: string | null;
 };
 
-export type RangTricycleLigne = Omit<RangGuardLigne, 'niveau'> & {
+export type RangJeuLigne = {
   /** Niveaux gagnés. */
   gagnes: number;
-};
-
-export type RangSteamLigne = Omit<RangGuardLigne, 'niveau'> & {
-  /** Niveaux gagnés. */
-  gagnes: number;
-};
-
-export type RangGuardLigne = {
-  /** Le prochain niveau à gagner. */
-  niveau: number;
   points: number;
   /** Points gagnés depuis `lundi` (AAAA-MM-JJ), qui peut être celui d'une vieille semaine. */
   semaine: number;

@@ -47,6 +47,9 @@ const SAUVEGARDES = [
   'cannon_joueurs',
 ] as const;
 
+/** Sa table, la première du genre, n'a pas la colonne `gagnes` : on lit la progression. */
+const SANS_GAGNES = 'guard';
+
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
 const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
 
@@ -403,164 +406,53 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       );
     },
 
-    async lireGuard(joueurId) {
+    async lireJeu(jeu, joueurId) {
       const { data, error } = await db
-        .from('guard_joueurs')
+        .from(`${jeu}_joueurs`)
         .select('progression, revision')
         .eq('joueur_id', joueurId)
         .maybeSingle();
-      if (error) echec('lire guard', error);
+      if (error) echec(`lire ${jeu}`, error);
       return {
         progression: (data?.progression ?? null) as unknown,
         revision: Number(data?.revision ?? 0),
       };
     },
 
-    async enregistrerGuard(joueurId, progression, points, revisionAttendue, lundi) {
-      const { data, error } = await db.rpc('enregistrer_progression_guard', {
+    async enregistrerJeu(jeu, joueurId, { progression, gagnes, points }, revisionAttendue, lundi) {
+      const { data, error } = await db.rpc(`enregistrer_progression_${jeu}`, {
         p_joueur: joueurId,
         p_progression: progression,
+        ...(jeu === SANS_GAGNES ? {} : { p_gagnes: gagnes }),
         p_points: points,
         p_revision_attendue: revisionAttendue,
         p_lundi: lundi,
       });
-      if (error) echec('enregistrer guard', error);
+      if (error) echec(`enregistrer ${jeu}`, error);
       return data === true;
     },
 
-    async rangsGuardDe(ids) {
+    async rangsJeuDe(jeu, ids) {
       const { data, error } = await db
-        .from('guard_joueurs')
-        .select('joueur_id, niveau:progression->niveau, points, points_semaine, lundi')
+        .from(`${jeu}_joueurs`)
+        .select(
+          jeu === SANS_GAGNES
+            ? 'joueur_id, niveau:progression->niveau, points, points_semaine, lundi'
+            : 'joueur_id, gagnes, points, points_semaine, lundi',
+        )
         .in('joueur_id', ids);
-      if (error) echec('rangs guard', error);
+      if (error) echec(`rangs ${jeu}`, error);
       return new Map(
-        (data ?? []).map((l) => [
+        ((data ?? []) as Record<string, unknown>[]).map((l) => [
           l.joueur_id as string,
           {
-            niveau: Number(l.niveau),
+            gagnes: 'gagnes' in l ? Number(l.gagnes) : Math.max(0, Number(l.niveau) - 1),
             points: Number(l.points),
             semaine: Number(l.points_semaine),
             lundi: l.lundi as string | null,
           },
         ]),
       );
-    },
-
-    async lireTricycle(joueurId) {
-      const { data, error } = await db
-        .from('tricycle_joueurs')
-        .select('progression, revision')
-        .eq('joueur_id', joueurId)
-        .maybeSingle();
-      if (error) echec('lire tricycle', error);
-      return {
-        progression: (data?.progression ?? null) as unknown,
-        revision: Number(data?.revision ?? 0),
-      };
-    },
-
-    async enregistrerTricycle(joueurId, progression, gagnes, points, revisionAttendue, lundi) {
-      const { data, error } = await db.rpc('enregistrer_progression_tricycle', {
-        p_joueur: joueurId,
-        p_progression: progression,
-        p_gagnes: gagnes,
-        p_points: points,
-        p_revision_attendue: revisionAttendue,
-        p_lundi: lundi,
-      });
-      if (error) echec('enregistrer tricycle', error);
-      return data === true;
-    },
-
-    async rangsTricycleDe(ids) {
-      const { data, error } = await db
-        .from('tricycle_joueurs')
-        .select('joueur_id, gagnes, points, points_semaine, lundi')
-        .in('joueur_id', ids);
-      if (error) echec('rangs tricycle', error);
-      return new Map(
-        (data ?? []).map((l) => [
-          l.joueur_id as string,
-          {
-            gagnes: Number(l.gagnes),
-            points: Number(l.points),
-            semaine: Number(l.points_semaine),
-            lundi: l.lundi as string | null,
-          },
-        ]),
-      );
-    },
-
-    async lireSteam(joueurId) {
-      const { data, error } = await db
-        .from('steam_joueurs')
-        .select('progression, revision')
-        .eq('joueur_id', joueurId)
-        .maybeSingle();
-      if (error) echec('lire steam', error);
-      return {
-        progression: (data?.progression ?? null) as unknown,
-        revision: Number(data?.revision ?? 0),
-      };
-    },
-
-    async enregistrerSteam(joueurId, progression, gagnes, points, revisionAttendue, lundi) {
-      const { data, error } = await db.rpc('enregistrer_progression_steam', {
-        p_joueur: joueurId,
-        p_progression: progression,
-        p_gagnes: gagnes,
-        p_points: points,
-        p_revision_attendue: revisionAttendue,
-        p_lundi: lundi,
-      });
-      if (error) echec('enregistrer steam', error);
-      return data === true;
-    },
-
-    async rangsSteamDe(ids) {
-      const { data, error } = await db
-        .from('steam_joueurs')
-        .select('joueur_id, gagnes, points, points_semaine, lundi')
-        .in('joueur_id', ids);
-      if (error) echec('rangs steam', error);
-      return new Map(
-        (data ?? []).map((l) => [
-          l.joueur_id as string,
-          {
-            gagnes: Number(l.gagnes),
-            points: Number(l.points),
-            semaine: Number(l.points_semaine),
-            lundi: l.lundi as string | null,
-          },
-        ]),
-      );
-    },
-
-    async lireCannon(joueurId) {
-      const { data, error } = await db
-        .from('cannon_joueurs')
-        .select('progression, revision')
-        .eq('joueur_id', joueurId)
-        .maybeSingle();
-      if (error) echec('lire cannon', error);
-      return {
-        progression: (data?.progression ?? null) as unknown,
-        revision: Number(data?.revision ?? 0),
-      };
-    },
-
-    async enregistrerCannon(joueurId, progression, gagnes, points, revisionAttendue, lundi) {
-      const { data, error } = await db.rpc('enregistrer_progression_cannon', {
-        p_joueur: joueurId,
-        p_progression: progression,
-        p_gagnes: gagnes,
-        p_points: points,
-        p_revision_attendue: revisionAttendue,
-        p_lundi: lundi,
-      });
-      if (error) echec('enregistrer cannon', error);
-      return data === true;
     },
 
     async listerDuelsCannon(joueurId) {
@@ -656,25 +548,6 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
             avec: l.avec as string | null,
             refus: l.refus as string | null,
             visee: l.visee as unknown,
-          },
-        ]),
-      );
-    },
-
-    async rangsCannonDe(ids) {
-      const { data, error } = await db
-        .from('cannon_joueurs')
-        .select('joueur_id, gagnes, points, points_semaine, lundi')
-        .in('joueur_id', ids);
-      if (error) echec('rangs cannon', error);
-      return new Map(
-        (data ?? []).map((l) => [
-          l.joueur_id as string,
-          {
-            gagnes: Number(l.gagnes),
-            points: Number(l.points),
-            semaine: Number(l.points_semaine),
-            lundi: l.lundi as string | null,
           },
         ]),
       );

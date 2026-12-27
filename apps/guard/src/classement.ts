@@ -1,10 +1,10 @@
 import { classer, imageAvatar } from '@foliii/navigateur';
-import type { LigneClassementGuard } from '@foliii/protocol';
+import type { LigneClassementJeu } from '@foliii/protocol';
 import { adresse } from './images';
 import { RANGS } from './textes';
 
 export type Onglet = 'semaine' | 'toujours';
-type Lignes = readonly LigneClassementGuard[];
+type Lignes = readonly LigneClassementJeu[];
 
 /** La phrase du bas : où j'en suis, ou ce qui manque. */
 export function astuce(lignes: Lignes, onglet: Onglet): string {

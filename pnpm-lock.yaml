@@ -315,6 +315,9 @@ importers:
 
   packages/navigateur:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../content
       '@foliii/langues':
         specifier: workspace:*
         version: link:../langues

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import {
-  ClassementTricycleSchema,
+  ClassementJeuSchema,
   CreerCompteReponseSchema,
-  EtatTricycleSchema,
-  type ProgressionTricycle,
+  lireEtatJeu,
+  SAUVEGARDES,
+  type ProgressionEtoiles,
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 
@@ -12,7 +13,7 @@ import { appeler, mondeDeTest } from './faux.ts';
 const AVATAR = expect.stringMatching(/^feutrine-/);
 
 const JOUR = 24 * 60 * 60 * 1000;
-const progression = (...etoiles: number[]): ProgressionTricycle => ({
+const progression = (...etoiles: number[]): ProgressionEtoiles => ({
   version: 1,
   etoiles,
 });
@@ -30,14 +31,16 @@ async function deuxJoueurs() {
   const zoe = await creer('Zoe', 'AAAA-BBBB-CCCC');
   const tom = await creer('Tom', 'DDDD-EEEE-FFFF');
   const lire = async (jeton: string) =>
-    EtatTricycleSchema.parse((await appeler(m.app, 'GET', '/api/tricycle/moi', { jeton })).corps)
-      .progression;
+    lireEtatJeu(
+      SAUVEGARDES.tricycle,
+      (await appeler(m.app, 'GET', '/api/tricycle/moi', { jeton })).corps,
+    )!.progression;
   const ranger = async (jeton: string, p: unknown) => {
     const corps = { progression: p };
     return appeler(m.app, 'PUT', '/api/tricycle/progression', { jeton, corps });
   };
   const classement = async (jeton: string) =>
-    ClassementTricycleSchema.parse(
+    ClassementJeuSchema.parse(
       (await appeler(m.app, 'GET', '/api/tricycle/classement', { jeton })).corps,
     ).lignes;
   return { ...m, zoe, tom, lire, ranger, classement };
@@ -65,7 +68,7 @@ describe('/api/tricycle', () => {
   it('deux appareils en même temps : rien ne se perd', async () => {
     const m = await deuxJoueurs();
     const { jeton } = m.zoe;
-    m.depot.avantEcritureTricycle = () => m.ranger(jeton, progression(3));
+    m.depot.avantEcritureJeu = () => m.ranger(jeton, progression(3));
     await m.ranger(jeton, progression(1, 2));
     expect(await m.lire(jeton)).toEqual(progression(3, 2));
   });
@@ -75,7 +78,13 @@ describe('/api/tricycle', () => {
     const { jeton, id } = m.zoe;
     expect((await m.ranger(jeton, { version: 2, etoiles: [1] })).statut).toBe(400);
     expect((await m.ranger(jeton, progression(4))).statut).toBe(400);
-    await m.depot.enregistrerTricycle(id, { bizarre: true }, 0, 0, 0, '2026-12-07');
+    await m.depot.enregistrerJeu(
+      'tricycle',
+      id,
+      { progression: { bizarre: true }, gagnes: 0, points: 0 },
+      0,
+      '2026-12-07',
+    );
     expect(await m.lire(jeton)).toBeNull();
     await m.ranger(jeton, progression(2));
     expect(await m.lire(jeton)).toEqual(progression(2));

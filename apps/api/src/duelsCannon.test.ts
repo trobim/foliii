@@ -99,7 +99,7 @@ describe('/api/cannon/duels', () => {
 
   it('chacun son tour, avec les deux de sa base', async () => {
     const m = await troisJoueurs();
-    m.depot.cannonJoueurs.set(m.tom.id, {
+    m.depot.jeux.set(`cannon|${m.tom.id}`, {
       ...{ revision: 1, gagnes: 0, points: 0, semaine: 0, lundi: null },
       progression: {
         ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },

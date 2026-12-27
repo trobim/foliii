@@ -9,7 +9,7 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
-import { pointsGuard } from '@foliii/protocol';
+import { totalEtoiles } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
@@ -32,7 +32,7 @@ import {
   type Niveau,
   type Partie,
 } from './regles';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import { Sons } from './sons';
 import {
   EPREUVES,
@@ -344,7 +344,7 @@ function direLesNouveautes(): void {
 }
 function peindreCarte(): void {
   const { progression } = compte;
-  $('#total').innerHTML = `${image('grain')}<b>${pointsGuard(progression)}</b>`;
+  $('#total').innerHTML = `${image('grain')}<b>${totalEtoiles(progression)}</b>`;
   dessinerCarte($('#chemin'), progression, lancer);
 }
 // Un autre appareil est allé plus loin.

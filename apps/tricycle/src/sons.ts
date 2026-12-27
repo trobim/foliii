@@ -1,5 +1,5 @@
 import { Volume } from '@foliii/navigateur';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 
 /**
  * Les petits bruits sont fabriqués par le navigateur ; la musique et trois bruits de cochon

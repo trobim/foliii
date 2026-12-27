@@ -123,7 +123,7 @@ async function chateauDe(
   { depot }: Deps,
   id: string,
 ): Promise<{ equipe: Heros[]; style: StyleCannon }> {
-  const { progression } = await depot.lireCannon(id);
+  const { progression } = await depot.lireJeu('cannon', id);
   const { equipe, style, styles } = ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
   // Une couleur payante doit être dans ses achats.
   const porte = (h: Habillage): number => (prixStyle({ styles }, h, style[h]) ? 0 : style[h]);

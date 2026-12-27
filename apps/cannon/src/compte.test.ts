@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Stockage } from '@foliii/navigateur/compte';
-import { fusionnerCannon, type ProgressionCannon } from '@foliii/protocol';
-import { cadeauOuvert } from './cadeau';
+import { SAUVEGARDE_CANNON, type ProgressionCannon } from '@foliii/protocol';
+import { cadeauOuvert } from '@foliii/navigateur/cadeau';
 import { Compte, depuisCompte, versCompte } from './compte';
 import { DEBUT, acheter, habiller, noter, type Progression } from './regles';
 
@@ -32,7 +32,7 @@ class FauxServeur {
       const { progression: p } = JSON.parse(init.body as string) as {
         progression: ProgressionCannon;
       };
-      this.progression = this.progression ? fusionnerCannon(this.progression, p) : p;
+      this.progression = this.progression ? SAUVEGARDE_CANNON.fusionner(this.progression, p) : p;
     }
     const json = Response.json({ progression: this.progression });
     this.pendant();
@@ -58,7 +58,7 @@ describe('la sauvegarde', () => {
     for (const q of ['bouclier', 'cave', 'canons', 'grappe', 'mimou'] as const) p = acheter(p, q);
     p = habiller(habiller(p, 'toit', 4), 'drapeau', 2);
     expect(depuisCompte(versCompte(p))).toEqual(p);
-    const deux = depuisCompte(fusionnerCannon(versCompte(p), versCompte(avancee())));
+    const deux = depuisCompte(SAUVEGARDE_CANNON.fusionner(versCompte(p), versCompte(avancee())));
     expect(deux.ameliorations).toEqual(p.ameliorations);
     expect(deux.styles).toEqual(['toit-4']);
   });
@@ -82,13 +82,20 @@ describe('la sauvegarde', () => {
     expect(new Compte(s, jamais).progression).toEqual(avancee());
     expect(new Compte(s, jamais).progression).toEqual(avancee());
   });
+  it('une partie de la première version rejoint le compte, une seule fois', () => {
+    const s = appareil();
+    s.setItem('popcorn-cannon.progression', JSON.stringify(avancee()));
+    expect(new Compte(s, jamais).progression).toEqual(avancee());
+    s.setItem(`popcorn-cannon.sauvegarde.${JOUEUR}`, '');
+    expect(new Compte(s, jamais).progression).toEqual(DEBUT);
+  });
   it('une sauvegarde abîmée ne bloque pas le jeu', () => {
     const s = memoire({ 'popcorn-cannon.sauvegarde.appareil': '{oups' });
     expect(new Compte(s, jamais).progression).toEqual(DEBUT);
   });
   it('deux appareils : le meilleur de chacun, jamais de pièces en dette', () => {
     const [plus] = noter(DEBUT, 1, 1);
-    const m = depuisCompte(fusionnerCannon(versCompte(avancee()), versCompte(plus)));
+    const m = depuisCompte(SAUVEGARDE_CANNON.fusionner(versCompte(avancee()), versCompte(plus)));
     expect(m.niveau).toBe(4);
     expect(m.etoiles[1]).toBe(3);
     expect(m.pieces).toBeGreaterThanOrEqual(0);
