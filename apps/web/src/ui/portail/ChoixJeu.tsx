@@ -14,7 +14,7 @@ import {
 } from '@foliii/content';
 import { deuxPoints } from '@foliii/langues';
 import { Admin, type ApiAdmin } from '../Admin';
-import { BulleAvis, DeuxAmis, Trophee } from '../DessinsCourrier';
+import { BulleAvis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
@@ -180,7 +180,7 @@ interface Props {
 
 /**
  * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
- * et des icônes : le cadeau s'il attend, les messages, les champions, les amis, le menu. Les jeux défilent
+ * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnecter }: Props) {
@@ -201,11 +201,10 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     flushSync(() => setMessages(false));
     bulle.current?.focus();
   };
-  /** Les amis : un seul endroit pour tous les jeux (choix de Fabio, 27 décembre 2026). */
+  /** Les amis : un seul endroit pour tous les jeux, dans le menu (Fabio, 27 décembre 2026). */
   const [amis, setAmis] = useState(false);
   const { liste: listeAmis, relire: relireAmis } = useListeAmis(api, joueur?.id ?? null);
   const demandes = listeAmis?.demandesRecues.length ?? 0;
-  const boutonAmis = useRef<HTMLButtonElement>(null);
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState(false);
   const estAdmin = joueur?.admin === true;
@@ -217,6 +216,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     !admin,
   );
   const avisNeufs = estAdmin ? lus : 0;
+  const nomDemandes = remplir(TEXTES_AMIS_PORTAIL.demandes, { n: demandes });
+  /** Le chiffre sur la roue : ce qui attend dans le menu. */
+  const enAttente = demandes + avisNeufs;
   const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
   const notifications = useNotifications(api, stockage, joueur?.id ?? null);
   const [aEquiper] = useState(appareilAEquiper);
@@ -232,6 +234,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
   const revenirAuMenu = () => {
     setReglesNotifications(false);
     setProfil(false);
+    setAmis(false);
     setCompteOuvert(true);
   };
   /** Ouvert depuis l'icône de l'écran d'accueil, et rien d'autre à l'écran : on propose, une fois. */
@@ -347,31 +350,12 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                 <Trophee classe="portail-trophee" />
               </button>
               <button
-                ref={boutonAmis}
-                type="button"
-                className="bouton rond portail-messages"
-                aria-label={
-                  demandes > 0
-                    ? remplir(TEXTES_AMIS_PORTAIL.demandes, { n: demandes })
-                    : TEXTES_AMIS_PORTAIL.titre
-                }
-                aria-haspopup="dialog"
-                disabled={depart}
-                onClick={() => setAmis(true)}
-              >
-                <DeuxAmis classe="portail-trophee" />
-                {demandes > 0 && (
-                  <span className="portail-pastille" aria-hidden="true">
-                    {demandes}
-                  </span>
-                )}
-              </button>
-              <button
                 ref={compte}
                 type="button"
                 className="bouton rond portail-messages"
                 aria-label={[
                   remplir(T.compte, { pseudo: joueur.pseudo }),
+                  ...(demandes > 0 ? [nomDemandes] : []),
                   ...(avisNeufs > 0 ? [nomAvis] : []),
                 ].join(', ')}
                 aria-haspopup="dialog"
@@ -379,9 +363,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                 onClick={() => setCompteOuvert(true)}
               >
                 <IconeReglages classe="portail-roue" />
-                {avisNeufs > 0 && (
+                {enAttente > 0 && (
                   <span className="portail-pastille" aria-hidden="true">
-                    {avisNeufs}
+                    {enAttente}
                   </span>
                 )}
               </button>
@@ -442,6 +426,23 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
             }}
           />
           <ChoixLangue inactif={depart} />
+          <button
+            type="button"
+            className="bouton reglage-jeux"
+            disabled={depart}
+            onClick={() => {
+              setCompteOuvert(false);
+              setAmis(true);
+            }}
+          >
+            <IconeCommune nom="joueurs" classe="reglage-icone" />
+            {TEXTES_AMIS_PORTAIL.titre}
+            {demandes > 0 && (
+              <span className="admin-nouveau" role="img" aria-label={nomDemandes}>
+                {demandes}
+              </span>
+            )}
+          </button>
           {(notifications.possible || installerDAbord) && (
             <button
               type="button"
@@ -536,9 +537,10 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           joueur={joueur}
           liste={listeAmis}
           relire={relireAmis}
+          onRetour={revenirAuMenu}
           onFermer={() => {
             flushSync(() => setAmis(false));
-            boutonAmis.current?.focus();
+            compte.current?.focus();
           }}
         />
       )}
