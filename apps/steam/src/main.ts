@@ -30,6 +30,8 @@ import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import { BONUS, IMAGES_NEUF, LECONS, MACHINES, MOTS, NEUF } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresEtoiles } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais, sans rien sauvegarder : ?niveau=7 ouvre ce niveau, ?robot le joue tout seul,
@@ -164,6 +166,18 @@ function voirCarte(): void {
   peindreCarte();
   version.arrivee();
   direLesNouveautes();
+  feter();
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (niveauEssai || carteEssai) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'steam',
+    mesuresEtoiles(compte.progression),
+    parDessus,
+  );
 }
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
@@ -204,6 +218,7 @@ compte.change = () => {
   if ($('#carte').hidden) return;
   peindreCarte();
   direLesNouveautes();
+  feter();
 };
 
 const classement = new Classement($('#classement'));
@@ -326,6 +341,7 @@ function fini(p: Partie): void {
     [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
     voirCarte,
   );
+  feter(true);
 }
 
 function pause(): void {

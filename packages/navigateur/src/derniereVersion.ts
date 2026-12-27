@@ -52,9 +52,11 @@ export function garderAJour({ calme, avant, libre = calme }: Options): {
 } {
   let derniere = -Infinity;
   let enCours = false;
+  // Un autocollant ne se fête qu'une fois : on ne recharge pas sous sa fenêtre.
+  const tranquille = (): boolean => calme() && !document.getElementById('nouvel-autocollant');
 
   const verifier = async (): Promise<void> => {
-    if (enCours || !calme()) return;
+    if (enCours || !tranquille()) return;
     enCours = true;
     derniere = Date.now();
     try {
@@ -78,7 +80,7 @@ export function garderAJour({ calme, avant, libre = calme }: Options): {
         new Promise<false>((fini) => setTimeout(() => fini(false), ENVOI_MS)),
       ]);
       // Le joueur a aussi pu lancer un niveau pendant l'attente : ce sera pour la prochaine fois.
-      if (!parti || !calme()) return;
+      if (!parti || !tranquille()) return;
       sessionStorage.setItem(CLE, `${Date.now()}|${version}`);
       location.reload();
     } catch {

@@ -42,6 +42,7 @@ import steamCarre from '../images/jeu-steam-carre.webp';
 import steamLarge from '../images/jeu-steam-large.webp';
 import tricycleCarre from '../images/jeu-tricycle-carre.webp';
 import tricycleLarge from '../images/jeu-tricycle-large.webp';
+import { Album, AlbumPose } from './Album';
 import { Amis } from './Amis';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
@@ -58,6 +59,7 @@ import { ProposerNotifications, ReglerNotifications } from './Notifications';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useListeAmis, type ApiAmisPortail } from './useListeAmis';
+import { useAlbum } from './useAlbum';
 import { useAccueil } from './useAccueil';
 import { useDefis } from './useDefis';
 import { useAdminNeufs } from './useAdminNeufs';
@@ -174,6 +176,7 @@ interface Props {
     | 'cadeauJour'
     | 'ouvrirCadeauJour'
     | 'champions'
+    | 'autocollants'
     | 'choisirAvatar'
     | 'changerPseudo'
     | 'accueil'
@@ -233,6 +236,9 @@ export function ChoixJeu({
   const [amis, setAmis] = useState(false);
   const { liste: listeAmis, relire: relireAmis } = useListeAmis(api, joueur?.id ?? null);
   const demandes = listeAmis?.demandesRecues.length ?? 0;
+  /** L'album d'autocollants, commun à tous les jeux. */
+  const [albumOuvert, setAlbumOuvert] = useState(false);
+  const album = useAlbum(api, stockage, joueur?.id ?? null);
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState<false | 'accueil' | 'plantages'>(false);
   /** Une alerte touchée rouvre l'espace admin, déjà ouvert ou pas, avec une liste fraîche. */
@@ -290,6 +296,7 @@ export function ChoixJeu({
       compteOuvert ||
       messages ||
       amis ||
+      albumOuvert ||
       admin ||
       enPause ||
       depart ||
@@ -313,6 +320,7 @@ export function ChoixJeu({
     setReglesNotifications(false);
     setProfil(false);
     setParents(false);
+    setAlbumOuvert(false);
     // L'alerte d'avant, touchée par un autre joueur de la tablette : rien à ouvrir.
     setAdmin(estAdmin && ancre === versPlantages && 'plantages');
     setAlertes((n) => n + 1);
@@ -354,6 +362,7 @@ export function ChoixJeu({
           compteOuvert ||
           messages ||
           amis ||
+          albumOuvert ||
           admin !== false ||
           enPause ||
           reglesNotifications ||
@@ -442,7 +451,11 @@ export function ChoixJeu({
                 />
               ))}
             </div>
-            <Prairie />
+            <Prairie>
+              {joueur !== null && (
+                <AlbumPose neufs={album.neufs.size} onOuvrir={() => setAlbumOuvert(true)} />
+              )}
+            </Prairie>
           </div>
         </div>
       </main>
@@ -625,6 +638,7 @@ export function ChoixJeu({
           }}
         />
       )}
+      {albumOuvert && <Album album={album} onFermer={() => setAlbumOuvert(false)} />}
       {course && joueur !== null && (
         <Champions
           api={api}
