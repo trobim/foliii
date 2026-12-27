@@ -13,6 +13,9 @@ import {
   type EnvoyerCadeau,
   type InscrireAppareil,
   type Lettre,
+  type Limites,
+  type NoterTemps,
+  type PageParents,
   type PartieFinie,
   type Session,
   type Statistiques,
@@ -22,6 +25,7 @@ import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
 import type { ClesVapid, ResultatEnvoi } from './pousse.ts';
+import { sommerTemps } from './depot.ts';
 import type {
   AmitieLigne,
   AnnonceLigne,
@@ -31,6 +35,7 @@ import type {
   ClassementLigne,
   Depot,
   MessageLigne,
+  ParentsLigne,
   PresentCannonLigne,
   RecordsVus,
   RangMachineLigne,
@@ -731,6 +736,72 @@ export class FauxDepot implements Depot {
       this.parties.push({ ...p, joueurId });
     }
   }
+  /* Temps et parents : imite les fonctions SQL de 20261227220000_parents.sql. */
+  temps: (PageParents['temps'][number] & { joueurId: string; appareil: string })[] = [];
+  parents = new Map<string, ParentsLigne>();
+  async noterTemps(joueurId: string, { appareil, jour, lignes }: NoterTemps, oublier: string) {
+    this.temps = this.temps.filter((l) => l.jour >= oublier);
+    for (const l of lignes) {
+      const deja = this.temps.find(
+        (x) =>
+          x.joueurId === joueurId &&
+          x.appareil === appareil &&
+          x.jour === l.jour &&
+          x.jeu === l.jeu,
+      );
+      if (deja) deja.secondes = Math.max(deja.secondes, l.secondes);
+      else this.temps.push({ ...l, joueurId, appareil });
+    }
+    return this.temps
+      .filter((l) => l.joueurId === joueurId && l.jour === jour && l.appareil !== appareil)
+      .reduce((n, l) => n + l.secondes, 0);
+  }
+  async lireTemps(joueurId: string, depuis: string) {
+    return sommerTemps(this.temps.filter((l) => l.joueurId === joueurId && l.jour >= depuis));
+  }
+  async parentsDe(joueurId: string) {
+    return this.parents.get(joueurId) ?? null;
+  }
+  async parentsParJeton(jeton: string) {
+    return [...this.parents.values()].find((p) => p.jeton === jeton) ?? null;
+  }
+  async creerParents(joueurId: string, jeton: string) {
+    const deja = this.parents.get(joueurId);
+    if (deja) return deja.jeton;
+    this.parents.set(joueurId, {
+      joueurId,
+      jeton,
+      limites: { semaine: null, weekend: null, calme: null },
+      plus: null,
+      demandeLe: null,
+    });
+    return jeton;
+  }
+  async couperParents(joueurId: string) {
+    this.parents.delete(joueurId);
+  }
+  async reglerLimites(jeton: string, limites: Limites) {
+    const p = await this.parentsParJeton(jeton);
+    if (p) p.limites = limites;
+    return !!p;
+  }
+  async donnerPlus(jeton: string, jour: string, minutes: number) {
+    const p = await this.parentsParJeton(jeton);
+    if (!p) return false;
+    p.plus = {
+      jour,
+      minutes: (p.plus?.jour === jour ? p.plus.minutes : 0) + minutes,
+      jusqua: Math.max(this.horloge(), p.plus?.jusqua ?? 0) + minutes * 60_000,
+    };
+    p.demandeLe = null;
+    return true;
+  }
+  async demanderPlus(joueurId: string, quand: Date) {
+    const p = this.parents.get(joueurId);
+    if (p) p.demandeLe = quand.getTime();
+    return !!p;
+  }
+
   /** Les venues ne viennent ici que des parties notées (la vraie base lit aussi les sauvegardes). */
   async statistiques(depuis: string, oublierAvant: string): Promise<Statistiques> {
     this.parties = this.parties.filter((p) => p.jour >= oublierAvant);
@@ -1324,6 +1395,7 @@ export function mondeDeTest() {
   auth.cascade = (id) => {
     depot.joueurs.delete(id);
     depot.fermes.delete(id);
+    depot.parents.delete(id);
   };
   /** Les notifications parties, dans l'ordre ; `reponse` est ce que le service répond. */
   const poussees: { endpoint: string; titre: string; texte: string; adresse: string }[] = [];

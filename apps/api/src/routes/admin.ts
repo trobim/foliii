@@ -20,6 +20,7 @@ import {
   type InvitationCreee,
   type ListeAvis,
   type ListeInvitations,
+  type LienParents,
   type ListeJoueurs,
   type Ok,
   type Sauvegardes,
@@ -28,7 +29,7 @@ import {
 import { niveauDe } from '@foliii/game-core';
 import { emailTechnique } from '../auth.ts';
 import { jourDe, joursAvant } from '../classement.ts';
-import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
+import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire, nouveauJeton } from '../codes.ts';
 import { erreur, exigerAdmin, exigerJoueur, idLigne, lireJson, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
 import { lireNiveauxGagnes } from '../niveaux.ts';
@@ -292,6 +293,31 @@ admin.delete('/joueurs/:id/amis/:autre', async (c) => {
     return erreur(c, 'pasAmis', 404);
   }
   return c.json({ ok: true } satisfies Ok, 200);
+});
+
+/* ---------- Le lien de ses parents ---------- */
+
+admin.get('/joueurs/:id/parents', async (c) => {
+  const id = idDe(c.req.param('id'));
+  if (id === null) return erreur(c, 'joueurInconnu', 404);
+  const ligne = await c.get('deps').depot.parentsDe(id);
+  return c.json({ jeton: ligne?.jeton ?? null } satisfies LienParents, 200);
+});
+
+admin.put('/joueurs/:id/parents', async (c) => {
+  const { depot } = c.get('deps');
+  const id = idDe(c.req.param('id'));
+  if (id === null || !(await depot.joueurParId(id))) return erreur(c, 'joueurInconnu', 404);
+  const jeton = await depot.creerParents(id, nouveauJeton());
+  return c.json({ jeton } satisfies LienParents, 200);
+});
+
+/** Le lien ne marche plus, et les limites s'en vont avec lui : personne ne pourrait les enlever. */
+admin.delete('/joueurs/:id/parents', async (c) => {
+  const id = idDe(c.req.param('id'));
+  if (id === null) return erreur(c, 'joueurInconnu', 404);
+  await c.get('deps').depot.couperParents(id);
+  return c.json({ jeton: null } satisfies LienParents, 200);
 });
 
 /* ---------- Revenir en arrière, pause, effacer ---------- */

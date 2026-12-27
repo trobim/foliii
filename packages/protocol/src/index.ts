@@ -16,3 +16,4 @@ export * from './machine';
 export * from './guard';
 export * from './steam';
 export * from './tricycle';
+export * from './parents';

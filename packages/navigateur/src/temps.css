@@ -1,0 +1,163 @@
+/* La fin du temps de jeu, par-dessus n'importe quel jeu : ses propres règles, quoi que dise le jeu. */
+.temps-mot,
+.temps-fin {
+  --temps-fond: #fffaf0;
+  --temps-encre: #4a3b2c;
+  --temps-doux: #75614c;
+  --temps-vert: #5a9427;
+  --temps-ombre: #3f6d18;
+  --temps-rond: 28px;
+  box-sizing: border-box;
+  color: var(--temps-encre);
+  font-family: inherit;
+  text-align: center;
+  background: var(--temps-fond);
+}
+.temps-mot {
+  position: fixed;
+  inset: calc(12px + env(safe-area-inset-top)) 0 auto;
+  z-index: 1000;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0 auto;
+  padding: 12px 24px;
+  overflow: visible;
+  font-size: 1rem;
+  line-height: 1.3;
+  pointer-events: none;
+  border: 0;
+  border-radius: var(--temps-rond);
+  box-shadow: 0 6px 20px rgb(74 59 44 / 35%);
+}
+.temps-mot[hidden] {
+  display: none;
+}
+.temps-mot b {
+  font-size: 1.15em;
+  font-weight: 900;
+}
+dialog.temps-fin {
+  position: fixed;
+  inset: 0;
+  width: min(380px, calc(100vw - 24px));
+  height: max-content;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 24px 20px 20px;
+  overflow: auto;
+  scrollbar-width: none;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  border: 0;
+  border-radius: var(--temps-rond);
+  box-shadow: 0 14px 40px rgb(74 59 44 / 40%);
+}
+dialog.temps-fin[open] {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+dialog.temps-fin::backdrop {
+  background: rgb(40 30 22 / 62%);
+}
+.temps-fin h2 {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1.35em;
+  font-weight: 900;
+  line-height: 1.25;
+  text-shadow: none;
+}
+.temps-fin img {
+  width: 116px;
+  height: 116px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgb(74 59 44 / 30%);
+}
+.temps-fin p {
+  margin: 0;
+  color: inherit;
+  font-size: 1em;
+  font-weight: 700;
+}
+.temps-fin .temps-reponse {
+  color: var(--temps-doux);
+}
+.temps-fin .temps-reponse:empty {
+  display: none;
+}
+.temps-fin button {
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--temps-encre);
+  font: inherit;
+  font-weight: 800;
+  text-shadow: none;
+  cursor: pointer;
+  background: #fff3da;
+  border: 0;
+  border-radius: var(--temps-rond);
+  box-shadow: 0 3px 0 #e2cda3;
+}
+.temps-fin button.temps-ok {
+  color: #fff;
+  background: var(--temps-vert);
+  box-shadow: 0 4px 0 var(--temps-ombre);
+}
+.temps-fin button[hidden] {
+  display: none;
+}
+.temps-fin button:disabled {
+  opacity: 0.6;
+}
+.temps-fin button:focus-visible {
+  outline: 3px solid var(--temps-encre);
+  outline-offset: 3px;
+}
+/* Popcorn Metal : acier, feu et gros pixels. */
+.temps-mot[data-jeu='metal'],
+.temps-fin[data-jeu='metal'] {
+  --temps-fond: #3a3a44;
+  --temps-encre: #f3efe4;
+  --temps-doux: #ffb347;
+  --temps-vert: #b8420c;
+  --temps-ombre: #140d14;
+  --temps-rond: 0;
+  font-size: 0.72rem;
+  line-height: 1.7;
+  box-shadow:
+    0 0 0 3px #140d14,
+    inset 0 0 0 3px #6b6b78;
+}
+.temps-fin[data-jeu='metal'] button {
+  background: #55555f;
+  box-shadow: 0 4px 0 #140d14;
+}
+.temps-fin[data-jeu='metal'] button.temps-ok {
+  background: var(--temps-vert);
+}
+/* Téléphone couché : l'image laisse la place aux boutons. */
+@media (max-height: 420px) {
+  dialog.temps-fin {
+    width: min(560px, calc(100vw - 24px));
+    padding: 14px 16px;
+  }
+  dialog.temps-fin[open] {
+    gap: 8px;
+  }
+  .temps-fin img {
+    width: 64px;
+    height: 64px;
+  }
+  .temps-fin button {
+    min-height: 48px;
+  }
+}

@@ -10,7 +10,11 @@ import type {
   Humeur,
   InscrireAppareil,
   Lettre,
+  Limites,
+  NoterTemps,
+  PageParents,
   PartieFinie,
+  ReglesTemps,
   Statistiques,
 } from '@foliii/protocol';
 import type { ClesVapid } from './pousse.ts';
@@ -408,7 +412,44 @@ export interface Depot {
   noterParties(joueurId: string, parties: PartieFinie[], oublierAvant: string): Promise<void>;
   /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
   statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
+
+  /* ---------- Temps de jeu et parents (migration 20261227220000_parents.sql) ---------- */
+
+  /** Garde le plus grand total de chaque ligne ; rend les secondes de `jour` sur ses autres appareils. */
+  noterTemps(joueurId: string, temps: NoterTemps, oublierAvant: string): Promise<number>;
+  /** Tous appareils confondus, depuis ce jour compris. */
+  lireTemps(joueurId: string, depuis: string): Promise<PageParents['temps']>;
+  /** null : ses parents n'ont pas de lien. */
+  parentsDe(joueurId: string): Promise<ParentsLigne | null>;
+  parentsParJeton(jeton: string): Promise<ParentsLigne | null>;
+  /** Le lien qu'il a déjà, sinon celui-ci. */
+  creerParents(joueurId: string, jeton: string): Promise<string>;
+  /** Coupe le lien et enlève les limites. */
+  couperParents(joueurId: string): Promise<void>;
+  reglerLimites(jeton: string, limites: Limites): Promise<boolean>;
+  donnerPlus(jeton: string, jour: string, minutes: number): Promise<boolean>;
+  /** L'enfant demande plus de temps. false : pas de parents reliés. */
+  demanderPlus(joueurId: string, quand: Date): Promise<boolean>;
 }
+
+/** Un même jeu le même jour sur deux appareils : une seule ligne. */
+export function sommerTemps(lignes: PageParents['temps']): PageParents['temps'] {
+  const sommes = new Map<string, PageParents['temps'][number]>();
+  for (const { jour, jeu, secondes } of lignes) {
+    const cle = `${jour} ${jeu}`;
+    sommes.set(cle, { jour, jeu, secondes: secondes + (sommes.get(cle)?.secondes ?? 0) });
+  }
+  return [...sommes.values()];
+}
+
+export type ParentsLigne = {
+  joueurId: string;
+  jeton: string;
+  limites: Limites;
+  plus: ReglesTemps['plus'];
+  /** Instant (ms) de la demande en attente. */
+  demandeLe: number | null;
+};
 
 /** Ami → jeu → niveaux gagnés. */
 export type RecordsVus = Record<string, Record<string, number>>;

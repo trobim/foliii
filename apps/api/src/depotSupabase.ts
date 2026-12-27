@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
+import { echecsPourBloquer, PARENTS, STATISTIQUES } from '@foliii/content';
 import {
   DIFFICULTES_METAL,
   EMPLACEMENTS_METAL,
@@ -10,7 +10,9 @@ import {
   StatistiquesSchema,
   avatarParDefaut,
   type Lettre,
+  type PageParents,
 } from '@foliii/protocol';
+import { sommerTemps } from './depot.ts';
 import type {
   AmitieLigne,
   DuelCannonLigne,
@@ -22,6 +24,7 @@ import type {
   JoueurLigne,
   JoueurVuLigne,
   MessageLigne,
+  ParentsLigne,
   RecordsVus,
   ResultatDemande,
   Tentative,
@@ -69,6 +72,30 @@ function duelDe(l: Record<string, unknown>): DuelCannonLigne {
     presentA: instant(l.present_a),
     presentB: instant(l.present_b),
     revision: Number(l.revision),
+  };
+}
+
+function parentsLus(l: Record<string, unknown>): ParentsLigne {
+  const nombre = (x: unknown) => (x === null ? null : Number(x));
+  const debut = nombre(l.calme_debut);
+  const fin = nombre(l.calme_fin);
+  return {
+    joueurId: l.joueur_id as string,
+    jeton: l.jeton as string,
+    limites: {
+      semaine: nombre(l.semaine),
+      weekend: nombre(l.weekend),
+      calme: debut === null || fin === null ? null : { debut, fin },
+    },
+    plus:
+      l.plus_jour && l.plus_jusqua
+        ? {
+            jour: l.plus_jour as string,
+            minutes: Number(l.plus_minutes),
+            jusqua: Date.parse(l.plus_jusqua as string),
+          }
+        : null,
+    demandeLe: l.demande_le ? Date.parse(l.demande_le as string) : null,
   };
 }
 
@@ -731,6 +758,98 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       });
       if (error) echec('statistiques', error);
       return StatistiquesSchema.parse(data);
+    },
+
+    /* ---------- Temps de jeu et parents ---------- */
+
+    async noterTemps(joueurId, { appareil, jour, lignes }, oublierAvant) {
+      const { data, error } = await db.rpc('noter_temps', {
+        p_joueur: joueurId,
+        p_appareil: appareil,
+        p_jour: jour,
+        p_lignes: lignes,
+        p_oublier_avant: oublierAvant,
+        p_max: PARENTS.lignesMax,
+      });
+      if (error) echec('noter le temps', error);
+      return Number(data);
+    },
+
+    async lireTemps(joueurId, depuis) {
+      const { data, error } = await db
+        .from('temps_joue')
+        .select('jour, jeu, secondes')
+        .eq('joueur_id', joueurId)
+        .gte('jour', depuis);
+      if (error) echec('lire le temps', error);
+      return sommerTemps((data ?? []) as PageParents['temps']);
+    },
+
+    async parentsDe(joueurId) {
+      const { data, error } = await db
+        .from('parents')
+        .select('*')
+        .eq('joueur_id', joueurId)
+        .maybeSingle();
+      if (error) echec('parents', error);
+      return data && parentsLus(data);
+    },
+
+    async parentsParJeton(jeton) {
+      const { data, error } = await db.from('parents').select('*').eq('jeton', jeton).maybeSingle();
+      if (error) echec('parents', error);
+      return data && parentsLus(data);
+    },
+
+    async creerParents(joueurId, jeton) {
+      const { error } = await db
+        .from('parents')
+        .upsert({ joueur_id: joueurId, jeton }, { onConflict: 'joueur_id', ignoreDuplicates: true });
+      if (error) echec('créer le lien des parents', error);
+      const ligne = await this.parentsDe(joueurId);
+      if (!ligne) throw new Error('base : lien des parents');
+      return ligne.jeton;
+    },
+
+    async couperParents(joueurId) {
+      const { error } = await db.from('parents').delete().eq('joueur_id', joueurId);
+      if (error) echec('couper le lien des parents', error);
+    },
+
+    async reglerLimites(jeton, { semaine, weekend, calme }) {
+      const { data, error } = await db
+        .from('parents')
+        .update({
+          semaine,
+          weekend,
+          calme_debut: calme?.debut ?? null,
+          calme_fin: calme?.fin ?? null,
+        })
+        .eq('jeton', jeton)
+        .select('joueur_id');
+      if (error) echec('limites', error);
+      return (data ?? []).length > 0;
+    },
+
+    async donnerPlus(jeton, jour, minutes) {
+      const { data, error } = await db.rpc('donner_plus', {
+        p_jeton: jeton,
+        p_jour: jour,
+        p_minutes: minutes,
+        p_max: PARENTS.plusMaxParJour,
+      });
+      if (error) echec('minutes en plus', error);
+      return data === true;
+    },
+
+    async demanderPlus(joueurId, quand) {
+      const { data, error } = await db
+        .from('parents')
+        .update({ demande_le: quand.toISOString() })
+        .eq('joueur_id', joueurId)
+        .select('joueur_id');
+      if (error) echec('demander plus', error);
+      return (data ?? []).length > 0;
     },
 
     async noterTentative(pseudoCle, ip, depuis) {

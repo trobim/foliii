@@ -7,9 +7,11 @@
     ".": "./src/index.ts",
     "./acces": "./src/acces.ts",
     "./compte": "./src/compte.ts",
-    "./parties": "./src/parties.ts"
+    "./parties": "./src/parties.ts",
+    "./temps": "./src/tempsEcran.ts"
   },
   "dependencies": {
+    "@foliii/content": "workspace:*",
     "@foliii/langues": "workspace:*",
     "@foliii/protocol": "workspace:*"
   },

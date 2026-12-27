@@ -23,6 +23,8 @@ import { steam } from './routes/steam.ts';
 import { tricycle } from './routes/tricycle.ts';
 import { machine } from './routes/machine.ts';
 import { parties } from './routes/parties.ts';
+import { parents } from './routes/parents.ts';
+import { temps } from './routes/temps.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -102,6 +104,8 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/cannon', cannon);
   app.route('/machine', machine);
   app.route('/parties', parties);
+  app.route('/temps', temps);
+  app.route('/parents', parents);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).
