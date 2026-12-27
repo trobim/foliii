@@ -1,11 +1,15 @@
 import { AMIS } from '@foliii/content';
 import {
+  AjouterAmiReponseSchema,
   CadeauReponseSchema,
   ClassementSchema,
   FermeAmiSchema,
   ListeAmisSchema,
   NouvellesSchema,
+  NumeroAmiSchema,
   OkSchema,
+  SuggestionsSchema,
+  type AjouterAmiReponse,
   type CadeauReponse,
   type Classement,
   type ContenuCadeauMessage,
@@ -14,7 +18,9 @@ import {
   type LigneClassement,
   type ListeAmis,
   type Nouvelles,
+  type NumeroAmi,
   type Ok,
+  type Suggestions,
 } from '@foliii/protocol';
 import type { Reponse, Requete, Schema } from './api';
 
@@ -39,8 +45,13 @@ export function routesAmis(appel: Appel) {
     );
   return {
     listeAmis: (): Promise<Reponse<ListeAmis>> => get('/amis', ListeAmisSchema),
-    demanderAmi: (pseudo: string): Promise<Reponse<Ok>> =>
-      post('/amis/demandes', OkSchema, { pseudo: pseudo.trim() }),
+    /** Mon numéro à dire à un ami ; redemandé, il repart pour dix minutes. */
+    numeroAmi: (): Promise<Reponse<NumeroAmi>> => post('/amis/numero', NumeroAmiSchema),
+    /** Le numéro ou le pseudo de quelqu'un. */
+    ajouterAmi: (qui: string): Promise<Reponse<AjouterAmiReponse>> =>
+      post('/amis/ajouter', AjouterAmiReponseSchema, { qui: qui.trim() }),
+    suggestionsAmis: (): Promise<Reponse<Suggestions>> =>
+      get('/amis/suggestions', SuggestionsSchema),
     accepterAmi: (ami: string): Promise<Reponse<Ok>> =>
       post(`/amis/demandes/${id(ami)}/accepter`, OkSchema),
     refuserAmi: (ami: string): Promise<Reponse<Ok>> =>

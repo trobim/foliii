@@ -119,3 +119,20 @@ export function Trophee({ classe }: { classe?: string }) {
     </svg>
   );
 }
+
+/** Deux amis côte à côte : le bouton « Amis » de la page des jeux. */
+export function DeuxAmis({ classe }: { classe?: string }) {
+  return (
+    <svg
+      className={classe ? `illustration ${classe}` : 'illustration'}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M22 40c0-8 5-12.5 11-12.5S44 32 44 40z" fill="#f2a65a" {...T} />
+      <circle cx="33" cy="18.5" r="7" fill="#ffe0b8" {...T} />
+      <path d="M4 42c0-9 5.5-14 12.5-14S29 33 29 42z" fill="#8cc152" {...T} />
+      <circle cx="16.5" cy="17.5" r="8.5" fill="#fff1dc" {...T} />
+    </svg>
+  );
+}

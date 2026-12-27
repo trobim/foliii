@@ -18,8 +18,16 @@ export type EmojiAmiId = (typeof EMOJIS_AMIS)[number];
  * Les jours se comptent à l'heure de Zurich : le « cadeau du jour » revient à minuit là-bas.
  */
 export const AMIS = {
-  /** Nombre d'amis au plus. */
-  maxAmis: 30,
+  /** Nombre d'amis au plus : assez pour plusieurs groupes. */
+  maxAmis: 100,
+  /** Joueurs dans un groupe au plus : tout le monde y est ami avec tout le monde. */
+  groupeMax: 30,
+  /** Le numéro qu'on dit à un ami marche N minutes. */
+  numeroMinutes: 10,
+  /** Pendant qu'il est montré, on regarde toutes les N secondes si l'ami l'a tapé. */
+  numeroReleveSecondes: 5,
+  /** « Tu les connais ? » : amis d'amis proposés au plus. */
+  suggestionsMax: 5,
   /** Demandes d'ami envoyées par jour au plus. */
   demandesParJour: 10,
   /**
@@ -61,7 +69,7 @@ export const AMIS = {
    *   théorique : un enfant honnête n'est jamais freiné, même en rafale (retour d'absence,
    *   cadeaux reçus puis confiés aux villageois).
    * - Carnet : le champion remplit au plus 7 pages en une heure par les naissances (médiane 4).
-   *   Mais ouvrir d'un coup les cadeaux de 30 copains peut remplir toutes les pages obtenables
+   *   Mais ouvrir d'un coup les cadeaux de 30 copains ou plus peut remplir toutes les pages obtenables
    *   (51 nouvelles avec les hybrides : 53 obtenables moins Popcorn et Chocolat). 110 pages/h =
    *   ×2,2 cette borne.
    * - Départ (ferme jouée sans compte, parfois des jours, avant d'en créer un) : 2 000 XP, soit
@@ -119,15 +127,11 @@ export const TEXTES_AMIS = traduire({
   },
   /** Onglet Amis. */
   amis: {
-    aucun: 'Pas encore de copains. Ajoute le pseudo d’un ami !',
-    /** Champ de saisie (seule saisie libre des copains). */
-    champ: 'Pseudo de ton copain',
+    aucun: 'Pas encore de copains. Touche « Ajouter » !',
     niveau: 'Niveau {n}',
     pages: '{n} pages',
-    compteur: '{n}/30 amis',
     /** Demande envoyée, pas encore acceptée. */
     enAttente: '{pseudo} n’a pas encore répondu',
-    demandeEnvoyee: 'Demande envoyée à {pseudo} !',
     devenusAmis: '{pseudo} et toi, vous êtes amis !',
     retirerQuestion: 'Retirer {pseudo} de tes amis ?',
     retire: '{pseudo} n’est plus dans ta liste.',
@@ -213,7 +217,7 @@ export const TEXTES_AMIS = traduire({
     dejaAmis: 'Vous êtes déjà amis !',
     joueurInconnu: 'Pseudo inconnu. Vérifie chaque lettre !',
     soiMeme: 'C’est ton pseudo ! Tu es déjà ton meilleur ami.',
-    tropDAmis: 'Déjà 30 amis ! Retire-en un pour en ajouter un autre.',
+    tropDAmis: 'Déjà 100 amis ! Retire-en un pour en ajouter un autre.',
     tropDeDemandes: 'Assez de demandes pour aujourd’hui. La suite demain !',
     cadeauDejaFait: 'Un cadeau par jour : reviens demain !',
     cadeauImpossible: 'Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.',

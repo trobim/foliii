@@ -4601,6 +4601,75 @@ body,
   width: 100%;
 }
 
+/* Un groupe : son nom, combien et leurs visages à gauche, « Inviter » à droite. */
+.admin-groupe-qui {
+  display: grid;
+  flex: 1 1 0;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--rayon-1);
+}
+
+.admin-groupe-qui:focus-visible {
+  outline: 3px solid var(--couleur-vert-fonce);
+  outline-offset: 2px;
+}
+
+.admin-groupe-qui .icone {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  opacity: 0.6;
+}
+
+.admin-visages {
+  display: flex;
+  align-items: center;
+}
+
+.admin-visages .avatar-joueur {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--couleur-blanc);
+}
+
+.admin-visages > * + * {
+  margin-left: -8px;
+}
+
+.admin-visages > .admin-date {
+  margin-left: 6px;
+}
+
+.admin-groupe-inviter {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+}
+
+.admin-groupe-inviter .icone,
+.admin-autres-choix .icone {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.admin-centre {
+  text-align: center;
+}
+
 /* Une invitation : son nom et sa date à gauche, ses boutons toujours sur la même ligne. */
 [data-testid='admin-invitations'] .admin-ligne {
   flex-wrap: nowrap;
@@ -5211,13 +5280,6 @@ body,
   border-radius: var(--rayon-rond);
 }
 
-.ecran-courrier .copains-ajout {
-  padding: var(--espace-3);
-  background: var(--couleur-creme-fonce);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-}
-
 /* Les lettres : une enveloppe à cachet par chose reçue. */
 .lettres {
   display: flex;
@@ -5750,41 +5812,6 @@ body,
 .emoji-ami .illustration {
   width: 36px;
   height: 36px;
-}
-
-.copains-ajout {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-1);
-}
-
-.copains-ajout .champ-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--espace-2);
-}
-
-.copains-compteur {
-  font-size: var(--texte-petit);
-  font-weight: 700;
-  color: var(--couleur-encre-douce);
-}
-
-.copains-ajout-ligne {
-  display: flex;
-  gap: var(--espace-2);
-}
-
-.copains-ajout-ligne .champ-saisie {
-  flex: 1 1 auto;
-}
-
-.copains-ajouter {
-  flex: 0 0 auto;
-  min-height: 56px;
-  padding: 0 20px;
 }
 
 /* Offrir. */

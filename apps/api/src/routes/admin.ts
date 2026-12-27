@@ -16,9 +16,12 @@ import {
   type AnnonceAdmin,
   type CadeauEnvoye,
   type CodeTemporaire,
+  CreerGroupeSchema,
   CreerInvitationSchema,
+  ReglerGroupeSchema,
   type InvitationCreee,
   type ListeAvis,
+  type ListeGroupes,
   type ListeInvitations,
   type ListeJoueurs,
   type ListePlantages,
@@ -45,12 +48,14 @@ export const admin = new Hono<Env>();
 
 admin.use('*', exigerJoueur, exigerAdmin);
 
+const sansDoublon = (ids: string[]) => [...new Set(ids.map((id) => id.toLowerCase()))];
+
 /** Nouvelle invitation, avec un nom si l'admin en donne un. Son code reste lisible pour lui tant qu'il peut servir. */
 admin.post('/invitations', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const lu = CreerInvitationSchema.safeParse((await lireJson(c)) ?? {});
   if (!lu.success) return erreur(c, 'interne', 400);
-  const { nom, places = 1, jours = COMPTE.invitationJours, pieces, amis } = lu.data;
+  const { places = 1, jours = COMPTE.invitationJours, pieces, amis, groupe } = lu.data;
   const permis = (choix: readonly number[], n: number) => choix.includes(n);
   if (
     !permis(COMPTE.invitationPlaces, places) ||
@@ -59,6 +64,10 @@ admin.post('/invitations', async (c) => {
     amis.length > COMPTE.invitationAmisMax
   )
     return erreur(c, 'interne', 400);
+  // Le message d'une invitation de groupe porte le nom du groupe.
+  const nom =
+    groupe === null ? lu.data.nom : (await depot.listerGroupes()).find((g) => g.id === groupe)?.nom;
+  if (nom === undefined) return erreur(c, 'interne', 404);
   const code = nouveauCodeInvitation();
   const expireLe = new Date(maintenant() + jours * JOUR_MS).toISOString();
   await depot.creerInvitation({
@@ -67,7 +76,8 @@ admin.post('/invitations', async (c) => {
     nom,
     places,
     pieces,
-    amis: [...new Set(amis.map((a) => a.toLowerCase()))],
+    amis: sansDoublon(amis),
+    groupe,
     apercu: code.slice(0, 4),
     creePar: c.get('joueur').id,
     expireLe,
@@ -99,6 +109,7 @@ admin.get('/invitations', async (c) => {
         ...(i.utiliseLe ? { utiliseeLe: i.utiliseLe } : {}),
         places: i.places,
         arrives: i.arrives,
+        ...(i.groupe !== null && { groupe: i.groupe }),
         creeLe: i.creeLe,
         expireLe: i.expireLe,
       };
@@ -115,6 +126,66 @@ admin.delete('/invitations/:id', async (c) => {
   }
   const reponse: Ok = { ok: true };
   return c.json(reponse, 200);
+});
+
+/* ---------- Groupes : une famille, un club ; tout le monde y est ami ---------- */
+
+admin.get('/groupes', async (c) => {
+  const parPseudo = (x: { pseudo: string }, y: { pseudo: string }) =>
+    x.pseudo.localeCompare(y.pseudo, 'fr');
+  const reponse: ListeGroupes = {
+    groupes: (await c.get('deps').depot.listerGroupes()).map((g) => ({
+      ...g,
+      membres: g.membres.sort(parPseudo),
+    })),
+  };
+  return c.json(reponse, 200);
+});
+
+admin.post('/groupes', async (c) => {
+  const lu = CreerGroupeSchema.safeParse(await lireJson(c));
+  if (!lu.success || lu.data.membres.length > AMIS.groupeMax) return erreur(c, 'interne', 400);
+  await c.get('deps').depot.reglerGroupe(
+    {
+      id: null,
+      nom: lu.data.nom,
+      auteur: c.get('joueur').id,
+      ajouter: sansDoublon(lu.data.membres),
+      retirer: [],
+    },
+    AMIS.groupeMax,
+    AMIS.maxAmis,
+  );
+  return c.json({ ok: true } satisfies Ok, 201);
+});
+
+admin.put('/groupes/:id', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  const lu = ReglerGroupeSchema.safeParse(await lireJson(c));
+  if (!lu.success || lu.data.ajouter.length > AMIS.groupeMax) return erreur(c, 'interne', 400);
+  const { nom, ajouter, retirer } = lu.data;
+  const fait =
+    id !== null &&
+    (await c.get('deps').depot.reglerGroupe(
+      {
+        id,
+        nom,
+        auteur: c.get('joueur').id,
+        ajouter: sansDoublon(ajouter),
+        retirer: sansDoublon(retirer),
+      },
+      AMIS.groupeMax,
+      AMIS.maxAmis,
+    ));
+  return fait ? c.json({ ok: true } satisfies Ok, 200) : erreur(c, 'interne', 404);
+});
+
+/** Efface un groupe et ses liens. Ses joueurs restent amis. */
+admin.delete('/groupes/:id', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  if (id === null || !(await c.get('deps').depot.effacerGroupe(id)))
+    return erreur(c, 'interne', 404);
+  return c.json({ ok: true } satisfies Ok, 200);
 });
 
 /** Tous les comptes : dernière partie et niveaux gagnés, rien de plus (les joueurs sont des enfants). */

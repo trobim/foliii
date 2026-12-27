@@ -58,7 +58,10 @@ export const MESSAGES_NOTIFICATIONS = traduire({
     titre: '{pseudo} t’a envoyé un dessin',
     texte: 'Il t’attend dans ta boîte aux lettres.',
   },
-  demande: { titre: 'Demande d’ami de {pseudo}', texte: 'Tu peux lui répondre dans ta ferme.' },
+  demande: {
+    titre: 'Demande d’ami de {pseudo}',
+    texte: 'Tu peux lui répondre sur la page des jeux.',
+  },
   accepte: { titre: '{pseudo} a dit oui !', texte: 'Tu peux visiter sa ferme.' },
   reponse: { titre: '{pseudo} t’a répondu', texte: 'Sa réponse est dans tes messages.' },
   cadeauAdmin: { titre: 'Un cadeau de {pseudo}', texte: 'Il est dans tes messages.' },
@@ -87,6 +90,7 @@ export type MessageNotification = keyof typeof MESSAGES_NOTIFICATIONS;
 export const ANCRES_NOTIFICATIONS = {
   messages: '#messages',
   champions: '#champions',
+  amis: '#amis',
   courrier: '#courrier',
   /** Dans Popcorn Cannon. */
   duels: '#duels',

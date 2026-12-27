@@ -3687,6 +3687,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           vue={courrier}
           onVue={setCourrier}
           onFermer={fermerCourrier}
+          onAjouter={() =>
+            void apres(compte.finir(), () =>
+              location.assign(`${ADRESSE_PORTAIL}${ANCRES_NOTIFICATIONS.amis}`),
+            )
+          }
           onVisiter={(ami) => void visiter(ami)}
           onOffrir={setOffrirA}
           onOuvrir={ouvrirCadeau}

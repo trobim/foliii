@@ -664,6 +664,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       const jours = [{ id: 3, faiteLe: new Date(Date.now() - 864e5).toISOString(), niveau: 13 }];
       return r.fulfill({ json: { ferme: { niveau: 12, jours }, metal: [] } });
     }
+    if (chemin.endsWith('/groupes')) return r.fulfill({ json: { groupes: [] } });
     if (chemin.includes('/invitations')) {
       if (methode === 'DELETE') {
         invitations = invitations.filter((i) => !chemin.endsWith(`/${i.id}`));
@@ -843,7 +844,14 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   await page.screenshot({ path: 'test-results/admin-invitation-choix.png' });
   await outils.getByRole('button', { name: 'Créer' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('Pour 5 personnes');
-  expect(demandee).toEqual({ nom: 'Cousines', places: 5, jours: 7, pieces: 100, amis: [LINA] });
+  expect(demandee).toEqual({
+    nom: 'Cousines',
+    places: 5,
+    jours: 7,
+    pieces: 100,
+    amis: [LINA],
+    groupe: null,
+  });
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
   // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
   await expect(outils.getByRole('img', { name: 'Code à scanner' })).toBeVisible();
@@ -1092,7 +1100,7 @@ test('champions : panne puis « Réessayer », et joueur sans copain', async ({ 
   await expect(course.getByRole('alert')).toBeVisible();
   panne = false;
   await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
-  await expect(course).toContainText('Ajoute des copains dans Popcorn Farm');
+  await expect(course).toContainText('Ajoute des copains avec le bouton Amis');
   await expect(course.getByRole('alert')).toHaveCount(0);
   await expect(course.getByRole('listitem')).toContainText(/1TrobimToi20/);
   await page.screenshot({ path: 'test-results/champions-seul.png' });

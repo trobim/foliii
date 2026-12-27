@@ -66,7 +66,7 @@ export function astuce(
       ? t('Finis un niveau pour entrer dans le classement.')
       : t('Finis ce niveau pour entrer dans son classement.');
   if (classement.length === 1)
-    return t('Ajoute des copains dans Popcorn Farm pour les défier ici.');
+    return t('Ajoute des copains sur la page des jeux pour les défier ici.');
   const devant = rangs.filter((r) => r.score > moi.score).at(-1);
   if (devant)
     return t('Encore {n} points pour doubler {pseudo}.', {

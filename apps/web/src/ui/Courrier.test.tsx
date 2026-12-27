@@ -27,7 +27,6 @@ const AMI = { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Lulu' };
 const nonAppele = async () => ({ ok: false as const, erreur: 'reseau' as const });
 const api = {
   listeAmis: nonAppele,
-  demanderAmi: nonAppele,
   accepterAmi: nonAppele,
   refuserAmi: nonAppele,
   retirerAmi: nonAppele,
@@ -68,6 +67,7 @@ const LISTE = {
       avatar: 'peinture-reine' as const,
     },
   ],
+  groupes: [],
 };
 const QUAND = '2026-12-12T10:00:00.000Z';
 const NOUVELLES = {
@@ -102,6 +102,7 @@ const rendre = (vue: VueCourrier, extra: Partial<Parameters<typeof Courrier>[0]>
       vue={vue}
       onVue={rien}
       onFermer={rien}
+      onAjouter={rien}
       onVisiter={rien}
       onOffrir={rien}
       onOuvrir={async () => null}
@@ -128,8 +129,6 @@ describe('Courrier : les lettres (vue d’accueil)', () => {
       /class="rond-ami en-attente"[^>]*aria-label="Sacha n’a pas encore répondu"/,
     );
     expect(html).toContain(`>${TC.ecran.ajouter}</span>`);
-    // Le champ pseudo n'apparaît qu'au toucher du « + ».
-    expect(html).not.toContain(TA.amis.champ);
   });
 
   it('un point sur les amis qui ont envoyé du neuf (cadeau ou dessin pas vu)', () => {

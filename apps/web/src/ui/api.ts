@@ -16,6 +16,7 @@ import {
   ErreurSchema,
   FermeServeurSchema,
   InvitationCreeeSchema,
+  ListeGroupesSchema,
   CadeauEnvoyeSchema,
   ListeAvisSchema,
   IndicesPrisSchema,
@@ -47,7 +48,10 @@ import {
   type Entrer,
   type EntrerReponse,
   type FermeServeur,
+  type CreerGroupe,
   type CreerInvitation,
+  type ListeGroupes,
+  type ReglerGroupe,
   type InvitationCreee,
   type CadeauEnvoye,
   type EnvoyerCadeau,
@@ -265,6 +269,14 @@ export function creerApi(options: OptionsApi) {
       appel({ methode: 'DELETE', chemin: `/admin/invitations/${id}`, auth: true }, OkSchema),
     listerInvitations: (): Promise<Reponse<ListeInvitations>> =>
       appel({ methode: 'GET', chemin: '/admin/invitations', auth: true }, ListeInvitationsSchema),
+    listerGroupes: (): Promise<Reponse<ListeGroupes>> =>
+      appel({ methode: 'GET', chemin: '/admin/groupes', auth: true }, ListeGroupesSchema),
+    creerGroupe: (corps: CreerGroupe): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: '/admin/groupes', corps, auth: true }, OkSchema),
+    reglerGroupe: (id: number, corps: ReglerGroupe): Promise<Reponse<Ok>> =>
+      appel({ methode: 'PUT', chemin: `/admin/groupes/${id}`, corps, auth: true }, OkSchema),
+    effacerGroupe: (id: number): Promise<Reponse<Ok>> =>
+      appel({ methode: 'DELETE', chemin: `/admin/groupes/${id}`, auth: true }, OkSchema),
     listerJoueurs: (): Promise<Reponse<ListeJoueurs>> =>
       appel({ methode: 'GET', chemin: '/admin/joueurs', auth: true }, ListeJoueursSchema),
     statistiques: (jours: number): Promise<Reponse<Statistiques>> =>

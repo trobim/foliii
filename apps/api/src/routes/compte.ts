@@ -117,7 +117,7 @@ compte.post('/creer', async (c) => {
 
   // Le compte existe : un avatar raté se rechoisit, il ne doit pas gâcher la création.
   if (avatar) await depot.choisirAvatar(id, avatar).catch(() => undefined);
-  await accueillir(deps, reservee.id, { id, pseudo });
+  const groupe = await accueillir(deps, reservee.id, { id, pseudo });
 
   const session = await auth.seConnecter(email, codeSecret);
   if (!session) return erreur(c, 'interne', 500);
@@ -126,6 +126,7 @@ compte.post('/creer', async (c) => {
     joueur: { id, pseudo, avatar: avatar ?? avatarParDefaut(id), admin: cree.admin },
     ferme,
     revision: 1,
+    ...(groupe && { groupe }),
   };
   return c.json(reponse, 201);
 });

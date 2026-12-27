@@ -54,7 +54,7 @@ describe('astuce', () => {
     expect(astuce([ZOE, TOM], 'total')).toMatch('Personne devant toi');
     expect(astuce([ZOE, TOM], 'potager')).toBe('Encore 1 001 points pour doubler Tom.');
     expect(astuce([ZOE, TOM], 'grotte')).toMatch('Finis ce niveau');
-    expect(astuce([ZOE], 'total')).toMatch('Popcorn Farm');
+    expect(astuce([ZOE], 'total')).toMatch('page des jeux');
     expect(astuce('panne', 'total')).toMatch('connexion');
   });
 });

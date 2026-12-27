@@ -5,6 +5,7 @@ import { avatarDe, clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeJoueurs, PlantageVu } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
+import { ReglerGroupe, type Groupe } from './AdminGroupes';
 import { EffacerJoueur, RevenirEnArriere } from './AdminJoueur';
 import { AccesDesJeux, Nouvelles } from './AdminPage';
 import { nomPlantage, Plantages, UnPlantage } from './AdminPlantages';
@@ -34,6 +35,10 @@ export type ApiAdmin = Pick<
   | 'creerInvitation'
   | 'listerInvitations'
   | 'effacerInvitation'
+  | 'listerGroupes'
+  | 'creerGroupe'
+  | 'reglerGroupe'
+  | 'effacerGroupe'
   | 'listerJoueurs'
   | 'listerAvis'
   | 'repondreAvis'
@@ -502,7 +507,9 @@ type EcranAdmin =
   | 'accueil'
   | Tuile
   | 'inviter'
+  | 'groupe'
   | 'nouvelleInvitation'
+  | 'autreLien'
   | 'partager'
   | 'joueur'
   | 'offrir'
@@ -520,6 +527,8 @@ export function Admin({ api, depart = 'accueil', onFermer }: Props) {
   const [ecran, setEcran] = useState<EcranAdmin>(depart);
   const [choisi, setChoisi] = useState<JoueurVu | null>(null);
   const [invitation, setInvitation] = useState<APartager | null>(null);
+  /** Le groupe à changer ; null : un nouveau. */
+  const [groupe, setGroupe] = useState<Groupe | null>(null);
   /** Gardé quand on revient d'une fiche. */
   const [cherche, setCherche] = useState('');
   const [joueurs, setJoueurs] = useState<JoueurVu[] | null>(null);
@@ -565,7 +574,9 @@ export function Admin({ api, depart = 'accueil', onFermer }: Props) {
     accueil: A.titre,
     joueurs: A.joueurs,
     inviter: A.inviter,
+    groupe: groupe?.nom ?? TEXTES_INVITATION.groupes.nouveau,
     nouvelleInvitation: TEXTES_INVITATION.nouvelle,
+    autreLien: invitation?.nom || TEXTES_INVITATION.nouvelle,
     partager: invitation?.nom || TEXTES_INVITATION.nouvelle,
     joueur: choisi?.pseudo ?? A.joueurs,
     avis: A.avis,
@@ -585,7 +596,9 @@ export function Admin({ api, depart = 'accueil', onFermer }: Props) {
     accueil: null,
     joueurs: 'accueil',
     inviter: 'joueurs',
+    groupe: 'inviter',
     nouvelleInvitation: 'inviter',
+    autreLien: 'partager',
     partager: 'inviter',
     joueur: 'joueurs',
     offrir: 'joueur',
@@ -664,22 +677,52 @@ export function Admin({ api, depart = 'accueil', onFermer }: Props) {
                   setInvitation(i);
                   setEcran('partager');
                 }}
+                onGroupe={(g) => {
+                  setGroupe(g);
+                  setEcran('groupe');
+                }}
               />
             )}
-            {ecran === 'nouvelleInvitation' && (
+            {ecran === 'groupe' &&
+              (joueurs ? (
+                <ReglerGroupe
+                  key={groupe?.id ?? 'nouveau'}
+                  api={api}
+                  groupe={groupe}
+                  joueurs={joueurs}
+                  onFini={() => setEcran((e) => (e === 'groupe' ? 'inviter' : e))}
+                />
+              ) : panneJoueurs ? (
+                <Erreur erreur={panneJoueurs} />
+              ) : (
+                <Chargement />
+              ))}
+            {(ecran === 'nouvelleInvitation' || ecran === 'autreLien') && (
               <NouvelleInvitation
+                key={ecran}
+                groupe={
+                  ecran === 'autreLien' && invitation?.groupe !== undefined
+                    ? { id: invitation.groupe, nom: invitation.nom }
+                    : null
+                }
                 api={api}
                 joueurs={joueurs}
                 pret={joueurs !== null || panneJoueurs !== null}
                 onCreee={(i) => {
                   setInvitation(i);
                   // Réponse lente : l'admin est peut-être parti ailleurs, la liste la lui montrera.
-                  setEcran((e) => (e === 'nouvelleInvitation' ? 'partager' : e));
+                  setEcran((e) =>
+                    e === 'nouvelleInvitation' || e === 'autreLien' ? 'partager' : e,
+                  );
                 }}
               />
             )}
             {ecran === 'partager' && invitation && (
-              <PartagerInvitation key={invitation.code} invitation={invitation} />
+              <PartagerInvitation
+                key={invitation.code}
+                invitation={invitation}
+                onAutreLien={() => setEcran('autreLien')}
+              />
             )}
             {ecran === 'joueur' && choisi && (
               <FicheJoueur

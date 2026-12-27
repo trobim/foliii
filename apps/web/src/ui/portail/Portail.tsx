@@ -5,11 +5,13 @@ import { essaiSansCompte, lireDernierJoueur } from '../compte';
 import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
 import { apres } from '../depart';
 import { creerSynchro } from '../useSynchro';
+import { BienvenueGroupe } from './Amis';
 import { noterBienvenue } from './bienvenue';
 import { ChoixJeu } from './ChoixJeu';
 import { Connexion } from './Connexion';
 import { Installer, InvitationPourUnAutre } from './Installer';
 import { appareilAEquiper, type Appareil } from './installer';
+import type { CreerCompteReponse } from '@foliii/protocol';
 import { codeInvite, oublierInvitation } from './invitation';
 
 const maintenant = () => Date.now();
@@ -41,6 +43,8 @@ export function Portail({ stockage }: { stockage: Stockage }) {
   const [invitation, setInvitation] = useState(() => codeInvite(location.hash));
   /** Un invité vient de créer son compte sur cet appareil. */
   const [aEquiper, setAEquiper] = useState<Appareil | null>(null);
+  /** Arrivé avec le lien d'un groupe : ses amis l'attendent. */
+  const [groupe, setGroupe] = useState<CreerCompteReponse['groupe']>();
   /** Un joueur connecté a ouvert le lien, et sait maintenant comment s'en servir. */
   const [prevenu, setPrevenu] = useState(false);
   const { joueur } = synchro;
@@ -62,6 +66,7 @@ export function Portail({ stockage }: { stockage: Stockage }) {
             setInvitation(null);
             setAEquiper(appareilAEquiper());
           }
+          setGroupe(r.groupe);
           noterBienvenue('creation');
           synchro.compteCree(r.session, r.joueur, r.ferme, r.revision);
         }}
@@ -79,7 +84,7 @@ export function Portail({ stockage }: { stockage: Stockage }) {
         api={api}
         stockage={stockage}
         onProfil={(profil, avant) => synchro.noterProfil(profil, avant)}
-        proposer={invitation === null || prevenu}
+        proposer={(invitation === null || prevenu) && !groupe}
         onDeconnecter={() => {
           // Noté par la page des jeux : vaut aussi depuis le menu, déjà ouvert quand la pause arrive.
           if (joueur && compteEnPause(lireFermes(stockage, joueur.id))) {
@@ -98,7 +103,10 @@ export function Portail({ stockage }: { stockage: Stockage }) {
       {invitation !== null && joueur && !prevenu && (
         <InvitationPourUnAutre pseudo={joueur.pseudo} onFermer={() => setPrevenu(true)} />
       )}
-      {aEquiper && joueur && (
+      {groupe && joueur && (
+        <BienvenueGroupe groupe={groupe} onFermer={() => setGroupe(undefined)} />
+      )}
+      {aEquiper && joueur && !groupe && (
         <Installer appareil={aEquiper} pseudo={joueur.pseudo} onFermer={() => setAEquiper(null)} />
       )}
     </>
