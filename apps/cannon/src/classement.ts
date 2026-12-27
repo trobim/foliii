@@ -1,4 +1,4 @@
-import { classer } from '@foliii/navigateur';
+import { classer, imageAvatar } from '@foliii/navigateur';
 import type { LigneClassementCannon } from '@foliii/protocol';
 import { adresse } from './images';
 import { etoile } from './ecrans';
@@ -18,15 +18,7 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
   return devant ? RANGS.doubler(devant.points - moi.points + 1, devant.pseudo) : RANGS.premier;
 }
 
-/** Moi, c'est Popcorn ; à chaque copain le sien, le même dans les deux onglets. */
-function herosDe({ pseudo, moi }: { pseudo: string; moi: boolean }, lignes: Lignes): Heros {
-  if (moi) return 'popcorn';
-  return herosDuCopain(
-    pseudo,
-    lignes.filter((l) => !l.moi).map((l) => l.pseudo),
-  );
-}
-/** Le même dans le classement et dans les duels. */
+/** À chaque copain son héros dans les duels, toujours le même. */
 export function herosDuCopain(pseudo: string, copains: readonly string[]): Heros {
   const autres = HEROS.filter((h) => h !== 'popcorn');
   return autres[[...copains].sort().indexOf(pseudo) % autres.length]!;
@@ -89,7 +81,7 @@ export class Classement {
       total.insertAdjacentHTML('afterbegin', etoile(true));
       li.append(
         element('span', 'rang', String(r.rang)),
-        dessin(`heros/grand-${herosDe(r, pretes)}-joie`, 'cochon'),
+        imageAvatar(r.avatar, 'avatar'),
         element('span', 'pseudo', r.pseudo),
         total,
       );

@@ -120,6 +120,7 @@ describe('le cadeau du jour', () => {
 describe('le classement', () => {
   const ligne = (pseudo: string, semaine: number, moi = false) => ({
     pseudo,
+    avatar: 'feutrine-popcorn' as const,
     moi,
     semaine,
     toujours: semaine,

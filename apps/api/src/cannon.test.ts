@@ -8,6 +8,9 @@ import {
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 
+/** L'avatar tiré de l'identifiant, au hasard dans ces essais. */
+const AVATAR = expect.stringMatching(/^feutrine-/);
+
 const JOUR = 24 * 60 * 60 * 1000;
 const progression = (...etoiles: number[]): ProgressionCannon => ({
   version: 1,
@@ -94,14 +97,14 @@ describe('/api/cannon', () => {
     m.avancer(JOUR);
     await m.ranger(zoe, progression(3));
     expect(await m.classement(zoe)).toEqual([
-      { pseudo: 'Zoe', moi: true, semaine: 3, toujours: 3 },
-      { pseudo: 'Tom', moi: false, semaine: 6, toujours: 6 },
+      { pseudo: 'Zoe', avatar: AVATAR, moi: true, semaine: 3, toujours: 3 },
+      { pseudo: 'Tom', avatar: AVATAR, moi: false, semaine: 6, toujours: 6 },
     ]);
     m.avancer(JOUR);
     await m.ranger(zoe, progression(3, 2));
     expect(await m.classement(zoe)).toEqual([
-      { pseudo: 'Zoe', moi: true, semaine: 2, toujours: 5 },
-      { pseudo: 'Tom', moi: false, semaine: 0, toujours: 6 },
+      { pseudo: 'Zoe', avatar: AVATAR, moi: true, semaine: 2, toujours: 5 },
+      { pseudo: 'Tom', avatar: AVATAR, moi: false, semaine: 0, toujours: 6 },
     ]);
   });
 });

@@ -164,8 +164,8 @@ describe('ferme et cochon d’Inde offert', () => {
 describe('amis', () => {
   it('liste, demandes, classement', () => {
     const liste = {
-      amis: [{ id: UUID, pseudo: 'Lulu', niveau: 3, carnet: 7 }],
-      demandesRecues: [{ id: UUID2, pseudo: 'Zoé' }],
+      amis: [{ id: UUID, pseudo: 'Lulu', avatar: 'dessin-rock', niveau: 3, carnet: 7 }],
+      demandesRecues: [{ id: UUID2, pseudo: 'Zoé', avatar: 'dessin-rock' }],
       demandesEnvoyees: [],
     };
     expect(ListeAmisSchema.parse(liste)).toEqual(liste);
@@ -179,8 +179,8 @@ describe('amis', () => {
     expect(IdJoueurSchema.safeParse('42').success).toBe(false);
     const classement = {
       lignes: [
-        { pseudo: 'Lulu', niveau: 3, xp: 120, carnet: 7, moi: false },
-        { pseudo: 'Moi', niveau: 1, xp: 0, carnet: 2, moi: true },
+        { pseudo: 'Lulu', avatar: 'dessin-rock', niveau: 3, xp: 120, carnet: 7, moi: false },
+        { pseudo: 'Moi', avatar: 'dessin-rock', niveau: 1, xp: 0, carnet: 2, moi: true },
       ],
     };
     expect(ClassementSchema.parse(classement)).toEqual(classement);

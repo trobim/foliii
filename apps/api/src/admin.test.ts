@@ -142,6 +142,7 @@ describe('administration', () => {
     expect(joueurs[1]!.niveaux).toMatchObject({ farm: 0, metal: 0, machine: 9 });
     expect(Object.keys((r.corps as { joueurs: object[] }).joueurs[0]!).sort()).toEqual([
       'admin',
+      'avatar',
       'creeLe',
       'id',
       'niveaux',

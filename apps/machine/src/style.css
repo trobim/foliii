@@ -468,11 +468,11 @@ dialog .avant {
   --boite: 42px;
   order: 3;
 }
-.podium .tete {
-  width: 84%;
-  height: min(76px, 17dvh);
-  object-fit: contain;
-  object-position: 50% 100%;
+.podium .avatar {
+  width: min(66%, 76px, 17dvh);
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #classement .pseudo {
   max-width: 100%;
@@ -534,10 +534,11 @@ dialog .avant {
 #classement .suite .moi {
   background: #ffd93d;
 }
-.suite .tete {
-  width: 46px;
-  height: 42px;
-  object-fit: contain;
+.suite .avatar {
+  width: 42px;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 .astuce {
   margin-top: 10px;

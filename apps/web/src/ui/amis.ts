@@ -109,19 +109,6 @@ export function podium<T>(lignes: readonly T[]): { marches: Place<T>[]; suite: P
   return { marches: places.slice(0, 3), suite: places.slice(3) };
 }
 
-/**
- * La clé de l'avatar d'un joueur du classement (qui n'a que des pseudos) : l'id de l'ami qui
- * porte ce pseudo, le mien pour ma ligne, sinon le pseudo lui-même.
- */
-export function cleAvatar(
-  ligne: { pseudo: string; moi: boolean },
-  amis: readonly { id: string; pseudo: string }[],
-  moi: string | null,
-): string {
-  if (ligne.moi && moi) return moi;
-  return amis.find((a) => a.pseudo === ligne.pseudo)?.id ?? ligne.pseudo;
-}
-
 export interface DepsReleve {
   /** `GET /api/amis/nouvelles`. */
   lire: () => Promise<Reponse<Nouvelles>>;

@@ -227,7 +227,12 @@ admin.get('/joueurs/:id/amis', async (c) => {
   const lignes = await c.get('deps').depot.listerAmities(id);
   const reponse: AmisDuJoueur = {
     amis: lignes
-      .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, accepte: l.etat === 'amis' }))
+      .map((l) => ({
+        id: l.autreId,
+        pseudo: l.autrePseudo,
+        avatar: l.autreAvatar,
+        accepte: l.etat === 'amis',
+      }))
       .sort((x, y) => x.pseudo.localeCompare(y.pseudo, 'fr')),
   };
   return c.json(reponse, 200);

@@ -7,9 +7,9 @@ import {
   type JeuId,
 } from '@foliii/content';
 import type { LigneChampions } from '@foliii/protocol';
-import { cleAvatar } from '../amis';
 import type { Api } from '../api';
-import { AvatarCochon, Trophee } from '../DessinsCourrier';
+import { AvatarJoueur } from '../AvatarJoueur';
+import { Trophee } from '../DessinsCourrier';
 import { IconeFermer } from '../Icones';
 import { remplir } from '../textes';
 import { classerChampions } from './course';
@@ -18,9 +18,7 @@ import { IconeJeu } from './IconeJeu';
 const T = TEXTES_CHAMPIONS;
 
 type Etat =
-  | { etat: 'chargement' }
-  | { etat: 'erreur' }
-  | { etat: 'pret'; lignes: LigneChampions[]; amis: { id: string; pseudo: string }[] };
+  { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret'; lignes: LigneChampions[] };
 
 /** Un onglet : tous les jeux (`null`), ou un seul. */
 type Onglet = JeuId | null;
@@ -63,9 +61,7 @@ function Onglets({ choisi, onChoisir }: { choisi: Onglet; onChoisir: (jeu: Ongle
 }
 
 interface Props {
-  api: Pick<Api, 'champions' | 'listeAmis'>;
-  /** Mon id de joueur (mon avatar). */
-  moi: string;
+  api: Pick<Api, 'champions'>;
   onFermer: () => void;
 }
 
@@ -74,7 +70,7 @@ interface Props {
  * courte par joueur, tous les jeux ensemble ou un seul, avec ce que rapporte un niveau écrit
  * au-dessus. Entre amis seulement.
  */
-export function Champions({ api, moi, onFermer }: Props) {
+export function Champions({ api, onFermer }: Props) {
   const idTitre = useId();
   const titre = useRef<HTMLHeadingElement>(null);
   const [etat, setEtat] = useState<Etat>({ etat: 'chargement' });
@@ -89,20 +85,10 @@ export function Champions({ api, moi, onFermer }: Props) {
 
   useEffect(() => {
     let fini = false;
-    void (async () => {
-      // La liste des amis ne sert qu'à leur donner la même tête que dans le courrier de la ferme.
-      const [course, liste] = await Promise.all([api.champions(), api.listeAmis()]);
+    void api.champions().then((r) => {
       if (fini) return;
-      setEtat(
-        course.ok
-          ? {
-              etat: 'pret',
-              lignes: course.donnees.lignes,
-              amis: liste.ok ? liste.donnees.amis : [],
-            }
-          : { etat: 'erreur' },
-      );
-    })();
+      setEtat(r.ok ? { etat: 'pret', lignes: r.donnees.lignes } : { etat: 'erreur' });
+    });
     return () => {
       fini = true;
     };
@@ -186,7 +172,7 @@ export function Champions({ api, moi, onFermer }: Props) {
                       className={c.moi ? 'champions-ligne moi' : 'champions-ligne'}
                     >
                       <span className="top-rang">{c.rang}</span>
-                      <AvatarCochon cle={cleAvatar(c, etat.amis, moi)} classe="champions-avatar" />
+                      <AvatarJoueur avatar={c.avatar} classe="champions-avatar" />
                       <span className="top-pseudo">
                         {c.pseudo}
                         {c.moi && <span className="top-moi">{T.moi}</span>}

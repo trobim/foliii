@@ -1,4 +1,4 @@
-import { classer } from '@foliii/navigateur';
+import { classer, imageAvatar } from '@foliii/navigateur';
 import type { LigneClassementMachine } from '@foliii/protocol';
 import { adresse } from './images';
 import { MOTS, RANGS } from './textes';
@@ -15,16 +15,6 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
   const devant = rangs.filter((r) => r.points > moi.points).at(-1);
   return devant ? RANGS.doubler(devant.points - moi.points + 1, devant.pseudo) : RANGS.premier;
 }
-
-/** Une tête par joueur, la même dans les deux onglets ; les cinq premières sont différentes. */
-const TETES = ['joie', 'grain-rouge', 'jaune', 'grain-bleu', 'popcorn'] as const;
-const teteDe = (pseudo: string, lignes: Lignes): string =>
-  TETES[
-    lignes
-      .map((l) => l.pseudo)
-      .sort()
-      .indexOf(pseudo) % TETES.length
-  ]!;
 
 const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
   const e = document.createElement(nom);
@@ -64,8 +54,7 @@ export async function montrerClassement(
       rang.append(element('b', '', String(r.rang)));
       const total = element('span', 'total', String(r.points));
       total.prepend(dessin('popcorn', ''));
-      const tete = dessin(teteDe(r.pseudo, lignes), 'tete');
-      li.append(rang, tete, element('span', 'pseudo', r.pseudo), total);
+      li.append(rang, imageAvatar(r.avatar, 'avatar'), element('span', 'pseudo', r.pseudo), total);
       return li;
     };
     ou.querySelector('.podium')!.replaceChildren(...rangs.slice(0, 3).map(ligne));

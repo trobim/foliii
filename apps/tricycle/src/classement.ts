@@ -1,7 +1,6 @@
-import { classer } from '@foliii/navigateur';
+import { classer, imageAvatar } from '@foliii/navigateur';
 import type { LigneClassementTricycle } from '@foliii/protocol';
 import { adresse } from './images';
-import type { Qui } from './regles';
 import { RANGS } from './textes';
 
 export type Onglet = 'semaine' | 'toujours';
@@ -16,16 +15,6 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
   const devant = rangs.filter((r) => r.points > moi.points).at(-1);
   return devant ? RANGS.doubler(devant.points - moi.points + 1, devant.pseudo) : RANGS.premier;
 }
-
-/** Une tête par joueur, la même dans les deux onglets ; les cinq premières sont différentes. */
-const TETES: readonly Qui[] = ['cobaye', 'grenouille', 'herisson', 'taupe', 'tortue'];
-const teteDe = (pseudo: string, lignes: Lignes): Qui =>
-  TETES[
-    lignes
-      .map((l) => l.pseudo)
-      .sort()
-      .indexOf(pseudo) % TETES.length
-  ]!;
 
 const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
   const e = document.createElement(nom);
@@ -82,7 +71,7 @@ export class Classement {
       total.prepend(dessin('etoile', ''));
       li.append(
         numero,
-        dessin(`${teteDe(r.pseudo, pretes)}-content`, 'tete'),
+        imageAvatar(r.avatar, 'avatar'),
         element('span', 'pseudo', r.pseudo),
         total,
       );

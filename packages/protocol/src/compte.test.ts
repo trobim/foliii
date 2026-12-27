@@ -97,6 +97,7 @@ describe('erreurs', () => {
         'nonConnecte',
         'fermeInvalide',
         'conflit',
+        'tropDePseudos',
         'tropDAvis',
         'pasAdmin',
         'enPause',

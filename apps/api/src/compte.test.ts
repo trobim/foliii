@@ -217,6 +217,85 @@ describe('POST /api/compte/creer', () => {
   });
 });
 
+describe('avatar et pseudo', () => {
+  async function connecte() {
+    const m = await monde();
+    const cree = CreerCompteReponseSchema.parse(
+      (await creer(m, { avatar: 'dessin-pirate' })).corps,
+    );
+    const jeton = cree.session.accessToken;
+    return {
+      m,
+      id: cree.joueur.id,
+      joueur: cree.joueur,
+      mettre: (quoi: string, corps: unknown) =>
+        appeler(m.app, 'PUT', `/api/compte/${quoi}`, { jeton, corps }),
+    };
+  }
+
+  it('l’avatar se choisit à la création, puis se change', async () => {
+    const { m, id, joueur, mettre } = await connecte();
+    expect(joueur.avatar).toBe('dessin-pirate');
+    const r = await mettre('avatar', { avatar: 'peinture-reine' });
+    expect(r.statut).toBe(200);
+    expect(MoiSchema.parse(r.corps).joueur).toMatchObject({ id, avatar: 'peinture-reine' });
+    expect((await mettre('avatar', { avatar: '../../secret' })).statut).toBe(400);
+    expect(m.depot.joueurs.get(id)?.avatar).toBe('peinture-reine');
+  });
+
+  it('un avatar refusé par la base n’empêche pas de créer le compte', async () => {
+    const m = await monde();
+    m.depot.choisirAvatar = () => Promise.reject(new Error('panne'));
+    expect((await creer(m, { avatar: 'dessin-pirate' })).statut).toBe(201);
+  });
+
+  it('nouveau pseudo : même compte, on entre avec lui et le même code secret', async () => {
+    const { m, id, joueur, mettre } = await connecte();
+    const r = await mettre('pseudo', { pseudo: 'Etoile' });
+    expect(r.statut).toBe(200);
+    expect(MoiSchema.parse(r.corps).joueur).toEqual({ ...joueur, pseudo: 'Etoile' });
+    const entrer = (pseudo: string) =>
+      appeler(m.app, 'POST', '/api/compte/entrer', { corps: { pseudo, codeSecret: 'carotte' } });
+    expect(EntrerReponseSchema.parse((await entrer('etoile')).corps).joueur.id).toBe(id);
+    expect((await entrer('Zoé')).statut).toBe(401);
+    // Sa ferme et son invitation le suivent.
+    expect(m.depot.fermes.has(id)).toBe(true);
+    expect(m.depot.invitations[0]).toMatchObject({ utilisePar: id });
+  });
+
+  it('l’ancien pseudo reste à son joueur : lui seul peut le reprendre', async () => {
+    const { m, mettre } = await connecte();
+    await mettre('pseudo', { pseudo: 'Etoile' });
+    await m.depot.ajouterInvitation('WXYZ-2345-6789');
+    const autre = { invitation: 'WXYZ-2345-6789' };
+    expect((await creer(m, { ...autre, pseudo: 'ZOE' })).corps).toEqual({ erreur: 'pseudoPris' });
+    expect((await creer(m, { ...autre, pseudo: 'Lulu' })).statut).toBe(201);
+    expect((await mettre('pseudo', { pseudo: 'lulu' })).corps).toEqual({ erreur: 'pseudoPris' });
+    expect((await mettre('pseudo', { pseudo: 'Zoé' })).statut).toBe(200);
+  });
+
+  it('mêmes règles qu’à la création, et cinq changements par jour', async () => {
+    const { m, mettre } = await connecte();
+    expect((await mettre('pseudo', { pseudo: 'a b' })).corps).toEqual({ erreur: 'pseudoInvalide' });
+    expect((await mettre('pseudo', { pseudo: 'P0PC0RN' })).corps).toEqual({
+      erreur: 'pseudoRefuse',
+    });
+    for (let i = 0; i < 5; i += 1)
+      expect((await mettre('pseudo', { pseudo: `Etoile${i}` })).statut).toBe(200);
+    const trop = await mettre('pseudo', { pseudo: 'Etoile9' });
+    expect([trop.statut, trop.corps]).toEqual([429, { erreur: 'tropDePseudos' }]);
+    m.avancer(24 * 3600_000);
+    expect((await mettre('pseudo', { pseudo: 'Etoile9' })).statut).toBe(200);
+  });
+
+  it('sans compte : rien ne change', async () => {
+    const m = await monde();
+    const corps = { pseudo: 'Etoile', avatar: 'dessin-rock' };
+    expect((await appeler(m.app, 'PUT', '/api/compte/pseudo', { corps })).statut).toBe(401);
+    expect((await appeler(m.app, 'PUT', '/api/compte/avatar', { corps })).statut).toBe(401);
+  });
+});
+
 describe('POST /api/compte/entrer', () => {
   async function avecCompte() {
     const m = await monde();

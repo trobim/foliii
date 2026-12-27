@@ -3,7 +3,7 @@ import { TEXTES } from '@foliii/content';
 import type { AmisDuJoueur, ListeJoueurs } from '@foliii/protocol';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
-import { AvatarCochon } from './DessinsCourrier';
+import { AvatarJoueur } from './AvatarJoueur';
 
 const A = TEXTES.compte.admin;
 
@@ -85,7 +85,7 @@ export function AmisDe({ api, joueur, joueurs, attente }: Props) {
       <ul className="admin-liste">
         {amis?.map((a) => (
           <li key={a.id} className="admin-joueur">
-            <AvatarCochon cle={a.id} />
+            <AvatarJoueur avatar={a.avatar} />
             <span className="admin-joueur-nom">
               {a.pseudo}
               {!a.accepte && <span className="admin-date">{A.amis.attend}</span>}

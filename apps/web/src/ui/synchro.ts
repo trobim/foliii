@@ -467,6 +467,19 @@ export class Synchro {
     this.signaler();
   }
 
+  /**
+   * Avatar ou pseudo changé, ici ou sur un autre appareil. `avant` : le joueur quand la question
+   * est partie ; s'il a changé depuis, la réponse est déjà vieille.
+   */
+  noterProfil({ pseudo, avatar }: Pick<Joueur, 'pseudo' | 'avatar'>, avant: Joueur) {
+    const c = this.compte;
+    if (!c || c.joueur.id !== avant.id) return;
+    if (c.joueur.pseudo !== avant.pseudo || c.joueur.avatar !== avant.avatar) return;
+    if (pseudo === avant.pseudo && avatar === avant.avatar) return;
+    ecrireCompte(this.d.stockage, { ...c, joueur: { ...c.joueur, pseudo, avatar } });
+    this.signaler();
+  }
+
   /** Entrée dans un compte : on lit sa ferme pour décider (voir `rattacher`). */
   async compteEntre(session: Session, joueur: Joueur): Promise<void> {
     this.noterEntree(session, joueur);

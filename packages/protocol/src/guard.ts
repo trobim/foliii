@@ -3,6 +3,7 @@
  * relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /** Taille maximale d'une progression envoyée (JSON, en octets). */
@@ -57,6 +58,7 @@ export const EnregistrerGuardSchema = z.object({ progression: ProgressionGuardSc
 /** Une ligne du classement : moi ou un ami accepté. */
 export const LigneClassementGuardSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   /** Popcorns dorés gagnés depuis lundi. */
   semaine: Entier,

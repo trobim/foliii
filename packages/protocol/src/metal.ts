@@ -3,6 +3,7 @@
  * Le jeu et l'API relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { HorodatageSchema, PseudoSchema, RevisionSchema } from './compte';
 
 export const EMPLACEMENTS_METAL = 3;
@@ -204,6 +205,7 @@ export type RecordMetal = z.infer<typeof RecordMetalSchema>;
 /** Une ligne du classement : moi ou un ami accepté, avec ses records. */
 export const LigneClassementMetalSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   records: z.partialRecord(NiveauMetalSchema, RecordMetalSchema),
 });

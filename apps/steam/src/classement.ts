@@ -1,7 +1,6 @@
-import { classer } from '@foliii/navigateur';
+import { classer, imageAvatar } from '@foliii/navigateur';
 import type { LigneClassementSteam } from '@foliii/protocol';
 import { adresse, type NomImage } from './images';
-import type { GenreZombie } from './regles';
 import { RANGS } from './textes';
 
 export type Onglet = 'semaine' | 'toujours';
@@ -15,14 +14,6 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
   if (lignes.length === 1) return RANGS.seul;
   const devant = rangs.filter((r) => r.points > moi.points).at(-1);
   return devant ? RANGS.doubler(devant.points - moi.points + 1, devant.pseudo) : RANGS.premier;
-}
-
-/** Moi, c'est Popcorn ; à chaque copain son légume, le même dans les deux onglets. */
-const TETES: readonly GenreZombie[] = ['tomate', 'carotte', 'oignon', 'patate', 'aubergine'];
-function teteDe({ pseudo, moi }: { pseudo: string; moi: boolean }, lignes: Lignes): NomImage {
-  if (moi) return 'popcorn-face-1';
-  const copains = lignes.filter((l) => !l.moi).map((l) => l.pseudo);
-  return TETES[copains.sort().indexOf(pseudo) % TETES.length]!;
 }
 
 const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
@@ -80,7 +71,7 @@ export class Classement {
       total.prepend(dessin('prix', ''));
       li.append(
         numero,
-        dessin(teteDe(r, pretes), 'tete'),
+        imageAvatar(r.avatar, 'avatar'),
         element('span', 'pseudo', r.pseudo),
         total,
       );

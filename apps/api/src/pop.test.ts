@@ -10,6 +10,9 @@ import {
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 
+/** L'avatar tiré de l'identifiant, au hasard dans ces essais. */
+const AVATAR = expect.stringMatching(/^feutrine-/);
+
 const JOUR = 24 * 60 * 60 * 1000;
 const progression = (scores: number[], graines = scores.map(() => 1)): ProgressionPop => ({
   version: 1,
@@ -166,14 +169,14 @@ describe('/api/pop', () => {
     m.avancer(JOUR);
     await m.ranger(m.zoe, progression([7000]));
     expect(await m.classement(m.zoe)).toEqual([
-      { pseudo: 'Zoe', moi: true, semaine: 7000, toujours: 7000, puzzle: 0 },
-      { pseudo: 'Tom', moi: false, semaine: 6000, toujours: 6000, puzzle: 0 },
+      { pseudo: 'Zoe', avatar: AVATAR, moi: true, semaine: 7000, toujours: 7000, puzzle: 0 },
+      { pseudo: 'Tom', avatar: AVATAR, moi: false, semaine: 6000, toujours: 6000, puzzle: 0 },
     ]);
     m.avancer(JOUR);
     await m.etat(m.tom, 'POST', 'puzzle', { jour: '2026-12-14', score: 3000 });
     expect(await m.classement(m.tom)).toEqual([
-      { pseudo: 'Tom', moi: true, semaine: 3000, toujours: 9000, puzzle: 3000 },
-      { pseudo: 'Zoe', moi: false, semaine: 0, toujours: 7000, puzzle: 0 },
+      { pseudo: 'Tom', avatar: AVATAR, moi: true, semaine: 3000, toujours: 9000, puzzle: 3000 },
+      { pseudo: 'Zoe', avatar: AVATAR, moi: false, semaine: 0, toujours: 7000, puzzle: 0 },
     ]);
   });
 });

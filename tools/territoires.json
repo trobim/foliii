@@ -11,6 +11,7 @@
     "apps/web/farm/",
     "apps/web/public/farm/",
     "apps/web/public/icones/",
+    "apps/web/public/avatars/",
     "apps/web/public/manifest.webmanifest",
     "apps/web/public/sons/",
     "apps/web/public/sw.js",

@@ -1,7 +1,7 @@
 import { deuxPoints } from '@foliii/langues';
 import { useEffect, useRef, useState } from 'react';
 import { JEUX, TEXTES } from '@foliii/content';
-import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
+import { avatarDe, clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
@@ -13,7 +13,7 @@ import type { Api } from './api';
 import { dateCourte, depuisQuand, depuisQuandSeul } from './dates';
 import { texteErreur, type ErreurCompte } from './Compte';
 import { EnTete } from './Fenetre';
-import { AvatarCochon } from './DessinsCourrier';
+import { AvatarJoueur } from './AvatarJoueur';
 import { IconeCommune, IconeHumeur } from './Icones';
 import { IconeJeu } from './portail/IconeJeu';
 import { niveauxDe } from './portail/niveaux';
@@ -366,7 +366,7 @@ function Joueurs({ liste, panne, cherche, onChercher, onChoisir, onInviter }: Pr
             return (
               <li key={j.id}>
                 <button type="button" className="bouton admin-joueur" onClick={() => onChoisir(j)}>
-                  <AvatarCochon cle={j.id} />
+                  <AvatarJoueur avatar={avatarDe(j)} />
                   <span className="admin-joueur-infos">
                     <span className="admin-joueur-pseudo">{j.pseudo}</span>
                     <span className="admin-date">{j.pause ? A.pause.enPause : quandVu(j)}</span>
@@ -446,7 +446,7 @@ function FicheJoueur({
   return (
     <div className="admin-section" data-testid="admin-fiche">
       <div className="admin-joueur">
-        <AvatarCochon cle={joueur.id} />
+        <AvatarJoueur avatar={avatarDe(joueur)} />
         <span className="admin-joueur-nom">
           {joueur.pause && <strong className="admin-pause">{A.pause.enPause}</strong>}
           {joueur.vuLe === null ? A.jamaisVu : remplir(A.vu, { quand: depuisQuand(joueur.vuLe) })}

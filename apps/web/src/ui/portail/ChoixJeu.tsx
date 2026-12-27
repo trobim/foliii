@@ -13,7 +13,7 @@ import {
 } from '@foliii/content';
 import { deuxPoints } from '@foliii/langues';
 import { Admin, type ApiAdmin } from '../Admin';
-import { AvatarCochon, BulleAvis, Trophee } from '../DessinsCourrier';
+import { BulleAvis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
@@ -41,6 +41,7 @@ import tricycleLarge from '../images/jeu-tricycle-large.webp';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { LigneJoueur, MonProfil } from './MonProfil';
 import { Installer } from './Installer';
 import { appareilAEquiper } from './installer';
 import { Messages } from './Messages';
@@ -150,10 +151,16 @@ function SceneJeu({ jeu, joignable, niveau, ferme, stockage }: SceneProps) {
 
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
-  joueur: Pick<Joueur, 'id' | 'pseudo' | 'admin'> | null;
+  joueur: Joueur | null;
   api: Pick<
     Api,
-    'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'accueil' | 'envoyerAvis'
+    | 'cadeauJour'
+    | 'ouvrirCadeauJour'
+    | 'champions'
+    | 'choisirAvatar'
+    | 'changerPseudo'
+    | 'accueil'
+    | 'envoyerAvis'
   > &
     ApiAdmin &
     ApiLettres &
@@ -161,6 +168,8 @@ interface Props {
   stockage: Stockage;
   /** Rien d'autre ne s'ouvre à l'arrivée : on peut proposer les notifications. */
   proposer: boolean;
+  /** Pseudo ou avatar changé ; `avant` : le joueur quand la question est partie. */
+  onProfil: (profil: Pick<Joueur, 'pseudo' | 'avatar'>, avant: Joueur) => void;
   onDeconnecter: () => void;
 }
 
@@ -169,13 +178,13 @@ interface Props {
  * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
-export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Props) {
+export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
-  const niveaux = useNiveaux(api, stockage, joueur?.id ?? null);
+  const niveaux = useNiveaux(api, stockage, joueur, onProfil);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
   /** Le menu « Messages » : les lettres de l'admin et l'avis. */
@@ -209,8 +218,10 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
     flushSync(() => setReglesNotifications(false));
     compte.current?.focus();
   };
+  const [profil, setProfil] = useState(false);
   const revenirAuMenu = () => {
     setReglesNotifications(false);
+    setProfil(false);
     setCompteOuvert(true);
   };
   /** Ouvert depuis l'icône de l'écran d'accueil, et rien d'autre à l'écran : on propose, une fois. */
@@ -220,7 +231,16 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
     !accueilli &&
     aEquiper === null &&
     notifications.aProposer &&
-    !(course || compteOuvert || messages || admin || enPause || depart || reglesNotifications);
+    !(
+      course ||
+      compteOuvert ||
+      messages ||
+      admin ||
+      enPause ||
+      depart ||
+      reglesNotifications ||
+      profil
+    );
   const finirProposition = () => {
     notifications.dejaPropose();
     setAccueilli(true);
@@ -229,6 +249,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
   useAncre([versMessages, versChampions], joueur !== null, (ancre) => {
     setCompteOuvert(false);
     setReglesNotifications(false);
+    setProfil(false);
     setAdmin(false);
     setMessages(ancre === versMessages);
     setCourse(ancre === versChampions);
@@ -269,6 +290,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
           admin ||
           enPause ||
           reglesNotifications ||
+          profil ||
           proposition
         }
       >
@@ -377,12 +399,15 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
             if (!depart) fermerCompte();
           }}
         >
-          <section className="reglages-compte">
-            <AvatarCochon cle={joueur.id} classe="reglages-avatar" />
-            <p className="reglages-pseudo" data-testid="pseudo-connecte">
-              {joueur.pseudo}
-            </p>
-          </section>
+          <LigneJoueur
+            joueur={joueur}
+            nom={TEXTES.compte.profil.titre}
+            inactif={depart}
+            onClick={() => {
+              setCompteOuvert(false);
+              setProfil(true);
+            }}
+          />
           <ChoixLangue inactif={depart} />
           {(notifications.possible || installerDAbord) && (
             <button
@@ -456,6 +481,18 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
             onFermer={fermerNotifications}
           />
         ))}
+      {profil && joueur !== null && (
+        <MonProfil
+          joueur={joueur}
+          api={api}
+          onChange={(j) => onProfil(j, joueur)}
+          onRetour={revenirAuMenu}
+          onFermer={() => {
+            flushSync(() => setProfil(false));
+            compte.current?.focus();
+          }}
+        />
+      )}
       {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
       {messages && joueur !== null && (
         <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />
@@ -463,7 +500,6 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onDeconnecter }: Pro
       {course && joueur !== null && (
         <Champions
           api={api}
-          moi={joueur.id}
           onFermer={() => {
             // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
             flushSync(() => setCourse(false));

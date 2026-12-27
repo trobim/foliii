@@ -734,3 +734,23 @@ describe('synchro : session expirée, compte obligatoire', () => {
     expect(monter({ compte: false }).synchro.fermePourNouveauCompte().pieces).toBe(25);
   });
 });
+
+describe('le profil', () => {
+  it('note le nouvel avatar et le nouveau pseudo sur l’appareil', () => {
+    const { synchro, stockage } = monter();
+    synchro.noterProfil({ pseudo: 'Etoile', avatar: 'dessin-rock' }, JOUEUR);
+    expect(lireCompte(stockage)).toMatchObject({
+      joueur: { ...JOUEUR, pseudo: 'Etoile', avatar: 'dessin-rock' },
+      revision: 4,
+    });
+  });
+
+  it('une réponse en retard n’écrase ni un autre joueur ni un changement plus récent', () => {
+    const { synchro, stockage } = monter();
+    const vieux = { pseudo: 'Vieux', avatar: 'dessin-ninja' as const };
+    synchro.noterProfil(vieux, { ...JOUEUR, id: '00000000-0000-4000-8000-000000000001' });
+    synchro.noterProfil({ pseudo: 'Etoile', avatar: undefined }, JOUEUR);
+    synchro.noterProfil(vieux, JOUEUR);
+    expect(lireCompte(stockage)?.joueur.pseudo).toBe('Etoile');
+  });
+});

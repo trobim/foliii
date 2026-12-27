@@ -4,7 +4,6 @@ import {
   EnregistrerCannonSchema,
   CANNON_MAX_OCTETS,
   ProgressionCannonSchema,
-  PseudoSchema,
   fusionnerCannon,
   pointsCannon,
   type EtatCannon,
@@ -13,6 +12,7 @@ import {
 import { jourDe, lundiDe } from '../classement.ts';
 import { duelsCannon, poulsCannon } from './duelsCannon.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 
 /** Popcorn Cannon : la progression et le classement du joueur connecté. */
 export const cannon = new Hono<Env>();
@@ -58,14 +58,7 @@ cannon.put('/progression', async (c) => {
 cannon.get('/classement', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const moi = c.get('joueur');
-  const amis = (await depot.listerAmities(moi.id)).filter(
-    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
-    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
-  );
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const rangs = await depot.rangsCannonDe(joueurs.map((j) => j.id));
   const lundi = lundiDe(jourDe(maintenant()));
   const lignes: LigneClassementCannon[] = joueurs.map(({ id, ...joueur }) => {

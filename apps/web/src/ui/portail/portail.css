@@ -138,6 +138,80 @@
   color: var(--couleur-vert-fonce);
 }
 
+/* Moi : l'avatar et le pseudo, avec un crayon. */
+.ligne-joueur {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  width: 100%;
+  padding: 8px 16px 8px 8px;
+  font: inherit;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--couleur-creme-fonce);
+  border: 0;
+  border-radius: var(--rayon-rond);
+}
+
+.ligne-joueur:focus-visible {
+  outline: 3px solid var(--couleur-vert-fonce);
+  outline-offset: 2px;
+}
+
+.ligne-joueur .avatar-joueur {
+  flex: none;
+  width: 56px;
+  border: 3px solid var(--couleur-blanc);
+}
+
+.ligne-joueur-pseudo {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fenetre-profil {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 420px);
+}
+
+.fenetre-profil .compte-erreur:empty {
+  display: none;
+}
+
+/* Couché : moi et les styles à gauche, les avatars à droite, sans défiler. */
+@media (min-width: 640px) and (max-height: 599.98px) {
+  .fenetre-profil {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    align-items: start;
+    width: min(100%, 720px);
+  }
+
+  .fenetre-profil > .fenetre-tete {
+    grid-column: 1 / -1;
+  }
+
+  .fenetre-profil .avatars {
+    display: contents;
+  }
+
+  .fenetre-profil .avatars-styles {
+    grid-column: 1;
+    flex-direction: column;
+  }
+
+  .fenetre-profil .avatars-grille {
+    grid-row: 2 / span 3;
+    grid-column: 2;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* Une seule colonne debout. */
 .fenetre-compte {
   display: flex;

@@ -1,9 +1,10 @@
 import { JEUX, POINTS_CHAMPIONS, POINTS_METAL, type JeuId } from '@foliii/content';
-import type { LigneChampions } from '@foliii/protocol';
+import type { Avatar, LigneChampions } from '@foliii/protocol';
 
 /** Un joueur du classement, tous jeux ensemble ou dans un seul. */
 export interface Classe {
   pseudo: string;
+  avatar: Avatar;
   moi: boolean;
   /** 1 = premier ; à égalité de points, même rang. */
   rang: number;
@@ -28,8 +29,9 @@ function pointsDe(jeu: JeuId, niveaux: LigneChampions['niveaux']): number {
 export function classerChampions(lignes: readonly LigneChampions[], jeu?: JeuId): Classe[] {
   const jeux = jeu ? [jeu] : JEUX.map(({ id }) => id);
   const joueurs = lignes
-    .map(({ pseudo, moi, niveaux }) => ({
+    .map(({ pseudo, avatar, moi, niveaux }) => ({
       pseudo,
+      avatar,
       moi,
       points: jeux.reduce((n, id) => n + pointsDe(id, niveaux), 0),
     }))

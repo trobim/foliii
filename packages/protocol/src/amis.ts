@@ -5,6 +5,7 @@
  *
  * Tout ce qui passe d'un joueur à l'autre est strict : un champ inconnu est refusé.
  */
+import { AvatarLuSchema } from './avatars';
 import { z } from 'zod';
 import { HorodatageSchema, IdLigneSchema, PseudoSchema, RevisionSchema } from './compte';
 import { FermeSchema } from './ferme';
@@ -88,6 +89,7 @@ export type ContenuCadeauMessage = z.infer<typeof ContenuCadeauSchema>;
 export const AmiSchema = z.object({
   id: IdJoueurSchema,
   pseudo: PseudoAmi,
+  avatar: AvatarLuSchema,
   niveau: z.number().int().min(1),
   /** Pages du carnet (valeur retenue du classement). */
   carnet: z.number().int().min(0),
@@ -95,7 +97,11 @@ export const AmiSchema = z.object({
 export type Ami = z.infer<typeof AmiSchema>;
 
 /** Une demande d'ami : `id` = id du joueur qui demande (reçue) ou à qui on demande (envoyée). */
-export const DemandeSchema = z.object({ id: IdJoueurSchema, pseudo: PseudoAmi });
+export const DemandeSchema = z.object({
+  id: IdJoueurSchema,
+  pseudo: PseudoAmi,
+  avatar: AvatarLuSchema,
+});
 export type Demande = z.infer<typeof DemandeSchema>;
 
 /** `GET /api/amis`. */
@@ -194,6 +200,7 @@ export type FermeAmi = z.infer<typeof FermeAmiSchema>;
  */
 export const LigneClassementSchema = z.object({
   pseudo: PseudoAmi,
+  avatar: AvatarLuSchema,
   niveau: z.number().int().min(1),
   xp: z.number().int().min(0),
   carnet: z.number().int().min(0),

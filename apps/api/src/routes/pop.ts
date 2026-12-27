@@ -7,7 +7,6 @@ import {
   GouterPopSchema,
   POP_MAX_OCTETS,
   ProgressionPopSchema,
-  PseudoSchema,
   PuzzlePopSchema,
   fusionnerPop,
   pointsPop,
@@ -16,6 +15,7 @@ import {
 } from '@foliii/protocol';
 import { jourDe, joursAvant, lundiDe } from '../classement.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 
 /** Popcorn Pop : la progression, les cadeaux du jour et le classement du joueur connecté. */
 export const pop = new Hono<Env>();
@@ -114,14 +114,7 @@ pop.get('/classement', async (c) => {
   const { depot } = c.get('deps');
   const moi = c.get('joueur');
   const jour = aujourdhui(c);
-  const amis = (await depot.listerAmities(moi.id)).filter(
-    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
-    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
-  );
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const rangs = await depot.classementPop(
     joueurs.map((j) => j.id),
     lundiDe(jour),
