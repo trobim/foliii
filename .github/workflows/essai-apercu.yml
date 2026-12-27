@@ -39,9 +39,9 @@ jobs:
             sleep 15
           done
           echo "::error::L'aperçu de ce commit n'a pas répondu à temps ($URL)"; exit 1
-      - name: Deux codes d'invitation sur la base test
+      - name: Trois codes d'invitation sur la base test
         run: |
-          for N in A B; do
+          for N in A B C; do
             CODE=$(node -e "const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=require('crypto').randomBytes(12);console.log([0,4,8].map(i=>[...r.subarray(i,i+4)].map(b=>a[b%a.length]).join('')).join('-'))")
             echo "::add-mask::$CODE"
             HASH=$(printf '%s' "$CODE" | sha256sum | cut -d' ' -f1)
