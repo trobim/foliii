@@ -24,6 +24,7 @@ import {
   ListeLettresSchema,
   ListeInvitationsSchema,
   ListeJoueursSchema,
+  ListePlantagesSchema,
   SauvegardesSchema,
   StatistiquesSchema,
   MoiSchema,
@@ -61,6 +62,7 @@ import {
   type ListeLettres,
   type ListeInvitations,
   type ListeJoueurs,
+  type ListePlantages,
   type Sauvegardes,
   type Statistiques,
   type Moi,
@@ -284,6 +286,10 @@ export function creerApi(options: OptionsApi) {
         { methode: 'GET', chemin: `/admin/statistiques?jours=${jours}`, auth: true },
         StatistiquesSchema,
       ),
+    listerPlantages: (): Promise<Reponse<ListePlantages>> =>
+      appel({ methode: 'GET', chemin: '/admin/plantages', auth: true }, ListePlantagesSchema),
+    plantageRepare: (id: number): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: `/admin/plantages/${id}/repare`, auth: true }, OkSchema),
     /** La nouvelle de l'admin et les jeux fermés à ce joueur. */
     accueil: (): Promise<Reponse<Accueil>> =>
       appel({ methode: 'GET', chemin: '/accueil', auth: true }, AccueilSchema),

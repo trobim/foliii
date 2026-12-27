@@ -1,4 +1,4 @@
-# 0020 : l'album d'autocollants, commun à tous les jeux
+# 0021 : l'album d'autocollants, commun à tous les jeux
 
 Date : 27 décembre 2026. Fabio veut quelque chose que tous les jeux remplissent, pour donner envie d'essayer les autres. Il a choisi l'album parmi trois idées, puis validé les 48 dessins.
 

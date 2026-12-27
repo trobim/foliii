@@ -5,7 +5,7 @@
  * Un autocollant se gagne seulement avec ce que son jeu sauvegarde déjà : une mesure (un nombre qui
  * ne redescend jamais, lu dans la sauvegarde) atteint `but`. Rien de plus à garder dans le compte.
  * Un nouveau jeu = six lignes de plus, ses images dans `apps/web/public/autocollants/` et ses
- * mesures (`packages/protocol/src/mesures.ts`). Voir docs/decisions/0020-album-autocollants.md.
+ * mesures (`packages/protocol/src/mesures.ts`). Voir docs/decisions/0021-album-autocollants.md.
  */
 import { t, traduire } from '@foliii/langues';
 import type { JeuId } from './jeux';

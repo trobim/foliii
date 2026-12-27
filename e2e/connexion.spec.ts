@@ -640,6 +640,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     const chemin = new URL(r.request().url()).pathname;
     if (chemin.endsWith('/joueurs/Lina/code-secret'))
       return r.fulfill({ json: { codeTemporaire: 'ABCD2345' } });
+    if (chemin.endsWith('/plantages')) return r.fulfill({ json: { plantages: [] } });
     if (chemin.endsWith('/statistiques')) {
       const venus = new URL(r.request().url()).searchParams.get('jours') === '30' ? 9 : 4;
       const bloque = { jeu: 'metal', niveau: 'pirates', joueurs: 6, bloques: 5, pasGagne: 1 };
