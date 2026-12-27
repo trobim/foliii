@@ -102,6 +102,9 @@ export function clePseudo(pseudo: string): string {
 /** Code secret : 6 à 64 caractères, gardé tel quel (jamais retouché). */
 export const CodeSecretSchema = z.string().min(6).max(64);
 
+/** Longueur du nom qu'un admin donne à une invitation. */
+export const INVITATION_NOM_MAX = 24;
+
 /** Code d'invitation : espaces autour retirés, en majuscules, 4 à 40 caractères. */
 export const InvitationSchema = z.string().trim().toUpperCase().min(4).max(40);
 
@@ -209,19 +212,29 @@ export type Ok = z.infer<typeof OkSchema>;
 
 /* ---------- Administration ---------- */
 
-/** `POST /api/admin/invitations` : le code en clair, montré une seule fois. */
-export const InvitationCreeeSchema = z.object({ code: z.string().min(4) });
+/** `POST /api/admin/invitations` : pour qui elle est, un mot que seul l'admin relit. */
+export const CreerInvitationSchema = z.object({
+  nom: z.string().trim().max(INVITATION_NOM_MAX).default(''),
+});
+export type CreerInvitation = z.infer<typeof CreerInvitationSchema>;
+
+/** Sa réponse : le code en clair, et jusqu'à quand il marche. */
+export const InvitationCreeeSchema = z.object({ code: z.string().min(4), expireLe: Horodatage });
 export type InvitationCreee = z.infer<typeof InvitationCreeeSchema>;
 
-/** `GET /api/admin/invitations`. Seuls les 4 premiers caractères du code sont montrés. */
+/** `GET /api/admin/invitations`. Le code entier n'y est que s'il peut encore servir. */
 export const ListeInvitationsSchema = z.object({
   invitations: z.array(
     z.object({
       id: IdLigne,
       apercu: z.string().max(4),
+      nom: z.string().default(''),
+      /** Pour la renvoyer. Absent : utilisée, expirée, ou créée avant qu'on garde les codes. */
+      code: z.string().optional(),
       etat: z.enum(['libre', 'utilisee', 'expiree']),
       /** Pseudo du joueur qui l'a utilisée. */
       utiliseePar: z.string().optional(),
+      utiliseeLe: Horodatage.optional(),
       creeLe: Horodatage,
       /** null : n'expire jamais (code fondateur). */
       expireLe: Horodatage.nullable(),

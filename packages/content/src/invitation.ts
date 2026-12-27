@@ -16,20 +16,35 @@ export const MESSAGE_INVITATION = [
   '2. Choisis un pseudo et un code secret.',
   '3. Suis les étapes pour mettre Foliii sur ton appareil.',
   '',
-  'Ton invitation marche une seule fois, pendant {jours} jours.',
+  'Ton invitation marche une seule fois, jusqu’au {date}.',
 ] as const;
 
 export const TEXTES_INVITATION = traduire({
   message: MESSAGE_INVITATION,
   /** Écran de l'admin. */
   nouvelle: 'Nouvelle invitation',
-  duree: 'Marche une seule fois, pendant {jours} jours.',
+  duree: 'Marche une seule fois, jusqu’au {date}.',
+  pourQui: 'Pour qui ?',
+  pourQuiAide: 'Un mot que toi seul vois. Pas de vrai nom.',
+  creer: 'Créer',
+  scanner: 'À côté de toi ? Il suffit de scanner.',
+  qr: 'Code à scanner',
   langue: 'Langue du message',
   apercu: 'Message',
   partager: 'Partager',
   copier: 'Copier',
   copie: 'Copié !',
-  maintenant: 'Envoie-la maintenant : le code ne sera plus jamais montré.',
+  /** La liste des invitations. */
+  attente: 'En attente',
+  expirees: 'Expirées',
+  arrives: 'Ils ont rejoint Foliii',
+  reste: 'Encore {n} {n|jour|jours}',
+  toujours: 'Sans date de fin',
+  personne: 'Personne ne s’en est servi.',
+  avec: '{date}, avec « {nom} »',
+  utilisee: 'Utilisée',
+  renvoyer: 'Renvoyer',
+  effacer: 'Effacer',
   /** Page de l'invité. */
   invite: 'Tu as une invitation !',
   creeTonCompte: 'Crée ton compte pour jouer.',
