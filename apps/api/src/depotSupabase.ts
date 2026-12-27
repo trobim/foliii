@@ -105,6 +105,7 @@ function parentsLus(l: Record<string, unknown>): ParentsLigne {
           }
         : null,
     demandeLe: l.demande_le ? Date.parse(l.demande_le as string) : null,
+    aCode: !!l.code,
   };
 }
 
@@ -851,6 +852,39 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       const ligne = await this.parentsDe(joueurId);
       if (!ligne) throw new Error('base : lien des parents');
       return ligne.jeton;
+    },
+
+    async creerParentsCode(joueurId, jeton, code, creeApres) {
+      const { data, error } = await db.rpc('creer_parents_code', {
+        p_joueur: joueurId,
+        p_jeton: jeton,
+        p_code: code,
+        p_cree_apres: creeApres.toISOString(),
+      });
+      if (error) echec('créer le code des parents', error);
+      return data === true;
+    },
+
+    async essayerCodeParents(joueurId, code) {
+      const { data, error } = await db.rpc('essayer_code_parents', {
+        p_joueur: joueurId,
+        p_code: code,
+        p_essais: PARENTS.code.essais,
+        p_pause: `${PARENTS.code.pauseMinutes} minutes`,
+      });
+      if (error) echec('code des parents', error);
+      const l = (data as { bon: boolean; bloque: boolean }[] | null)?.[0];
+      if (!l) throw new Error('base : code des parents');
+      return { bon: l.bon, bloque: l.bloque };
+    },
+
+    async changerCodeParents(jeton, code) {
+      const { data, error } = await db.rpc('changer_code_parents', {
+        p_jeton: jeton,
+        p_code: code,
+      });
+      if (error) echec('changer le code des parents', error);
+      return data === true;
     },
 
     async couperParents(joueurId) {

@@ -441,7 +441,7 @@ export interface Depot {
   /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
   statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 
-  /* ---------- Temps de jeu et parents (migration 20261227224718_parents.sql) ---------- */
+  /* ---------- Temps de jeu et parents (migrations …_parents.sql, …_parents_code.sql) ---------- */
 
   /** Garde le plus grand total de chaque ligne ; rend les secondes de `jour` sur ses autres appareils. */
   noterTemps(joueurId: string, temps: NoterTemps, oublierAvant: string): Promise<number>;
@@ -452,7 +452,17 @@ export interface Depot {
   parentsParJeton(jeton: string): Promise<ParentsLigne | null>;
   /** Le lien qu'il a déjà, sinon celui-ci. */
   creerParents(joueurId: string, jeton: string): Promise<string>;
-  /** Coupe le lien et enlève les limites. */
+  /** Pour un compte créé après cet instant et sans parents ; sinon false. `code` : son empreinte. */
+  creerParentsCode(
+    joueurId: string,
+    jeton: string,
+    code: string,
+    creeApres: Date,
+  ): Promise<boolean>;
+  /** Compte l'essai. `bloque` : trop d'erreurs, même le bon code attend. */
+  essayerCodeParents(joueurId: string, code: string): Promise<{ bon: boolean; bloque: boolean }>;
+  changerCodeParents(jeton: string, code: string): Promise<boolean>;
+  /** Coupe le lien et enlève les limites et le code. */
   couperParents(joueurId: string): Promise<void>;
   reglerLimites(jeton: string, limites: Limites): Promise<boolean>;
   donnerPlus(jeton: string, jour: string, minutes: number): Promise<boolean>;
@@ -477,6 +487,8 @@ export type ParentsLigne = {
   plus: ReglesTemps['plus'];
   /** Instant (ms) de la demande en attente. */
   demandeLe: number | null;
+  /** Les parents ont choisi un code. */
+  aCode: boolean;
 };
 
 /** Ami → jeu → niveaux gagnés. */

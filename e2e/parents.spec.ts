@@ -176,3 +176,58 @@ test('jamais au milieu d’un niveau : un mot, puis la fenêtre à la carte @fum
   await expect(fin).toBeVisible();
   expect(new URL(enfant.url()).pathname).toBe('/');
 });
+
+test('le parent crée le compte, choisit son code et l’ouvre dans le menu @fumee', async ({
+  browser,
+}) => {
+  const m = mondeDeTest();
+  m.avancer(Date.now() - m.horloge());
+  await m.depot.ajouterInvitation('ABCD-EFGH-JKLM');
+  const page = await appareil(browser, m);
+  await page.goto('/#i=ABCD-EFGH-JKLM&l=fr');
+  const compte = page.getByTestId('compte-creer');
+  await compte.getByLabel('Pseudo', { exact: true }).fill('Mila');
+  await compte.getByLabel('Code secret', { exact: true }).fill('secret1');
+  await compte.getByLabel('Encore une fois', { exact: true }).fill('secret1');
+  await compte.locator('button[type=submit]').click();
+
+  const question = page.getByRole('dialog', { name: 'Le compte de Mila est prêt !' });
+  await expect(question).toBeVisible();
+  await photo(page, 'question');
+  await sansFauteAxe(page, '.dialogue');
+  // Recharger la page ne fait pas perdre la question.
+  await page.reload();
+  await bouton(question, 'Oui').click();
+  const clavier = page.getByRole('dialog', { name: 'Code des parents' });
+  await photo(page, 'code');
+  await sansFauteAxe(page, '.dialogue');
+  for (const c of '1234') await bouton(clavier, c).click();
+  await expect(page.getByRole('img', { name: 'Lien des parents' })).toBeVisible();
+  await photo(page, 'telephone');
+  await sansFauteAxe(page, '.dialogue');
+  // Rechargée avant « Terminé » (retour de la messagerie) : le même code rend le lien.
+  await page.reload();
+  await bouton(question, 'Oui').click();
+  await page.keyboard.type('1234');
+  await expect(page.getByRole('img', { name: 'Lien des parents' })).toBeVisible();
+  await bouton(page, 'Terminé').click();
+
+  const fermer = page.getByRole('dialog').getByRole('button', { name: /^(Fermer|OK|Plus tard)$/ });
+  if (await fermer.first().isVisible()) await fermer.first().click();
+  await page.getByRole('button', { name: /Mila/ }).click();
+  await photo(page, 'menu');
+  await bouton(page, 'Parents').click();
+  await page.keyboard.type('0000');
+  await expect(clavier.getByRole('alert')).toHaveText('Ce n’est pas ce code.');
+  await page.keyboard.type('1234');
+  await page.waitForURL('**/parents/');
+  await expect(page.getByText('Joué en 7 jours')).toBeVisible();
+  await photo(page, 'ici');
+  // Le lien ne reste ni dans l'adresse, ni sur l'appareil : rechargée, la page rend les jeux.
+  expect(page.url()).not.toContain('#');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+    [...m.depot.parents.values()][0]!.jeton,
+  );
+  await page.reload();
+  await page.waitForURL((u) => u.pathname === '/');
+});

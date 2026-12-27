@@ -28,6 +28,7 @@ import {
   PLANTAGES,
   STATISTIQUES,
   type GenreNotification,
+  PARENTS,
 } from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
@@ -245,6 +246,8 @@ export class FauxDepot implements Depot {
     const i = this.invitations.find((x) => x.id === id);
     if (i && i.utiliseLe === null) i.reserveLe = null;
   }
+  /** joueurs.cree_le. */
+  creations = new Map<string, number>();
   async creerJoueur(n: Parameters<Depot['creerJoueur']>[0]) {
     const i = this.invitations.find((x) => x.id === n.invitationId);
     if (!i || i.utiliseLe !== null || i.reserveLe === null) throw new Error('non réservée');
@@ -258,6 +261,7 @@ export class FauxDepot implements Depot {
       avatar: avatarParDefaut(n.id),
       admin: i.admin,
     });
+    this.creations.set(n.id, this.horloge());
     this.fermes.set(n.id, { donnees: structuredClone(n.ferme), version: n.version, revision: 1 });
     i.utilisePar = n.id;
     i.utiliseLe = this.horloge();
@@ -819,6 +823,7 @@ export class FauxDepot implements Depot {
   /* Temps et parents : imite les fonctions SQL de 20261227224718_parents.sql. */
   temps: (PageParents['temps'][number] & { joueurId: string; appareil: string })[] = [];
   parents = new Map<string, ParentsLigne>();
+  codesParents = new Map<string, { code: string; essais: number; bloque: number }>();
   async noterTemps(joueurId: string, { appareil, jour, lignes }: NoterTemps, oublier: string) {
     this.temps = this.temps.filter((l) => l.jour >= oublier);
     for (const l of lignes) {
@@ -854,11 +859,39 @@ export class FauxDepot implements Depot {
       limites: { semaine: null, weekend: null, calme: null },
       plus: null,
       demandeLe: null,
+      aCode: false,
     });
     return jeton;
   }
+  async creerParentsCode(joueurId: string, jeton: string, code: string, creeApres: Date) {
+    if (this.parents.has(joueurId) || this.creations.get(joueurId)! <= creeApres.getTime())
+      return false;
+    await this.creerParents(joueurId, jeton);
+    return this.changerCodeParents(jeton, code);
+  }
+  async essayerCodeParents(joueurId: string, code: string) {
+    const c = this.codesParents.get(joueurId);
+    if (!c) return { bon: false, bloque: false };
+    if (c.bloque > this.horloge()) return { bon: false, bloque: true };
+    const bon = c.code === code;
+    c.essais = bon ? 0 : c.essais + 1;
+    const bloque = c.essais >= PARENTS.code.essais;
+    if (bloque) {
+      c.essais = 0;
+      c.bloque = this.horloge() + PARENTS.code.pauseMinutes * 60_000;
+    }
+    return { bon, bloque };
+  }
+  async changerCodeParents(jeton: string, code: string) {
+    const p = await this.parentsParJeton(jeton);
+    if (!p) return false;
+    p.aCode = true;
+    this.codesParents.set(p.joueurId, { code, essais: 0, bloque: 0 });
+    return true;
+  }
   async couperParents(joueurId: string) {
     this.parents.delete(joueurId);
+    this.codesParents.delete(joueurId);
   }
   async reglerLimites(jeton: string, limites: Limites) {
     const p = await this.parentsParJeton(jeton);
