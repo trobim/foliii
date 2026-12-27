@@ -86,6 +86,8 @@ const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
     if (quoi === 'son' && fini) sons.rouage(2);
   },
   touche: () => sons.reveiller(),
+  // La partie est finie : rien à reprendre derrière la fenêtre.
+  tout: () => (numero && scene.partie?.etat !== 'joue' ? voirCarte : fenetre.fermer)(),
   autre: (cible) => {
     const sujet = cible.closest<HTMLElement>('[data-aide]');
     if (sujet) aide(Number(sujet.dataset.aide));
@@ -295,11 +297,9 @@ function bonus(p: Partie): void {
 
 const defis = new Defis('steam', stockage, (...a) => fetch(...a), {
   fenetre: fenetre.dialog,
-  ouvrir: (html, boutons, quitter, croix = false) => {
-    // La partie est finie : la croix ramène à la carte, il n'y a rien à reprendre derrière.
-    const retour = croix && !!quitter && !numero;
-    fenetre.ouvrir(html, boutons, quitter, { croix, retour });
-  },
+  // Une fenêtre qui a quelque part où revenir a aussi la flèche.
+  ouvrir: (html, boutons, quitter, croix = false) =>
+    fenetre.ouvrir(html, boutons, quitter, { croix, retour: croix && !!quitter }),
   jouer: (d) => void lancerDefi(d),
   // La route du dernier niveau gagné : on la connaît.
   niveau: () => Math.max(1, progression().etoiles.length),
