@@ -12,6 +12,7 @@ import {
 } from '../apps/cannon/src/regles';
 import { DuelRangeCannonSchema } from '../packages/protocol/src/index';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Cannon : un jeu à part, servi sous /cannon/ par le même site que la ferme. */
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -158,6 +159,7 @@ test('Popcorn Cannon : tout vient du compte, le cadeau, et le classement des cop
   await expect(page.locator('#carte .bourse')).toHaveText('160');
   await expect(bouton(page, 'Niveau 4')).toBeInViewport();
   await page.reload();
+  await rangerAutocollants(page, 'cannon-1');
   await expect(page.locator('#carte .bourse')).toHaveText('160');
   await expect(page.locator('#fenetre')).toBeHidden();
 
@@ -566,6 +568,7 @@ test('Popcorn Cannon : du nouveau, la liste des duels, et la cloche qui sonne', 
   await expect(page.locator('#a-toi')).toHaveText('2');
   await page.screenshot({ path: 'test-results/cannon-carte-duels.png' });
   await page.reload();
+  await rangerAutocollants(page, 'cannon-1');
   await expect(page.locator('#a-toi')).toBeVisible();
   await expect(page.locator('#fenetre')).toBeHidden();
 

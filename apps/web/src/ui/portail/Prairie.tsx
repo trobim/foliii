@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { TEXTES_PORTAIL } from '@foliii/content';
 import { remplir } from '../textes';
 import { decorDe, SAISONS, type Moment, type Saison } from './saison';
@@ -104,14 +104,15 @@ export function Decor() {
   );
 }
 
-/** Popcorn et Chocolat, en grand, tout en bas de la page (Fabio, 26 décembre 2026). */
-export function Prairie() {
+/** Popcorn et Chocolat, en grand, tout en bas de la page (Fabio, 26 décembre 2026) ; `children` : posé entre eux. */
+export function Prairie({ children }: { children?: ReactNode }) {
   const { saison, moment } = useDecor();
   return (
     <div className={`prairie prairie-${moment}`}>
       <div className="prairie-scene">
         <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
         <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
+        {children}
       </div>
     </div>
   );

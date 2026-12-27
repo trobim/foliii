@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Metal : un jeu à part, servi sous /metal/ par le même site que la ferme. */
 const ecran = (page: Page) => page.locator('html');
@@ -272,6 +273,7 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   });
   await page.reload();
   await bouton(page, 'CONTINUER').click();
+  await rangerAutocollants(page, 'metal-1');
   await expect(bouton(page, /SERRE/)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#lieu')).toContainText('Brocolosse');
   await expect(bouton(page, /GROTTE/)).toBeDisabled();
@@ -335,6 +337,7 @@ test('Popcorn Metal : la difficulté se choisit, et la victoire ramène à la ca
   await page.keyboard.down('f');
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'gagne', { timeout: 90_000 });
   await expect(page.locator('#bilan .note')).toBeVisible();
+  await rangerAutocollants(page, 'metal-1');
   await bouton(page, 'CARTE').click();
   await expect(page.locator('.niveau.potager .note')).toBeVisible();
   await expect(page.locator('#niveaux').getByRole('button', { name: /SERRE/ })).toHaveAttribute(
