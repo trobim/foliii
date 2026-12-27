@@ -93,11 +93,12 @@ describe('/api/cannon/duels', () => {
       progression: {
         ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },
         ameliorations: { murs: 5, taille: 4, canon: 4, munitions: 4 },
-        style: { toit: 4, murs: 2 },
+        style: { toit: 4, murs: 2, canon: 5 },
+        styles: ['toit-4'],
       },
     });
     const d = await m.defier(m.zoe, m.tom);
-    // Son habillage se voit, ses améliorations ne comptent pas.
+    // Son habillage acheté se voit, ses améliorations ne comptent pas.
     const uni = { drapeau: 0, toit: 0, murs: 0, canon: 0 };
     expect(d.duel!.styles).toEqual([uni, { ...uni, toit: 4, murs: 2 }]);
     expect(d).toMatchObject({ etat: 'moi', numero: 1, duel: { camp: 0, tirs: [] } });

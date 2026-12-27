@@ -23,7 +23,7 @@ export const colonne = (camp: Camp, i: number): number =>
   camp === 0 ? BORD + i * BLOC : LARGEUR - BORD - (i + 1) * BLOC;
 
 /** Des murs toujours plus solides : passé le cristal, chaque bloc encaisse encore un peu plus. */
-const renfort = (murs: number): number => Math.max(0, Math.floor((murs - 9) / 3));
+const renfort = (murs: number): number => Math.max(0, (murs - 9) / 2);
 
 /** Les colonnes des canons, le principal d'abord. */
 function colonnesCanons({ colonnes, canons = 1 }: PlanBase): number[] {
@@ -53,11 +53,13 @@ export function construire(
 ): { blocs: Bloc[]; canons: Canon[] } {
   const blocs: Bloc[] = [];
   const { cave = 0, tresor = 0 } = p;
-  const plus = renfort(p.murs);
   // Au cœur, derrière au moins deux murs, jamais sous la tour.
   const cloche = p.colonnes > 5 ? 2 : 1;
   const fond = cave > 0 ? -Math.min(2, cave) : 1;
+  // Deux rangées de cave au plus ; améliorée, elle est aussi plus solide.
+  const dur = (j: number): number => (j < 0 ? cave * 1.2 : 0);
   const poser = (i: number, j: number, m: Matiere): void => {
+    const plus = renfort(p.murs + dur(j));
     const max = PV[m] + plus;
     blocs.push({
       id: id(),
@@ -75,11 +77,11 @@ export function construire(
     const haut = hauteurDe(p, i);
     const front = i / (p.colonnes - 1);
     for (let j = -Math.min(2, cave); j < haut; j++) {
-      // Deux rangées au plus ; la cave améliorée est aussi plus solide.
-      const dur = j < 0 ? cave * 1.2 : 0;
       const pres = Math.max(Math.abs(i - cloche), Math.abs(j - fond));
       const m =
-        i === cloche && j === fond ? 'cloche' : matiere(p.murs + dur, front - (j > 2 ? 0.5 : 0), h);
+        i === cloche && j === fond
+          ? 'cloche'
+          : matiere(p.murs + dur(j), front - (j > 2 ? 0.5 : 0), h);
       poser(i, j, m === 'cloche' || pres > tresor ? m : tresor > 1 ? 'cristal' : 'or');
     }
     if (i === 0) poser(i, haut, 'toit');

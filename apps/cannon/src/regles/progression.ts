@@ -27,8 +27,8 @@ const tarif = (max: number, prix: number, vite: number, pas: number): Tarif => (
   vite,
   pas,
 });
-const obus = tarif(10, 150, 0, 70);
-const ami = tarif(10, 180, 0, 65);
+const obus = tarif(9, 150, 0, 70);
+const ami = tarif(9, 180, 0, 65);
 export const AMELIORATIONS: Record<Amelioration, Tarif> = {
   murs: tarif(Infinity, 60, 4, 90),
   taille: tarif(8, 90, 3, 160),

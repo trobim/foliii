@@ -5,9 +5,11 @@ import {
   TIRS_DUEL_MAX,
   VERSION_DUEL,
   jouerTir,
+  prixStyle,
   rejouerDuel,
   type Camp,
   type Fait,
+  type Habillage,
   type Heros,
 } from '@foliii/cannon/regles';
 import {
@@ -122,8 +124,18 @@ async function chateauDe(
   id: string,
 ): Promise<{ equipe: Heros[]; style: StyleCannon }> {
   const { progression } = await depot.lireCannon(id);
-  const { equipe, style } = ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
-  return { equipe: aDeux(equipe), style };
+  const { equipe, style, styles } = ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
+  // Une couleur payante doit être dans ses achats.
+  const porte = (h: Habillage): number => (prixStyle({ styles }, h, style[h]) ? 0 : style[h]);
+  return {
+    equipe: aDeux(equipe),
+    style: {
+      drapeau: porte('drapeau'),
+      toit: porte('toit'),
+      murs: porte('murs'),
+      canon: porte('canon'),
+    },
+  };
 }
 
 duelsCannon.get('/', async (c) => {

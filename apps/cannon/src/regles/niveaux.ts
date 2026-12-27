@@ -42,17 +42,22 @@ function obstacleDe(numero: number): [Obstacle, number] {
 }
 
 /** La base du joueur, avec tout ce qu'il a acheté. */
-export const baseDe = (a: Ameliorations): PlanBase => ({
+export function baseDe(a: Ameliorations): PlanBase {
   // Deux ou trois canons demandent de la place.
-  colonnes: Math.max(
-    5 + (a.taille >= 2 ? 1 : 0) + (a.taille >= 5 ? 1 : 0) + (a.taille >= 7 ? 1 : 0),
-    a.canons ? 5 + a.canons : 0,
-  ),
-  hauteur: 3 + Math.min(2, Math.ceil(a.taille / 2)) + (a.taille >= 6 ? 1 : 0),
-  murs: 0.6 + Math.min(a.murs, 5) * 0.75 + Math.max(0, a.murs - 5) * 0.5,
-  cave: a.cave,
-  canons: 1 + a.canons,
-});
+  const place = 5 + a.canons;
+  const large = 5 + (a.taille >= 2 ? 1 : 0) + (a.taille >= 5 ? 1 : 0) + (a.taille >= 7 ? 1 : 0);
+  const haut = Math.min(2, Math.ceil(a.taille / 2)) + (a.taille >= 6 ? 1 : 0);
+  const colonnes = Math.max(large, place);
+  // Un agrandissement qui ne change pas la taille épaissit les murs, autant qu'un niveau de murs.
+  const epais = a.taille - haut - (colonnes - place);
+  return {
+    colonnes,
+    hauteur: 3 + haut,
+    murs: 0.6 + Math.min(a.murs, 5) * 0.75 + Math.max(0, a.murs - 5) * 0.5 + epais * 0.5,
+    cave: a.cave,
+    canons: 1 + a.canons,
+  };
+}
 export const atoutsDe = (a: Ameliorations): Atouts => ({
   puissance: a.canon,
   bouclier: a.bouclier,

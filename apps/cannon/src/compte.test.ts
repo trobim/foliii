@@ -134,6 +134,27 @@ describe('le compte', () => {
     await compte.synchroniser();
     expect(serveur.progression?.etoiles).toEqual([3, 3]);
   });
+  it('l’habillage du dernier appareil où on l’a choisi reste, même après un passage hors ligne', async () => {
+    const serveur = new FauxServeur();
+    const [ici, la] = [appareil(), appareil()];
+    const telephone = new Compte(la, serveur.fetch);
+    gagner(telephone, 1);
+    await telephone.synchroniser();
+    const tablette = new Compte(ici, serveur.fetch);
+    await tablette.synchroniser();
+    tablette.garder(habiller(tablette.progression, 'toit', 1));
+    await tablette.synchroniser();
+    // Le téléphone avait déjà une sauvegarde : il reprend le toit de la tablette.
+    const plusTard = new Compte(la, serveur.fetch);
+    await plusTard.synchroniser();
+    expect(plusTard.progression.style.toit).toBe(1);
+    serveur.horsLigne = true;
+    plusTard.garder(habiller(plusTard.progression, 'toit', 2));
+    await plusTard.synchroniser();
+    serveur.horsLigne = false;
+    await new Compte(la, serveur.fetch).synchroniser();
+    expect(serveur.progression?.style.toit).toBe(2);
+  });
   it('n’envoie rien quand rien n’a changé', async () => {
     const serveur = new FauxServeur();
     const compte = new Compte(appareil(), serveur.fetch);

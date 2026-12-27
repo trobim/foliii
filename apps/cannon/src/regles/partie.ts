@@ -339,9 +339,10 @@ function reparer(p: Partie, camp: Camp): void {
   p.faits.push({ quoi: 'repare', camp, x: fele.x + BLOC / 2, y: fele.y + BLOC / 2 });
 }
 
-/** Les canons qui tireront ce tour. Coincé ou gelé, un canon passe ce tour, et sera prêt au suivant. */
-function reveiller(p: Partie, camp: Camp): number[] {
+/** Parmi ces canons, ceux qui tireront. Coincé ou gelé, un canon passe ce tour, et sera prêt au suivant. */
+function reveiller(p: Partie, camp: Camp, lesquels?: readonly number[]): number[] {
   return canonsDe(p, camp).flatMap((c, i) => {
+    if (lesquels && !lesquels.includes(i)) return [];
     if (!c.bloque) return [i];
     c.bloque = 0;
     c.gele = false;
@@ -356,7 +357,7 @@ function passerLaMain(p: Partie): void {
     return;
   }
   // Un autre canon du même camp n'a pas encore tiré.
-  p.file = p.file.filter((i) => !canonsDe(p, p.tour)[i]!.bloque);
+  p.file = reveiller(p, p.tour, p.file);
   const suivant = p.file.shift();
   if (suivant !== undefined) {
     p.actif = suivant;

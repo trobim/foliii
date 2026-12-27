@@ -9,6 +9,7 @@ import {
   acheter,
   avancer,
   canonsDe,
+  construire,
   creerNiveau,
   creerPartie,
   depenseDe,
@@ -120,6 +121,43 @@ describe('ce qui s’achète', () => {
       return plus;
     };
     expect([pois(0), pois(3), pois(4)]).toEqual([5, 5, 7]);
+  });
+});
+
+describe('chaque achat', () => {
+  it('change le château, quel que soit le nombre de canons', () => {
+    /** Tout ce que les blocs encaissent, sur plusieurs tirages. */
+    const solidite = (a: Partial<Ameliorations>): number => {
+      let total = 0;
+      for (let graine = 1; graine <= 12; graine++) {
+        let id = 0;
+        const plan = creerNiveau(1, avec(a)).bases[0];
+        for (const b of construire(0, plan, new Hasard(graine), () => id++).blocs) total += b.pv;
+      }
+      return total;
+    };
+    for (const canons of [0, 1, 2])
+      for (const murs of [0, 6, 20]) {
+        for (let n = 0; n < 8; n++)
+          expect(solidite({ canons, murs, taille: n + 1 })).toBeGreaterThan(
+            solidite({ canons, murs, taille: n }),
+          );
+        for (let n = 0; n < 3; n++)
+          expect(solidite({ canons, murs, cave: n + 1 })).toBeGreaterThan(
+            solidite({ canons, murs, cave: n }),
+          );
+      }
+    for (let n = 0; n < 40; n++)
+      expect(solidite({ murs: n + 1 })).toBeGreaterThan(solidite({ murs: n }));
+  });
+  it('un canon coincé pendant mon tour ne passe qu’un tour', () => {
+    const p = combat({ canons: 1, taille: 4 });
+    tirer(p, 0, { sorte: 'boulet', angle: 0.9, force: 0.6 });
+    p.renforts[0][0]!.bloque = 1;
+    finir(p);
+    expect(p.tour).toBe(1);
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    expect([p.tour, p.actif, p.file]).toEqual([0, 0, [1]]);
   });
 });
 

@@ -133,7 +133,7 @@ export const ACHATS: Readonly<Record<Exclude<Amelioration, Sorte | Heros>, Carto
     taille: {
       image: 'blocs/grand-toit-bleu',
       titre: 'Taille',
-      texte: 'Un château plus haut et plus large.',
+      texte: 'Un château plus haut, plus large et plus épais.',
     },
     bouclier: {
       image: 'boutique/bouclier',

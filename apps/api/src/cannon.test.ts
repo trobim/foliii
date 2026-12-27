@@ -76,7 +76,7 @@ describe('/api/cannon', () => {
     const m = await deuxJoueurs();
     const { jeton, id } = m.zoe;
     expect((await m.ranger(jeton, { ...progression(1), version: 2 })).statut).toBe(400);
-    expect((await m.ranger(jeton, progression(4))).statut).toBe(400);
+    expect((await m.ranger(jeton, { ...progression(1), etoiles: [4] })).statut).toBe(400);
     await m.depot.enregistrerCannon(id, { bizarre: true }, 0, 0, 0, '2026-12-07');
     expect(await m.lire(jeton)).toBeNull();
     await m.ranger(jeton, progression(2));

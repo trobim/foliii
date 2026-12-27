@@ -70,6 +70,8 @@ function lireAncienne(texte: string | null): ProgressionCannon | null {
 }
 const pareil = (a: ProgressionCannon, b: ProgressionCannon | null): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
+const memesChoix = (a: ProgressionCannon, b: ProgressionCannon): boolean =>
+  JSON.stringify([a.equipe, a.style]) === JSON.stringify([b.equipe, b.style]);
 
 /**
  * Ce que le joueur a gagné. Tout s'écrit d'abord sur l'appareil (le jeu n'attend jamais le
@@ -83,6 +85,8 @@ export class Compte {
   /** La progression du serveur, la dernière fois qu'il a répondu ; null : pas encore. */
   private connue: ProgressionCannon | null = null;
   private readonly serveur: ServeurJoueur;
+  /** L'équipe ou l'habillage choisis ici ne sont pas encore dans le compte. */
+  private choix: boolean;
   private file: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -91,6 +95,7 @@ export class Compte {
   ) {
     this.serveur = new ServeurJoueur(stockage, leFetch, '/api/cannon');
     this.joueurId = this.serveur.joueurId;
+    this.choix = stockage.getItem(this.cleChoix) === '1';
     const sienne = lire(stockage.getItem(cle(this.joueurId)));
     const vide = versCompte(DEBUT);
     // Ce qui a été joué ici sans compte rejoint le premier compte qui s'y connecte.
@@ -112,7 +117,9 @@ export class Compte {
     return depuisCompte(this.garde);
   }
   garder(p: Progression): void {
+    const avant = this.garde;
     this.garde = versCompte(p);
+    if (!memesChoix(avant, this.garde)) this.noterChoix(true);
     this.ecrire(this.joueurId, this.garde);
     void this.synchroniser(false);
   }
@@ -127,7 +134,9 @@ export class Compte {
       // Rien de neuf : rien à envoyer.
       if (pareil(this.garde, this.connue)) return true;
       const progression = this.garde;
-      return this.recevoir(await this.serveur.appel('PUT', 'progression', { progression }));
+      const r = await this.serveur.appel('PUT', 'progression', { progression });
+      if (r?.statut === 200 && memesChoix(progression, this.garde)) this.noterChoix(false);
+      return this.recevoir(r);
     });
     this.file = suite;
     return suite;
@@ -173,13 +182,24 @@ export class Compte {
     if (!lu) return false;
     this.connue = lu.progression ?? versCompte(DEBUT);
     const avant = this.garde;
-    // Appareil tout neuf : l'équipe du compte. Sinon, celle que le joueur vient de choisir ici.
-    this.garde = pareil(avant, versCompte(DEBUT))
-      ? this.connue
-      : fusionnerCannon(this.connue, avant);
+    const { equipe, style } = this.connue;
+    // L'équipe et l'habillage du compte, sauf si le joueur vient d'en choisir d'autres ici.
+    this.garde = fusionnerCannon(this.connue, this.choix ? avant : { ...avant, equipe, style });
     this.ecrire(this.joueurId, this.garde);
     if (!pareil(this.garde, avant)) this.change();
     return true;
+  }
+
+  private get cleChoix(): string {
+    return `${cle(this.joueurId)}.choix`;
+  }
+  private noterChoix(oui: boolean): void {
+    this.choix = oui;
+    try {
+      this.stockage.setItem(this.cleChoix, oui ? '1' : '0');
+    } catch {
+      // Plus de place : le choix tient jusqu'à la fermeture du jeu.
+    }
   }
 
   private ecrire(joueurId: string | null, p: ProgressionCannon): boolean {
