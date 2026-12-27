@@ -19,6 +19,8 @@ import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import { CAUSES, DECOUVERTES, MOTS } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresMachine } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** `?robot` : chaque niveau ouvert se résout tout seul. */
@@ -404,6 +406,11 @@ function decouvrir(quoi: Decouverte): void {
   );
   arreterDemo = montrer(fenetre.querySelector('canvas')!, images, mondeDe(niveau), quoi);
 }
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (horsCompte) return;
+  feterAutocollants(stockage, compte.joueurId, 'machine', mesuresMachine(compte), parDessus);
+}
 /** La fenêtre ouverte est celle de la victoire. */
 let fete = false;
 function gagner(): void {
@@ -412,6 +419,7 @@ function gagner(): void {
     `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" /><div class="boutons">${large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte)}</div>`,
     false,
   );
+  feter(true);
 }
 fenetre.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
@@ -442,7 +450,9 @@ new ResizeObserver(placer).observe(toile);
 
 // Un autre appareil est allé plus loin : le chemin se met à jour, jamais pendant un niveau.
 compte.change = () => {
-  if (!partie && !horsCompte) montrerCarte();
+  if (partie || horsCompte) return;
+  montrerCarte();
+  feter();
 };
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void compte.synchroniser();
@@ -454,6 +464,7 @@ $('#chargement').hidden = true;
 $('#retour').hidden = $('#roue').hidden = false;
 montrerCarte();
 annoncerCadeau();
+feter();
 
 let avant = performance.now();
 function image(maintenant: number): void {

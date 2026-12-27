@@ -6,6 +6,7 @@ import {
   AccueilSchema,
   AmisDuJoueurSchema,
   AnnonceAdminSchema,
+  AutocollantsSchema,
   AttenteDefisSchema,
   ChampionsSchema,
   CadeauJourSchema,
@@ -40,6 +41,7 @@ import {
   type AnnonceAdmin,
   type PublierAnnonce,
   type Avis,
+  type Autocollants,
   type AttenteDefi,
   type Champions,
   type CodeErreur,
@@ -428,6 +430,9 @@ export function creerApi(options: OptionsApi) {
     /** Champions Foliii : mes niveaux et ceux de mes amis dans tous les jeux. */
     champions: (): Promise<Reponse<Champions>> =>
       appel({ methode: 'GET', chemin: '/champions', auth: true }, ChampionsSchema),
+    /** Ceux de l'album que mes sauvegardes font gagner. */
+    autocollants: (): Promise<Reponse<Autocollants>> =>
+      appel({ methode: 'GET', chemin: '/autocollants', auth: true }, AutocollantsSchema),
     /** Les défis des amis qui attendent, dans tous les jeux. */
     defis: (): Promise<Reponse<{ defis: AttenteDefi[] }>> =>
       appel({ methode: 'GET', chemin: '/defis', auth: true }, AttenteDefisSchema),
