@@ -1,4 +1,4 @@
-# 0020 : la page des parents
+# 0022 : la page des parents
 
 Décision de Fabio, 27 décembre 2026 : les parents voient (temps, jeux, amis) et mettent des limites.
 Tout est sans limite tant qu'un parent n'a rien choisi.

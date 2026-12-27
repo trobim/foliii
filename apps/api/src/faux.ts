@@ -723,7 +723,7 @@ export class FauxDepot implements Depot {
       this.parties.push({ ...p, joueurId });
     }
   }
-  /* Temps et parents : imite les fonctions SQL de 20261227230000_parents.sql. */
+  /* Temps et parents : imite les fonctions SQL de 20261227224718_parents.sql. */
   temps: (PageParents['temps'][number] & { joueurId: string; appareil: string })[] = [];
   parents = new Map<string, ParentsLigne>();
   async noterTemps(joueurId: string, { appareil, jour, lignes }: NoterTemps, oublier: string) {

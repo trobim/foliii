@@ -1,5 +1,5 @@
 /**
- * Le temps de jeu et les limites des parents (docs/decisions/0020-page-des-parents.md). Tout s'écrit
+ * Le temps de jeu et les limites des parents (docs/decisions/0022-page-des-parents.md). Tout s'écrit
  * d'abord sur l'appareil : sans Internet, on compte et on respecte les limites reçues la dernière
  * fois. Ce qui se voit est dans tempsEcran.ts.
  */

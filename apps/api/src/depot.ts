@@ -397,7 +397,7 @@ export interface Depot {
   /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
   statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 
-  /* ---------- Temps de jeu et parents (migration 20261227230000_parents.sql) ---------- */
+  /* ---------- Temps de jeu et parents (migration 20261227224718_parents.sql) ---------- */
 
   /** Garde le plus grand total de chaque ligne ; rend les secondes de `jour` sur ses autres appareils. */
   noterTemps(joueurId: string, temps: NoterTemps, oublierAvant: string): Promise<number>;
