@@ -25,7 +25,10 @@ test('le profil change la langue de tous les jeux @fumee', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
   await page.goto('/farm/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
-  await expect(page.getByRole('status', { name: 'Kaktüs' })).toContainText('Merhaba');
+  // La ferme charge sa scène avant que Piquou parle : long sur la machine de la CI.
+  await expect(page.getByRole('status', { name: 'Kaktüs' })).toContainText('Merhaba', {
+    timeout: 30_000,
+  });
 });
 
 test.describe('sur un téléphone en anglais', () => {
