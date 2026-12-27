@@ -25,7 +25,8 @@ jobs:
         run: |
           APPLIQUEES=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -AtF ' ' -c "select version, name from supabase_migrations.schema_migrations")
           while read -r VERSION NOM; do
-            [[ "$VERSION" =~ ^[0-9]+$ && "$NOM" =~ ^[A-Za-z0-9_-]*$ ]] || continue
+            [ -n "$VERSION" ] || continue
+            [[ "$VERSION" =~ ^[0-9]+$ && "$NOM" =~ ^[A-Za-z0-9_-]*$ ]] || { echo "::error::Ligne inattendue dans l'historique de la base test."; exit 1; }
             ICI=$(find supabase/migrations -name "${VERSION}_*.sql" -printf '%f\n')
             if [ -z "$ICI" ]; then
               echo "::notice::$VERSION ($NOM) vient d'une autre branche."
@@ -38,6 +39,15 @@ jobs:
       - name: Appliquer les migrations
         if: env.DB_URL != ''
         run: supabase db push --db-url "$DB_URL" --include-all --yes
+      # Deux PR lancées en même temps : l'autre a pu prendre le même numéro juste avant.
+      - name: Vérifier que ce sont bien les nôtres (base test)
+        if: env.DB_URL != '' && github.event_name != 'push'
+        run: |
+          APPLIQUEES=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -AtF _ -c "select version, name from supabase_migrations.schema_migrations")
+          for FICHIER in $(git ls-files 'supabase/migrations/*.sql'); do
+            NOM=$(basename "$FICHIER" .sql)
+            grep -qxF -- "$NOM" <<< "$APPLIQUEES" || { echo "::error::$NOM n'est pas appliquée : son numéro est pris par une autre branche."; exit 1; }
+          done
       - name: Secret manquant
         if: env.DB_URL == ''
         run: echo "::warning::Le secret SUPABASE_DB_URL_PROD ou _TEST manque, migrations ignorées."
