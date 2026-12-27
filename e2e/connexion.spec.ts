@@ -26,7 +26,10 @@ async function fauxServeur(page: Page) {
   ]);
   const fermes = new Map<string, { ferme: unknown; revision: number }>();
   const appels: string[] = [];
-  let profil = { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false };
+  let profil = {
+    ...{ id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false },
+    avatar: undefined as unknown,
+  };
   const avis: unknown[] = [];
   await page.addInitScript((cle) => localStorage.setItem(cle, '1'), CLE_SANS_TUTO);
   const session = (id: string) => ({
@@ -77,11 +80,12 @@ async function fauxServeur(page: Page) {
       return repondre(200, { ok: true });
     }
     if (chemin === '/champions') {
+      const moi = [...joueurs.values()].find((j) => j.id === id) ?? profil;
       return repondre(200, {
         lignes: [
           {
-            pseudo: 'Trobim',
-            avatar: 'feutrine-popcorn',
+            pseudo: moi.pseudo,
+            avatar: moi.avatar,
             moi: true,
             niveaux: { farm: 10, metal: 4, pop: 46 },
           },
@@ -968,8 +972,8 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
       json: {
         lignes: [
           {
-            pseudo: 'Trobim',
-            avatar: 'feutrine-popcorn',
+            pseudo: moi.pseudo,
+            avatar: moi.avatar,
             moi: true,
             niveaux: { farm: 22, metal: 4, pop: 0 },
           },
