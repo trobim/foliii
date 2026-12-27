@@ -9,6 +9,7 @@ import {
   JeuANiveauxSchema,
   StatistiquesSchema,
   avatarParDefaut,
+  type JeuGarde,
   type Lettre,
 } from '@foliii/protocol';
 import type {
@@ -35,7 +36,7 @@ const LOT_METAL = 20;
  * émojis les plus récents). */
 const BOITE_MAX = 50;
 
-/** Les tables où une sauvegarde laisse sa date (`maj_le`), une par jeu. */
+/** Les tables où une sauvegarde laisse sa date (`maj_le`) : une par jeu, puis celle des nouveaux. */
 const SAUVEGARDES = [
   'fermes',
   'metal_parties',
@@ -45,10 +46,13 @@ const SAUVEGARDES = [
   'machine_joueurs',
   'steam_joueurs',
   'cannon_joueurs',
+  'jeux_joueurs',
 ] as const;
 
 /** Sa table, la première du genre, n'a pas la colonne `gagnes` : on lit la progression. */
 const SANS_GAGNES = 'guard';
+/** Arrivés avant la table commune, ils gardent la leur. Un nouveau jeu n'a rien à ajouter ici. */
+const TABLE_A_PART: readonly string[] = ['guard', 'tricycle', 'steam', 'cannon'];
 
 /** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
 const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
@@ -96,6 +100,12 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
   const db = createClient(url, cleSecrete, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+
+  /** Les sauvegardes d'un jeu à niveaux, dans sa table ou dans la table commune. */
+  const lignesDe = (jeu: JeuGarde, colonnes: string) =>
+    TABLE_A_PART.includes(jeu)
+      ? db.from(`${jeu}_joueurs`).select(colonnes)
+      : db.from('jeux_joueurs').select(colonnes).eq('jeu', jeu);
 
   // L'adresse IP n'est jamais gardée en clair : HMAC-SHA-256 avec la clé secrète du serveur
   // (une empreinte simple d'une IPv4 se retrouverait en essayant les 4 milliards d'adresses).
@@ -407,20 +417,20 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async lireJeu(jeu, joueurId) {
-      const { data, error } = await db
-        .from(`${jeu}_joueurs`)
-        .select('progression, revision')
+      const { data, error } = await lignesDe(jeu, 'progression, revision')
         .eq('joueur_id', joueurId)
-        .maybeSingle();
+        .maybeSingle<{ progression: unknown; revision: number }>();
       if (error) echec(`lire ${jeu}`, error);
       return {
-        progression: (data?.progression ?? null) as unknown,
+        progression: data?.progression ?? null,
         revision: Number(data?.revision ?? 0),
       };
     },
 
     async enregistrerJeu(jeu, joueurId, { progression, gagnes, points }, revisionAttendue, lundi) {
-      const { data, error } = await db.rpc(`enregistrer_progression_${jeu}`, {
+      const aPart = TABLE_A_PART.includes(jeu);
+      const { data, error } = await db.rpc(`enregistrer_progression_${aPart ? jeu : 'jeu'}`, {
+        ...(aPart ? {} : { p_jeu: jeu }),
         p_joueur: joueurId,
         p_progression: progression,
         ...(jeu === SANS_GAGNES ? {} : { p_gagnes: gagnes }),
@@ -433,17 +443,14 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     },
 
     async rangsJeuDe(jeu, ids) {
-      const { data, error } = await db
-        .from(`${jeu}_joueurs`)
-        .select(
-          jeu === SANS_GAGNES
-            ? 'joueur_id, niveau:progression->niveau, points, points_semaine, lundi'
-            : 'joueur_id, gagnes, points, points_semaine, lundi',
-        )
-        .in('joueur_id', ids);
+      const niveaux = jeu === SANS_GAGNES ? 'niveau:progression->niveau' : 'gagnes';
+      const { data, error } = await lignesDe(
+        jeu,
+        `joueur_id, ${niveaux}, points, points_semaine, lundi`,
+      ).in('joueur_id', ids);
       if (error) echec(`rangs ${jeu}`, error);
       return new Map(
-        ((data ?? []) as Record<string, unknown>[]).map((l) => [
+        ((data ?? []) as unknown as Record<string, unknown>[]).map((l) => [
           l.joueur_id as string,
           {
             gagnes: 'gagnes' in l ? Number(l.gagnes) : Math.max(0, Number(l.niveau) - 1),

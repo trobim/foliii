@@ -68,7 +68,8 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 - Sauvegarde et classement de Guard, Tricycle, Steam et Cannon : ce que chaque jeu décrit dans `packages/protocol/src/sauvegardes.ts` (sur le modèle de `packages/protocol/src/jeu.ts`), le serveur `apps/api/src/routes/jeu.ts`, l'appareil et la synchro `packages/navigateur/src/compteJeu.ts`.
 - Pour tous les jeux : démarrage `packages/navigateur/src/depart.ts`, session et appels `packages/navigateur/src/compte.ts`, stockage `packages/navigateur/src/stockage.ts`, cadeau du jour `packages/navigateur/src/cadeau.ts`.
-- Pourquoi c'est fait ainsi : `docs/decisions/0019-socle-des-jeux.md`.
+- La table des nouveaux jeux : `supabase/migrations/20261227210000_jeux.sql`.
+- Pourquoi c'est fait ainsi, et la liste pour ajouter un jeu : `docs/decisions/0019-socle-des-jeux.md`.
 
 ## Popcorn Pop (`apps/pop`, un jeu à part)
 

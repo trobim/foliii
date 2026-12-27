@@ -12,3 +12,20 @@ Date : 27 décembre 2026. Fabio veut une seule base pour tous les jeux, sans arr
 ## Une progression faite d'étoiles
 
 La plupart des jeux ne gardent que 1 à 3 étoiles par niveau : `SAUVEGARDE_ETOILES` suffit, sans rien écrire de plus.
+
+## Les nouveaux jeux : une table pour tous
+
+Un nouveau jeu n'a plus besoin de migration : sa progression va dans `jeux_joueurs` (une ligne par joueur et par jeu), écrite par `enregistrer_progression_jeu`. Guard, Tricycle, Steam et Cannon gardent leur table : déplacer des progressions ferait courir un risque aux joueurs sans rien leur apporter.
+
+## Ajouter un jeu
+
+Le socle s'occupe de la sauvegarde, de la synchro, de la route `/api/<jeu>`, du classement entre amis, de l'heure de la dernière partie, du démarrage, des langues et du cadeau du jour. Il reste à décrire le jeu. Le plus simple est de partir de `apps/steam`, le plus court.
+
+1. **Le catalogue** : `packages/content/src/jeux.ts` (nom, adresse, nouveautés), `champions.ts` (points par niveau) et `cadeauJour.ts` (sa part du cadeau).
+2. **La sauvegarde** : une ligne dans `SAUVEGARDES` (`packages/protocol/src/sauvegardes.ts`), avec `SAUVEGARDE_ETOILES` si le jeu garde des étoiles par niveau, et une ligne dans `statistiques.ts`. Rien à faire dans l'API ni dans la base.
+3. **Le jeu** : `apps/<jeu>` avec `depart.ts` (`demarrer`), `compte.ts` (une classe qui prolonge `CompteJeu`), les liens de l'icône dans `index.html`, puis le script `build` de `package.json` (avant `tools/hors-ligne.mjs`), `eslint.config.js` (règles pures) et `tools/territoires.json`.
+4. **La page des jeux** : images et textes dans `ChoixJeu.tsx`, `IconeJeu.tsx`, `CadeauJour.tsx`, couleur du bouton dans `portail.css`, icône `apps/web/public/icones/jeu-<jeu>-192.png` (notifications).
+5. **Les langues** : `packages/langues/src/textes/{en,de,pt,tr}/<jeu>.json` et le nom du jeu dans `couverture.test.ts`.
+6. **Les parcours** : `e2e/<jeu>.spec.ts`, et le jeu dans les listes de `derniere-version`, `icone` et `langues`.
+
+Le compilateur refuse un jeu oublié dans la plupart de ces listes : `pnpm typecheck` montre ce qui manque.

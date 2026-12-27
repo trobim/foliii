@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import type { JeuGarde } from '@foliii/protocol';
 import { creerDepotSupabase } from './depotSupabase.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -32,4 +33,18 @@ it('Guard n’a pas la colonne `gagnes` : ses niveaux se lisent dans la progress
   await depot.enregistrerJeu('guard', 'zoe', ligne, 2, '2026-12-21');
   expect(appels[0]!.url).toContain('/guard_joueurs?select=joueur_id,niveau:progression->niveau,');
   expect(appels[1]!.corps).not.toHaveProperty('p_gagnes');
+});
+
+it('un nouveau jeu se range dans la table commune, sans migration', async () => {
+  const { appels, depot } = base([{ ...rang, gagnes: 4 }]);
+  const jeu = 'nouveau' as JeuGarde;
+  expect(await depot.rangsJeuDe(jeu, ['zoe'])).toEqual(attendu);
+  await depot.lireJeu(jeu, 'zoe');
+  await depot.enregistrerJeu(jeu, 'zoe', ligne, 2, '2026-12-21');
+  for (const a of appels.slice(0, 2)) {
+    expect(a.url).toContain('/jeux_joueurs?');
+    expect(a.url).toContain('jeu=eq.nouveau');
+  }
+  expect(appels[2]!.url).toContain('/rpc/enregistrer_progression_jeu');
+  expect(appels[2]!.corps).toMatchObject({ p_jeu: 'nouveau', p_joueur: 'zoe', p_gagnes: 4 });
 });
