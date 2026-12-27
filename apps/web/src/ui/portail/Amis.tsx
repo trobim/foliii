@@ -89,14 +89,16 @@ interface Props {
   liste: ListeAmis | null;
   /** Relit la liste ; rend l'erreur, ou null. */
   relire: () => Promise<CodeErreur | null>;
+  /** De la liste au menu. */
+  onRetour: () => void;
   onFermer: () => void;
 }
 
 /**
- * Le bouton « Amis » de la page des jeux (choix de Fabio, 27 décembre 2026) : ceux qui veulent être
+ * « Amis », dans le menu de la page des jeux (choix de Fabio, 27 décembre 2026) : ceux qui veulent être
  * mes amis, mes groupes, mes amis, et « Ajouter un ami ».
  */
-export function Amis({ api, joueur, liste, relire, onFermer }: Props) {
+export function Amis({ api, joueur, liste, relire, onRetour, onFermer }: Props) {
   const [vue, setVue] = useState<Vue>(LISTE);
   const [erreur, setErreur] = useState<CodeErreur | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -104,7 +106,7 @@ export function Amis({ api, joueur, liste, relire, onFermer }: Props) {
     setErreur(null);
     setVue(v);
   };
-  const reculer = () => (vue.quoi === 'liste' ? onFermer() : aller(LISTE));
+  const reculer = () => (vue.quoi === 'liste' ? onRetour() : aller(LISTE));
   useEchap(reculer);
   useEffect(() => {
     void relire().then(setErreur);
@@ -179,7 +181,9 @@ export function Amis({ api, joueur, liste, relire, onFermer }: Props) {
       titre={T.titre}
       classe="fenetre-amis"
       fermer={TI.fermer}
-      onAnnuler={onFermer}
+      onFermer={onFermer}
+      retour={T.retour}
+      onAnnuler={onRetour}
     >
       <div className="amis-defile" data-testid="amis">
         <Erreur erreur={erreur} />

@@ -6,8 +6,8 @@ import { traduire } from '@foliii/langues';
 
 export const TEXTES_AMIS_PORTAIL = traduire({
   titre: 'Amis',
-  /** Nom accessible du bouton quand des demandes attendent. */
-  demandes: 'Amis, {n} {n|demande|demandes}',
+  /** Ce que dit le chiffre, dans le menu et sur la roue. */
+  demandes: '{n} {n|demande|demandes} d’ami',
   retour: 'Retour',
   chargement: 'Tes amis arrivent…',
   aucun: 'Pas encore d’amis ici. Ajoute quelqu’un que tu connais !',

@@ -1100,7 +1100,7 @@ test('champions : panne puis « Réessayer », et joueur sans copain', async ({ 
   await expect(course.getByRole('alert')).toBeVisible();
   panne = false;
   await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
-  await expect(course).toContainText('Ajoute des copains avec le bouton Amis');
+  await expect(course).toContainText('Ajoute des copains dans le menu');
   await expect(course.getByRole('alert')).toHaveCount(0);
   await expect(course.getByRole('listitem')).toContainText(/1TrobimToi20/);
   await page.screenshot({ path: 'test-results/champions-seul.png' });

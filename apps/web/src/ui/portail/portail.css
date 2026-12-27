@@ -1377,19 +1377,6 @@ button.amis-visage {
   }
 }
 
-/* Le cadeau attend : cinq boutons sur un téléphone debout, le logo garde sa place. */
-@media (max-aspect-ratio: 1/1) and (max-width: 480px) {
-  .portail-droite:has(> :nth-child(5)) {
-    gap: 4px;
-  }
-
-  .portail-droite:has(> :nth-child(5)) .rond,
-  .portail-droite:has(> :nth-child(5)) .cadeau-bouton {
-    width: 48px;
-    height: 48px;
-  }
-}
-
 /* Téléphone couché : des scènes larges. */
 @media (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
   .jeu {

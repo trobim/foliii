@@ -65,6 +65,12 @@ const bouton = (page: Page, nom: string | RegExp) =>
   page.getByRole('button', { name: nom, exact: typeof nom === 'string' });
 const fenetre = (page: Page, nom: string) => page.getByRole('dialog', { name: nom, exact: true });
 
+/** Les amis sont dans le menu de la page des jeux. */
+async function ouvrirAmis(page: Page) {
+  await bouton(page, /^Compte de/).click();
+  await bouton(page, /^Amis/).click();
+}
+
 async function sansFauteAxe(page: Page, photo: string) {
   const { default: AxeBuilder } = await import('@axe-core/playwright');
   // La carte arrive en rebondissant : ses couleurs se lisent une fois posée.
@@ -101,7 +107,7 @@ test('le numéro dit à voix haute : amis tout de suite, sur les deux écrans @f
   const chezNoah = await appareil(browser, m, noah);
   for (const p of [chezMila, chezNoah]) {
     await p.goto('/');
-    await bouton(p, 'Amis').click();
+    await ouvrirAmis(p);
     await expect(fenetre(p, 'Amis')).toContainText('Pas encore d’amis ici');
     await bouton(p, 'Ajouter un ami').click();
   }
@@ -128,11 +134,14 @@ test('le numéro dit à voix haute : amis tout de suite, sur les deux écrans @f
   await bouton(chezMila, 'Retirer').click();
   await bouton(chezMila, 'Sûr ?').click();
   await expect(fenetre(chezMila, 'Amis')).toContainText('Pas encore d’amis ici');
-  await chezMila.keyboard.press('Escape');
-  await expect(bouton(chezMila, 'Amis')).toBeFocused();
+  // La flèche ramène au menu, la croix à la page des jeux.
+  await bouton(chezMila, 'Retour').click();
+  await bouton(chezMila, 'Amis').click();
+  await bouton(chezMila, 'Fermer').click();
+  await expect(bouton(chezMila, /^Compte de/)).toBeFocused();
 });
 
-test('une demande par pseudo, un ami d’ami proposé, et le chiffre sur le bouton', async ({
+test('une demande par pseudo, un ami d’ami proposé, et le chiffre sur le menu', async ({
   browser,
 }) => {
   const m = monde();
@@ -151,9 +160,11 @@ test('une demande par pseudo, un ami d’ami proposé, et le chiffre sur le bout
 
   const chezNoah = await appareil(browser, m, noah);
   await chezNoah.goto('/');
-  const amis = bouton(chezNoah, 'Amis, 1 demande');
-  await expect(amis).toHaveText('1');
-  await amis.click();
+  const menu = bouton(chezNoah, 'Compte de Noah, 1 demande d’ami');
+  await expect(menu).toHaveText('1');
+  await menu.click();
+  await sansFauteAxe(chezNoah, 'menu');
+  await bouton(chezNoah, 'Amis 1 demande d’ami').click();
   await expect(chezNoah.getByTestId('amis')).toContainText('veut être ton ami');
   await sansFauteAxe(chezNoah, 'demande');
   await bouton(chezNoah, 'Oui, Mila').click();
@@ -225,19 +236,4 @@ test('un groupe : l’admin le crée, envoie son lien, et qui arrive a déjà se
   await bouton(chezPapa, 'Sûr ?').click();
   await expect(bouton(chezPapa, 'Nouveau groupe')).toBeVisible();
   await expect(outils.getByText('Judo')).toHaveCount(1);
-});
-
-test('petit téléphone, le cadeau attend : cinq boutons, rien ne dépasse', async ({ browser }) => {
-  const m = monde();
-  const page = await appareil(browser, m, await creer(m, 'Mila'));
-  await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto('/');
-  await expect(page.locator('.portail-droite > *')).toHaveCount(5);
-  await tientDansLEcran(page);
-  const boutons = await page
-    .locator('.portail-droite > *')
-    .evaluateAll((es) => es.map((e) => e.getBoundingClientRect().width));
-  expect(Math.min(...boutons)).toBeGreaterThanOrEqual(48);
-  const logo = await page.locator('.portail-logo').boundingBox();
-  expect(logo!.width).toBeGreaterThan(60);
 });

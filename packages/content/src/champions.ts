@@ -36,7 +36,7 @@ export const TEXTES_CHAMPIONS = traduire({
   fermer: 'Fermer',
   moi: 'Toi',
   chargement: 'Le classement arrive…',
-  seul: 'Ajoute des copains avec le bouton Amis pour te mesurer à eux !',
+  seul: 'Ajoute des copains dans le menu pour te mesurer à eux !',
   erreur: 'Le classement n’arrive pas jusqu’ici.',
   reessayer: 'Réessayer',
   /** L'onglet de tous les jeux ensemble, et la phrase au-dessus de sa liste. */
