@@ -745,7 +745,7 @@ function dansLaSalle(
 ): void {
   // Devant le duel en cours, il m'attend. Devant le score d'avant, il n'a pas encore dit oui.
   const enCours = etatDuel === 'moi' || etatDuel === 'lui';
-  const la = lui.la && (lui.ou === 'salle' || enCours || ici.compte);
+  const la = lui.la && (lui.ou === 'salle' || enCours || ici.rejoint || ici.compte);
   ici.la = la;
   const etat = la
     ? DUELS.pret
