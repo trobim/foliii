@@ -972,8 +972,8 @@ test('page des jeux : niveaux, « Nouveau ! », et la page qui défile sous le l
       json: {
         lignes: [
           {
-            pseudo: moi.pseudo,
-            avatar: moi.avatar,
+            pseudo: 'Trobim',
+            avatar: 'feutrine-popcorn',
             moi: true,
             niveaux: { farm: 22, metal: 4, pop: 0 },
           },
