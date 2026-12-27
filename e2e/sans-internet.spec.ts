@@ -341,3 +341,23 @@ test('Les pages s’ouvrent même si la réserve de l’appareil ne répond plus
   await page.goto(adresse('/'));
   await expect(jeu(page, 'Popcorn Pop')).toBeVisible({ timeout: 15_000 });
 });
+
+test('Sans Internet, une réserve lente ouvre quand même le jeu', async ({ page }) => {
+  const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
+  await page.context().route('**/sw.js', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      // Chaque lecture d'une page gardée prend 3 s, comme un téléphone qui se réveille.
+      body: `const lire = Cache.prototype.match;
+        Cache.prototype.match = async function (adresse, options) {
+          if (adresse === '/') await new Promise((fini) => setTimeout(fini, 3000));
+          return lire.call(this, adresse, options);
+        };\n${sw}`,
+    }),
+  );
+  await page.goto(adresse('/'));
+  await expect.poll(() => garde(page, '/'), { timeout: 20_000 }).toBe(true);
+  await couper(page);
+  await page.goto(adresse('/'));
+  await expect(jeu(page, 'Popcorn Metal')).toBeAttached({ timeout: 15_000 });
+});

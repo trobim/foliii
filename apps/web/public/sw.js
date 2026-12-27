@@ -118,7 +118,7 @@ async function reparer(id) {
   if (!page) return;
   // Avec une ancre (lien d'invitation), aller à la même adresse ne rechargerait rien.
   const adresse = new URL(page.url);
-  adresse.searchParams.set('reparer', '1');
+  adresse.searchParams.set('reparer', String(maintenant));
   await page.navigate(adresse.href);
 }
 
@@ -167,7 +167,16 @@ async function page(req, chemin) {
         async (cache) =>
           (jeu && (await garde(cache, `${jeu[0]}/`))) ?? (await garde(cache, '/')) ?? undefined,
       );
-    return (await auPlus(DELAI_RESERVE_MS, gardee)) ?? reseau;
+    const vite = await auPlus(DELAI_RESERVE_MS, gardee);
+    if (vite) return vite;
+    try {
+      return await reseau;
+    } catch (erreur) {
+      // Pas de réseau : la réserve était peut-être seulement lente.
+      const enfin = await gardee.catch(() => undefined);
+      if (enfin) return enfin;
+      throw erreur;
+    }
   } finally {
     clearTimeout(minuteur);
   }
