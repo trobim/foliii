@@ -3890,6 +3890,91 @@ body,
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
+.compte-onglet[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+/* L'avatar d'un joueur, partout le même rond (la taille vient de sa place). */
+.avatar-joueur {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.compte-avatar {
+  position: relative;
+  align-self: center;
+  width: 104px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.compte-avatar .avatar-joueur {
+  width: 100%;
+  border: 4px solid var(--couleur-blanc);
+  box-shadow: 0 2px 8px rgba(74, 59, 44, 0.25);
+}
+
+.compte-avatar-crayon {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  color: var(--couleur-encre);
+  background: var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
+}
+
+.avatars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.avatars-styles .compte-onglet {
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+.avatars-grille {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.avatars-choix {
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.22);
+}
+
+.avatars-choix .avatar-joueur {
+  width: 100%;
+}
+
+.avatars-choix[aria-pressed='true'] {
+  outline: 4px solid var(--couleur-vert-fonce);
+}
+
+.compte-avatar:focus-visible,
+.avatars-choix:focus-visible {
+  outline: 4px solid var(--couleur-encre);
+  outline-offset: 2px;
+}
+
 .compte-formulaire {
   display: flex;
   flex-direction: column;
@@ -4307,7 +4392,7 @@ body,
   border-radius: var(--rayon-2);
 }
 
-.admin-joueur .avatar-cochon {
+.admin-joueur .avatar-joueur {
   flex: none;
   width: 44px;
   height: 44px;
@@ -5015,9 +5100,8 @@ body,
   box-shadow: 0 3px 8px rgba(74, 59, 44, 0.18);
 }
 
-.rond-ami-tete .avatar-cochon {
-  width: 60px;
-  height: 60px;
+.rond-ami-tete .avatar-joueur {
+  width: 100%;
 }
 
 .rond-ami-pseudo {
@@ -5042,7 +5126,7 @@ body,
 }
 
 /* Demande envoyée sans réponse : grisée, petit sablier. */
-.rond-ami.en-attente .avatar-cochon {
+.rond-ami.en-attente .avatar-joueur {
   filter: grayscale(1);
   opacity: 0.6;
 }
@@ -5248,8 +5332,6 @@ body,
 
 .fiche-avatar {
   width: clamp(120px, 36vw, 168px);
-  height: auto;
-  padding: 10px;
   background: var(--couleur-creme-fonce);
   border: 4px solid var(--couleur-blanc);
   border-radius: 50%;

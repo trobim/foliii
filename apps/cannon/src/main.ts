@@ -141,6 +141,7 @@ function peindre(p: Partie, sorte: Sorte): void {
   vent.classList.toggle('gauche', p.vent * sens(scene.moi) < 0);
   vent.querySelectorAll('i').forEach((i, k) => i.classList.toggle('souffle', k < force));
   $('#jeu').classList.toggle('attend', p.tour !== scene.moi);
+  eclairer();
   const mes = p.munitions[scene.moi];
   const connus = SORTES.filter((s) => s === 'boulet' || p.niveau.munitions[0][s]);
   const etat = `${sorte}|${connus.map((s) => mes[s] ?? 0).join()}`;
@@ -166,22 +167,63 @@ function dire(texte: string, duree = 1500): void {
       a.classList.remove('visible');
     }, duree);
 }
+/** La lumière est sur celui qui joue, et on dit qui c'est. */
+function eclairer(): void {
+  const p = scene.partie;
+  const qui = (p && niveau && scene.joueur) || '';
+  const jeu = $('#jeu');
+  if (jeu.dataset.joue !== qui) {
+    jeu.dataset.joue = qui;
+    placerNoms();
+  }
+  const lui = $('#a-lui');
+  lui.hidden = qui !== 'lui';
+  if (!p || qui !== 'lui') return;
+  const heros = p.equipes[scene.moi ? 0 : 1][0];
+  const mot = !duel
+    ? MOTS.renards
+    : scene.attend && !scene.direct
+      ? DUELS.plusTard(duel.d.pseudo)
+      : DUELS.aLui(duel.d.pseudo);
+  const image = adresse(duel && heros ? `heros/grand-${heros}-joie` : 'renards/grand-ordre');
+  if (lui.dataset.dit === mot + image) return;
+  lui.dataset.dit = mot + image;
+  lui.lastElementChild!.textContent = mot;
+  lui.querySelector('img')!.src = image;
+}
+let baisser = 0;
+/** La banderole qui passe quand c'est à nous ; le premier geste la fait partir. */
+function banderole(texte: string): void {
+  const b = $('#a-moi');
+  clearTimeout(baisser);
+  b.classList.toggle('visible', texte !== '');
+  const heros = scene.partie?.equipes[scene.moi][0];
+  if (!texte || !heros) return;
+  b.lastElementChild!.textContent = texte;
+  b.querySelector('img')!.src = adresse(`heros/grand-${heros}-joie`);
+  baisser = window.setTimeout(() => banderole(''), 1300);
+}
+$('#toile').addEventListener('pointerdown', () => banderole(''));
 let gain = 0;
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   etat: peindre,
   dire(quoi) {
     const p = scene.partie!;
-    if (quoi === 'alui' || (duel && quoi === 'coinces')) {
-      if (duel && quoi === 'alui') direAttente();
-      else if (duel) dire(DUELS.sonCanon, 0);
+    if (quoi === 'alui') return;
+    if (duel && quoi === 'coinces') {
+      dire(DUELS.sonCanon, 0);
       return;
     }
+    if (quoi === 'atoi') banderole(MOTS.atoi);
     // Le premier niveau montre le geste, puis comment corriger.
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
-    else dire(MOTS[quoi], quoi === 'atoi' && !duel ? 900 : 2200);
+    else if (quoi !== 'atoi') dire(MOTS[quoi], 2200);
   },
-  tire: () => dire(''),
+  tire() {
+    dire('');
+    banderole('');
+  },
   tirDuel(tir) {
     if (!duel) return;
     void facteur.poster(duel.d.id, duel.d.numero, duel.connus++, tir).then(signaler);
@@ -583,22 +625,35 @@ function commencerDuel(d: DuelCannon): void {
   const absents = scene.ouvrirDuel(vu);
   fermer();
   if (absents) dire(DUELS.absence, 0);
-  else if (d.etat === 'lui') direAttente();
-  else if (progression.niveau === 1) dire(MOTS.geste, 0);
-  else dire(vu.tirs.length ? DUELS.rejoue : DUELS.debut, 0);
+  else {
+    if (d.etat === 'moi') banderole(vu.tirs.length ? DUELS.rejoue : DUELS.debut);
+    dire(d.etat === 'moi' && progression.niveau === 1 ? MOTS.geste : '', 0);
+  }
   coupe = false;
   depuis = Date.now();
 }
 /** « Toi » et l'ami, au-dessus de leur tour. */
 function placerNoms(): void {
   const noms = [$('#nom-moi'), $('#nom-lui')];
-  const { x, y } = duel && scene.partie ? scene.tours() : { x: [0, 0], y: 0 };
+  const { x, y } = scene.partie ? scene.tours() : { x: [0, 0], y: 0 };
   noms.forEach((e, i) => {
-    e.hidden = !duel;
-    e.textContent = i ? (duel?.d.pseudo ?? '') : DUELS.toi;
-    e.classList.toggle('la', !i || scene.direct);
-    e.style.left = `${x[i]! * 100}%`;
+    // Mon tour se lit au-dessus de ma base, contre les renards aussi.
+    const joue = !i && scene.joueur === 'moi' && niveau !== null;
+    e.hidden = !duel && !joue;
+    e.textContent = i ? (duel?.d.pseudo ?? '') : joue ? MOTS.atoi : DUELS.toi;
+    e.classList.toggle('joue', joue);
+    e.classList.toggle('la', !!i && scene.direct);
+    // Sur un petit écran, ma base est tout au bord : la bulle reste entière.
+    const demi = e.offsetWidth / 2 + 8;
+    e.style.left = `clamp(${demi}px, ${x[i]! * 100}%, calc(100% - ${demi}px))`;
     e.style.top = `${y * 100}%`;
+    // Un très grand château touche le ciel : la bulle se range à côté du vent.
+    const vent = $('#vent').getBoundingClientRect();
+    const haut = joue && e.getBoundingClientRect().top < vent.bottom + 4;
+    e.classList.toggle('haut', haut);
+    if (!haut) return;
+    e.style.left = `${vent.right + 8 + e.offsetWidth / 2}px`;
+    e.style.top = `${vent.top + (vent.height + e.offsetHeight) / 2}px`;
   });
 }
 /** Une cave descend là où se rangent les obus : ils se poussent pour la laisser voir. */
@@ -620,15 +675,7 @@ function signaler(parti: boolean): void {
   if (!duel || (parti && !coupe)) return;
   coupe = !parti;
   if (!parti) dire(DUELS.reessaie, 0);
-  else if (scene.attend) direAttente();
   else dire('');
-}
-/** C'est à l'ami. Absent, on ne l'attend pas devant l'écran : son tir viendra plus tard. */
-function direAttente(): void {
-  if (!duel) return;
-  const { pseudo } = duel.d;
-  if (scene.direct) dire(DUELS.aLui(pseudo), 1200);
-  else dire(DUELS.plusTard(pseudo), 0);
 }
 
 // --- En direct : le pouls, les invitations, la salle d'attente, le chrono ---------------------------
@@ -711,10 +758,9 @@ function suivreDirect(la: boolean, panne: boolean): void {
   if (fenetre.open) figer();
   const { pseudo } = duel.d;
   if (!la && panne) signaler(false);
-  else if (!la) dire(DUELS.parti(pseudo), scene.attend ? 0 : 2200);
+  else if (!la) dire(DUELS.parti(pseudo), 4000);
   // Venu avec moi de la salle : inutile de le dire.
   else if (Date.now() - depuis > 4000) dire(DUELS.arrivee(pseudo));
-  else if (scene.attend) direAttente();
 }
 
 type Ami = { id: string; pseudo: string };
@@ -863,17 +909,25 @@ $('#sans-lui').addEventListener('click', () => {
 let tourChrono: 'moi' | 'lui' | null = null;
 let finTour = 0;
 window.setInterval(() => {
+  eclairer();
   const c = $('#chrono');
   const qui = duel && scene.direct && !loin() ? scene.viseur : null;
   if (qui !== tourChrono) finTour = Date.now() + TOUR_MS;
   tourChrono = qui;
   c.hidden = !qui;
+  const bulle = $('#nom-moi');
+  if (bulle.classList.contains('temps') !== (qui === 'moi')) {
+    bulle.classList.toggle('temps', qui === 'moi');
+    placerNoms();
+  }
   if (!qui) return;
   const reste = Math.max(0, finTour - Date.now());
   const n = Math.ceil(reste / 1000);
   const { x, y } = scene.tours();
-  c.style.left = `${x[qui === 'moi' ? 0 : 1] * 100}%`;
-  c.style.top = `${y * 100}%`;
+  // Le mien est dans ma bulle, au bout.
+  c.style.left =
+    qui === 'moi' ? `${bulle.offsetLeft + bulle.offsetWidth / 2 - 23}px` : `${x[1] * 100}%`;
+  c.style.top = qui === 'moi' ? `${bulle.offsetTop}px` : `${y * 100}%`;
   c.style.setProperty('--part', `${(reste / TOUR_MS) * 100}%`);
   c.classList.toggle('lui', qui === 'lui');
   c.classList.toggle('vite', n <= 5);

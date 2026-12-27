@@ -123,6 +123,7 @@ describe('les indices du cadeau du jour', () => {
 it('l’astuce du classement dit combien il manque', () => {
   const l = (pseudo: string, toujours: number, moi = false) => ({
     pseudo,
+    avatar: 'feutrine-popcorn' as const,
     moi,
     semaine: 0,
     toujours,

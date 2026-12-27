@@ -45,3 +45,7 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 - **Rien de tout ça ne compte en duel** : une partie sans `atouts` se joue exactement comme avant, `VERSION_DUEL` n'a pas bougé. Seul l'habillage part dans les données du duel (`styles`), et il ne change que le dessin.
 - **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
 - Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
+
+## Qui est qui, et à qui de jouer (27 décembre 2026)
+
+Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour (sauf au tout premier d'un niveau, où « Niveau 12 » s'affiche), et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.

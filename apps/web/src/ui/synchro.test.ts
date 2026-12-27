@@ -734,3 +734,30 @@ describe('synchro : session expirée, compte obligatoire', () => {
     expect(monter({ compte: false }).synchro.fermePourNouveauCompte().pieces).toBe(25);
   });
 });
+
+describe('le profil', () => {
+  it('note le nouvel avatar et le nouveau pseudo sur l’appareil', () => {
+    const { synchro, stockage } = monter();
+    synchro.noterProfil({ id: JOUEUR.id, pseudo: 'Etoile', avatar: 'dessin-rock' }, JOUEUR);
+    expect(lireCompte(stockage)).toMatchObject({
+      joueur: { ...JOUEUR, pseudo: 'Etoile', avatar: 'dessin-rock' },
+      revision: 4,
+    });
+  });
+
+  it('une réponse en retard n’écrase ni un autre joueur ni un changement plus récent', () => {
+    const { synchro, stockage } = monter();
+    const vieux = { id: JOUEUR.id, pseudo: 'Vieux', avatar: 'dessin-ninja' as const };
+    synchro.noterProfil({ ...vieux, id: '00000000-0000-4000-8000-000000000001' });
+    synchro.noterProfil({ id: JOUEUR.id, pseudo: 'Etoile', avatar: undefined }, JOUEUR);
+    synchro.noterProfil(vieux, JOUEUR);
+    expect(lireCompte(stockage)?.joueur.pseudo).toBe('Etoile');
+  });
+
+  it('un changement accepté par le serveur est noté, même si une lecture est passée avant', () => {
+    const { synchro, stockage } = monter();
+    synchro.noterProfil({ ...JOUEUR, avatar: 'feutrine-chef' }, JOUEUR);
+    synchro.noterProfil({ ...JOUEUR, avatar: 'dessin-rock' });
+    expect(lireCompte(stockage)?.joueur.avatar).toBe('dessin-rock');
+  });
+});

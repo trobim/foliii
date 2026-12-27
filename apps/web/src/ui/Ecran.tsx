@@ -3684,7 +3684,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <Courrier
           api={compte.api}
           nouvelles={amis.nouvelles}
-          moi={compte.joueur?.id ?? null}
           vue={courrier}
           onVue={setCourrier}
           onFermer={fermerCourrier}

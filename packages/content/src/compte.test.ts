@@ -68,6 +68,7 @@ describe('textes du compte (J4)', () => {
         'pseudoPris',
         'pseudoInvalide',
         'pseudoRefuse',
+        'tropDePseudos',
         'codeSecretCourt',
         'codeSecretFacile',
         'codesDifferents',

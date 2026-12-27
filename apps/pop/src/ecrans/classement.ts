@@ -1,8 +1,6 @@
-import { classer, type Rang } from '@foliii/navigateur';
+import { classer, imageAvatar, type Rang } from '@foliii/navigateur';
 import type { LigneClassementPop } from '@foliii/protocol';
 import { nombre } from '@foliii/langues';
-import { adresse } from '../images';
-import { COCHONS } from '../regles';
 import { RANGS } from '../textes';
 
 export type Onglet = 'semaine' | 'toujours' | 'puzzle';
@@ -21,15 +19,6 @@ export function astuce(lignes: readonly LigneClassementPop[], onglet: Onglet): s
     ? RANGS.doubler(nombre(devant.points - moi.points + 1), devant.pseudo)
     : RANGS.premier;
 }
-
-/** Un cochon par joueur, le même dans tous les onglets ; les quatre premiers sont différents. */
-const cochonDe = (pseudo: string, lignes: readonly LigneClassementPop[]) => {
-  const place = lignes
-    .map((l) => l.pseudo)
-    .sort()
-    .indexOf(pseudo);
-  return COCHONS[place % COCHONS.length]!;
-};
 
 const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
   const e = document.createElement(nom);
@@ -71,12 +60,9 @@ export class Classement {
     const rangs = pretes ? rangsDe(lignes, onglet) : [];
     const ligne = (r: Rang) => {
       const li = element('li', r.moi ? 'moi' : '');
-      const tete = element('img', 'tete');
-      tete.src = adresse(cochonDe(r.pseudo, pretes ? lignes : []));
-      tete.alt = '';
       li.append(
         element('span', 'rang', String(r.rang)),
-        tete,
+        imageAvatar(r.avatar, 'avatar'),
         element('span', 'pseudo', r.pseudo),
         element('span', 'total', nombre(r.points)),
       );

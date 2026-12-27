@@ -3,6 +3,7 @@
  * se gagnent dans l'ordre : un seul nombre dit tout, et le plus grand des deux côtés a raison.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /** Taille maximale d'une progression envoyée (JSON, en octets). */
@@ -24,6 +25,7 @@ export const ClassementMachineSchema = z.object({
   lignes: z.array(
     z.object({
       pseudo: PseudoSchema,
+      avatar: AvatarLuSchema,
       moi: z.boolean(),
       /** Niveaux gagnés depuis lundi. */
       semaine: Entier,

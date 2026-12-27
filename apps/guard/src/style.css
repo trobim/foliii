@@ -416,10 +416,11 @@ header :is(button, a) {
   --foin: clamp(28px, calc(var(--h) * 0.09), 70px);
   order: 3;
 }
-#podium .cochon {
-  width: 84%;
-  max-height: calc(var(--h) * 0.22);
-  object-fit: contain;
+#podium .avatar {
+  width: min(66%, calc(var(--h) * 0.2));
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #podium .pseudo,
 #podium .total {
@@ -493,10 +494,11 @@ header :is(button, a) {
   background: var(--creme);
   border-radius: 18px;
 }
-#suite .cochon {
-  width: 52px;
-  height: 44px;
-  object-fit: contain;
+#suite .avatar {
+  width: 44px;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
 }
 #astuce {
   justify-self: center;

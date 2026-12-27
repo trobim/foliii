@@ -4,6 +4,7 @@ import { classerChampions } from './course';
 
 const ligne = (pseudo: string, niveaux: Record<string, number>, moi = false) => ({
   pseudo,
+  avatar: 'peinture-chef' as const,
   moi,
   niveaux,
 });
@@ -29,8 +30,20 @@ describe('classement des champions', () => {
     ]);
     const { farm, metal, pop, guard, tricycle, machine, steam, cannon } = POINTS_CHAMPIONS;
     const somme = farm + metal + pop + guard + tricycle + machine + steam + cannon;
-    expect(un).toEqual({ pseudo: 'Tom', moi: false, rang: 1, points: 2 * somme });
-    expect(deux).toEqual({ pseudo: 'Lulu', moi: true, rang: 2, points: somme });
+    expect(un).toEqual({
+      pseudo: 'Tom',
+      avatar: 'peinture-chef',
+      moi: false,
+      rang: 1,
+      points: 2 * somme,
+    });
+    expect(deux).toEqual({
+      pseudo: 'Lulu',
+      avatar: 'peinture-chef',
+      moi: true,
+      rang: 2,
+      points: somme,
+    });
   });
 
   it('dans un seul jeu : ses points seulement, ceux qui y ont joué, et toujours moi', () => {
@@ -40,8 +53,14 @@ describe('classement des champions', () => {
       ligne('Zoe', { farm: 2 }),
     ];
     expect(classerChampions(lignes, 'pop')).toEqual([
-      { pseudo: 'Tom', moi: false, rang: 1, points: 4 * POINTS_CHAMPIONS.pop },
-      { pseudo: 'Lulu', moi: true, rang: 2, points: 0 },
+      {
+        pseudo: 'Tom',
+        avatar: 'peinture-chef',
+        moi: false,
+        rang: 1,
+        points: 4 * POINTS_CHAMPIONS.pop,
+      },
+      { pseudo: 'Lulu', avatar: 'peinture-chef', moi: true, rang: 2, points: 0 },
     ]);
     expect(classerChampions(lignes, 'farm').map((c) => c.pseudo)).toEqual(['Lulu', 'Zoe', 'Tom']);
   });

@@ -8,6 +8,7 @@ import {
   CreerCompteReponseSchema,
   FermeAmiSchema,
   FermeServeurSchema,
+  avatarParDefaut,
   ListeAmisSchema,
   NouvellesSchema,
 } from '@foliii/protocol';
@@ -136,17 +137,21 @@ describe('amis et demandes', () => {
     expect(vueZoe).toEqual({
       amis: [],
       demandesRecues: [],
-      demandesEnvoyees: [{ id: tom.id, pseudo: 'Tom' }],
+      demandesEnvoyees: [{ id: tom.id, pseudo: 'Tom', avatar: avatarParDefaut(tom.id) }],
     });
     const vueTom = ListeAmisSchema.parse((await get(m, tom, '/api/amis')).corps);
-    expect(vueTom.demandesRecues).toEqual([{ id: zoe.id, pseudo: 'Zoé' }]);
+    expect(vueTom.demandesRecues).toEqual([
+      { id: zoe.id, pseudo: 'Zoé', avatar: avatarParDefaut(zoe.id) },
+    ]);
     expect(NouvellesSchema.parse((await get(m, tom, '/api/amis/nouvelles')).corps).demandes).toBe(
       1,
     );
 
     expect((await post(m, tom, `/api/amis/demandes/${zoe.id}/accepter`)).statut).toBe(200);
     const apres = ListeAmisSchema.parse((await get(m, tom, '/api/amis')).corps);
-    expect(apres.amis).toEqual([{ id: zoe.id, pseudo: 'Zoé', niveau: 1, carnet: 0 }]);
+    expect(apres.amis).toEqual([
+      { id: zoe.id, pseudo: 'Zoé', avatar: avatarParDefaut(zoe.id), niveau: 1, carnet: 0 },
+    ]);
     expect(apres.demandesRecues).toEqual([]);
     expect(ListeAmisSchema.parse((await get(m, zoe, '/api/amis')).corps).amis[0]?.id).toBe(tom.id);
   });
@@ -753,7 +758,14 @@ describe('classement entre amis', () => {
       xp: xpDepart + xpParHeure / 2 + 1,
     });
     expect(Number.isInteger(top.lignes[0]!.xp)).toBe(true);
-    expect(top.lignes[1]).toEqual({ pseudo: 'Tom', niveau: 1, xp: 0, carnet: 0, moi: true });
+    expect(top.lignes[1]).toEqual({
+      pseudo: 'Tom',
+      avatar: avatarParDefaut(tom.id),
+      niveau: 1,
+      xp: 0,
+      carnet: 0,
+      moi: true,
+    });
     expect(top.lignes[0]!.niveau).toBeGreaterThan(1);
 
     const liste = ListeAmisSchema.parse((await get(m, tom, '/api/amis')).corps);

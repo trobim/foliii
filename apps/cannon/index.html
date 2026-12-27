@@ -148,6 +148,8 @@
         Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée
         pour tirer, 1 à 7 pour choisir l’obus.
       </p>
+      <!-- Du côté de celui qui ne joue pas, il fait sombre. -->
+      <div id="ombre" aria-hidden="true"></div>
       <header>
         <p id="vent" class="pastille" role="img" aria-label="Vent">
           <img src="./src/images/canons/manche.webp" alt="" /><span><i></i><i></i><i></i></span>
@@ -160,6 +162,8 @@
       <p class="nom" id="nom-lui" hidden></p>
       <p id="chrono" role="timer" hidden><b></b></p>
       <p id="annonce" role="status"></p>
+      <p id="a-moi" role="status"><img alt="" /><b></b></p>
+      <p id="a-lui" role="status" hidden><img alt="" /><b></b></p>
       <div id="obus" role="group" aria-label="Obus"></div>
     </main>
 

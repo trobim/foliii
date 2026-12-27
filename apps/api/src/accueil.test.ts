@@ -103,15 +103,20 @@ describe('la page des jeux réglée par l’admin', () => {
 
   it('relie deux joueurs sans demande, puis les sépare', async () => {
     const m = await monde();
+    const AVATAR = expect.stringMatching(/^feutrine-/);
     const chemin = `/joueurs/${m.tom.id}/amis`;
     const amis = async () => AmisDuJoueurSchema.parse((await m.admin('GET', chemin)).corps).amis;
     // Une demande attendait : relier l'accepte.
     const jeton = m.lina.jeton;
     await appeler(m.app, 'POST', '/api/amis/demandes', { jeton, corps: { pseudo: 'Tom' } });
-    expect(await amis()).toEqual([{ id: m.lina.id, pseudo: 'Lina', accepte: false }]);
+    expect(await amis()).toEqual([
+      { id: m.lina.id, pseudo: 'Lina', avatar: AVATAR, accepte: false },
+    ]);
     expect((await m.admin('PUT', `${chemin}/${m.lina.id}`)).statut).toBe(200);
     expect((await m.admin('PUT', `${chemin}/${m.lina.id}`)).statut).toBe(200);
-    expect(await amis()).toEqual([{ id: m.lina.id, pseudo: 'Lina', accepte: true }]);
+    expect(await amis()).toEqual([
+      { id: m.lina.id, pseudo: 'Lina', avatar: AVATAR, accepte: true },
+    ]);
     expect((await m.admin('DELETE', `${chemin}/${m.lina.id}`)).statut).toBe(200);
     expect(await amis()).toEqual([]);
     const encore = await m.admin('DELETE', `${chemin}/${m.lina.id}`);

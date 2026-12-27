@@ -1,9 +1,13 @@
 import { Hono } from 'hono';
+import { COMPTE } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
 import {
+  ChangerAvatarSchema,
+  ChangerPseudoSchema,
   CreerCompteSchema,
   EntrerSchema,
   RafraichirSchema,
+  avatarParDefaut,
   clePseudo,
   type CodeErreur,
   type CreerCompteReponse,
@@ -13,6 +17,7 @@ import {
 } from '@foliii/protocol';
 import { accueillir } from '../accueillir.ts';
 import { emailTechnique } from '../auth.ts';
+import { jourDe } from '../classement.ts';
 import { codeSecretFacile, empreinte, pseudoAutorise } from '../codes.ts';
 import { LIMITES, adresseIp, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 import { validerFerme } from '../validerFerme.ts';
@@ -22,6 +27,7 @@ const ERREUR_CHAMP: [string, CodeErreur][] = [
   ['pseudo', 'pseudoInvalide'],
   ['codeSecret', 'codeSecretCourt'],
   ['invitation', 'invitationInvalide'],
+  ['avatar', 'interne'],
   ['ferme', 'fermeInvalide'],
 ];
 
@@ -45,7 +51,7 @@ compte.post('/creer', async (c) => {
     const code = ERREUR_CHAMP.find(([champ]) => champs.has(champ))?.[1] ?? 'pseudoInvalide';
     return erreur(c, code, 400);
   }
-  const { pseudo, codeSecret, invitation } = lu.data;
+  const { pseudo, codeSecret, invitation, avatar } = lu.data;
   if (!pseudoAutorise(pseudo)) return erreur(c, 'pseudoRefuse', 400);
   if (codeSecretFacile(codeSecret)) return erreur(c, 'codeSecretFacile', 400);
 
@@ -109,13 +115,15 @@ compte.post('/creer', async (c) => {
     return erreur(c, 'pseudoPris', 409);
   }
 
+  // Le compte existe : un avatar raté se rechoisit, il ne doit pas gâcher la création.
+  if (avatar) await depot.choisirAvatar(id, avatar).catch(() => undefined);
   await accueillir(deps, reservee.id, { id, pseudo });
 
   const session = await auth.seConnecter(email, codeSecret);
   if (!session) return erreur(c, 'interne', 500);
   const reponse: CreerCompteReponse = {
     session,
-    joueur: { id, pseudo, admin: cree.admin },
+    joueur: { id, pseudo, avatar: avatar ?? avatarParDefaut(id), admin: cree.admin },
     ferme,
     revision: 1,
   };
@@ -175,4 +183,36 @@ compte.post('/rafraichir', async (c) => {
 compte.get('/moi', exigerJoueur, (c) => {
   const reponse: Moi = { joueur: c.get('joueur') };
   return c.json(reponse, 200);
+});
+
+compte.put('/avatar', exigerJoueur, async (c) => {
+  const lu = ChangerAvatarSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const joueur = c.get('joueur');
+  await c.get('deps').depot.choisirAvatar(joueur.id, lu.data.avatar);
+  return c.json({ joueur: { ...joueur, avatar: lu.data.avatar } } satisfies Moi, 200);
+});
+
+/**
+ * Nouveau pseudo : c'est aussi avec lui qu'on entre ensuite, le code secret ne bouge pas. Tout le
+ * reste tient à l'id du joueur. L'ancien lui reste : personne d'autre ne peut le prendre.
+ */
+compte.put('/pseudo', exigerJoueur, async (c) => {
+  const lu = ChangerPseudoSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'pseudoInvalide', 400);
+  const { pseudo } = lu.data;
+  if (!pseudoAutorise(pseudo)) return erreur(c, 'pseudoRefuse', 400);
+  const { depot, maintenant } = c.get('deps');
+  const joueur = c.get('joueur');
+  const fait = await depot.changerPseudo(
+    joueur.id,
+    pseudo,
+    clePseudo(pseudo),
+    jourDe(maintenant()),
+    COMPTE.pseudo.essaisParJour,
+  );
+  if (fait === 'pseudoPris') return erreur(c, 'pseudoPris', 409);
+  if (fait === 'tropDePseudos') return erreur(c, 'tropDePseudos', 429);
+  if (fait === 'joueurInconnu') return erreur(c, 'nonConnecte', 401);
+  return c.json({ joueur: { ...joueur, pseudo } } satisfies Moi, 200);
 });

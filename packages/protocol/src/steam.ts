@@ -3,6 +3,7 @@
  * l'API relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /** Taille maximale d'une progression envoyée (JSON, en octets). */
@@ -41,6 +42,7 @@ export const EnregistrerSteamSchema = z.object({ progression: ProgressionSteamSc
 /** Une ligne du classement : moi ou un ami accepté. */
 export const LigneClassementSteamSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   /** Rouages dorés gagnés depuis lundi. */
   semaine: Entier,

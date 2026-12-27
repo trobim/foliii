@@ -3,6 +3,7 @@
  * classement entre amis. Le jeu et l'API relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /** Taille maximale d'une progression envoyée (JSON, en octets). */
@@ -107,6 +108,7 @@ export const GouterPopSchema = z.object({ reserve: Entier.min(1) });
 /** Une ligne du classement : moi ou un ami accepté. */
 export const LigneClassementPopSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   /** Points gagnés depuis lundi. */
   semaine: Entier,

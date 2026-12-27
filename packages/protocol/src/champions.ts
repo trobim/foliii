@@ -1,5 +1,6 @@
 /** Champions Foliii : le classement entre amis de tous les jeux (page des jeux). */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /**
@@ -11,6 +12,7 @@ export const NIVEAUX_CHAMPIONS_MAX = 9_999;
 /** Une ligne : moi ou un ami accepté, avec ses niveaux gagnés dans chaque jeu. */
 export const LigneChampionsSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   /**
    * Par id de jeu. `metal` compte tous les niveaux finis, dont `metalFacile` seulement en facile et

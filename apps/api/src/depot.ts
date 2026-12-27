@@ -6,6 +6,7 @@ import type {
   EmojiAmi,
   EnvoyerCadeau,
   AccesJeu,
+  Avatar,
   Humeur,
   InscrireAppareil,
   Lettre,
@@ -65,6 +66,18 @@ export interface Depot {
    * Rend le drapeau admin (celui de l'invitation), ou `pseudoPris` si la clé est déjà prise.
    */
   creerJoueur(nouveau: NouveauJoueur): Promise<{ admin: boolean } | 'pseudoPris'>;
+  choisirAvatar(joueurId: string, avatar: Avatar): Promise<void>;
+  /**
+   * Change le pseudo (atomique) et garde l'ancien à ce joueur. `jour` : pour la limite de `max`
+   * essais par jour, ratés compris.
+   */
+  changerPseudo(
+    joueurId: string,
+    pseudo: string,
+    pseudoCle: string,
+    jour: string,
+    max: number,
+  ): Promise<'ok' | 'pseudoPris' | 'tropDePseudos' | 'joueurInconnu'>;
 
   lireFerme(joueurId: string): Promise<FermeLigne | null>;
   /** Nouvelle révision, ou null si la révision du serveur n'est pas `revisionAttendue`. */
@@ -490,6 +503,7 @@ export type PartieMetalLigne = {
 export type AmitieLigne = {
   autreId: string;
   autrePseudo: string;
+  autreAvatar: Avatar;
   etat: 'demande' | 'amis';
   /** La demande vient de moi (sans objet une fois amis). */
   demandeParMoi: boolean;
@@ -548,7 +562,7 @@ export type OuvrirLigne = {
   revisionAttendue: number;
 };
 
-export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
+export type JoueurLigne = { id: string; pseudo: string; avatar: Avatar; admin: boolean };
 
 /** `vuLe` : dernière sauvegarde dans un jeu, rien d'autre n'est noté ; null : aucune. ISO 8601. */
 export type JoueurVuLigne = JoueurLigne & {

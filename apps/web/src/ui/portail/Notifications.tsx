@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   GENRES_NOTIFICATIONS,
   TEXTES_NOTIFICATIONS,
@@ -10,6 +10,7 @@ import { IconeCommune } from '../Icones';
 import chocolat from '../images/prairie/chocolat.webp';
 import popcorn from '../images/prairie/popcorn.webp';
 import { TI } from '../textes';
+import { useEchap } from './useEchap';
 import type { EtatNotifications } from './useNotifications';
 
 const T = TEXTES_NOTIFICATIONS;
@@ -21,21 +22,6 @@ const ICONES: Readonly<Record<GenreNotification, Icone>> = {
   records: 'coupe',
   cadeau: 'cadeau',
 };
-
-/** `Dialogue` laisse Échap à l'écran qui l'ouvre. */
-function useEchap(reculer: () => void) {
-  const dernier = useRef(reculer);
-  useEffect(() => {
-    dernier.current = reculer;
-  });
-  useEffect(() => {
-    const echap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dernier.current();
-    };
-    document.addEventListener('keydown', echap);
-    return () => document.removeEventListener('keydown', echap);
-  }, []);
-}
 
 /** Proposé une seule fois par joueur, quand Foliii est sur l'écran d'accueil. */
 export function ProposerNotifications({

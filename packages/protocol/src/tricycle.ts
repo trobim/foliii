@@ -3,6 +3,7 @@
  * l'API relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
 
 /** Taille maximale d'une progression envoyée (JSON, en octets). */
@@ -45,6 +46,7 @@ export const EnregistrerTricycleSchema = z.object({ progression: ProgressionTric
 /** Une ligne du classement : moi ou un ami accepté. */
 export const LigneClassementTricycleSchema = z.object({
   pseudo: PseudoSchema,
+  avatar: AvatarLuSchema,
   moi: z.boolean(),
   /** Étoiles gagnées depuis lundi. */
   semaine: Entier,

@@ -5,6 +5,7 @@ import { astuce } from './classement';
 
 const ligne = (pseudo: string, semaine: number, moi = false): LigneClassementPop => ({
   pseudo,
+  avatar: 'feutrine-popcorn',
   moi,
   semaine,
   toujours: semaine * 2,

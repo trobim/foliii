@@ -8,6 +8,7 @@ import {
 } from '@foliii/content';
 import type { Ferme } from '@foliii/game-core';
 import {
+  AVATARS,
   InvitationSchema,
   PseudoSchema,
   type CodeErreur,
@@ -15,6 +16,8 @@ import {
   type EntrerReponse,
 } from '@foliii/protocol';
 import type { Api } from './api';
+import { AvatarJoueur } from './AvatarJoueur';
+import { ChoisirAvatar } from './ChoisirAvatar';
 import { Dialogue } from './Dialogues';
 import { IconeCommune } from './Icones';
 
@@ -100,11 +103,14 @@ interface ChampProps {
   focusDepart?: boolean;
   maxLength?: number;
   nom: string;
+  /** Déjà écrit en titre de la fenêtre : seulement pour le lecteur d'écran. */
+  labelMasque?: boolean;
 }
 
 /** Un champ avec son libellé visible au-dessus et sa ligne d'aide dessous. */
-function Champ({
+export function Champ({
   label,
+  labelMasque = false,
   aide,
   type = 'text',
   autoComplete,
@@ -120,7 +126,7 @@ function Champ({
   const idsAides = aides.map((_, i) => `${idAide}-${i}`);
   return (
     <div className="champ">
-      <label className="champ-label" htmlFor={id}>
+      <label className={labelMasque ? 'masque' : 'champ-label'} htmlFor={id}>
         {label}
       </label>
       <input
@@ -207,6 +213,8 @@ export function FormulaireCompte({
   useZoneVisible();
   const [onglet, setOnglet] = useState<Onglet>(ongletDepart);
   const [pseudo, setPseudo] = useState('');
+  const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)]!);
+  const [avatarsOuverts, setAvatarsOuverts] = useState(false);
   const [codeSecret, setCodeSecret] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [invitation, setInvitation] = useState(invitationDonnee ?? '');
@@ -243,6 +251,7 @@ export function FormulaireCompte({
         pseudo: pseudo.trim(),
         codeSecret,
         invitation: invitation.trim().toUpperCase(),
+        avatar,
         ferme: fermeLocale() as unknown as Record<string, unknown>,
       });
       setEnvoi(false);
@@ -269,6 +278,25 @@ export function FormulaireCompte({
   if (onglet === 'creer') {
     champs = (
       <>
+        <button
+          type="button"
+          className="compte-avatar"
+          aria-label={T.profil.choisir}
+          aria-expanded={avatarsOuverts}
+          onClick={() => setAvatarsOuverts(!avatarsOuverts)}
+        >
+          <AvatarJoueur avatar={avatar} />
+          <IconeCommune nom="crayon" classe="compte-avatar-crayon" />
+        </button>
+        {avatarsOuverts && (
+          <ChoisirAvatar
+            choisi={avatar}
+            onChoisir={(a) => {
+              setAvatar(a);
+              setAvatarsOuverts(false);
+            }}
+          />
+        )}
         <Champ
           nom="pseudo"
           label={T.champs.pseudo}

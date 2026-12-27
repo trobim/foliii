@@ -1,7 +1,6 @@
-import { classer } from '@foliii/navigateur';
+import { classer, imageAvatar } from '@foliii/navigateur';
 import type { LigneClassementGuard } from '@foliii/protocol';
 import { adresse } from './images';
-import type { Defenseur } from './regles';
 import { RANGS } from './textes';
 
 export type Onglet = 'semaine' | 'toujours';
@@ -16,16 +15,6 @@ export function astuce(lignes: Lignes, onglet: Onglet): string {
   const devant = rangs.filter((r) => r.points > moi.points).at(-1);
   return devant ? RANGS.doubler(devant.points - moi.points + 1, devant.pseudo) : RANGS.premier;
 }
-
-/** Un cochon par joueur, le même dans les deux onglets ; les cinq premiers sont différents. */
-const COCHONS: readonly Defenseur[] = ['popcorn', 'mimou', 'chocolat', 'bebe', 'geant'];
-const cochonDe = (pseudo: string, lignes: Lignes): Defenseur =>
-  COCHONS[
-    lignes
-      .map((l) => l.pseudo)
-      .sort()
-      .indexOf(pseudo) % COCHONS.length
-  ]!;
 
 const element = <K extends keyof HTMLElementTagNameMap>(nom: K, classe: string, texte = '') => {
   const e = document.createElement(nom);
@@ -80,7 +69,7 @@ export class Classement {
       total.prepend(dessin('grain', ''));
       li.append(
         element('span', 'rang', String(r.rang)),
-        dessin(cochonDe(r.pseudo, pretes), 'cochon'),
+        imageAvatar(r.avatar, 'avatar'),
         element('span', 'pseudo', r.pseudo),
         total,
       );

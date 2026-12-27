@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { deuxPoints } from '@foliii/langues';
 import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/content';
-import type { Joueur } from '@foliii/protocol';
+import { avatarDe, type Joueur } from '@foliii/protocol';
 import { Dialogue } from './Dialogues';
-import { AvatarCochon } from './DessinsCourrier';
+import { AvatarJoueur } from './AvatarJoueur';
 import { IconeCommune, IconeNuage, IconeReglages } from './Icones';
 import type { Icone } from '@foliii/navigateur';
 import type { EtatSynchro } from './synchro';
@@ -179,7 +179,7 @@ export function Reglages({
     <Dialogue titre={TI.reglages} classe="fenetre-reglages" fermer={TI.fermer} onAnnuler={onFermer}>
       {joueur !== null && (
         <section className="reglages-compte" aria-label={TC.titre}>
-          <AvatarCochon cle={joueur.id} classe="reglages-avatar" />
+          <AvatarJoueur avatar={avatarDe(joueur)} classe="reglages-avatar" />
           <p className="reglages-pseudo" data-testid="pseudo-connecte">
             {remplir(TC.connecte, { pseudo: joueur.pseudo })}
           </p>

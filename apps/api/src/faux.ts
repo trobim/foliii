@@ -5,8 +5,10 @@
 import {
   DIFFICULTES_METAL,
   ListeLettresSchema,
+  avatarParDefaut,
   EMPLACEMENTS_METAL,
   type AccesJeu,
+  type Avatar,
   type DifficulteMetal,
   type EnvoyerCadeau,
   type InscrireAppareil,
@@ -206,6 +208,7 @@ export class FauxDepot implements Depot {
       ? {
           id: j.id,
           pseudo: j.pseudo,
+          avatar: j.avatar,
           admin: j.admin,
           sessionsDepuis: this.sessionsDepuis.get(id) ?? null,
           pause: this.pauses.has(id),
@@ -214,7 +217,7 @@ export class FauxDepot implements Depot {
   }
   async joueurParCle(cle: string) {
     const j = [...this.joueurs.values()].find((x) => x.pseudoCle === cle);
-    return j ? { id: j.id, pseudo: j.pseudo, admin: j.admin } : null;
+    return j ? { id: j.id, pseudo: j.pseudo, avatar: j.avatar, admin: j.admin } : null;
   }
   async utiliserInvitation(codeHash: string) {
     const t = this.horloge();
@@ -257,15 +260,45 @@ export class FauxDepot implements Depot {
   async creerJoueur(n: Parameters<Depot['creerJoueur']>[0]) {
     const i = this.invitations.find((x) => x.id === n.invitationId);
     if (!i || i.utiliseLe !== null || i.reserveLe === null) throw new Error('non réservée');
-    if (this.volerPseudoALaCreation || (await this.joueurParCle(n.pseudoCle))) {
+    if (this.volerPseudoALaCreation || this.pseudoIndisponible(n.id, n.pseudoCle)) {
       return 'pseudoPris' as const;
     }
-    this.joueurs.set(n.id, { id: n.id, pseudo: n.pseudo, pseudoCle: n.pseudoCle, admin: i.admin });
+    this.joueurs.set(n.id, {
+      id: n.id,
+      pseudo: n.pseudo,
+      pseudoCle: n.pseudoCle,
+      avatar: avatarParDefaut(n.id),
+      admin: i.admin,
+    });
     this.fermes.set(n.id, { donnees: structuredClone(n.ferme), version: n.version, revision: 1 });
     i.utilisePar = n.id;
     i.utiliseLe = this.horloge();
     i.code = null;
     return { admin: i.admin };
+  }
+  /** Anciens pseudos : clé → leur joueur (table pseudos_anciens). */
+  pseudosAnciens = new Map<string, string>();
+  private pseudoIndisponible(id: string, cle: string) {
+    const ancien = this.pseudosAnciens.get(cle);
+    return (
+      [...this.joueurs.values()].some((j) => j.id !== id && j.pseudoCle === cle) ||
+      (ancien !== undefined && ancien !== id)
+    );
+  }
+  async choisirAvatar(id: string, avatar: Avatar) {
+    this.joueurs.get(id)!.avatar = avatar;
+  }
+  async changerPseudo(id: string, pseudo: string, cle: string, jour: string, max: number) {
+    const j = this.joueurs.get(id);
+    if (!j) return 'joueurInconnu' as const;
+    if (!this.compterEnvoi(id, 'pseudo', jour, max)) return 'tropDePseudos' as const;
+    if (this.pseudoIndisponible(id, cle)) return 'pseudoPris' as const;
+    if (j.pseudoCle !== cle) {
+      this.pseudosAnciens.delete(cle);
+      this.pseudosAnciens.set(j.pseudoCle, id);
+    }
+    Object.assign(j, { pseudo, pseudoCle: cle });
+    return 'ok' as const;
   }
   async lireFerme(id: string) {
     const f = this.fermes.get(id);
@@ -793,11 +826,12 @@ export class FauxDepot implements Depot {
   /** Joueur → sa dernière sauvegarde (la vraie base la lit dans les tables des jeux). */
   vus = new Map<string, number>();
   async listerJoueurs() {
-    return [...this.joueurs.values()].map(({ id, pseudo, admin }) => {
+    return [...this.joueurs.values()].map(({ id, pseudo, avatar, admin }) => {
       const vu = this.vus.get(id);
       return {
         id,
         pseudo,
+        avatar,
         admin,
         creeLe: new Date(this.horloge()).toISOString(),
         testeur: this.testeurs.has(id),
@@ -936,6 +970,7 @@ export class FauxDepot implements Depot {
         return {
           autreId,
           autrePseudo: this.pseudo(autreId) ?? '?',
+          autreAvatar: this.joueurs.get(autreId)?.avatar ?? avatarParDefaut(autreId),
           etat: x.etat,
           demandeParMoi: x.demandeur === id,
         };

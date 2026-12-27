@@ -4,7 +4,6 @@ import {
   EnregistrerSteamSchema,
   STEAM_MAX_OCTETS,
   ProgressionSteamSchema,
-  PseudoSchema,
   fusionnerSteam,
   pointsSteam,
   type EtatSteam,
@@ -12,6 +11,7 @@ import {
 } from '@foliii/protocol';
 import { jourDe, lundiDe } from '../classement.ts';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { moiEtMesAmis } from '../entreAmis.ts';
 
 /** Popcorn Steam : la progression et le classement du joueur connecté. */
 export const steam = new Hono<Env>();
@@ -54,14 +54,7 @@ steam.put('/progression', async (c) => {
 steam.get('/classement', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const moi = c.get('joueur');
-  const amis = (await depot.listerAmities(moi.id)).filter(
-    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
-    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
-  );
-  const joueurs = [
-    { id: moi.id, pseudo: moi.pseudo, moi: true },
-    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
-  ];
+  const joueurs = await moiEtMesAmis(depot, moi);
   const rangs = await depot.rangsSteamDe(joueurs.map((j) => j.id));
   const lundi = lundiDe(jourDe(maintenant()));
   const lignes: LigneClassementSteam[] = joueurs.map(({ id, ...joueur }) => {

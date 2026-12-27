@@ -1,5 +1,6 @@
 /** La page des jeux : la nouvelle du moment et les jeux ouverts, réglés par l'admin. */
 import { z } from 'zod';
+import { AvatarLuSchema } from './avatars';
 import { HorodatageSchema } from './compte';
 
 export const ANNONCE_MAX_CARACTERES = 300;
@@ -51,6 +52,7 @@ export const AmisDuJoueurSchema = z.object({
     z.object({
       id: z.uuid(),
       pseudo: z.string(),
+      avatar: AvatarLuSchema,
       /** Faux : une demande attend encore sa réponse. */
       accepte: z.boolean(),
     }),

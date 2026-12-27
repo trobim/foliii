@@ -295,10 +295,10 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !',
+  texte: 'La lumière montre qui joue : toi, à gauche, en doré ! Et la boutique a grandi.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'blocs/grand-cristal', titre: 'Cristal' },
+  { image: 'heros/grand-popcorn-joie', titre: 'À toi !' },
   { image: 'boutique/canons', titre: 'Trois canons' },
   { image: 'boutique/bouclier', titre: 'Bouclier' },
 ]);
@@ -307,6 +307,7 @@ export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé
 
 export const MOTS = traduire({
   atoi: 'À toi !',
+  renards: 'Les renards visent…',
   coince: 'Ton canon est coincé ! Tu passes un tour.',
   coinces: 'Leur canon est coincé ! Tu rejoues.',
   gele: 'Canon gelé ! Tu rejoues.',

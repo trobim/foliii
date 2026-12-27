@@ -18,7 +18,7 @@ const ETAT = '/hors-ligne/etat';
 const DELAI_RESEAU_MS = 4000;
 /** Peu à la fois : le jeu ouvert passe devant. */
 const EN_MEME_TEMPS = 3;
-const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones)\/|^\/farm\/compte\.js$/;
+const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones|avatars)\/|^\/farm\/compte\.js$/;
 
 self.addEventListener('install', () => self.skipWaiting());
 

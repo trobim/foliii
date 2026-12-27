@@ -168,7 +168,8 @@ describe('/api/metal/classement', () => {
   it('ne montre que moi et mes amis acceptés, sans leur identifiant', async () => {
     const m = await deuxAmis();
     await m.ranger(m.tom, 1, partie({ heros: 'chocolat', niveaux: potager(4200) }));
-    const seule = [{ pseudo: 'Zoe', moi: true, records: {} }];
+    const AVATAR = expect.stringMatching(/^feutrine-/);
+    const seule = [{ pseudo: 'Zoe', avatar: AVATAR, moi: true, records: {} }];
     expect(await classement(m, m.zoe)).toEqual(seule);
     await m.demander();
     expect(await classement(m, m.zoe)).toEqual(seule);
@@ -179,6 +180,7 @@ describe('/api/metal/classement', () => {
         ...seule,
         {
           pseudo: 'Tom',
+          avatar: AVATAR,
           moi: false,
           records: { potager: { score: 4200, heros: 'chocolat', difficulte: 'moyen' } },
         },

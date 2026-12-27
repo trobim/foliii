@@ -16,9 +16,10 @@ import type {
   Nouvelles,
 } from '@foliii/protocol';
 import type { Api, Reponse } from './api';
-import { cleAvatar, podium, trierClassement } from './amis';
+import { podium, trierClassement } from './amis';
 import { texteErreur } from './Compte';
-import { AvatarCochon, Enveloppe, Trophee } from './DessinsCourrier';
+import { AvatarJoueur } from './AvatarJoueur';
+import { Enveloppe, Trophee } from './DessinsCourrier';
 import { Dialogue } from './Dialogues';
 import { IconeFermer, IconePlus, IconeRetour } from './Icones';
 import { IconeAmi, Illustration, ICONES_MARCHE, ICONES_NEIGE } from './Illustrations';
@@ -141,8 +142,6 @@ export type ApiCourrier = Pick<
 interface Props {
   api: ApiCourrier;
   nouvelles: Nouvelles | null;
-  /** Mon id de joueur (mon avatar sur le podium). */
-  moi: string | null;
   vue: VueCourrier;
   onVue: (v: VueCourrier) => void;
   onFermer: () => void;
@@ -170,7 +169,6 @@ const LISTE_VIDE: ListeAmis = { amis: [], demandesRecues: [], demandesEnvoyees: 
 export function Courrier({
   api,
   nouvelles,
-  moi,
   vue,
   onVue,
   onFermer,
@@ -321,7 +319,7 @@ export function Courrier({
         {TCl.titre}
       </>
     );
-    corps = <VueClassement classement={classement} amis={liste?.amis ?? []} moi={moi} />;
+    corps = <VueClassement classement={classement} />;
   } else {
     entete = TE.titre;
     corps = (
@@ -481,7 +479,7 @@ function VueLettres({
                 onClick={() => onAmi(a)}
               >
                 <span className="rond-ami-tete">
-                  <AvatarCochon cle={a.id} />
+                  <AvatarJoueur avatar={a.avatar} />
                   {neuf && <span className="rond-ami-point" data-testid="point-neuf" />}
                 </span>
                 <span className="rond-ami-pseudo">{a.pseudo}</span>
@@ -496,7 +494,7 @@ function VueLettres({
             aria-label={remplir(TA.amis.enAttente, { pseudo: d.pseudo })}
           >
             <span className="rond-ami-tete" aria-hidden="true">
-              <AvatarCochon cle={d.id} />
+              <AvatarJoueur avatar={d.avatar} />
               <Illustration emoji={ICONES_NEIGE.attendre} classe="rond-ami-sablier" />
             </span>
             <span className="rond-ami-pseudo" aria-hidden="true">
@@ -713,7 +711,7 @@ function FicheAmi({
           {remplir(TF.pages, { n: ami.carnet })}
         </li>
       </ul>
-      <AvatarCochon cle={ami.id} classe="fiche-avatar" />
+      <AvatarJoueur avatar={ami.avatar} classe="fiche-avatar" />
       <div className="fiche-actions">
         <button type="button" className="bouton fiche-action" onClick={onVisiter}>
           <Illustration emoji={ICONES_MARCHE.cabane} classe="fiche-action-icone" />
@@ -800,15 +798,7 @@ function valeur(l: LigneClassement, tri: 'niveau' | 'carnet'): string {
     : remplir(TA.classement.pages, { n: l.carnet });
 }
 
-function VueClassement({
-  classement,
-  amis,
-  moi,
-}: {
-  classement: Classement | null;
-  amis: readonly Ami[];
-  moi: string | null;
-}) {
+function VueClassement({ classement }: { classement: Classement | null }) {
   const [tri, setTri] = useState<'niveau' | 'carnet'>('niveau');
   if (!classement) return <p className="copains-vide">{TA.carte.chargement}</p>;
   const { marches, suite } = podium(trierClassement(classement.lignes, tri));
@@ -837,7 +827,7 @@ function VueClassement({
             className={ligne.moi ? 'podium-place moi' : 'podium-place'}
             data-rang={rang}
           >
-            <AvatarCochon cle={cleAvatar(ligne, amis, moi)} classe="podium-avatar" />
+            <AvatarJoueur avatar={ligne.avatar} classe="podium-avatar" />
             <span className="podium-pseudo top-pseudo">
               {ligne.pseudo}
               {toi(ligne)}
@@ -857,7 +847,7 @@ function VueClassement({
               className={ligne.moi ? 'top-ligne moi' : 'top-ligne'}
             >
               <span className="top-rang">{rang}</span>
-              <AvatarCochon cle={cleAvatar(ligne, amis, moi)} classe="top-avatar" />
+              <AvatarJoueur avatar={ligne.avatar} classe="top-avatar" />
               <span className="top-pseudo">
                 {ligne.pseudo}
                 {toi(ligne)}
