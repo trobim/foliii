@@ -27,7 +27,9 @@ export default defineConfig({
   testDir: 'e2e',
   retries: process.env.CI ? 1 : 0,
   // La scène 3D tourne en WebGL logiciel sur les machines de CI : on leur laisse plus de temps.
-  timeout: process.env.CI ? 60_000 : 30_000,
+  timeout: process.env.CI ? 120_000 : 30_000,
+  // La même chose pour chaque attente : la ferme met parfois plus de 5 s à charger sur ces machines.
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   // Les parcours lisent les textes français ; les autres langues : `e2e/langues.spec.ts`.
   use: { baseURL: BASE, locale: 'fr-FR', storageState: ESSAI_SANS_COMPTE },
   projects: [
