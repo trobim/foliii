@@ -185,6 +185,8 @@ test('Popcorn Cannon : téléphone debout, « Changer de jeu » seulement après
   await page.screenshot({ path: 'test-results/cannon-tourner-debut.png' });
   await page.setViewportSize(couche);
   await expect(bouton(page, 'OK')).toBeVisible();
+  // Le jeu apprend qu'il est couché à l'image suivante : on l'attend avant de tourner encore.
+  await expect(sortie).not.toHaveAttribute('hidden');
   await page.setViewportSize(debout);
   await expect(sortie).toBeVisible();
   await page.screenshot({ path: 'test-results/cannon-tourner-apres.png' });

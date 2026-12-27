@@ -48,11 +48,12 @@ const nidClavier = (page: Page) =>
   page.getByRole('button', { name: 'Le nid douillet', exact: true });
 
 /**
- * Deux astuces posées avant le chargement, sans toucher au code du jeu :
+ * Trois astuces posées avant le chargement, sans toucher au code du jeu :
  * - la scène 3D annonce ses objets au « crochet » des outils Three.js (`__THREE_DEVTOOLS__`),
  *   ce qui permet de retrouver le nid et la caméra pour viser le nid avec un vrai toucher ;
  * - le tirage du mini-défi : pendant un clic, `Math.random` rend 0,5 (graine qui donne le tri des
- *   légumes, gagnable à coup sûr) ; hors d'un clic, le hasard reste le vrai.
+ *   légumes, gagnable à coup sûr) ; hors d'un clic, le hasard reste le vrai ;
+ * - tout ce que dit Piquou est noté (`__e2ePiquou`, voir `passerLeTempsJusquALAnnonce`).
  */
 async function poserLesAstuces(page: Page) {
   await page.addInitScript(() => {
@@ -65,6 +66,12 @@ async function poserLesAstuces(page: Page) {
       const o = (e as CustomEvent).detail as { isScene?: boolean } | undefined;
       if (o?.isScene) scenes.push(o);
     });
+    const dit: string[] = [];
+    w.__e2ePiquou = dit;
+    new MutationObserver(() => {
+      const texte = document.querySelector('[role="status"][aria-label="Le cactus"]')?.textContent;
+      if (texte && texte !== dit.at(-1)) dit.push(texte);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
     const vrai = Math.random.bind(Math);
     let dansUnClic = false;
     window.addEventListener('click', () => (dansUnClic = true), true);
@@ -173,6 +180,34 @@ async function nidSurEcran(page: Page, decalages: [number, number][] = [[0, 0]])
     }
     return null;
   }, decalages);
+}
+
+/**
+ * Fait passer le temps et attend l'annonce que ce saut déclenche ; rend son texte. L'annonce reste
+ * 4,5 s, et sur la CI les premières images avec les bébés durent parfois plus longtemps : Piquou
+ * était déjà passé à la suite avant la première lecture. On lit donc tout ce qu'il a dit depuis le
+ * saut (`__e2ePiquou`), pas seulement ce qu'il dit maintenant.
+ */
+async function passerLeTempsJusquALAnnonce(page: Page, minutes: number, motif: RegExp) {
+  const dit = () =>
+    page.evaluate(() => (window as unknown as { __e2ePiquou: string[] }).__e2ePiquou);
+  const avant = (await dit()).length;
+  let annonce = '';
+  await passerLeTemps(page, minutes);
+  await expect
+    .poll(
+      async () => {
+        const suite = (await dit()).slice(avant);
+        annonce = suite.find((texte) => motif.test(texte)) ?? '';
+        if (annonce) return annonce;
+        await page.clock.fastForward(1000);
+        await page.clock.runFor(50);
+        return suite.join(' | ');
+      },
+      { timeout: 60_000 },
+    )
+    .toMatch(motif);
+  return annonce;
 }
 
 /**
@@ -536,9 +571,8 @@ test.describe('Le nid douillet à préparer', () => {
     await expect(menu(page, 'Popcorn')).toContainText('Au nid douillet');
 
     // La naissance : Piquou annonce la surprise, les bébés sont dans la ferme.
-    await passerLeTemps(page, 4);
-    await attendreAnnonce(page, /Surprise dans le nid/);
-    await expect(cactus(page)).toContainText(/🍼/);
+    const annonce = await passerLeTempsJusquALAnnonce(page, 4, /Surprise dans le nid/);
+    expect(annonce).toContain('🍼');
     const apres = await nomsDesCochons(page);
     expect(apres.length).toBeGreaterThan(2);
     expect(apres.length).toBeLessThanOrEqual(5);
@@ -643,8 +677,7 @@ test.describe('Le nid douillet à préparer', () => {
     await attendreEtatDuNid(page, 'occupe');
     expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(true);
     // La naissance a bien lieu avec le nid doré.
-    await passerLeTemps(page, 4);
-    await attendreAnnonce(page, /Surprise dans le nid/);
+    await passerLeTempsJusquALAnnonce(page, 4, /Surprise dans le nid/);
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
@@ -1008,8 +1041,7 @@ test.describe('Textes du nid', () => {
     // On lit l'état sauvegardé (Piquou peut encore être en train d'annoncer autre chose).
     await attendreEtatDuNid(page, 'occupe');
     await sain();
-    await passerLeTemps(page, 4);
-    await attendreAnnonce(page, /Surprise dans le nid/);
+    await passerLeTempsJusquALAnnonce(page, 4, /Surprise dans le nid/);
     await sain();
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
@@ -1282,8 +1314,7 @@ test.describe('Vacances au Pérou', () => {
     await expect(carnet(page)).toContainText('0/8 cartes');
     await bouton(page, 'Fermer le carnet').click();
 
-    await passerLeTemps(page, 61);
-    await attendreAnnonce(page, /Carte postale de Brioche/);
+    await passerLeTempsJusquALAnnonce(page, 61, /Carte postale de Brioche/);
     expect((await lireSauvegarde(page)).champignons).toBe(avant + 1);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
@@ -1563,8 +1594,7 @@ test.describe('Migration de la sauvegarde v2 vers v3', () => {
     });
     await appuyer(nidClavier(page));
     await expect(cactus(page)).toContainText(/Chut, sieste au nid/);
-    await passerLeTemps(page, 4);
-    await attendreAnnonce(page, /Surprise dans le nid/);
+    await passerLeTempsJusquALAnnonce(page, 4, /Surprise dans le nid/);
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 });

@@ -17,13 +17,19 @@ La plupart des jeux ne gardent que 1 à 3 étoiles par niveau : `SAUVEGARDE_ETOI
 
 Un nouveau jeu n'a plus besoin de migration : sa progression va dans `jeux_joueurs` (une ligne par joueur et par jeu), écrite par `enregistrer_progression_jeu`. Guard, Tricycle, Steam et Cannon gardent leur table : déplacer des progressions ferait courir un risque aux joueurs sans rien leur apporter.
 
+## La fenêtre, le menu, la pause et le classement
+
+`Fenetre` (`packages/navigateur/src/fenetre.ts`) tient la fenêtre d'un jeu : ouvrir, fermer, croix, flèche, Échap, téléphone debout, volumes, et le contenu commun du menu et de la pause (modèle de `0011-menus-et-navigation.md`). Le jeu donne ses mots, ses boutons et son style. `ClassementAmis` (`ecranClassement.ts`) dessine l'écran du classement entre amis. Guard, Steam et Cannon s'en servent ; Tricycle a déjà le classement.
+
+Deux petits défauts disparaissent au passage : le toucher qui ouvre une fenêtre ne peut plus appuyer sur un de ses boutons (déjà vrai dans Steam), et deux Échap de suite ne laissent plus le jeu figé (déjà vrai dans Cannon).
+
 ## Ajouter un jeu
 
 Le socle s'occupe de la sauvegarde, de la synchro, de la route `/api/<jeu>`, du classement entre amis, de l'heure de la dernière partie, du démarrage (jeu fermé, langue) et de la prise du cadeau du jour. Il reste à décrire le jeu. `apps/tricycle` et `apps/steam` sont de bons points de départ.
 
 1. **Le catalogue** : `packages/content/src/jeux.ts` (nom, adresse, nouveautés), `champions.ts` (points par niveau), `cadeauJour.ts` (sa part du cadeau) et `autocollants.ts` (sa page de l'album, voir la décision 0021). L'identifiant n'a que des lettres minuscules, 20 au plus : la base refuse le reste.
 2. **La sauvegarde** : une ligne dans `SAUVEGARDES` (`packages/protocol/src/sauvegardes.ts`), avec `SAUVEGARDE_ETOILES` si le jeu garde des étoiles par niveau, puis `JeuANiveauxSchema` et `NIVEAUX_MAX` dans `statistiques.ts`. Rien à écrire dans l'API ni dans la base.
-3. **Le jeu** : `apps/<jeu>` avec `depart.ts` (`demarrer`), `compte.ts` (une classe qui prolonge `CompteJeu`), `cadeau.ts` (ce que le cadeau donne dans ce jeu) et les liens de l'icône dans `index.html`. `main.ts` branche `garderAJour`, `garderHorsLigne`, `Nouveautes` et `CarnetParties` (sans lui, le jeu manque aux statistiques de l'admin).
+3. **Le jeu** : `apps/<jeu>` avec `depart.ts` (`demarrer`), `compte.ts` (une classe qui prolonge `CompteJeu`), `cadeau.ts` (ce que le cadeau donne dans ce jeu), `classement.ts` (`ClassementAmis`) et les liens de l'icône dans `index.html`. `main.ts` branche `garderAJour`, `garderHorsLigne`, `Fenetre`, `Nouveautes` et `CarnetParties` (sans lui, le jeu manque aux statistiques de l'admin).
 4. **La page des jeux** : images et textes dans `ChoixJeu.tsx`, `IconeJeu.tsx`, `CadeauJour.tsx`, couleur du bouton dans `portail.css`, icône `apps/web/public/icones/jeu-<jeu>-192.png` (notifications).
 5. **Les langues** : `packages/langues/src/textes/{en,de,pt,tr}/<jeu>.json` et le nom du jeu dans `couverture.test.ts`.
 6. **Le workspace** : script `build` de `package.json` (avant `tools/hors-ligne.mjs`), `pnpm-lock.yaml` (`pnpm install`), `eslint.config.js` (règles pures), `tools/territoires.json`.

@@ -1,3 +1,5 @@
+import { icone } from './icones';
+
 /**
  * Le son et la musique se règlent pareil dans tous les jeux (demande de Fabio, 25 décembre 2026) :
  * un curseur pour la force, un interrupteur pour couper. Curseur à zéro = coupé ; rallumer remet
@@ -64,6 +66,18 @@ export class Volume {
     }
   }
 }
+
+/** Son et musique : un curseur et un interrupteur chacun, à placer dans une fenêtre. */
+export const htmlVolumes = (
+  mots: Readonly<Record<QuoiEntendre, string>>,
+  volumes: Readonly<Record<QuoiEntendre, Volume>>,
+): string =>
+  `<div class="reglages">${(['son', 'musique'] as const)
+    .map((quoi) => {
+      const { niveau, allume } = volumes[quoi];
+      return `<div class="reglage">${icone(quoi)}<span>${mots[quoi]}</span><input type="range" min="0" max="100" step="10" data-volume="${quoi}" aria-label="${mots[quoi]}" value="${niveau}" aria-valuetext="${niveau} %" /><button type="button" role="switch" data-son="${quoi}" aria-label="${mots[quoi]}" aria-checked="${allume}"><i></i></button></div>`;
+    })
+    .join('')}</div>`;
 
 /** Remet tous les curseurs et interrupteurs de `racine` à l'heure. */
 export function montrerVolumes(

@@ -197,6 +197,8 @@ test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau 
   await page.screenshot({ path: 'test-results/guard-debout-arrivee.png' });
   await page.setViewportSize({ width: 860, height: 400 });
   await expect(tourner).toBeHidden();
+  // Le jeu apprend qu'il est couché à l'image suivante : on l'attend avant de tourner encore.
+  await expect(sortie).not.toHaveAttribute('hidden');
   await page.setViewportSize({ width: 412, height: 839 });
   await expect(sortie).toBeVisible();
 });
