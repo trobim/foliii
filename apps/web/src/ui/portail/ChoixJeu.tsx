@@ -54,7 +54,7 @@ import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useListeAmis, type ApiAmisPortail } from './useListeAmis';
 import { useAccueil } from './useAccueil';
-import { useAvisNeufs } from './useAvisNeufs';
+import { useAdminNeufs } from './useAdminNeufs';
 import { useHorsLigne } from './useHorsLigne';
 import { useLettres, type ApiLettres } from './useLettres';
 import { useNiveaux } from './useNiveaux';
@@ -206,20 +206,26 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
   const { liste: listeAmis, relire: relireAmis } = useListeAmis(api, joueur?.id ?? null);
   const demandes = listeAmis?.demandesRecues.length ?? 0;
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
-  const [admin, setAdmin] = useState(false);
+  const [admin, setAdmin] = useState<false | 'accueil' | 'plantages'>(false);
+  /** Une alerte touchée rouvre l'espace admin, déjà ouvert ou pas, avec une liste fraîche. */
+  const [alertes, setAlertes] = useState(0);
   const estAdmin = joueur?.admin === true;
-  const lus = useAvisNeufs(api, estAdmin && !admin);
+  const lus = useAdminNeufs(api, estAdmin && !admin);
   const { annonce, fermes, enPause, fermerAnnonce } = useAccueil(
     api,
     stockage,
     joueur?.id ?? null,
     !admin,
   );
-  const avisNeufs = estAdmin ? lus : 0;
+  const adminNeufs = estAdmin ? lus.avis + lus.plantages : 0;
+  const { avis: motAvis, plantages: motPlantages } = TEXTES.compte.admin;
+  const nomAdminNeufs = [[motAvis, lus.avis] as const, [motPlantages.titre, lus.plantages] as const]
+    .filter(([, n]) => n > 0)
+    .map(([mot, n]) => deuxPoints(mot, String(n)))
+    .join(', ');
   const nomDemandes = remplir(TEXTES_AMIS_PORTAIL.demandes, { n: demandes });
   /** Le chiffre sur la roue : ce qui attend dans le menu. */
-  const enAttente = demandes + avisNeufs;
-  const nomAvis = deuxPoints(TEXTES.compte.admin.avis, String(avisNeufs));
+  const enAttente = demandes + adminNeufs;
   const notifications = useNotifications(api, stockage, joueur?.id ?? null);
   const [aEquiper] = useState(appareilAEquiper);
   /** Sur iPhone et iPad, elles n'arrivent que dans Foliii posé sur l'écran d'accueil. */
@@ -259,12 +265,20 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     notifications.dejaPropose();
     setAccueilli(true);
   };
-  const { messages: versMessages, champions: versChampions, amis: versAmis } = ANCRES_NOTIFICATIONS;
-  useAncre([versMessages, versChampions, versAmis], joueur !== null, (ancre) => {
+  const {
+    messages: versMessages,
+    champions: versChampions,
+    amis: versAmis,
+    plantages: versPlantages,
+  } = ANCRES_NOTIFICATIONS;
+  const versUneFenetre = [versMessages, versChampions, versAmis, versPlantages];
+  useAncre(versUneFenetre, joueur !== null, (ancre) => {
     setCompteOuvert(false);
     setReglesNotifications(false);
     setProfil(false);
-    setAdmin(false);
+    // L'alerte d'avant, touchée par un autre joueur de la tablette : rien à ouvrir.
+    setAdmin(estAdmin && ancre === versPlantages && 'plantages');
+    setAlertes((n) => n + 1);
     setMessages(ancre === versMessages);
     setAmis(ancre === versAmis);
     setCourse(ancre === versChampions);
@@ -303,7 +317,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           compteOuvert ||
           messages ||
           amis ||
-          admin ||
+          admin !== false ||
           enPause ||
           reglesNotifications ||
           profil ||
@@ -356,7 +370,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                 aria-label={[
                   remplir(T.compte, { pseudo: joueur.pseudo }),
                   ...(demandes > 0 ? [nomDemandes] : []),
-                  ...(avisNeufs > 0 ? [nomAvis] : []),
+                  ...(adminNeufs > 0 ? [nomAdminNeufs] : []),
                 ].join(', ')}
                 aria-haspopup="dialog"
                 aria-expanded={compteOuvert}
@@ -464,14 +478,14 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
               disabled={depart}
               onClick={() => {
                 setCompteOuvert(false);
-                setAdmin(true);
+                setAdmin('accueil');
               }}
             >
               <IconeCommune nom="cadenas" classe="reglage-icone" />
               {TEXTES.compte.boutons.admin}
-              {avisNeufs > 0 && (
-                <span className="admin-nouveau" role="img" aria-label={nomAvis}>
-                  {avisNeufs}
+              {adminNeufs > 0 && (
+                <span className="admin-nouveau" role="img" aria-label={nomAdminNeufs}>
+                  {adminNeufs}
                 </span>
               )}
             </button>
@@ -527,7 +541,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           }}
         />
       )}
-      {admin && joueur?.admin && <Admin api={api} onFermer={fermerAdmin} />}
+      {admin && joueur?.admin && (
+        <Admin key={alertes} api={api} depart={admin} onFermer={fermerAdmin} />
+      )}
       {messages && joueur !== null && (
         <Messages api={api} lettres={lettres} onLue={marquerLue} onFermer={fermerMessages} />
       )}
