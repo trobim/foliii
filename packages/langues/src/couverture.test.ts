@@ -65,6 +65,7 @@ const PARTAGES = [
   'notifications',
   'defis',
   'amisPortail',
+  'parents',
 ];
 
 async function phrasesDe(jeu: Jeu): Promise<Set<string>> {

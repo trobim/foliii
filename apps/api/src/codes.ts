@@ -29,6 +29,9 @@ export const nouveauCodeInvitation = () =>
 /** Code secret temporaire donné par l'admin à un joueur qui a oublié le sien. */
 export const nouveauCodeTemporaire = () => tirerCaracteres(8);
 
+/** Le secret du lien des parents (près de 119 bits : il ne se devine pas). */
+export const nouveauJeton = () => tirerCaracteres(24);
+
 /** Empreinte SHA-256 (hex) d'un code d'invitation, après trim et mise en majuscules. */
 export async function empreinte(code: string): Promise<string> {
   const octets = new TextEncoder().encode(code.trim().toUpperCase());

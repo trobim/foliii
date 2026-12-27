@@ -49,7 +49,15 @@ jobs:
             echo "INVITATION_$N=$CODE" >> "$GITHUB_ENV"
           done
       - name: Parcours à deux joueurs
-        run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off
+        run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off deux-joueurs
+      - name: Le lien des parents d'un compte d'essai
+        run: |
+          JETON=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex').toUpperCase())")
+          echo "::add-mask::$JETON"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.parents (joueur_id, jeton) select id, '$JETON' from public.joueurs where pseudo like 'Essai-A-%' order by cree_le desc limit 1"
+          echo "JETON_PARENTS=$JETON" >> "$GITHUB_ENV"
+      - name: Page des parents
+        run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off --output test-results/apercu-parents parents
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: essai-apercu, path: test-results/apercu, retention-days: 7 }
+        with: { name: essai-apercu, path: test-results/apercu*, retention-days: 7 }

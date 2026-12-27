@@ -9,7 +9,8 @@
     "./cadeauJour": "./src/cadeauJour.ts",
     "./jeux": "./src/jeux.ts",
     "./lettres": "./src/lettres.ts",
-    "./notifications": "./src/notifications.ts"
+    "./notifications": "./src/notifications.ts",
+    "./parents": "./src/parents.ts"
   },
   "scripts": {
     "test": "vitest run",

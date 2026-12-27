@@ -32,6 +32,7 @@ import {
 import { Sons } from './sons';
 import { remplir } from '@foliii/langues';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import { MOTS, NEUF, NOUVEAUTES, VICTOIRES } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -65,9 +66,16 @@ let finie = false;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const rienEnCours = () => !fenetre.open && $('#jeu').hidden === true;
 const version = garderAJour({
-  calme: () => !fenetre.open && $('#jeu').hidden === true,
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
+});
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({
+  jeu: 'tricycle',
+  calme: rienEnCours,
+  pause: () => numero && !fenetre.open && pause(numero),
 });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
@@ -211,6 +219,7 @@ const defis = new Defis('tricycle', stockage, (...a) => fetch(...a), {
 });
 let apprise = false;
 function lancerDefi(d: PartieDefi<'tricycle'>): void {
+  if (temps.fini(voirCarte)) return;
   defi = d;
   numero = d.niveau;
   aidee = finie = false;
@@ -283,6 +292,7 @@ function direLesNouveautes(): void {
 }
 
 function lancer(n: number): void {
+  if (temps.fini(voirCarte)) return;
   numero = n;
   defi = null;
   sons.reveiller();

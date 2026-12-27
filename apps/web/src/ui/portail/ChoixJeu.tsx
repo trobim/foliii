@@ -22,6 +22,7 @@ import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
 import { useAncre } from '../useAncre';
+import { useTemps } from '../useTemps';
 import type { AttenteDefi, JeuFerme, Joueur } from '@foliii/protocol';
 import cannonCarre from '../images/jeu-cannon-carre.webp';
 import cannonLarge from '../images/jeu-cannon-large.webp';
@@ -90,10 +91,12 @@ interface SceneProps {
   /** Un ami y attend sa réponse. */
   defi: AttenteDefi | undefined;
   stockage: Stockage;
+  /** Le temps donné par ses parents est fini : le jeu ne s'ouvre pas, une fenêtre le dit. */
+  fini: () => boolean;
 }
 
 /** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », « En travaux », « Avec Internet »). */
-function SceneJeu({ jeu, joignable, niveau, ferme, defi, stockage }: SceneProps) {
+function SceneJeu({ jeu, joignable, niveau, ferme, defi, stockage, fini }: SceneProps) {
   const neuf =
     !ferme && jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
   const jouable = jeu.ouvert && joignable && !ferme;
@@ -126,8 +129,9 @@ function SceneJeu({ jeu, joignable, niveau, ferme, defi, stockage }: SceneProps)
         ...(neuf ? [T.nouveau] : []),
         ...(defi ? [TEXTES_DEFIS.badge] : []),
       ].join(', ')}
-      onClick={() => {
-        if (jeu.nouveau !== undefined) noterNouveauteVue(stockage, jeu.id, jeu.nouveau);
+      onClick={(e) => {
+        if (fini()) e.preventDefault();
+        else if (jeu.nouveau !== undefined) noterNouveauteVue(stockage, jeu.id, jeu.nouveau);
       }}
     >
       {image}
@@ -172,6 +176,8 @@ interface Props {
     | 'changerPseudo'
     | 'accueil'
     | 'envoyerAvis'
+    | 'noterTemps'
+    | 'demanderPlus'
     | 'defis'
   > &
     ApiAdmin &
@@ -197,6 +203,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
+  const fini = useTemps(null, joueur?.id ?? null, api, () => false);
   const niveaux = useNiveaux(api, stockage, joueur, onProfil);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
@@ -413,6 +420,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                   ferme={fermes[jeu.id]}
                   defi={defis.find((d) => d.jeu === jeu && d.defi.etat === 'moi')?.defi}
                   stockage={stockage}
+                  fini={fini}
                 />
               ))}
             </div>

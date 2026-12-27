@@ -2,6 +2,8 @@ import {
   JoueurSchema,
   RafraichirReponseSchema,
   SessionSchema,
+  avatarDe,
+  type Avatar,
   type Session,
 } from '@foliii/protocol';
 
@@ -21,10 +23,16 @@ function lireCompte(stockage: Stockage) {
     const session = SessionSchema.safeParse(brut?.session);
     const joueur = JoueurSchema.safeParse(brut?.joueur);
     if (!session.success || !joueur.success) return null;
-    return { brut, session: session.data, joueurId: joueur.data.id };
+    return { brut, session: session.data, joueurId: joueur.data.id, joueur: joueur.data };
   } catch {
     return null;
   }
+}
+
+/** Son avatar, `null` sans compte. */
+export function avatarDuJoueur(stockage: Stockage): Avatar | null {
+  const compte = lireCompte(stockage);
+  return compte && avatarDe(compte.joueur);
 }
 
 /** L'API, pour un seul joueur : s'il change en route, plus rien ne part. null : injoignable. */

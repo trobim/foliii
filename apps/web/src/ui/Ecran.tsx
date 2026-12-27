@@ -198,6 +198,7 @@ import {
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
+import { useTemps } from './useTemps';
 import { useAncre } from './useAncre';
 import { useCadeauJour } from './useCadeauJour';
 import { useLettresFerme } from './useLettresFerme';
@@ -2376,6 +2377,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   });
   const { finir } = compte;
   useEffect(() => garderAJour({ calme: () => !refOccupe.current, avant: finir }).fin, [finir]);
+  useTemps('farm', compte.joueur?.id ?? null, compte.api, () => !refOccupe.current);
 
   /** « Go » de la bienvenue : l'étape suivante (la caméra). */
   const tutoGo = () => {

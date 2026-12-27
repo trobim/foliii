@@ -39,6 +39,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - **Notifications** : une mise à jour (`nouveau`) s'annonce toute seule sur les appareils ; un nouveau jeu pose son icône `apps/web/public/icones/jeu-<id>-192.png` ; un nouvel événement appelle `prevenir` (`docs/decisions/0016-notifications.md`).
 - **Défis entre amis** : un seul service pour tous les jeux (`/api/defis`, `packages/navigateur/src/defis.ts`) ; brancher un jeu : `docs/decisions/0020-defis-entre-amis.md`.
 - `packages/langues` : les cinq langues (français, anglais, allemand, portugais, turc). La phrase française est la clé ; tout texte nouveau ou changé s'ajoute dans `src/textes/{en,de,pt,tr}/<jeu>.json`, sinon le test échoue et le cite. Un nouveau jeu démarre par un `depart.ts` qui appelle `renvoyerSiFerme` (l'admin peut fermer un jeu) puis `ouvrirEnLangue` (voir `docs/decisions/0010-langues.md`).
+- **Temps de jeu et limites des parents** : un nouveau jeu appelle `suivreTemps` et `temps.fini` avant d'ouvrir un niveau (`docs/decisions/0022-page-des-parents.md`).
 - `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Modèles 3D `.glb` générés par Meshy à partir des rendus Gemini (`apps/web/public/modeles`), formes simples en code pour le décor ou en secours.
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
@@ -132,6 +133,7 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 - `api/index.ts` est compilé par Vercel en ESM : tout import relatif doit finir par `.js` (ex. `../apps/api/src/app.js`), sinon la fonction plante au démarrage (`FUNCTION_INVOCATION_FAILED`).
 - Les paquets du workspace exportent du `.ts` : l'API est empaquetée par esbuild (`pnpm build:api` → `apps/api/dist/app.js`, ignoré par git) et `api/index.ts` importe ce fichier. Le bundle est généré à l'installation et au build (`vercel.json`), car la doc Vercel ne garantit pas l'ordre build/fonctions. Après un changement de dépendance de l'API, relancer `pnpm build:api`.
 - Une migration poussée sur une PR est appliquée tout de suite à la base test (workflow « Migrations Supabase ») : elle est figée, on corrige par une nouvelle migration.
+- Le nom d'une migration commence par l'heure à la seconde près (`20261227224718_…`), jamais un compte rond : deux branches avec le même numéro, et la seconde n'est pas appliquée, sans aucune erreur.
 - Le repo GitHub est **public** : rien de sensible dans les artefacts d'Actions (les sauvegardes sont chiffrées).
 - Les connexions à la base passent par le pooler partagé Supabase (IPv4) : port 6543 pour l'application, 5432 pour les migrations. La connexion directe est en IPv6 et ne marche ni depuis Vercel ni depuis GitHub Actions.
 
