@@ -236,6 +236,7 @@ test('créer un compte demande un code d’invitation valable', async ({ page })
 
   await f.getByLabel('Code d’invitation', { exact: true }).fill(INVITATION);
   await f.locator('button[type=submit]').click();
+  await page.getByRole('button', { name: 'Non, je suis Zozo-12' }).click();
   await expect(choix(page)).toBeVisible();
   await entrerDansLaFerme(page, 'Zozo-12');
 });
@@ -261,6 +262,8 @@ test('le lien d’une invitation : compte sans taper le code, puis Foliii sur le
   await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
   await f.getByLabel('Encore une fois', { exact: true }).fill(SECRET);
   await f.locator('button[type=submit]').click();
+  // D'abord la question au parent, qui a peut-être créé le compte.
+  await page.getByRole('button', { name: 'Non, je suis Zozo-12' }).click();
   const installer = page.getByRole('dialog', { name: /^Mets Foliii sur ton/ });
   await expect(installer.getByRole('listitem')).toHaveCount(3);
   await verifier('.fenetre-installer');

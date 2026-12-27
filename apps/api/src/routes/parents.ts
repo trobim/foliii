@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { PARENTS } from '@foliii/content';
 import {
+  CodeParentsSchema,
   DonnerPlusSchema,
   JetonParentsSchema,
   LimitesSchema,
@@ -8,6 +9,7 @@ import {
   type ReglesTemps,
 } from '@foliii/protocol';
 import { jourDe, joursAvant } from '../classement.ts';
+import { empreinte } from '../codes.ts';
 import { erreur, lireJson, type Env } from '../contexte.ts';
 import type { ParentsLigne } from '../depot.ts';
 
@@ -21,13 +23,17 @@ const parmi = (choix: readonly number[], n: number | null) => n === null || choi
 
 /** Une demande d'hier n'attend plus de réponse. */
 export const reglesDe = (
-  { limites, plus, demandeLe }: ParentsLigne,
+  { limites, plus, demandeLe, aCode }: ParentsLigne,
   jour: string,
 ): ReglesTemps => ({
   ...limites,
   plus,
   demande: demandeLe !== null && jourDe(demandeLe) === jour,
+  code: aCode,
 });
+
+/** Quatre chiffres : salés avec le jeton, le même code donne une empreinte différente par enfant. */
+export const empreinteCode = (jeton: string, code: string) => empreinte(`${jeton}:${code}`);
 
 function jetonDe(c: Context<Env>): string | null {
   const lu = /^Parents (\S+)$/.exec(c.req.header('Authorization') ?? '')?.[1];
@@ -80,6 +86,20 @@ parents.put('/limites', async (c) => {
   }
   const jeton = jetonDe(c);
   if (!jeton || !(await c.get('deps').depot.reglerLimites(jeton, lu.data))) {
+    return erreur(c, 'interne', 404);
+  }
+  return repondre(c, jeton);
+});
+
+parents.put('/code', async (c) => {
+  const lu = CodeParentsSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const jeton = jetonDe(c);
+  const { depot } = c.get('deps');
+  if (
+    !jeton ||
+    !(await depot.changerCodeParents(jeton, await empreinteCode(jeton, lu.data.code)))
+  ) {
     return erreur(c, 'interne', 404);
   }
   return repondre(c, jeton);

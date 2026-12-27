@@ -6,14 +6,14 @@ import type { Api } from './api';
 /**
  * Le temps joué et les limites des parents (packages/navigateur, `suivreTemps`), à la ferme et sur
  * la page des jeux (`jeu` null). Passe par leur client d'API : un seul rafraîchissement de session.
- * Rend `fini()` : le temps est fini, et l'enfant le voit.
+ * Rend `fini()` : le temps est fini, et l'enfant le voit ; `aCode()` : ses parents ont un code.
  */
 export function useTemps(
   jeu: JeuCompte | null,
   joueurId: string | null,
   api: Pick<Api, 'noterTemps' | 'demanderPlus'>,
   calme: () => boolean,
-): () => boolean {
+): { fini: () => boolean; aCode: () => boolean } {
   const suivi = useRef<SuiviTemps | null>(null);
   const refCalme = useRef(calme);
   useLayoutEffect(() => {
@@ -39,5 +39,7 @@ export function useTemps(
       suivi.current = null;
     };
   }, [jeu, joueurId, noterTemps, demanderPlus]);
-  return useCallback(() => suivi.current?.fini() ?? false, []);
+  const fini = useCallback(() => suivi.current?.fini() ?? false, []);
+  const aCode = useCallback(() => suivi.current?.aCode() ?? false, []);
+  return { fini, aCode };
 }

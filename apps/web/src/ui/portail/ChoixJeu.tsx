@@ -8,6 +8,7 @@ import {
   TEXTES_CHAMPIONS,
   TEXTES_DEFIS,
   TEXTES_LETTRES,
+  TEXTES_PARENTS,
   TEXTES_NOTIFICATIONS,
   TEXTES_PORTAIL,
   type Jeu,
@@ -46,6 +47,7 @@ import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { BadgeDefi, BanniereDefi, versDefis } from './Defis';
 import { Champions } from './Champions';
+import { EntrerParents } from './CreeParParent';
 import type { ProfilJoueur } from '../synchro';
 import { LigneJoueur, MonProfil } from './MonProfil';
 import { Installer } from './Installer';
@@ -178,6 +180,7 @@ interface Props {
     | 'envoyerAvis'
     | 'noterTemps'
     | 'demanderPlus'
+    | 'essayerCodeParents'
     | 'defis'
   > &
     ApiAdmin &
@@ -187,6 +190,8 @@ interface Props {
   stockage: Stockage;
   /** Rien d'autre ne s'ouvre à l'arrivée : on peut proposer les notifications. */
   proposer: boolean;
+  /** Un parent vient de choisir son code, avant que le serveur le redise. */
+  codeParents: boolean;
   /** Pseudo ou avatar changé ; `avant` : le joueur quand la question est partie. */
   onProfil: (profil: ProfilJoueur, avant?: ProfilJoueur) => void;
   onDeconnecter: () => void;
@@ -197,13 +202,21 @@ interface Props {
  * et des icônes : le cadeau s'il attend, les messages, les champions, le menu. Les jeux défilent
  * dessous, autant qu'il y en a, et Popcorn et Chocolat se promènent en bas de la page. Pas de titre écrit.
  */
-export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnecter }: Props) {
+export function ChoixJeu({
+  joueur,
+  api,
+  stockage,
+  proposer,
+  codeParents,
+  onProfil,
+  onDeconnecter,
+}: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
-  const fini = useTemps(null, joueur?.id ?? null, api, () => false);
+  const { fini, aCode } = useTemps(null, joueur?.id ?? null, api, () => false);
   const niveaux = useNiveaux(api, stockage, joueur, onProfil);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
@@ -257,10 +270,12 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     compte.current?.focus();
   };
   const [profil, setProfil] = useState(false);
+  const [parents, setParents] = useState(false);
   const revenirAuMenu = () => {
     setReglesNotifications(false);
     setProfil(false);
     setAmis(false);
+    setParents(false);
     setCompteOuvert(true);
   };
   /** Ouvert depuis l'icône de l'écran d'accueil, et rien d'autre à l'écran : on propose, une fois. */
@@ -279,7 +294,8 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
       enPause ||
       depart ||
       reglesNotifications ||
-      profil
+      profil ||
+      parents
     );
   const finirProposition = () => {
     notifications.dejaPropose();
@@ -296,6 +312,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     setCompteOuvert(false);
     setReglesNotifications(false);
     setProfil(false);
+    setParents(false);
     // L'alerte d'avant, touchée par un autre joueur de la tablette : rien à ouvrir.
     setAdmin(estAdmin && ancre === versPlantages && 'plantages');
     setAlertes((n) => n + 1);
@@ -341,6 +358,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           enPause ||
           reglesNotifications ||
           profil ||
+          parents ||
           proposition
         }
       >
@@ -494,6 +512,20 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
               {TEXTES_NOTIFICATIONS.titre}
             </button>
           )}
+          {(codeParents || aCode()) && (
+            <button
+              type="button"
+              className="bouton reglage-jeux"
+              disabled={depart}
+              onClick={() => {
+                setCompteOuvert(false);
+                setParents(true);
+              }}
+            >
+              <IconeCommune nom="parents" classe="reglage-icone" />
+              {TEXTES_PARENTS.parents}
+            </button>
+          )}
           {joueur.admin && (
             <button
               type="button"
@@ -560,6 +592,16 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           onRetour={revenirAuMenu}
           onFermer={() => {
             flushSync(() => setProfil(false));
+            compte.current?.focus();
+          }}
+        />
+      )}
+      {parents && joueur !== null && (
+        <EntrerParents
+          api={api}
+          onRetour={revenirAuMenu}
+          onFermer={() => {
+            flushSync(() => setParents(false));
             compte.current?.focus();
           }}
         />

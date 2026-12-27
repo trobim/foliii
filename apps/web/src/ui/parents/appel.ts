@@ -26,6 +26,8 @@ async function appel(jeton: string, methode: string, quoi: string, corps?: unkno
 export const lirePage = (jeton: string): Promise<Reponse> => appel(jeton, 'GET', '');
 export const reglerLimites = (jeton: string, limites: Limites): Promise<Reponse> =>
   appel(jeton, 'PUT', '/limites', limites);
+export const changerCode = (jeton: string, code: string): Promise<Reponse> =>
+  appel(jeton, 'PUT', '/code', { code });
 /** 0 : non à la demande. */
 export const donnerPlus = (jeton: string, minutes: number): Promise<Reponse> =>
   appel(jeton, 'POST', '/plus', { minutes });

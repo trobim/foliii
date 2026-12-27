@@ -1,25 +1,29 @@
 import { Hono } from 'hono';
-import { COMPTE } from '@foliii/content';
+import { COMPTE, PARENTS } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
 import {
   ChangerAvatarSchema,
   ChangerPseudoSchema,
+  CodeParentsSchema,
   CreerCompteSchema,
   EntrerSchema,
   RafraichirSchema,
   avatarParDefaut,
   clePseudo,
   type CodeErreur,
+  type CodeEssaye,
   type CreerCompteReponse,
   type EntrerReponse,
+  type LienParents,
   type Moi,
   type RafraichirReponse,
 } from '@foliii/protocol';
 import { accueillir } from '../accueillir.ts';
 import { emailTechnique } from '../auth.ts';
 import { jourDe } from '../classement.ts';
-import { codeSecretFacile, empreinte, pseudoAutorise } from '../codes.ts';
+import { codeSecretFacile, empreinte, nouveauJeton, pseudoAutorise } from '../codes.ts';
 import { LIMITES, adresseIp, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { empreinteCode } from './parents.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /** Champ refusé par CreerCompteSchema → code d'erreur montré à l'enfant (par priorité). */
@@ -216,4 +220,39 @@ compte.put('/pseudo', exigerJoueur, async (c) => {
   if (fait === 'tropDePseudos') return erreur(c, 'tropDePseudos', 429);
   if (fait === 'joueurInconnu') return erreur(c, 'nonConnecte', 401);
   return c.json({ joueur: { ...joueur, pseudo } } satisfies Moi, 200);
+});
+
+/**
+ * Le parent vient de créer le compte de son enfant : il choisit son code, et reçoit le lien de sa
+ * page. Une seule fois, et peu après la création : après, un enfant s'en servirait pour lui-même.
+ */
+compte.put('/parents', exigerJoueur, async (c) => {
+  const lu = CodeParentsSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const { depot, maintenant } = c.get('deps');
+  const jeton = nouveauJeton();
+  const fait = await depot.creerParentsCode(
+    c.get('joueur').id,
+    jeton,
+    await empreinteCode(jeton, lu.data.code),
+    new Date(maintenant() - PARENTS.code.creerMinutes * 60_000),
+  );
+  if (!fait) return erreur(c, 'interne', 409);
+  return c.json({ jeton } satisfies LienParents, 201);
+});
+
+/** « Parents » dans le menu de l'enfant : le bon code ouvre la page, sur cet appareil. */
+compte.post('/parents', exigerJoueur, async (c) => {
+  const lu = CodeParentsSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'interne', 400);
+  const { depot } = c.get('deps');
+  const { id } = c.get('joueur');
+  const parents = await depot.parentsDe(id);
+  if (!parents?.aCode) return erreur(c, 'interne', 404);
+  const { jeton } = parents;
+  const { bon, bloque } = await depot.essayerCodeParents(
+    id,
+    await empreinteCode(jeton, lu.data.code),
+  );
+  return c.json({ jeton: bon ? jeton : null, bloque } satisfies CodeEssaye, 200);
 });

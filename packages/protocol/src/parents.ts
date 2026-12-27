@@ -28,6 +28,8 @@ export const ReglesTempsSchema = LimitesSchema.extend({
     .nullable(),
   /** L'enfant a demandé plus aujourd'hui, et attend la réponse. */
   demande: z.boolean(),
+  /** Les parents ont un code, à taper dans le menu de l'enfant. Absent des limites déjà gardées. */
+  code: z.boolean().default(false),
 });
 export type ReglesTemps = z.infer<typeof ReglesTempsSchema>;
 
@@ -66,6 +68,19 @@ export const JetonParentsSchema = z.string().regex(/^[A-Z0-9]{24}$/);
 /** `GET`, `PUT` (crée) et `DELETE` `/api/admin/joueurs/:id/parents`. `null` : pas de lien. */
 export const LienParentsSchema = z.object({ jeton: JetonParentsSchema.nullable() });
 export type LienParents = z.infer<typeof LienParentsSchema>;
+
+/**
+ * Le code des parents : `PUT /api/compte/parents` (juste après la création du compte, → 201
+ * `LienParentsSchema`), `POST /api/compte/parents` (→ `CodeEssayeSchema`) et `PUT /api/parents/code`.
+ */
+export const CodeParentsSchema = z.object({ code: z.string().regex(/^\d{4}$/) });
+export const CodeEssayeSchema = z.object({
+  /** `null` : ce n'est pas le bon code. */
+  jeton: JetonParentsSchema.nullable(),
+  /** Trop d'erreurs : il faut attendre. */
+  bloque: z.boolean(),
+});
+export type CodeEssaye = z.infer<typeof CodeEssayeSchema>;
 
 /**
  * `GET /api/parents`, `PUT /api/parents/limites` et `POST /api/parents/plus`, avec

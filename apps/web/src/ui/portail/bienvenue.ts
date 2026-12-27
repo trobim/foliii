@@ -23,3 +23,23 @@ export function prendreBienvenue(): Bienvenue | null {
     return null;
   }
 }
+
+const CLE_CREATION = 'foliii.parents.question';
+
+/** Le joueur dont le compte vient d'être créé ici ; `null` : la question des parents a sa réponse. */
+export function noterCreation(joueurId: string | null): void {
+  try {
+    if (joueurId === null) window.sessionStorage.removeItem(CLE_CREATION);
+    else window.sessionStorage.setItem(CLE_CREATION, joueurId);
+  } catch {
+    // Stockage refusé : la question ne survit pas à un rechargement.
+  }
+}
+
+export function lireCreation(): string | null {
+  try {
+    return window.sessionStorage.getItem(CLE_CREATION);
+  } catch {
+    return null;
+  }
+}

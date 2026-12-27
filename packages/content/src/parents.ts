@@ -24,6 +24,16 @@ export const PARENTS = {
   finirMinutes: 15,
   /** Sans toucher l'écran pendant ce temps, on ne joue plus. */
   inactifMinutes: 3,
+  code: {
+    chiffres: 4,
+    /** Autant d'erreurs de suite, puis plus rien ne passe pendant la pause. */
+    essais: 5,
+    pauseMinutes: 15,
+    /** Après la création du compte, le parent a ce temps pour choisir son code. */
+    creerMinutes: 60,
+    /** Page ouverte avec le code puis laissée de côté : elle se referme, l'enfant est sur son appareil. */
+    quitterMinutes: 1,
+  },
 } as const;
 
 export const TEXTES_TEMPS = traduire({
@@ -43,6 +53,29 @@ export const TEXTES_TEMPS = traduire({
 /** L'écran de l'admin (le message part dans sa langue), puis la page des parents. */
 export const TEXTES_PARENTS = traduire({
   parents: 'Parents',
+  /** Le parent vient de créer le compte (rendu choisi par Fabio, 27 décembre 2026). */
+  pret: 'Le compte de {pseudo} est prêt !',
+  parentDe: 'Vous êtes le parent de {pseudo} ?',
+  parentAide: 'Vous voyez à quoi joue {pseudo}, et vous mettez des limites.',
+  enfant: 'Non, je suis {pseudo}',
+  code: 'Code des parents',
+  codeChoisir: 'Choisissez un code secret',
+  codeOuvre: 'Il ouvre « Parents » dans le menu de {pseudo}.',
+  codeTaper: 'Tapez votre code',
+  codeOublie: 'Oublié ? Changez-le depuis votre lien.',
+  codeFaux: 'Ce n’est pas ce code.',
+  codeBloque: 'Trop d’essais. Réessayez dans {n} minutes.',
+  codeChanger: 'Changer',
+  codeAucun: 'Choisir',
+  codeGarde: 'C’est enregistré.',
+  effacer: 'Effacer',
+  retour: 'Retour',
+  telephone: 'Aussi sur votre téléphone',
+  telephoneScanner: 'Scannez-le avec votre téléphone.',
+  telephoneEnvoyer: 'M’envoyer le lien',
+  telephoneAide: '{pseudo} ne voit jamais ce lien. Pas de code à taper.',
+  fini: 'Terminé',
+  retourJeux: 'Retour aux jeux',
   lien: 'Lien des parents',
   lienTitre: 'Parents de {pseudo}',
   lienAide:
