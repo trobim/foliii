@@ -122,6 +122,9 @@ test('Popcorn Metal : en arrivant debout, on demande juste de tourner', async ({
   // Une fois entré dans le jeu, la sortie est là.
   await page.setViewportSize({ width: 860, height: 400 });
   await expect(tourner).toBeHidden();
+  // Le jeu apprend qu'il est couché à l'image suivante : tourner deux fois entre deux images (ce que
+  // seul un test sait faire) lui cacherait le premier tour.
+  await expect(sortie).not.toHaveAttribute('hidden');
   await page.setViewportSize({ width: 412, height: 839 });
   await expect(sortie).toBeVisible();
   await page.screenshot({ path: 'test-results/metal-debout.png' });
