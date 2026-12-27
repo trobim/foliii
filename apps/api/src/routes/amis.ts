@@ -8,6 +8,7 @@ import {
   type Ferme,
 } from '@foliii/game-core';
 import {
+  AjouterAmiSchema,
   CadeauSchema,
   DemandeAmiSchema,
   EmojiAmiSchema,
@@ -18,6 +19,7 @@ import {
   OffrirCadeauSchema,
   OuvrirCadeauSchema,
   clePseudo,
+  type AjouterAmiReponse,
   type CadeauMessage,
   type CadeauReponse,
   type Classement,
@@ -26,8 +28,11 @@ import {
   type FermeSauvegardee,
   type ListeAmis,
   type Nouvelles,
+  type NumeroAmi,
   type Ok,
+  type Suggestions,
 } from '@foliii/protocol';
+import type { ResultatDemande } from '../depot.ts';
 import { jourDe, retenirClassement } from '../classement.ts';
 import { pseudoAutorise } from '../codes.ts';
 import { moiEtMesAmis } from '../entreAmis.ts';
@@ -133,7 +138,7 @@ async function conflit(c: Context<Env>, joueurId: string) {
 amis.get('/', async (c) => {
   const { depot } = c.get('deps');
   const moi = c.get('joueur').id;
-  const lignes = await depot.listerAmities(moi);
+  const [lignes, groupes] = await Promise.all([depot.listerAmities(moi), depot.groupesDe(moi)]);
   const idsAmis = lignes.filter((l) => l.etat === 'amis').map((l) => l.autreId);
   const scores = await depot.classementDe(idsAmis);
   const parPseudo = (x: { pseudo: string }, y: { pseudo: string }) =>
@@ -160,51 +165,126 @@ amis.get('/', async (c) => {
       .filter((l) => l.etat === 'demande' && l.demandeParMoi)
       .map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, avatar: l.autreAvatar }))
       .sort(parPseudo),
+    // Seulement ses amis : un membre retiré de ses amis ne réapparaît pas par le groupe.
+    groupes: groupes.map((g) => ({
+      id: g.id,
+      nom: g.nom,
+      amis: g.membres.filter((id) => idsAmis.includes(id)),
+    })),
   };
   return c.json(reponse, 200);
 });
 
-/** Demande par pseudo exact. Si l'autre m'avait déjà demandé : amis tout de suite. */
-amis.post('/demandes', async (c) => {
+/** Ce qui a empêché de demander quelqu'un, ou null si c'est fait. */
+function refus(c: Context<Env>, r: ResultatDemande) {
+  switch (r) {
+    case 'joueurInconnu':
+      return erreur(c, r, 404);
+    case 'dejaAmis':
+      return erreur(c, r, 409);
+    case 'soiMeme':
+    case 'tropDAmis':
+      return erreur(c, r, 400);
+    case 'tropDeDemandes':
+      return erreur(c, r, 429);
+    case 'demande':
+    case 'amis':
+    case 'dejaDemande':
+      return null;
+  }
+}
+
+/** Demande par pseudo exact, et prévient l'autre. Il m'avait déjà demandé : amis tout de suite. */
+async function demander(c: Context<Env>, pseudo: string): Promise<ResultatDemande> {
   const deps = c.get('deps');
   const { depot, maintenant } = deps;
   const moi = c.get('joueur');
-  const lu = DemandeAmiSchema.safeParse(await lireJson(c));
-  if (!lu.success) return erreur(c, 'joueurInconnu', 404);
   // Recherche du pseudo dans la même transaction que la demande, comptée chaque fois (connu
   // ou non) : AMIS.recherchesParJour au plus, pour qu'on ne devine pas les pseudos en rafale.
   const r = await depot.demanderAmi(
     moi.id,
-    clePseudo(lu.data.pseudo),
+    clePseudo(pseudo),
     jourDe(maintenant()),
     AMIS.maxAmis,
     AMIS.demandesParJour,
     AMIS.recherchesParJour,
   );
-  switch (r) {
-    case 'joueurInconnu':
-      return erreur(c, 'joueurInconnu', 404);
-    case 'demande':
-    case 'amis': {
-      const { pseudo } = lu.data;
-      await prevenir(deps, async () => (await depot.joueurParCle(clePseudo(pseudo)))?.id, {
-        message: r === 'amis' ? 'accepte' : 'demande',
+  if (r === 'demande' || r === 'amis')
+    await prevenir(deps, async () => (await depot.joueurParCle(clePseudo(pseudo)))?.id, {
+      message: r === 'amis' ? 'accepte' : 'demande',
+      de: moi.id,
+      valeurs: { pseudo: moi.pseudo },
+    });
+  return r;
+}
+
+amis.post('/demandes', async (c) => {
+  const lu = DemandeAmiSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'joueurInconnu', 404);
+  return refus(c, await demander(c, lu.data.pseudo)) ?? ok(c);
+});
+
+/* ---------- La page des jeux : numéro, ajouter, « Tu les connais ? » ---------- */
+
+/** Mon numéro à dire à un ami. Redemandé, le même reste bon AMIS.numeroMinutes de plus. */
+amis.post('/numero', async (c) => {
+  const reponse: NumeroAmi = await c
+    .get('deps')
+    .depot.creerNumeroAmi(c.get('joueur').id, AMIS.numeroMinutes);
+  return c.json(reponse, 200);
+});
+
+/** Le numéro d'un ami, sinon son pseudo (qui peut n'avoir que des chiffres lui aussi). */
+amis.post('/ajouter', async (c) => {
+  const deps = c.get('deps');
+  const { depot, maintenant } = deps;
+  const moi = c.get('joueur');
+  const lu = AjouterAmiSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'joueurInconnu', 404);
+  const { qui } = lu.data;
+  const devenu = async (id: string | undefined) => {
+    const ami = id && (await depot.listerAmities(moi.id)).find((l) => l.autreId === id);
+    const reponse: AjouterAmiReponse = {
+      ami: ami ? { id: ami.autreId, pseudo: ami.autrePseudo, avatar: ami.autreAvatar } : null,
+    };
+    return c.json(reponse, 200);
+  };
+
+  const numero = qui.replace(/\s/g, '');
+  if (/^\d{5}$/.test(numero)) {
+    const { statut, ami } = await depot.ajouterParNumero(
+      moi.id,
+      numero,
+      jourDe(maintenant()),
+      AMIS.maxAmis,
+      AMIS.recherchesParJour,
+    );
+    if (statut === 'amis' && ami) {
+      await prevenir(deps, ami, {
+        message: 'accepte',
         de: moi.id,
         valeurs: { pseudo: moi.pseudo },
       });
-      return ok(c);
+      return devenu(ami);
     }
-    case 'dejaDemande':
-      return ok(c);
-    case 'dejaAmis':
-      return erreur(c, 'dejaAmis', 409);
-    case 'soiMeme':
-      return erreur(c, 'soiMeme', 400);
-    case 'tropDAmis':
-      return erreur(c, 'tropDAmis', 400);
-    case 'tropDeDemandes':
-      return erreur(c, 'tropDeDemandes', 429);
+    const non = statut === 'joueurInconnu' ? null : refus(c, statut);
+    if (non) return non;
   }
+
+  const pseudo = DemandeAmiSchema.safeParse({ pseudo: qui });
+  if (!pseudo.success) return erreur(c, 'joueurInconnu', 404);
+  const r = await demander(c, pseudo.data.pseudo);
+  return (
+    refus(c, r) ??
+    devenu(r === 'amis' ? (await depot.joueurParCle(clePseudo(pseudo.data.pseudo)))?.id : undefined)
+  );
+});
+
+amis.get('/suggestions', async (c) => {
+  const reponse: Suggestions = {
+    suggestions: await c.get('deps').depot.suggererAmis(c.get('joueur').id, AMIS.suggestionsMax),
+  };
+  return c.json(reponse, 200);
 });
 
 amis.post('/demandes/:id/accepter', async (c) => {

@@ -14,6 +14,6 @@ export * from './accueil';
 export * from './pop';
 export * from './machine';
 export * from './guard';
-export * from './steam';
-export * from './tricycle';
 export * from './parents';
+export * from './jeu';
+export * from './sauvegardes';

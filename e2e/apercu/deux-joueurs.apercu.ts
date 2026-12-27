@@ -210,10 +210,13 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   // 1. A demande B en ami.
   let c = await ouvrirCourrier(a.page);
   await c.getByRole('list', { name: 'Tes amis' }).getByRole('button', { name: 'Ajouter' }).click();
-  await c.getByLabel(/Pseudo de ton copain/).fill(B.pseudo);
-  await c.locator('form').getByRole('button', { name: 'Ajouter', exact: true }).click();
-  await expect(c.getByText(`Demande envoyée à ${B.pseudo} !`).first()).toBeVisible();
+  // Les amis s'ajoutent sur la page des jeux.
+  await a.page.getByRole('button', { name: 'Ajouter un ami', exact: true }).click();
+  await a.page.getByRole('textbox', { name: /Tape le numéro/ }).fill(B.pseudo);
+  await a.page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(a.page.getByText(`Demande envoyée à ${B.pseudo} !`)).toBeVisible();
   await capture(a.page, '02-A-demande-envoyee');
+  await a.page.goto('/farm/');
 
   // 2. B accepte.
   c = await ouvrirCourrier(b.page);

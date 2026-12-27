@@ -9,6 +9,7 @@ import type {
   Avatar,
   Humeur,
   InscrireAppareil,
+  JeuGarde,
   Lettre,
   Limites,
   NoterTemps,
@@ -135,6 +136,34 @@ export interface Depot {
   reglerTesteur(joueurId: string, testeur: boolean): Promise<boolean>;
   /** Relie deux joueurs sans demande (l'admin seulement). Déjà amis : `amis`. */
   lierAmis(a: string, b: string, maxAmis: number): Promise<'amis' | 'joueurInconnu' | 'tropDAmis'>;
+
+  /* ---------- Groupes, numéro d'ami (migration 20261227220000_groupes_amis.sql) ---------- */
+
+  listerGroupes(): Promise<GroupeLigne[]>;
+  /** Les groupes de ce joueur, avec l'id de tous leurs membres. */
+  groupesDe(joueurId: string): Promise<{ id: number; nom: string; membres: string[] }[]>;
+  /** Crée le groupe (`id` null) ou le change ; tous ses membres deviennent amis. false : plus là. */
+  reglerGroupe(groupe: ReglageGroupe, maxMembres: number, maxAmis: number): Promise<boolean>;
+  /** Efface le groupe et ses liens ouverts ; les amis restent amis. */
+  effacerGroupe(id: number): Promise<boolean>;
+  rejoindreGroupe(
+    groupe: number,
+    joueurId: string,
+    maxMembres: number,
+    maxAmis: number,
+  ): Promise<'ok' | 'inconnu' | 'plein'>;
+  /** Le numéro que ce joueur dit à un ami ; le même tant qu'il marche encore. */
+  creerNumeroAmi(joueurId: string, minutes: number): Promise<{ numero: string; expireLe: string }>;
+  /** `moi` tape le numéro de quelqu'un : amis tout de suite. Compte dans les recherches du jour. */
+  ajouterParNumero(
+    moi: string,
+    numero: string,
+    jour: string,
+    maxAmis: number,
+    maxRecherchesJour: number,
+  ): Promise<{ statut: ResultatNumero; ami: string | null }>;
+  /** Des amis de ses amis (jamais à travers un admin), avec le pseudo d'amis communs. */
+  suggererAmis(joueurId: string, max: number): Promise<SuggestionLigne[]>;
 
   /* ---------- Revenir en arrière, pause (migration 20261226170000_sauvegardes.sql) ---------- */
 
@@ -324,68 +353,23 @@ export interface Depot {
   /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
   niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
 
-  /* ---------- Popcorn Guard (migration 20261225200000_guard.sql) ---------- */
+  /* ---------- Les jeux à niveaux (SAUVEGARDES de @foliii/protocol) : une table par jeu ---------- */
 
   /** Révision 0 : jamais joué. */
-  lireGuard(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  lireJeu(jeu: JeuGarde, joueurId: string): Promise<{ progression: unknown; revision: number }>;
   /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerGuard(
+  enregistrerJeu(
+    jeu: JeuGarde,
     joueurId: string,
-    progression: unknown,
-    points: number,
+    ligne: { progression: unknown; gagnes: number; points: number },
     revisionAttendue: number,
     lundi: string,
   ): Promise<boolean>;
   /** Qui n'a jamais joué est absent. */
-  rangsGuardDe(ids: readonly string[]): Promise<Map<string, RangGuardLigne>>;
+  rangsJeuDe(jeu: JeuGarde, ids: readonly string[]): Promise<Map<string, RangJeuLigne>>;
 
-  /* ---------- Popcorn Tricycle (migration 20261226090000_tricycle.sql) ---------- */
+  /* ---------- Duels de Popcorn Cannon (migration 20261226220000_cannon_duels.sql) ---------- */
 
-  /** Révision 0 : jamais joué. */
-  lireTricycle(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerTricycle(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsTricycleDe(ids: readonly string[]): Promise<Map<string, RangTricycleLigne>>;
-
-  /* ---------- Popcorn Steam (migration 20261226130000_steam.sql) ---------- */
-
-  /** Révision 0 : jamais joué. */
-  lireSteam(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerSteam(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsSteamDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
-
-  /* ---------- Popcorn Cannon (migration 20261226200000_cannon.sql) ---------- */
-
-  /** Révision 0 : jamais joué. */
-  lireCannon(joueurId: string): Promise<{ progression: unknown; revision: number }>;
-  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
-  enregistrerCannon(
-    joueurId: string,
-    progression: unknown,
-    gagnes: number,
-    points: number,
-    revisionAttendue: number,
-    lundi: string,
-  ): Promise<boolean>;
-  /** Qui n'a jamais joué est absent. */
-  rangsCannonDe(ids: readonly string[]): Promise<Map<string, RangSteamLigne>>;
   /** Tous les duels du joueur (sans leurs tirs : `donnees` y est nul). */
   listerDuelsCannon(joueurId: string): Promise<DuelCannonLigne[]>;
   /** Le duel de ces deux joueurs, dans n'importe quel ordre. */
@@ -413,7 +397,7 @@ export interface Depot {
   /** Depuis ce jour compris (AAAA-MM-JJ) ; oublie aussi les parties d'avant `oublierAvant`. */
   statistiques(depuis: string, oublierAvant: string): Promise<Statistiques>;
 
-  /* ---------- Temps de jeu et parents (migration 20261227220000_parents.sql) ---------- */
+  /* ---------- Temps de jeu et parents (migration 20261227230000_parents.sql) ---------- */
 
   /** Garde le plus grand total de chaque ligne ; rend les secondes de `jour` sur ses autres appareils. */
   noterTemps(joueurId: string, temps: NoterTemps, oublierAvant: string): Promise<number>;
@@ -485,19 +469,9 @@ export type RangMachineLigne = {
   lundi: string | null;
 };
 
-export type RangTricycleLigne = Omit<RangGuardLigne, 'niveau'> & {
+export type RangJeuLigne = {
   /** Niveaux gagnés. */
   gagnes: number;
-};
-
-export type RangSteamLigne = Omit<RangGuardLigne, 'niveau'> & {
-  /** Niveaux gagnés. */
-  gagnes: number;
-};
-
-export type RangGuardLigne = {
-  /** Le prochain niveau à gagner. */
-  niveau: number;
   points: number;
   /** Points gagnés depuis `lundi` (AAAA-MM-JJ), qui peut être celui d'une vieille semaine. */
   semaine: number;
@@ -559,6 +533,24 @@ export type ResultatDemande =
   | 'soiMeme'
   | 'tropDAmis'
   | 'tropDeDemandes';
+
+export type ResultatNumero = Exclude<ResultatDemande, 'demande' | 'dejaDemande'>;
+
+export type SuggestionLigne = { id: string; pseudo: string; avatar: Avatar; par: string[] };
+
+export type GroupeLigne = {
+  id: number;
+  nom: string;
+  membres: { id: string; pseudo: string; avatar: Avatar }[];
+};
+
+export type ReglageGroupe = {
+  id: number | null;
+  nom: string;
+  auteur: string;
+  ajouter: string[];
+  retirer: string[];
+};
 
 /** Valeurs retenues (décimales) ; `majLe` en ms. */
 export type ClassementLigne = { xp: number; carnet: number; niveau: number; majLe: number };
@@ -650,6 +642,7 @@ export type NouvelleInvitation = {
   places: number;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
 };
 
 export type InvitationServie = {
@@ -657,6 +650,7 @@ export type InvitationServie = {
   nom: string;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
 };
 
 /** Dates en ISO 8601 avec fuseau. */
@@ -668,6 +662,7 @@ export type InvitationLigne = {
   places: number;
   /** Comptes créés avec une invitation à plusieurs. Chacun a aussi sa propre ligne. */
   arrives: number;
+  groupe: number | null;
   /** Pseudo du joueur qui l'a utilisée. */
   utiliseePar: string | null;
   reserveLe: string | null;

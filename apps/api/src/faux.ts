@@ -19,6 +19,7 @@ import {
   type PartieFinie,
   type Session,
   type Statistiques,
+  type JeuGarde,
 } from '@foliii/protocol';
 import { echecsPourBloquer, STATISTIQUES, type GenreNotification } from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
@@ -39,8 +40,7 @@ import type {
   PresentCannonLigne,
   RecordsVus,
   RangMachineLigne,
-  RangSteamLigne,
-  RangTricycleLigne,
+  RangJeuLigne,
   RecordMetalLigne,
   JoueurLigne,
   OffrirLigne,
@@ -88,6 +88,7 @@ type Invitation = {
   places: number;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
   parente: number | null;
   apercu: string;
   admin: boolean;
@@ -106,10 +107,7 @@ type AppareilFaux = AttenteLigne['appareil'] & {
   rappelLe: string | null;
 };
 
-type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
-type ArgsTricycle = Parameters<Depot['enregistrerTricycle']>;
-type ArgsSteam = Parameters<Depot['enregistrerSteam']>;
-type ArgsCannon = Parameters<Depot['enregistrerCannon']>;
+type ArgsJeu = Parameters<Depot['enregistrerJeu']>;
 
 export class FauxDepot implements Depot {
   joueurs = new Map<string, JoueurLigne & { pseudoCle: string }>();
@@ -147,34 +145,10 @@ export class FauxDepot implements Depot {
   private popJours = new Map<string, JourPopFaux>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcriturePop: (() => Promise<unknown>) | null = null;
-  /* Popcorn Guard : imite la fonction SQL de 20261225200000_guard.sql. */
-  guardJoueurs = new Map<
-    string,
-    {
-      progression: unknown;
-      revision: number;
-      points: number;
-      semaine: number;
-      lundi: string | null;
-    }
-  >();
+  /* Les jeux à niveaux, jeu|joueur → sa ligne : imite enregistrer_progression_<jeu> (SQL). */
+  jeux = new Map<string, { progression: unknown; revision: number } & RangJeuLigne>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureGuard: (() => Promise<unknown>) | null = null;
-  /* Popcorn Tricycle : imite la fonction SQL de 20261226090000_tricycle.sql. */
-  tricycleJoueurs = new Map<
-    string,
-    { progression: unknown; revision: number } & RangTricycleLigne
-  >();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureTricycle: (() => Promise<unknown>) | null = null;
-  /* Popcorn Steam : imite la fonction SQL de 20261226130000_steam.sql. */
-  steamJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureSteam: (() => Promise<unknown>) | null = null;
-  /* Popcorn Cannon : imite la fonction SQL de 20261226200000_cannon.sql. */
-  cannonJoueurs = new Map<string, { progression: unknown; revision: number } & RangSteamLigne>();
-  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
-  avantEcritureCannon: (() => Promise<unknown>) | null = null;
+  avantEcritureJeu: (() => Promise<unknown>) | null = null;
   /* Popcorn Machine : imite la fonction SQL de 20261226100000_machine.sql. */
   machineJoueurs = new Map<string, RangMachineLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
@@ -194,6 +168,7 @@ export class FauxDepot implements Depot {
       places: 1,
       pieces: null,
       amis: [],
+      groupe: null,
       parente: null,
       apercu: code.slice(0, 4),
       admin: options.admin ?? false,
@@ -473,120 +448,31 @@ export class FauxDepot implements Depot {
       return [{ joueurId: id, semaine, toujours: p.niveaux + p.bonus, puzzle }];
     });
   }
-  async lireGuard(id: string) {
-    const { progression = null, revision = 0 } = this.guardJoueurs.get(id) ?? {};
+  async lireJeu(jeu: JeuGarde, id: string) {
+    const { progression = null, revision = 0 } = this.jeux.get(`${jeu}|${id}`) ?? {};
     return { progression: structuredClone(progression), revision };
   }
-  async enregistrerGuard(...[id, progression, points, attendue, lundi]: ArgsGuard) {
-    const autre = this.avantEcritureGuard;
-    this.avantEcritureGuard = null;
-    await autre?.();
-    const vide = { progression: null, revision: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.guardJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.guardJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsGuardDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.guardJoueurs.get(id);
-        const niveau = Number((l?.progression as { niveau?: number } | null)?.niveau ?? null);
-        return l
-          ? [[id, { niveau, points: l.points, semaine: l.semaine, lundi: l.lundi }] as const]
-          : [];
-      }),
-    );
-  }
-  async lireTricycle(id: string) {
-    const { progression = null, revision = 0 } = this.tricycleJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerTricycle(...[id, progression, gagnes, points, attendue, lundi]: ArgsTricycle) {
-    const autre = this.avantEcritureTricycle;
-    this.avantEcritureTricycle = null;
+  async enregistrerJeu(...[jeu, id, ligne, attendue, lundi]: ArgsJeu) {
+    const autre = this.avantEcritureJeu;
+    this.avantEcritureJeu = null;
     await autre?.();
     const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.tricycleJoueurs.get(id) ?? vide;
+    const l = this.jeux.get(`${jeu}|${id}`) ?? vide;
     if (l.revision !== attendue) return false;
-    this.tricycleJoueurs.set(id, {
-      progression: structuredClone(progression),
+    this.jeux.set(`${jeu}|${id}`, {
+      progression: structuredClone(ligne.progression),
       revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
+      gagnes: Math.max(l.gagnes, ligne.gagnes),
+      points: Math.max(l.points, ligne.points),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, ligne.points - l.points),
       lundi,
     });
     return true;
   }
-  async rangsTricycleDe(ids: readonly string[]) {
+  async rangsJeuDe(jeu: JeuGarde, ids: readonly string[]) {
     return new Map(
       ids.flatMap((id) => {
-        const l = this.tricycleJoueurs.get(id);
-        return l ? [[id, l] as const] : [];
-      }),
-    );
-  }
-  async lireSteam(id: string) {
-    const { progression = null, revision = 0 } = this.steamJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerSteam(...[id, progression, gagnes, points, attendue, lundi]: ArgsSteam) {
-    const autre = this.avantEcritureSteam;
-    this.avantEcritureSteam = null;
-    await autre?.();
-    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.steamJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.steamJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsSteamDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.steamJoueurs.get(id);
-        return l ? [[id, l] as const] : [];
-      }),
-    );
-  }
-  async lireCannon(id: string) {
-    const { progression = null, revision = 0 } = this.cannonJoueurs.get(id) ?? {};
-    return { progression: structuredClone(progression), revision };
-  }
-  async enregistrerCannon(...[id, progression, gagnes, points, attendue, lundi]: ArgsCannon) {
-    const autre = this.avantEcritureCannon;
-    this.avantEcritureCannon = null;
-    await autre?.();
-    const vide = { revision: 0, gagnes: 0, points: 0, semaine: 0, lundi: null };
-    const l = this.cannonJoueurs.get(id) ?? vide;
-    if (l.revision !== attendue) return false;
-    this.cannonJoueurs.set(id, {
-      progression: structuredClone(progression),
-      revision: l.revision + 1,
-      gagnes: Math.max(l.gagnes, gagnes),
-      points: Math.max(l.points, points),
-      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
-      lundi,
-    });
-    return true;
-  }
-  async rangsCannonDe(ids: readonly string[]) {
-    return new Map(
-      ids.flatMap((id) => {
-        const l = this.cannonJoueurs.get(id);
+        const l = this.jeux.get(`${jeu}|${id}`);
         return l ? [[id, l] as const] : [];
       }),
     );
@@ -686,6 +572,107 @@ export class FauxDepot implements Depot {
     return 'amis' as const;
   }
 
+  /* Groupes, numéro d'ami : imitent les fonctions SQL de 20261227220000_groupes_amis.sql. */
+  groupes: { id: number; nom: string; membres: string[] }[] = [];
+  numeros = new Map<string, { numero: string; expireLe: number }>();
+  async listerGroupes() {
+    return this.groupes.map(({ id, nom, membres }) => ({
+      id,
+      nom,
+      membres: membres.flatMap((m) => {
+        const j = this.joueurs.get(m);
+        return j ? [{ id: m, pseudo: j.pseudo, avatar: j.avatar }] : [];
+      }),
+    }));
+  }
+  async groupesDe(joueurId: string) {
+    return this.groupes.filter((g) => g.membres.includes(joueurId)).map((g) => structuredClone(g));
+  }
+  async reglerGroupe(
+    { id, nom, ajouter, retirer }: Parameters<Depot['reglerGroupe']>[0],
+    maxMembres: number,
+    maxAmis: number,
+  ) {
+    let g = this.groupes.find((x) => x.id === id);
+    if (id !== null && !g) return false;
+    if (!g) {
+      g = { id: Math.max(0, ...this.groupes.map((x) => x.id)) + 1, nom, membres: [] };
+      this.groupes.push(g);
+    }
+    const { id: groupe } = g;
+    g.nom = nom;
+    g.membres = g.membres.filter((m) => !retirer.includes(m));
+    for (const i of this.invitations) if (i.groupe === groupe && i.utiliseLe === null) i.nom = nom;
+    for (const j of ajouter) await this.rejoindreGroupe(groupe, j, maxMembres, maxAmis);
+    return true;
+  }
+  async effacerGroupe(id: number) {
+    for (const i of this.invitations.filter((x) => x.groupe === id && x.parente === null))
+      await this.effacerInvitation(i.id);
+    for (const i of this.invitations) if (i.groupe === id) i.groupe = null;
+    const avant = this.groupes.length;
+    this.groupes = this.groupes.filter((g) => g.id !== id);
+    return this.groupes.length < avant;
+  }
+  async rejoindreGroupe(groupe: number, joueurId: string, maxMembres: number, maxAmis: number) {
+    const g = this.groupes.find((x) => x.id === groupe);
+    if (!g || !this.joueurs.has(joueurId)) return 'inconnu' as const;
+    if (g.membres.includes(joueurId)) return 'ok' as const;
+    if (g.membres.length >= maxMembres) return 'plein' as const;
+    for (const m of g.membres) await this.lierAmis(joueurId, m, maxAmis);
+    g.membres.push(joueurId);
+    return 'ok' as const;
+  }
+  async creerNumeroAmi(joueurId: string, minutes: number) {
+    const t = this.horloge();
+    const avant = this.numeros.get(joueurId);
+    const numero =
+      avant && avant.expireLe > t ? avant.numero : String(10_000 + this.numeros.size * 111);
+    const expireLe = t + minutes * 60_000;
+    this.numeros.set(joueurId, { numero, expireLe });
+    return { numero, expireLe: new Date(expireLe).toISOString() };
+  }
+  async ajouterParNumero(
+    moi: string,
+    numero: string,
+    jour: string,
+    maxAmis: number,
+    maxRecherches: number,
+  ) {
+    if (!this.compterEnvoi(moi, 'recherche', jour, maxRecherches))
+      return { statut: 'tropDeDemandes' as const, ami: null };
+    const ami = [...this.numeros].find(
+      ([, n]) => n.numero === numero && n.expireLe > this.horloge(),
+    )?.[0];
+    if (!ami) return { statut: 'joueurInconnu' as const, ami: null };
+    if (ami === moi) return { statut: 'soiMeme' as const, ami: null };
+    if (await this.sontAmis(moi, ami)) return { statut: 'dejaAmis' as const, ami };
+    return { statut: await this.lierAmis(moi, ami, maxAmis), ami };
+  }
+  async suggererAmis(joueurId: string, max: number) {
+    const amisDe = (id: string) =>
+      [...this.amities.values()]
+        .filter((x) => x.etat === 'amis' && (x.a === id || x.b === id))
+        .map((x) => this.joueurs.get(x.a === id ? x.b : x.a)!);
+    const par = new Map<string, string[]>();
+    for (const relais of amisDe(joueurId).filter((j) => !j.admin))
+      for (const j of amisDe(relais.id))
+        if (
+          j.id !== joueurId &&
+          !j.admin &&
+          !this.pauses.has(j.id) &&
+          !this.amities.has(paire(joueurId, j.id))
+        )
+          par.set(j.id, [...(par.get(j.id) ?? []), relais.pseudo].sort());
+    return [...par]
+      .sort(([, x], [, y]) => y.length - x.length)
+      .slice(0, max)
+      .map(([id, communs]) => {
+        const { pseudo, avatar } = this.joueurs.get(id)!;
+        return { id, pseudo, avatar, par: communs.slice(0, 2) };
+      });
+  }
+
   /* Revenir en arrière, pause : imite 20261226170000_sauvegardes.sql (sans les déclencheurs de la
      ferme : un test pose lui-même la copie de la veille). */
   private pauses = new Set<string>();
@@ -736,7 +723,7 @@ export class FauxDepot implements Depot {
       this.parties.push({ ...p, joueurId });
     }
   }
-  /* Temps et parents : imite les fonctions SQL de 20261227220000_parents.sql. */
+  /* Temps et parents : imite les fonctions SQL de 20261227230000_parents.sql. */
   temps: (PageParents['temps'][number] & { joueurId: string; appareil: string })[] = [];
   parents = new Map<string, ParentsLigne>();
   async noterTemps(joueurId: string, { appareil, jour, lignes }: NoterTemps, oublier: string) {
@@ -884,6 +871,7 @@ export class FauxDepot implements Depot {
       places: inv.places,
       pieces: inv.pieces,
       amis: inv.amis,
+      groupe: inv.groupe,
       parente: null,
       apercu: inv.apercu,
       admin: false,
@@ -918,6 +906,7 @@ export class FauxDepot implements Depot {
       id: i.id,
       places: i.places,
       arrives: vues.filter((x) => x.parente === i.id).length,
+      groupe: i.groupe,
       apercu: i.apercu,
       nom: i.nom,
       code: i.code,

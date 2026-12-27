@@ -6,8 +6,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./acces": "./src/acces.ts",
+    "./cadeau": "./src/cadeau.ts",
     "./compte": "./src/compte.ts",
+    "./compteJeu": "./src/compteJeu.ts",
+    "./depart": "./src/depart.ts",
     "./parties": "./src/parties.ts",
+    "./stockage": "./src/stockage.ts",
     "./temps": "./src/tempsEcran.ts"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
 -- La page des parents (choix de Fabio, 27 décembre 2026) : le temps de jeu, les limites et le lien
--- privé qui les ouvre. Voir docs/decisions/0019-page-des-parents.md.
+-- privé qui les ouvre. Voir docs/decisions/0020-page-des-parents.md.
 -- Mêmes règles que les autres tables : RLS sans politique, aucun droit pour les clés publiques.
 
 -- Le temps joué, par appareil, jour et jeu. L'appareil (un tirage au hasard) envoie toujours son

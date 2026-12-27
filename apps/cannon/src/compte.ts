@@ -1,24 +1,21 @@
 import {
-  ClassementCannonSchema,
   DuelCannonSchema,
   DuelsCannonSchema,
   ErreurSchema,
-  EtatCannonSchema,
   NouvellesCannonSchema,
   ProgressionCannonSchema,
-  fusionnerCannon,
+  SAUVEGARDE_CANNON,
   type DuelCannon,
-  type LigneClassementCannon,
   type LigneDuelCannon,
   type NouvellesCannon,
   type PoulsCannon,
   type ProgressionCannon,
 } from '@foliii/protocol';
-import { ServeurJoueur, type Reponse, type Stockage } from '@foliii/navigateur/compte';
+import type { Stockage } from '@foliii/navigateur/compte';
+import { CompteJeu } from '@foliii/navigateur/compteJeu';
 import { DEBUT, depenseDe, type Progression, type TirDuel } from './regles';
 
-const cle = (joueurId: string | null): string =>
-  `popcorn-cannon.sauvegarde.${joueurId ?? 'appareil'}`;
+const cle = (quoi: string): string => `popcorn-cannon.sauvegarde.${quoi}`;
 /** Un tir fait, pas encore arrivé au serveur. */
 export interface TirEnRoute {
   ami: string;
@@ -52,103 +49,62 @@ export const depuisCompte = (s: ProgressionCannon): Progression => ({
   cadeau: s.cadeau,
 });
 
-function lire(texte: string | null): ProgressionCannon | null {
+const VIDE = versCompte(DEBUT);
+
+function lire(texte: string | null): ProgressionCannon {
   try {
-    return ProgressionCannonSchema.safeParse(JSON.parse(texte ?? 'null')).data ?? null;
+    return ProgressionCannonSchema.safeParse(JSON.parse(texte ?? 'null')).data ?? VIDE;
   } catch {
-    return null;
+    return VIDE;
   }
 }
-/** Une partie commencée avec la première version continue. */
-function lireAncienne(texte: string | null): ProgressionCannon | null {
+/**
+ * Une partie commencée avec la première version continue : elle rejoint celle de l'appareil. Rendue
+ * seulement s'il n'y a plus de place pour l'écrire : elle vaut pour cette visite, puis on réessaie.
+ */
+function reprendreAncienne(stockage: Stockage): ProgressionCannon | null {
+  let suite: ProgressionCannon | null = null;
   try {
-    const p = JSON.parse(texte ?? 'null') as Progression | null;
-    return p ? versCompte({ ...DEBUT, ...p }) : null;
-  } catch {
+    const p = JSON.parse(stockage.getItem(CLE_ANCIENNE) ?? 'null') as Progression | null;
+    if (!p) return null;
+    suite = reunir(versCompte({ ...DEBUT, ...p }), lire(stockage.getItem(cle('appareil'))));
+    stockage.setItem(cle('appareil'), JSON.stringify(suite));
+    stockage.setItem(CLE_ANCIENNE, 'null');
     return null;
+  } catch {
+    return suite;
   }
 }
-const pareil = (a: ProgressionCannon, b: ProgressionCannon | null): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
+const reunir = (autre: ProgressionCannon, ici: ProgressionCannon): ProgressionCannon =>
+  ici === VIDE ? autre : SAUVEGARDE_CANNON.fusionner(autre, ici);
 const memesChoix = (a: ProgressionCannon, b: ProgressionCannon): boolean =>
   JSON.stringify([a.equipe, a.style]) === JSON.stringify([b.equipe, b.style]);
 
-/**
- * Ce que le joueur a gagné. Tout s'écrit d'abord sur l'appareil (le jeu n'attend jamais le
- * réseau), puis part dans le compte. Sans compte, la progression reste sur l'appareil.
- */
-export class Compte {
-  /** Prévient l'écran quand un autre appareil est allé plus loin. */
-  change: () => void = () => undefined;
-  readonly joueurId: string | null;
-  private garde: ProgressionCannon;
-  /** La progression du serveur, la dernière fois qu'il a répondu ; null : pas encore. */
-  private connue: ProgressionCannon | null = null;
-  private readonly serveur: ServeurJoueur;
+/** Ce que le joueur a gagné, sur l'appareil et dans son compte ; et ses duels. */
+export class Compte extends CompteJeu<ProgressionCannon> {
   /** L'équipe ou l'habillage choisis ici ne sont pas encore dans le compte. */
   private choix: boolean;
-  private file: Promise<unknown> = Promise.resolve();
 
-  constructor(
-    private readonly stockage: Stockage,
-    leFetch: typeof fetch,
-  ) {
-    this.serveur = new ServeurJoueur(stockage, leFetch, '/api/cannon');
-    this.joueurId = this.serveur.joueurId;
+  constructor(stockage: Stockage, leFetch: typeof fetch) {
+    const pasEcrite = reprendreAncienne(stockage);
+    super(stockage, leFetch, {
+      jeu: 'cannon',
+      sauvegarde: SAUVEGARDE_CANNON,
+      cle,
+      vide: VIDE,
+      lire,
+    });
+    if (pasEcrite) this.garde = reunir(pasEcrite, this.garde);
     this.choix = stockage.getItem(this.cleChoix) === '1';
-    const sienne = lire(stockage.getItem(cle(this.joueurId)));
-    const vide = versCompte(DEBUT);
-    // Ce qui a été joué ici sans compte rejoint le premier compte qui s'y connecte.
-    const autres = [
-      this.joueurId ? lire(stockage.getItem(cle(null))) : null,
-      lireAncienne(stockage.getItem(CLE_ANCIENNE)),
-    ].filter((p) => p !== null);
-    this.garde = autres.reduce((a, b) => fusionnerCannon(b, a), sienne ?? autres[0] ?? vide);
-    if (autres.length === 0 || !this.ecrire(this.joueurId, this.garde)) return;
-    try {
-      stockage.setItem(CLE_ANCIENNE, 'null');
-      if (this.joueurId) stockage.setItem(cle(null), 'null');
-    } catch {
-      // La prochaine ouverture refera le même mélange, sans rien perdre.
-    }
   }
 
   get progression(): Progression {
     return depuisCompte(this.garde);
   }
   garder(p: Progression): void {
-    const avant = this.garde;
-    this.garde = versCompte(p);
-    if (!memesChoix(avant, this.garde)) this.noterChoix(true);
-    this.ecrire(this.joueurId, this.garde);
-    void this.synchroniser(false);
-  }
-
-  /** Envoie ce qui attend ; avec `demander`, relit aussi le compte. false : injoignable. */
-  synchroniser(demander = true): Promise<boolean> {
-    if (!this.joueurId) return Promise.resolve(false);
-    // Un seul échange à la fois, dans l'ordre.
-    const suite = this.file.then(async () => {
-      if ((demander || !this.connue) && !this.recevoir(await this.serveur.appel('GET', 'moi')))
-        return false;
-      // Rien de neuf : rien à envoyer.
-      if (pareil(this.garde, this.connue)) return true;
-      const progression = this.garde;
-      const r = await this.serveur.appel('PUT', 'progression', { progression });
-      if (r?.statut === 200 && memesChoix(progression, this.garde)) this.noterChoix(false);
-      return this.recevoir(r);
-    });
-    this.file = suite;
-    return suite;
-  }
-
-  /** Moi et mes amis, une fois mes derniers niveaux partis ; null : injoignable. */
-  async classement(): Promise<LigneClassementCannon[] | null> {
-    await this.synchroniser(false);
-    const r = await this.serveur.appel('GET', 'classement');
-    return r?.statut === 200
-      ? (ClassementCannonSchema.safeParse(r.json).data?.lignes ?? null)
-      : null;
+    const suite = versCompte(p);
+    if (!memesChoix(this.garde, suite)) this.noterChoix(true);
+    this.ranger(suite);
   }
 
   /** Mes duels avec chaque ami, une fois mon équipe partie ; null : injoignable. */
@@ -177,21 +133,17 @@ export class Compte {
     return ['partieInvalide', 'conflit', 'pasAmis'].includes(erreur) ? 'refuse' : null;
   }
 
-  private recevoir(r: Reponse): boolean {
-    const lu = r?.statut === 200 ? EtatCannonSchema.safeParse(r.json).data : undefined;
-    if (!lu) return false;
-    this.connue = lu.progression ?? versCompte(DEBUT);
-    const avant = this.garde;
-    const { equipe, style } = this.connue;
-    // L'équipe et l'habillage du compte, sauf si le joueur vient d'en choisir d'autres ici.
-    this.garde = fusionnerCannon(this.connue, this.choix ? avant : { ...avant, equipe, style });
-    this.ecrire(this.joueurId, this.garde);
-    if (!pareil(this.garde, avant)) this.change();
-    return true;
+  /** L'équipe et l'habillage du compte, sauf si le joueur vient d'en choisir d'autres ici. */
+  protected override rapprocher(connue: ProgressionCannon, ici: ProgressionCannon) {
+    const { equipe, style } = connue;
+    return super.rapprocher(connue, this.choix ? ici : { ...ici, equipe, style });
+  }
+  protected override envoyee(p: ProgressionCannon): void {
+    if (memesChoix(p, this.garde)) this.noterChoix(false);
   }
 
   private get cleChoix(): string {
-    return `${cle(this.joueurId)}.choix`;
+    return `${this.cle(this.joueurId)}.choix`;
   }
   private noterChoix(oui: boolean): void {
     this.choix = oui;
@@ -199,16 +151,6 @@ export class Compte {
       this.stockage.setItem(this.cleChoix, oui ? '1' : '0');
     } catch {
       // Plus de place : le choix tient jusqu'à la fermeture du jeu.
-    }
-  }
-
-  private ecrire(joueurId: string | null, p: ProgressionCannon): boolean {
-    try {
-      this.stockage.setItem(cle(joueurId), JSON.stringify(p));
-      return true;
-    } catch {
-      // Plus de place sur l'appareil : la partie continue, sans sauvegarde.
-      return false;
     }
   }
 }

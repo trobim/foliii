@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "e2e:part": "node e2e/partage.mjs",
     "territoires": "node tools/territoires.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm territoires"
   },

@@ -31,23 +31,27 @@ function client(reponse: (url: string, init: RequestInit) => { statut: number; j
 describe('client des routes des copains', () => {
   it('chaque route part au bon endroit, avec le jeton et le bon corps', async () => {
     const { api, appels } = client(() => ({ statut: 200, json: { ok: true } }));
-    await api.demanderAmi('  Lulu ');
+    await api.ajouterAmi('  Lulu ');
+    await api.numeroAmi();
+    await api.suggestionsAmis();
     await api.accepterAmi(AMI);
     await api.refuserAmi(AMI);
     await api.retirerAmi(AMI);
     await api.envoyerEmoji(AMI, 'coeur');
     await api.emojisLus([3, 4]);
     expect(appels.map((a) => `${a.methode} ${a.url}`)).toEqual([
-      'POST /api/amis/demandes',
+      'POST /api/amis/ajouter',
+      'POST /api/amis/numero',
+      'GET /api/amis/suggestions',
       `POST /api/amis/demandes/${AMI}/accepter`,
       `POST /api/amis/demandes/${AMI}/refuser`,
       `DELETE /api/amis/${AMI}`,
       `POST /api/amis/${AMI}/emoji`,
       'POST /api/amis/emojis/lus',
     ]);
-    expect(appels[0]!.corps).toEqual({ pseudo: 'Lulu' });
-    expect(appels[4]!.corps).toEqual({ emoji: 'coeur' });
-    expect(appels[5]!.corps).toEqual({ ids: [3, 4] });
+    expect(appels[0]!.corps).toEqual({ qui: 'Lulu' });
+    expect(appels[6]!.corps).toEqual({ emoji: 'coeur' });
+    expect(appels[7]!.corps).toEqual({ ids: [3, 4] });
     expect(appels.every((a) => a.auth === 'Bearer jeton')).toBe(true);
   });
 

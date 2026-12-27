@@ -1,4 +1,5 @@
-import { cadeauNumero, CLE_CADEAU_JOUR } from '@foliii/content/cadeauJour';
+import { cadeauNumero } from '@foliii/content/cadeauJour';
+import { prendreCadeauDuJour } from '@foliii/navigateur/cadeau';
 import type { Stockage } from '@foliii/navigateur/compte';
 
 /**
@@ -7,20 +8,6 @@ import type { Stockage } from '@foliii/navigateur/compte';
  * c'est le dernier qui compte.
  */
 export function prendreCadeau(s: Stockage, joueurId: string | null): number {
-  if (joueurId === null) return 0;
-  const cle = `popcorn-guard.cadeau.${joueurId}`;
-  try {
-    const ouvert = JSON.parse(s.getItem(CLE_CADEAU_JOUR) ?? 'null') as {
-      joueurId?: unknown;
-      numero?: unknown;
-    } | null;
-    const numero = Number(ouvert?.numero);
-    if (ouvert?.joueurId !== joueurId || !Number.isSafeInteger(numero)) return 0;
-    if (numero < 1 || numero <= Number(s.getItem(cle) ?? 0)) return 0;
-    // Noté d'abord : sans place pour le retenir, le cadeau reviendrait à chaque niveau.
-    s.setItem(cle, String(numero));
-    return cadeauNumero(numero).guard.popcorns;
-  } catch {
-    return 0;
-  }
+  const numero = prendreCadeauDuJour(s, joueurId, 'guard');
+  return numero ? cadeauNumero(numero).guard.popcorns : 0;
 }

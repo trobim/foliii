@@ -1,9 +1,9 @@
-import type { Stockage } from '@foliii/navigateur/compte';
+import type { Stockage } from './compte';
 
 /** Stockage du navigateur ; en navigation privée stricte, la mémoire de la page. */
 function ouvrir(): Stockage {
   try {
-    window.localStorage.getItem('popcorn-cannon');
+    window.localStorage.getItem('foliii');
     return window.localStorage;
   } catch {
     const memoire = new Map<string, string>();

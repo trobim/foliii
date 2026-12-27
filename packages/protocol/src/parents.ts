@@ -1,4 +1,4 @@
-/** Le temps de jeu, et la page des parents (docs/decisions/0019-page-des-parents.md). */
+/** Le temps de jeu, et la page des parents (docs/decisions/0020-page-des-parents.md). */
 import { z } from 'zod';
 import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';

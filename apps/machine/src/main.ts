@@ -16,7 +16,7 @@ import { Partie } from './partie';
 import { lire, niveauDe } from './regles';
 import { solutionDe } from './regles/indice';
 import { Sons } from './sons';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import { CAUSES, DECOUVERTES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;

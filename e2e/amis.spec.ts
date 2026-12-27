@@ -251,12 +251,6 @@ class FauxCopains {
           demandesEnvoyees: this.demandesEnvoyees,
         },
       ];
-    if (chemin === '/amis/demandes' && m === 'POST') {
-      const pseudo = String(corps!.pseudo);
-      if (pseudo === 'Inconnu') return [404, { erreur: 'joueurInconnu' }];
-      this.demandesEnvoyees.push({ id: TOM, pseudo });
-      return ok;
-    }
     const accepter = /^\/amis\/demandes\/([^/]+)\/(accepter|refuser)$/.exec(chemin);
     if (accepter && m === 'POST') {
       const d = this.demandesRecues.find((x) => x.id === accepter[1]);
@@ -524,36 +518,17 @@ test.describe('Les copains', () => {
     }
   });
 
-  test('ajouter un ami par pseudo : le « + », demande envoyée, rond grisé, pseudo inconnu refusé', async ({
-    page,
-  }) => {
+  test('ajouter un ami : le « + » mène aux amis de la page des jeux', async ({ page }) => {
     const serveur = new FauxCopains({ amis: [] });
     await monter(page, serveur);
     const c = await ouvrirCourrier(page);
     await expect(c).toContainText('Pas encore de copains');
-    const plus = c.getByRole('list', { name: 'Tes amis' }).getByRole('button', { name: 'Ajouter' });
-    await expect(plus).toHaveAttribute('aria-expanded', 'false');
-    await plus.click();
-    await expect(plus).toHaveAttribute('aria-expanded', 'true');
-    const champ = c.getByLabel(/Pseudo de ton copain/);
-    await expect(champ).toBeFocused();
-    await expect(c.locator('form')).toContainText('0/30 amis');
-    const ajouter = c.locator('form').getByRole('button', { name: 'Ajouter', exact: true });
-    await expect(ajouter).toBeDisabled();
-
-    await champ.fill('Inconnu');
-    await ajouter.click();
-    await expect(c.getByText('Pseudo inconnu. Vérifie chaque lettre !')).toBeVisible();
-
-    await champ.fill('Sacha');
-    await ajouter.click();
-    await expect(c.getByText('Demande envoyée à Sacha !')).toBeVisible();
-    await expect(c.getByRole('listitem', { name: 'Sacha n’a pas encore répondu' })).toBeVisible();
-    expect(serveur.appelsDe('POST', /^\/amis\/demandes$/).map((a) => a.corps)).toEqual([
-      { pseudo: 'Inconnu' },
-      { pseudo: 'Sacha' },
-    ]);
-    await expect(champ).toHaveValue('');
+    await c
+      .getByRole('list', { name: 'Tes amis' })
+      .getByRole('button', { name: 'Ajouter' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Amis', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('accepter une demande d’ami : « Oui », puis son rond apparaît', async ({ page }) => {
@@ -982,7 +957,7 @@ test.describe('Les copains', () => {
     await expect(c.locator('.podium-place.moi')).toHaveCount(1);
   });
 
-  test('Courrier : aucune violation axe (lettres, ajout, fiche, dessins, classement)', async ({
+  test('Courrier : aucune violation axe (lettres, fiche, dessins, classement)', async ({
     page,
   }) => {
     await monter(
@@ -999,11 +974,6 @@ test.describe('Les copains', () => {
         (v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
       );
     const c = await ouvrirCourrier(page);
-    expect(await violations()).toEqual([]);
-    await c
-      .getByRole('list', { name: 'Tes amis' })
-      .getByRole('button', { name: 'Ajouter' })
-      .click();
     expect(await violations()).toEqual([]);
     await rondAmi(page, 'Lulu').click();
     await c.getByRole('button', { name: 'Dessin', exact: true }).click();

@@ -81,6 +81,7 @@ describe('/api/cannon/duels', () => {
     const { app } = mondeDeTest();
     expect((await appeler(app, 'GET', '/api/cannon/duels')).statut).toBe(401);
     expect((await appeler(app, 'POST', '/api/cannon/duels/x/tirs')).statut).toBe(401);
+    expect((await appeler(app, 'POST', '/api/cannon/pouls')).statut).toBe(401);
   });
 
   it('entre amis seulement', async () => {
@@ -99,7 +100,7 @@ describe('/api/cannon/duels', () => {
 
   it('chacun son tour, avec les deux de sa base', async () => {
     const m = await troisJoueurs();
-    m.depot.cannonJoueurs.set(m.tom.id, {
+    m.depot.jeux.set(`cannon|${m.tom.id}`, {
       ...{ revision: 1, gagnes: 0, points: 0, semaine: 0, lundi: null },
       progression: {
         ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },
