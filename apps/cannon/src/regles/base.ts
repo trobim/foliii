@@ -5,31 +5,62 @@ import type { Bloc, Camp, Canon, Matiere, PlanBase } from './types';
 /** La solidité d'un mur : le front est plus dur que l'arrière. */
 function matiere(murs: number, front: number, h: Hasard): Matiere {
   const s = murs + front * 1.2 + (h.tirer() - 0.5) * 1.4;
-  return s < 1 ? 'foin' : s < 2.4 ? 'bois' : s < 4.4 ? 'pierre' : 'metal';
+  return s < 1
+    ? 'foin'
+    : s < 2.4
+      ? 'bois'
+      : s < 4.4
+        ? 'pierre'
+        : s < 6.6
+          ? 'metal'
+          : s < 9
+            ? 'or'
+            : 'cristal';
 }
 
 /** La colonne numéro `i`, 0 à l'arrière, comptée depuis le bord de l'écran. */
 export const colonne = (camp: Camp, i: number): number =>
   camp === 0 ? BORD + i * BLOC : LARGEUR - BORD - (i + 1) * BLOC;
 
+/** Des murs toujours plus solides : passé le cristal, chaque bloc encaisse encore un peu plus. */
+const renfort = (murs: number): number => Math.max(0, (murs - 9) / 2);
+
+/** Les colonnes des canons, le principal d'abord. */
+function colonnesCanons({ colonnes, canons = 1 }: PlanBase): number[] {
+  if (canons === 1) return [colonnes - 2];
+  return [3, 1, 5].slice(0, canons).map((k) => colonnes - k);
+}
+/** La hauteur de chaque colonne : une tour derrière, puis des terrasses. */
+export function hauteurDe(p: PlanBase, i: number): number {
+  const { colonnes, hauteur, canons = 1 } = p;
+  if (i === 0) return hauteur + (canons === 3 ? 3 : 2);
+  if (canons === 3 && i <= colonnes - 5) return hauteur + 1;
+  return i >= colonnes - (canons > 1 ? 2 : 1) ? hauteur - 1 : hauteur;
+}
 /** Où se tient chacun : la tour derrière, deux places, puis le canon. */
-export const places = (p: PlanBase): { tour: number; amis: [number, number]; canon: number } => ({
-  tour: 0,
-  amis: [1, Math.max(2, p.colonnes - 3)],
-  canon: p.colonnes - 2,
-});
+export function places(p: PlanBase): { tour: number; amis: [number, number]; canons: number[] } {
+  const canons = colonnesCanons(p);
+  const libre = canons.includes(2) ? 3 : 2;
+  const amis: [number, number] = [1, canons.length > 1 ? libre : Math.max(2, p.colonnes - 3)];
+  return { tour: 0, amis, canons };
+}
 
 export function construire(
   camp: Camp,
   p: PlanBase,
   h: Hasard,
   id: () => number,
-): { blocs: Bloc[]; canon: Canon } {
+): { blocs: Bloc[]; canons: Canon[] } {
   const blocs: Bloc[] = [];
-  const { canon } = places(p);
+  const { cave = 0, tresor = 0 } = p;
   // Au cœur, derrière au moins deux murs, jamais sous la tour.
   const cloche = p.colonnes > 5 ? 2 : 1;
+  const fond = cave > 0 ? -Math.min(2, cave) : 1;
+  // Deux rangées de cave au plus ; améliorée, elle est aussi plus solide.
+  const dur = (j: number): number => (j < 0 ? cave * 1.2 : 0);
   const poser = (i: number, j: number, m: Matiere): void => {
+    const plus = renfort(p.murs + dur(j));
+    const max = PV[m] + plus;
     blocs.push({
       id: id(),
       camp,
@@ -38,31 +69,34 @@ export function construire(
       y: SOL - (j + 1) * BLOC,
       vy: 0,
       depuis: null,
-      pv: PV[m],
+      pv: m === 'cloche' || m === 'toit' ? PV[m] : max,
+      ...(plus > 0 && m !== 'cloche' && m !== 'toit' && { max }),
     });
   };
   for (let i = 0; i < p.colonnes; i++) {
-    const haut = i === 0 ? p.hauteur + 2 : i === p.colonnes - 1 ? p.hauteur - 1 : p.hauteur;
+    const haut = hauteurDe(p, i);
     const front = i / (p.colonnes - 1);
-    for (let j = 0; j < haut; j++)
-      poser(
-        i,
-        j,
-        i === cloche && j === 1 ? 'cloche' : matiere(p.murs, front - (j > 2 ? 0.5 : 0), h),
-      );
+    for (let j = -Math.min(2, cave); j < haut; j++) {
+      const pres = Math.max(Math.abs(i - cloche), Math.abs(j - fond));
+      const m =
+        i === cloche && j === fond
+          ? 'cloche'
+          : matiere(p.murs + dur(j), front - (j > 2 ? 0.5 : 0), h);
+      poser(i, j, m === 'cloche' || pres > tresor ? m : tresor > 1 ? 'cristal' : 'or');
+    }
     if (i === 0) poser(i, haut, 'toit');
   }
   return {
     blocs,
-    canon: {
+    canons: colonnesCanons(p).map((i) => ({
       camp,
-      x: colonne(camp, canon) + BLOC / 2,
-      y: SOL - p.hauteur * BLOC,
+      x: colonne(camp, i) + BLOC / 2,
+      y: SOL - hauteurDe(p, i) * BLOC,
       vy: 0,
       depuis: null,
       bloque: 0,
       gele: false,
       abri: false,
-    },
+    })),
   };
 }

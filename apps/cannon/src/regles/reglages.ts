@@ -67,6 +67,8 @@ export const PV: Record<Matiere, number> = {
   bois: 1,
   pierre: 2,
   metal: 3,
+  or: 4,
+  cristal: 5,
   toit: 1,
   cloche: 1,
 };
@@ -121,3 +123,13 @@ export const GLACE_TOUS_LES = 3;
 /** Chocolat : il répare un bloc tous les deux tours. */
 export const REPARE_TOUS_LES = 2;
 export const PUISSANCE = 1.2;
+/** Au-delà de ce niveau, le canon fait surtout plus de dégâts : une explosion géante gâcherait tout. */
+export const PUISSANCE_LARGE = 4;
+/** Le niveau où un obus gagne son effet (0 : le premier). */
+export const EFFET_DES = 4;
+/** Le bouclier dépasse la base d'autant, de côté et au-dessus. */
+export const BOUCLIER = { cote: 26, haut: 5 * BLOC };
+/** Le souffle du ventilateur : sa largeur devant la base, et sa force par niveau. */
+export const VENTILATEUR = { large: 90, force: 70 };
+/** Les renards comprennent peu à peu d'où vient le souffle : après tant de tours. */
+export const VENTILATEUR_COMPRIS = 6;

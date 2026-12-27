@@ -18,11 +18,14 @@ import {
   PV,
   SOL,
   avancer,
+  canonActif,
+  canonsDe,
   colonne,
   creerPartie,
   debutDeCourbe,
   erreurDesRenards,
   guider,
+  largeurBase,
   jouerTir,
   milieuDe,
   niveauDuel,
@@ -37,10 +40,19 @@ import {
   type Obus,
   type Partie,
   type Sorte,
+  type Style,
   type TirDuel,
   type Visee,
 } from '../regles';
 import type { Sons } from '../sons';
+import {
+  COULEURS,
+  dessinerDome,
+  dessinerDrapeau,
+  dessinerVentilateur,
+  habillerBloc,
+  teinter,
+} from './chateau';
 import { FEU, GLACE, Grains } from './grains';
 import { HABITS } from './mondes';
 import { Terrain } from './terrain';
@@ -53,6 +65,8 @@ const MORCEAUX: Record<Bloc['matiere'], readonly string[]> = {
   bois: ['#c98a4b', '#8f5a2e', '#5b371b'],
   pierre: ['#b6b8c4', '#8a8d9c', '#5d6070'],
   metal: ['#dfe6ee', '#9aa6b4', '#66717f'],
+  or: ['#ffe27a', '#f2b51c', '#a86a08'],
+  cristal: ['#c9f6ff', '#4fc3f5', '#2369bd'],
   toit: ['#5fb4ff', '#8a58c4', '#3b3a80'],
   cloche: ['#fff0a0', '#ffc933', '#d8901c'],
 };
@@ -61,7 +75,19 @@ export interface Retour {
   /** Quelque chose a changé : munitions, vent, tour. */
   etat(p: Partie, sorte: Sorte): void;
   dire(
-    quoi: 'atoi' | 'alui' | 'coince' | 'coinces' | 'gele' | 'geleMoi' | 'touche' | 'repare',
+    quoi:
+      | 'atoi'
+      | 'alui'
+      | 'coince'
+      | 'coinces'
+      | 'coinceUn'
+      | 'coincesUn'
+      | 'gele'
+      | 'geleMoi'
+      | 'touche'
+      | 'repare'
+      | 'bouclier'
+      | 'bouclierEux',
   ): void;
   /** Un tir part : l'annonce s'efface. */
   tire(): void;
@@ -92,6 +118,7 @@ export interface DuelVu {
   camp: Camp;
   equipes: readonly [readonly Heros[], readonly Heros[]];
   tirs: readonly TirDuel[];
+  styles?: readonly [Style, Style] | undefined;
 }
 
 export class Scene {
@@ -125,23 +152,30 @@ export class Scene {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly grains = new Grains();
   private readonly obus: Record<Sorte, Tourne>;
-  private readonly tubes: Tourne[];
+  private readonly tubes = new Map<string, Tourne>();
   private terrain: Terrain | null = null;
   private plantes: Plante[] = [];
   private persos: Perso[] = [];
-  private trace: { x: number; y: number }[] = [];
-  private traceAvant: { x: number; y: number }[] = [];
+  /** Le trajet du dernier tir de chacun de mes canons, et de celui d'avant. */
+  private traces: { x: number; y: number }[][] = [];
+  private tracesAvant: { x: number; y: number }[][] = [];
+  /** Ma dernière visée, canon par canon. */
+  private visees: { angle: number; force: number }[] = [];
+  /** L'angle de chaque canon, tel qu'il a tiré. */
+  private angles: [number[], number[]] = [[], []];
+  private styles: [Style | null, Style | null] = [null, null];
   private h = new Hasard(1);
   /** Les renards réfléchissent, tournent leur canon, puis tirent. */
   private plan: { v: Visee; quand: number } | null = null;
   private angleRenard = 0.8;
-  private angleTire = 0.8;
   private t = 0;
   private reste = 0;
   private dernier = 0;
   private secousse = 0;
   private eclair = 0;
   private recul: [number, number] = [0, 0];
+  /** Un bouclier vient de prendre un coup : il brille. */
+  private choc: [number, number] = [0, 0];
   private finDans = 0;
   /** Largeur, hauteur et coin de la vue, en pixels du jeu. */
   private vl = LARGEUR;
@@ -169,9 +203,6 @@ export class Scene {
       rebond: o('rebond', 15),
       guide: o('guide', 25),
     };
-    this.tubes = ['tube-1', 'tube-2', 'tube-3', 'tube-renard'].map(
-      (n) => new Tourne(img(`canons/${n}`), 0.5, 0.36, 96),
-    );
     new ResizeObserver(() => this.mesurer()).observe(toile);
     toile.addEventListener('pointerdown', (e) => this.poser(e));
     toile.addEventListener('pointermove', (e) => this.glisser(e));
@@ -204,10 +235,19 @@ export class Scene {
     return { x: [x, 1 - x], y: (SOL - (hauteur + 4.2) * BLOC - this.oy) / this.vh };
   }
 
-  ouvrir(n: Niveau, equipe: Heros[], canon: number): void {
+  /** Un point du champ de bataille, en pixels de la page. */
+  lieuEcran(x: number, y: number): { x: number; y: number } {
+    const r = this.toile.getBoundingClientRect();
+    return {
+      x: r.left + ((x - this.ox) / this.vl) * r.width,
+      y: r.top + ((y - this.oy) / this.vh) * r.height,
+    };
+  }
+
+  ouvrir(n: Niveau, equipe: Heros[], style: Style): void {
     this.moi = 0;
     this.arrives = null;
-    this.preparer(creerPartie(n, [equipe, []], [canon, 0]));
+    this.preparer(creerPartie(n, [equipe, []]), [style, null]);
   }
   /**
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
@@ -224,26 +264,30 @@ export class Scene {
     for (const t of d.tirs.slice(0, vus)) jouerTir(p, t);
     this.moi = d.camp;
     this.arrives = d.tirs.slice(vus);
-    this.preparer(p);
+    this.preparer(p, d.styles ? [...d.styles] : [null, null]);
     return this.arrives.length;
   }
   /** L'ami vient de tirer. */
   recevoir(tirs: readonly TirDuel[]): void {
     this.arrives?.push(...tirs);
   }
-  private preparer(p: Partie): void {
+  private preparer(p: Partie, styles: [Style | null, Style | null]): void {
     const n = p.niveau;
+    this.styles = styles;
     this.partie = p;
     this.leSien = this.leMien = null;
     this.reste = 0;
     this.h = new Hasard(n.graine + Math.floor(Math.random() * 1e6));
     this.terrain = new Terrain(p.relief, n.monde, this.img(`mondes/matiere-${n.monde}`));
     this.grains.vider();
-    this.trace = [];
-    this.traceAvant = [];
+    this.traces = [];
+    this.tracesAvant = [];
+    this.visees = [];
+    this.angles = [[], []];
+    this.choc = [0, 0];
     this.plan = null;
     this.sorte = 'boulet';
-    this.angle = this.angleRenard = this.angleTire = 0.8;
+    this.angle = this.angleRenard = 0.8;
     this.force = 0.7;
     this.doigt = null;
     this.direct = this.vise = false;
@@ -263,7 +307,7 @@ export class Scene {
       ...p.equipes[0].map((q, i) => poste(0, pl.amis[i % 2]!, q)),
       ...p.equipes[1].map((q, i) => poste(1, pr.amis[i % 2]!, q)),
       ...(n.duel ? [] : [...new Set(pr.amis)])
-        .filter((i) => i !== pr.canon)
+        .filter((i) => !pr.canons.includes(i))
         .map((i, k) => poste(1, i, n.chef && k === 0 ? 'chef' : 'renard')),
     ];
     this.retour.etat(p, this.sorte);
@@ -373,13 +417,15 @@ export class Scene {
   private tirer(): void {
     const p = this.partie!;
     this.clavier = false;
-    this.traceAvant = this.trace;
+    const { actif } = p;
     // Arrondi avant de tirer : l'ami reçoit exactement ce tir.
     const rond = (x: number): number => Math.round(x * 1e4) / 1e4;
     const v = { sorte: this.sorte, angle: rond(this.angle), force: rond(this.force) };
     v.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, v.angle));
     if (!tirer(p, this.moi, v)) return;
-    this.trace = [];
+    this.tracesAvant[actif] = this.traces[actif] ?? [];
+    this.traces[actif] = [];
+    this.visees[actif] = { angle: this.angle, force: this.force };
     this.pas = 0;
     this.leMien = v;
     this.vise = false;
@@ -390,6 +436,11 @@ export class Scene {
     this.retour.etat(p, this.sorte);
   }
 
+  /** Chaque canon repart de sa dernière visée. */
+  private reprendreVisee(p: Partie): void {
+    const v = this.visees[p.actif];
+    if (v) ({ angle: this.angle, force: this.force } = v);
+  }
   private envoyer(touche?: TirDuel['touche']): void {
     const t = this.leMien;
     this.leMien = null;
@@ -457,6 +508,7 @@ export class Scene {
     this.grains.avancer(dt * vite);
     this.secousse = Math.max(0, this.secousse - dt * 3);
     this.eclair = Math.max(0, this.eclair - dt * 5);
+    this.choc = [Math.max(0, this.choc[0] - dt * 2), Math.max(0, this.choc[1] - dt * 2)];
     this.recul = [Math.max(0, this.recul[0] - dt * 16), Math.max(0, this.recul[1] - dt * 16)];
     for (const q of this.persos) {
       q.joie = Math.max(0, q.joie - dt);
@@ -557,8 +609,11 @@ export class Scene {
   }
 
   private traine(o: Obus): void {
-    if (o.camp === this.moi && (this.trace.length === 0 || this.loinDuDernier(o) > 7))
-      this.trace.push({ x: o.x, y: o.y });
+    if (o.camp === this.moi) {
+      const trace = (this.traces[this.partie!.actif] ??= []);
+      const d = trace[trace.length - 1];
+      if (!d || Math.hypot(d.x - o.x, d.y - o.y) > 7) trace.push({ x: o.x, y: o.y });
+    }
     const couleurs = o.feu ? FEU : o.glace ? GLACE : undefined;
     if (Math.random() < (o.sorte === 'fusee' ? 0.9 : 0.3))
       this.grains.fumee(o.x - o.vx * 0.03, o.y - o.vy * 0.03, 1, 6, couleurs);
@@ -571,16 +626,12 @@ export class Scene {
         couleurs: FEU,
       });
   }
-  private loinDuDernier(o: Obus): number {
-    const d = this.trace[this.trace.length - 1]!;
-    return Math.hypot(d.x - o.x, d.y - o.y);
-  }
   private montrer(p: Partie, f: Partie['faits'][number]): void {
     const { grains, sons } = this;
     switch (f.quoi) {
       case 'tir':
         this.recul[f.camp] = 5;
-        if (f.camp === this.moi) this.angleTire = f.angle;
+        this.angles[f.camp][p.actif] = f.angle;
         grains.boum(f.x, f.y, 5);
         grains.fumee(f.x, f.y, 14, 46);
         this.secousse = 0.4;
@@ -639,15 +690,27 @@ export class Scene {
       case 'repare':
         grains.eclats(f.x, f.y, ['#fff7c2', '#8fe06a'], 8, 40);
         sons.repare();
-        this.retour.dire('repare');
+        // L'équipe de réparation passe à chaque tour : inutile de le redire.
+        if (!p.atouts[f.camp].reparation) this.retour.dire('repare');
+        break;
+      case 'bouclier':
+        this.choc[f.camp] = 1;
+        this.secousse = 0.5;
+        grains.eclats(f.x, f.y, GLACE, 26, 130);
+        sons.bouclier();
+        this.retour.dire(f.camp === this.moi ? 'bouclier' : 'bouclierEux');
         break;
       case 'bloque':
-        this.retour.dire(f.camp === this.moi ? 'coince' : 'coinces');
+        if (p.renforts[f.camp].length)
+          this.retour.dire(f.camp === this.moi ? 'coinceUn' : 'coincesUn');
+        else this.retour.dire(f.camp === this.moi ? 'coince' : 'coinces');
         break;
       case 'gele':
         grains.eclats(f.x, f.y - 8, GLACE, 16, 70);
         sons.gele();
-        this.retour.dire(f.camp === this.moi ? 'geleMoi' : 'gele');
+        if (p.renforts[f.camp].length)
+          this.retour.dire(f.camp === this.moi ? 'coinceUn' : 'coincesUn');
+        else this.retour.dire(f.camp === this.moi ? 'geleMoi' : 'gele');
         break;
       case 'cloche':
         this.finDans = 2.6;
@@ -657,7 +720,13 @@ export class Scene {
         sons.cloche();
         for (const q of this.persos) if (q.camp !== f.camp) q.joie = 9;
         break;
+      case 'canon':
+        // Le canon suivant du même camp.
+        if (f.camp === this.moi) this.reprendreVisee(p);
+        this.retour.etat(p, this.sorte);
+        break;
       case 'tour':
+        if (f.camp === this.moi) this.reprendreVisee(p);
         this.retour.etat(p, this.sorte);
         if (this.aMoi(p)) this.retour.dire('atoi');
         else if (this.arrives) this.retour.dire('alui');
@@ -667,18 +736,28 @@ export class Scene {
 
   // --- Le dessin ---------------------------------------------------------------------------------
 
-  private dessinDe(b: Bloc): HTMLImageElement {
-    const ami = b.camp === this.moi;
+  /** Un château de cochons d'Inde : le mien, ou celui d'un ami qui a choisi son style. */
+  private aSonStyle(camp: Camp): boolean {
+    return camp === this.moi || this.styles[camp] !== null;
+  }
+  private dessinDe(b: Bloc): HTMLImageElement | HTMLCanvasElement {
+    const ami = this.aSonStyle(b.camp);
     const n = b.id * 7 + Math.round(b.x);
     const nom: Record<Bloc['matiere'], string> = {
       foin: ami ? 'foin' : n % 3 ? 'valise' : 'tonneau',
       bois: ami ? 'bois' : n % 3 === 0 ? 'machine' : n % 3 === 1 ? 'bois' : 'tonneau',
       pierre: ami ? 'pierre' : 'brique',
       metal: 'metal',
+      or: 'or',
+      cristal: 'cristal',
       toit: ami ? 'toit-bleu' : 'toit-violet',
       cloche: 'cloche',
     };
-    return this.img(`blocs/${nom[b.matiere]}` as NomImage);
+    return habillerBloc(
+      this.img(`blocs/${nom[b.matiere]}` as NomImage),
+      b.matiere,
+      this.styles[b.camp],
+    );
   }
 
   dessiner(): void {
@@ -733,9 +812,9 @@ export class Scene {
           }
     }
     if (p.phase !== 'vol' && p.tour === this.moi)
-      this.pointilles(this.trace, 'rgba(255,255,255,.5)', 2);
+      this.pointilles(this.traces[p.actif] ?? [], 'rgba(255,255,255,.5)', 2);
     else if (p.phase === 'vol' && p.tour === this.moi)
-      this.pointilles(this.traceAvant, 'rgba(255,255,255,.28)', 3);
+      this.pointilles(this.tracesAvant[p.actif] ?? [], 'rgba(255,255,255,.28)', 3);
     for (const camp of [0, 1] as const) this.base(p, camp);
     if (this.aMoi(p) && (this.doigt || this.clavier)) this.visee(p, this.moi, this);
     if (this.viseVue && this.attend) this.visee(p, p.tour, this.viseVue);
@@ -824,7 +903,7 @@ export class Scene {
         ctx.fillStyle = `rgba(255,230,120,${0.18 + 0.18 * Math.sin(this.t * 4)})`;
         ctx.fillRect(x - 1, y - 1, BLOC + 2, BLOC + 2);
       }
-      const max = PV[b.matiere];
+      const max = b.max ?? PV[b.matiere];
       if (b.pv < max) {
         ctx.fillStyle = '#34201e';
         const f = max - b.pv;
@@ -837,7 +916,7 @@ export class Scene {
           [7, 6],
         ] as const)
           ctx.fillRect(x + a, y + c, 1, 1);
-        if (f > 1 || max === 2)
+        if (f >= max / 2)
           for (const [a, c] of [
             [7, 7],
             [6, 8],
@@ -851,8 +930,38 @@ export class Scene {
             ctx.fillRect(x + a, y + c, 1, 1);
       }
     }
+    const style = this.styles[camp];
+    // Le drapeau tient sur le toit de la tour, tant qu'elle en a un.
+    const toit = style && p.blocs.find((b) => b.camp === camp && b.matiere === 'toit');
+    if (toit)
+      dessinerDrapeau(
+        ctx,
+        Math.round(toit.x) + BLOC / 2,
+        Math.round(toit.y) + 1,
+        style.drapeau,
+        1,
+        this.calme ? 0 : this.t * 5,
+      );
     for (const q of this.persos) if (q.camp === camp) this.perso(p, q);
-    this.canon(p, camp);
+    canonsDe(p, camp).forEach((_, i) => this.canon(p, camp, i));
+    const plan = p.niveau.bases[camp];
+    if (p.atouts[camp].ventilateur) {
+      const bord = largeurBase(plan) + 18;
+      const x = camp === 0 ? bord : LARGEUR - bord;
+      dessinerVentilateur(
+        ctx,
+        x,
+        p.relief.sommet(x - 4, 8, SOL - 30),
+        camp === 0 ? 1 : -1,
+        this.calme ? 0 : this.t,
+      );
+    }
+    if (p.boucliers[camp] > 0 || this.choc[camp] > 0) {
+      const reste = p.boucliers[camp] > 0 ? 0.8 : 0;
+      ctx.globalAlpha = Math.min(1, reste + this.choc[camp] * 0.8);
+      dessinerDome(ctx, plan, camp);
+      ctx.globalAlpha = 1;
+    }
   }
   private perso(p: Partie, q: Perso): void {
     const { ctx } = this;
@@ -901,20 +1010,44 @@ export class Scene {
     ctx.drawImage(i, 0, 0);
     ctx.restore();
   }
-  private canon(p: Partie, camp: Camp): void {
+  /** Le tube d'un canon, à ses couleurs, tourné d'avance. */
+  private tube(p: Partie, camp: Camp): Tourne {
+    const ami = this.aSonStyle(camp);
+    const n = Math.min(2, Math.ceil(p.atouts[camp].puissance / 2)) + 1;
+    const nom = ami ? `tube-${n}` : 'tube-renard';
+    const couleur = COULEURS.canon[this.styles[camp]?.canon ?? 0] ?? null;
+    const cle = `${nom} ${couleur}`;
+    const deja = this.tubes.get(cle);
+    if (deja) return deja;
+    const t = new Tourne(teinter(this.img(`canons/${nom}`), couleur), 0.5, 0.36, 96);
+    this.tubes.set(cle, t);
+    return t;
+  }
+  private canon(p: Partie, camp: Camp, i: number): void {
     const { ctx } = this;
-    const c = p.canons[camp];
+    const c = canonsDe(p, camp)[i]!;
     const x = Math.round(c.x);
     const y = Math.round(c.y);
     const ami = camp === this.moi;
-    const vise = this.aMoi(p);
-    let a = ami ? (vise ? this.angle : this.angleTire) : this.angleRenard;
+    const actif = p.tour === camp && p.actif === i;
+    const vise = ami && actif && this.aMoi(p);
+    const tenu = this.angles[camp][i] ?? 0.8;
+    // L'autre camp n'a qu'un angle en mouvement : celui du canon qui va tirer.
+    const bouge = actif || (p.renforts[camp].length === 0 && !ami);
+    let a = ami ? (vise ? this.angle : tenu) : bouge ? this.angleRenard : tenu;
     if (c.bloque) a = -0.25;
     const s = camp === 0 ? 1 : -1;
-    const r = this.recul[camp];
+    const r = actif ? this.recul[camp] : 0;
     const angle = camp === 0 ? -a : Math.PI + a;
-    const n = ami ? Math.min(2, Math.ceil(p.puissance[camp] / 2)) : 3;
-    this.tubes[n]!.dessiner(
+    if (vise && p.renforts[camp].length) {
+      // Une flèche montre lequel de mes canons va tirer.
+      const h = y - 34 - (this.calme ? 0 : Math.round(Math.abs(Math.sin(this.t * 4)) * 3));
+      ctx.fillStyle = '#34201e';
+      for (let k = 0; k < 7; k++) ctx.fillRect(x - 6 + k, h + k - 1, 13 - k * 2, 2);
+      ctx.fillStyle = '#ffd23f';
+      for (let k = 0; k < 5; k++) ctx.fillRect(x - 4 + k, h + k, 9 - k * 2, 1);
+    }
+    this.tube(p, camp).dessiner(
       ctx,
       x - Math.cos(a) * r * s,
       y - AXE + Math.sin(a) * r,
@@ -947,8 +1080,10 @@ export class Scene {
 
   private visee(p: Partie, camp: Camp, v: Visee): void {
     const { ctx } = this;
-    const loin = p.equipes[camp].includes('popcorn') ? 15 : 7;
-    const points = debutDeCourbe(p, camp, p.canons[camp], v, loin);
+    const { vigie, heros } = p.atouts[camp];
+    const popcorn = p.equipes[camp].includes('popcorn');
+    const loin = vigie + (popcorn ? 15 + 2 * (heros.popcorn ?? 0) : 7);
+    const points = debutDeCourbe(p, camp, canonActif(p, camp), v, loin);
     points.forEach((q, i) => {
       const t = i < loin * 0.6 ? 3 : 2;
       ctx.fillStyle = '#34201e';
@@ -957,7 +1092,7 @@ export class Scene {
       ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, t, t);
     });
     // La force, en couleurs, sous le canon.
-    const { x, y } = p.canons[camp];
+    const { x, y } = canonActif(p, camp);
     const [bx, by] = [Math.round(x) - 22, Math.round(y) - 36];
     ctx.fillStyle = '#34201e';
     ctx.fillRect(bx - 1, by - 1, 46, 7);

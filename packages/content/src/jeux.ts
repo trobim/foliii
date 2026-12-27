@@ -66,7 +66,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Cannon',
     adresse: '/cannon/',
     ouvert: true,
-    nouveau: 'direct',
+    nouveau: 'boutique',
   },
 ];
 
@@ -76,7 +76,7 @@ export const JEUX: readonly Jeu[] = [
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
   guard: 'Neuf nouveaux gardes à découvrir.',
-  cannon: 'Les duels se jouent en direct !',
+  cannon: 'Or, bouclier, trois canons : la boutique a grandi !',
 });
 
 /** Le mot de la dernière nouveauté d'un jeu, pour sa fenêtre « Du nouveau ! ». */

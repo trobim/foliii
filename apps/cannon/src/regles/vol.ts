@@ -7,27 +7,47 @@ import {
   LARGEUR,
   MARGE,
   MONDES,
+  BORD,
+  BOUCLIER,
+  EFFET_DES,
   MORTIER_FREIN,
   OBUS,
   PAS,
   REBONDS,
+  SOL,
+  VENTILATEUR,
   VITESSE,
 } from './reglages';
 import { cosinus, longueur, sinus } from './exact';
 import { milieuDe } from './relief';
-import type { Bloc, Camp, Obus, Partie, Visee } from './types';
+import type { Bloc, Camp, Obus, Partie, PlanBase, Sorte, Visee } from './types';
 
 export type Choc =
   | { quoi: 'bloc'; bloc: Bloc }
+  | { quoi: 'bouclier'; camp: Camp }
   | { quoi: 'roche' | 'eau' | 'dehors' | 'ouvre' | 'rebond' | 'champignon' | 'perce' }
   | null;
 /** Ce qu'un obus en vol a besoin de connaître : une partie, ou la même vue par un tireur. */
-export type Air = Pick<Partie, 'niveau' | 'relief' | 'blocs' | 'champignons' | 'vent'>;
+export type Air = Pick<
+  Partie,
+  'niveau' | 'relief' | 'blocs' | 'champignons' | 'vent' | 'atouts' | 'boucliers'
+>;
 
 export const BOUCHE = 17;
 /** L'axe du canon, au-dessus de son pied. */
 export const AXE = 9;
 export const sens = (camp: Camp): 1 | -1 => (camp === 0 ? 1 : -1);
+/** Le bord de la base, côté montagne, compté depuis le bord du champ. */
+export const largeurBase = (p: PlanBase): number => BORD + p.colonnes * BLOC;
+/** Le dôme du bouclier d'une base, posé sur le sol. */
+export function dome(p: PlanBase, camp: Camp): { x: number; rx: number; ry: number } {
+  const x = BORD + (p.colonnes * BLOC) / 2;
+  return {
+    x: camp === 0 ? x : LARGEUR - x,
+    rx: (p.colonnes * BLOC) / 2 + BOUCLIER.cote,
+    ry: p.hauteur * BLOC + BOUCLIER.haut,
+  };
+}
 export const vitesseMax = (a: Air): number =>
   VITESSE * Math.sqrt((1 + MONDES[a.niveau.monde].gravite) / 2);
 
@@ -44,8 +64,9 @@ export function creerObus(a: Air, camp: Camp, pied: { x: number; y: number }, v:
     vy: s * elan,
     age: 0,
     rebonds: v.sorte === 'rebond' ? REBONDS : MONDES[a.niveau.monde].glisse,
-    fore: v.sorte === 'foreuse' ? FORAGE : 0,
+    fore: v.sorte === 'foreuse' ? FORAGE * (aSonEffet(a, camp, 'foreuse') ? 2 : 1) : 0,
     guide: v.sorte === 'guide',
+    encore: v.sorte === 'guide' && aSonEffet(a, camp, 'guide'),
     sorti: false,
     glace: false,
     feu: false,
@@ -66,20 +87,33 @@ function normale(a: Air, x: number, y: number): [number, number] {
   return [nx / l, ny / l];
 }
 
+/** L'obus de ce camp a gagné son effet. */
+export const aSonEffet = (a: Air, camp: Camp, s: Sorte): boolean =>
+  (a.atouts[camp].obus[s] ?? 0) >= EFFET_DES;
+
 /** Fait voler l'obus un instant. Ne change que lui : les tireurs s'en servent pour essayer. */
 export function voler(a: Air, o: Obus, dt = PAS): Choc {
   const r = OBUS[o.sorte];
   const m = MONDES[a.niveau.monde];
   const montait = o.vy < 0;
-  const dedans = o.fore > 0 && o.fore < FORAGE && a.relief.lire(o.x, o.y) > 0;
+  const enFace: Camp = o.camp === 0 ? 1 : 0;
+  const base = a.niveau.bases[enFace];
+  const plein = FORAGE * (aSonEffet(a, o.camp, 'foreuse') ? 2 : 1);
+  const dedans = o.fore > 0 && o.fore < plein && a.relief.lire(o.x, o.y) > 0;
   // Dans la roche, la foreuse file droit.
   if (!dedans) {
-    o.vx += a.vent * r.vent * dt;
+    if (o.sorte !== 'fusee' || !aSonEffet(a, o.camp, 'fusee')) o.vx += a.vent * r.vent * dt;
     o.vy += GRAVITE * m.gravite * r.poids * dt;
     if (a.niveau.monde === 'volcan') {
       const cx = milieuDe(a.niveau);
       if (Math.abs(o.x - cx) < COLONNE_CHAUDE.demi) o.vy -= COLONNE_CHAUDE.pousse * dt;
     }
+  }
+  const { ventilateur } = a.atouts[enFace];
+  if (ventilateur > 0 && o.y < SOL) {
+    const loin = (enFace === 0 ? o.x : LARGEUR - o.x) - largeurBase(base);
+    if (loin > 0 && loin < VENTILATEUR.large)
+      o.vx += sens(enFace) * ventilateur * VENTILATEUR.force * dt;
   }
   o.age += dt;
   if (montait && o.vy >= 0 && o.sorte === 'mortier') o.vx *= MORTIER_FREIN;
@@ -89,10 +123,15 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
   const n = Math.max(1, Math.ceil(l / 2));
   const dx = ((o.vx * dt) / n) * (dedans ? 0.55 : 1);
   const dy = ((o.vy * dt) / n) * (dedans ? 0.55 : 1);
+  // Passé le bord de sa base, l'obus peut la toucher.
+  const bord = Math.max(124, largeurBase(a.niveau.bases[o.camp]) + 6);
+  const d = a.boucliers[enFace] > 0 ? dome(base, enFace) : null;
   for (let i = 0; i < n; i++) {
     o.x += dx;
     o.y += dy;
-    if (!o.sorti && (o.camp === 0 ? o.x > 124 : o.x < LARGEUR - 124)) o.sorti = true;
+    if (!o.sorti && (o.camp === 0 ? o.x > bord : o.x < LARGEUR - bord)) o.sorti = true;
+    if (d && o.y < SOL && longueur((o.x - d.x) / d.rx, (o.y - SOL) / d.ry) < 1)
+      return { quoi: 'bouclier', camp: enFace };
     for (const b of a.blocs)
       if (
         (o.sorti || b.camp !== o.camp) &&
