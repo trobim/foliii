@@ -81,6 +81,7 @@ describe('/api/cannon/duels', () => {
     const { app } = mondeDeTest();
     expect((await appeler(app, 'GET', '/api/cannon/duels')).statut).toBe(401);
     expect((await appeler(app, 'POST', '/api/cannon/duels/x/tirs')).statut).toBe(401);
+    expect((await appeler(app, 'POST', '/api/cannon/pouls')).statut).toBe(401);
   });
 
   it('entre amis seulement', async () => {

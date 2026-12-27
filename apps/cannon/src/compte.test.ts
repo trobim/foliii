@@ -82,6 +82,17 @@ describe('la sauvegarde', () => {
     expect(new Compte(s, jamais).progression).toEqual(avancee());
     expect(new Compte(s, jamais).progression).toEqual(avancee());
   });
+  it('reprend la première version même sans place pour l’écrire', () => {
+    const s = memoire({ 'popcorn-cannon.progression': JSON.stringify(avancee()) });
+    const plein: Stockage = {
+      ...s,
+      setItem: () => {
+        throw new Error('plein');
+      },
+    };
+    expect(new Compte(plein, jamais).progression).toEqual(avancee());
+    expect(new Compte(s, jamais).progression).toEqual(avancee());
+  });
   it('une partie de la première version rejoint le compte, une seule fois', () => {
     const s = appareil();
     s.setItem('popcorn-cannon.progression', JSON.stringify(avancee()));

@@ -58,20 +58,25 @@ function lire(texte: string | null): ProgressionCannon {
     return VIDE;
   }
 }
-/** Une partie commencée avec la première version continue : elle rejoint celle d'aujourd'hui. */
-function reprendreAncienne(stockage: Stockage): void {
+/**
+ * Une partie commencée avec la première version continue : elle rejoint celle de l'appareil. Rendue
+ * seulement s'il n'y a plus de place pour l'écrire : elle vaut pour cette visite, puis on réessaie.
+ */
+function reprendreAncienne(stockage: Stockage): ProgressionCannon | null {
+  let suite: ProgressionCannon | null = null;
   try {
     const p = JSON.parse(stockage.getItem(CLE_ANCIENNE) ?? 'null') as Progression | null;
-    if (!p) return;
-    const ancienne = versCompte({ ...DEBUT, ...p });
-    const ici = lire(stockage.getItem(cle('appareil')));
-    const suite = ici === VIDE ? ancienne : SAUVEGARDE_CANNON.fusionner(ancienne, ici);
+    if (!p) return null;
+    suite = reunir(versCompte({ ...DEBUT, ...p }), lire(stockage.getItem(cle('appareil'))));
     stockage.setItem(cle('appareil'), JSON.stringify(suite));
     stockage.setItem(CLE_ANCIENNE, 'null');
+    return null;
   } catch {
-    // Illisible ou plus de place : la prochaine ouverture réessaiera, sans rien perdre.
+    return suite;
   }
 }
+const reunir = (autre: ProgressionCannon, ici: ProgressionCannon): ProgressionCannon =>
+  ici === VIDE ? autre : SAUVEGARDE_CANNON.fusionner(autre, ici);
 const memesChoix = (a: ProgressionCannon, b: ProgressionCannon): boolean =>
   JSON.stringify([a.equipe, a.style]) === JSON.stringify([b.equipe, b.style]);
 
@@ -81,7 +86,7 @@ export class Compte extends CompteJeu<ProgressionCannon> {
   private choix: boolean;
 
   constructor(stockage: Stockage, leFetch: typeof fetch) {
-    reprendreAncienne(stockage);
+    const pasEcrite = reprendreAncienne(stockage);
     super(stockage, leFetch, {
       jeu: 'cannon',
       sauvegarde: SAUVEGARDE_CANNON,
@@ -89,6 +94,7 @@ export class Compte extends CompteJeu<ProgressionCannon> {
       vide: VIDE,
       lire,
     });
+    if (pasEcrite) this.garde = reunir(pasEcrite, this.garde);
     this.choix = stockage.getItem(this.cleChoix) === '1';
   }
 
