@@ -54,7 +54,10 @@ jobs:
         run: |
           JETON=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex').toUpperCase())")
           echo "::add-mask::$JETON"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.parents (joueur_id, jeton) select id, '$JETON' from public.joueurs where pseudo like 'Essai-A-%' order by cree_le desc limit 1"
+          # Le joueur de CET essai : toutes les branches partagent la base test.
+          HASH=$(printf '%s' "$INVITATION_A" | sha256sum | cut -d' ' -f1)
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.parents (joueur_id, jeton) select id, '$JETON' from public.joueurs where id = (select utilise_par from public.invitations where code_hash = '$HASH')"
+          [ "$(psql "$DB_URL" -v ON_ERROR_STOP=1 -tAq -c "select count(*) from public.parents where jeton = '$JETON'")" = 1 ] || { echo "::error::compte d'essai introuvable"; exit 1; }
           echo "JETON_PARENTS=$JETON" >> "$GITHUB_ENV"
       - name: Page des parents
         run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off --output test-results/apercu-parents parents
