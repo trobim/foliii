@@ -9,6 +9,7 @@ const libre: ReglesTemps = {
   calme: null,
   plus: null,
   demande: false,
+  code: false,
 };
 /** Lundi 28 décembre 2026, à l'heure de l'appareil. */
 const lundi = (h: number, m = 0, jour = 28) => new Date(2026, 11, jour, h, m);
