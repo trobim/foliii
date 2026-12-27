@@ -23,6 +23,8 @@ import { defis } from './routes/defis.ts';
 import { cannon } from './routes/cannon.ts';
 import { machine } from './routes/machine.ts';
 import { parties } from './routes/parties.ts';
+import { parents } from './routes/parents.ts';
+import { temps } from './routes/temps.ts';
 import { plantages } from './routes/plantages.ts';
 
 export type { Deps } from './contexte.ts';
@@ -102,6 +104,8 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   for (const jeu of JEUX_GARDES) app.route(`/${jeu}`, jeu === 'cannon' ? cannon : routesJeu(jeu));
   app.route('/machine', machine);
   app.route('/parties', parties);
+  app.route('/temps', temps);
+  app.route('/parents', parents);
   app.route('/plantages', plantages);
 
   app.notFound((c) => erreur(c, 'interne', 404));

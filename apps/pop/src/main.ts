@@ -35,6 +35,7 @@ import { TEXTES_DEFIS } from '@foliii/content/defis';
 import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import {
   LOTO,
   MISSIONS_NOMS,
@@ -75,9 +76,16 @@ let finie = false;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const rienEnCours = () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden);
 const version = garderAJour({
-  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
+});
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({
+  jeu: 'pop',
+  calme: rienEnCours,
+  pause: () => niveau && !fenetre.open && pause(niveau),
 });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
@@ -209,6 +217,7 @@ const defis = new Defis('pop', stockage, (...a) => fetch(...a), {
 });
 let apprise = false;
 function lancerDefi(d: PartieDefi<'pop'>): void {
+  if (temps.fini(voirCarte)) return;
   const n = prendre(d.niveau);
   puzzle = null;
   defi = d;
@@ -390,6 +399,7 @@ function direLesNouveautes(): void {
 }
 
 function lancer(numero: number): void {
+  if (temps.fini(voirCarte)) return;
   defi = null;
   puzzle = null;
   niveau = prendre(numero);
@@ -410,6 +420,7 @@ function lancer(numero: number): void {
   expliquer([...unCadeau(cadeau), ...consigne(niveau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function lancerPuzzle(jour: string): void {
+  if (temps.fini(voirCarte)) return;
   puzzle = jour;
   defi = null;
   const numero = numeroPuzzle(jour);

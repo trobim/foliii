@@ -9,6 +9,7 @@
     "apps/web/src/style.css",
     "apps/web/index.html",
     "apps/web/farm/",
+    "apps/web/parents/",
     "apps/web/public/farm/",
     "apps/web/public/icones/",
     "apps/web/public/avatars/",

@@ -16,6 +16,7 @@
     "./parties": "./src/parties.ts",
     "./plantages": "./src/plantages.ts",
     "./stockage": "./src/stockage.ts",
+    "./temps": "./src/tempsEcran.ts",
     "./zodSansJit": "./src/zodSansJit.ts"
   },
   "dependencies": {
