@@ -94,6 +94,7 @@ test('Défis : dans Popcorn Pop, le même plateau et la réponse envoyée', asyn
   test.setTimeout(90_000);
   await connecter(page);
   const recu = await imiter(page, 'pop', { niveau: 1, trace: [10, 20, 3000] });
+  await page.route('**/reponse', (route) => route.abort());
   await page.goto('/pop/?robot#defis');
   await bouton(page, 'Jouer : Mila').click();
   await expect(page.getByRole('heading', { name: 'Popcorn a faim' })).toBeVisible();
@@ -103,12 +104,19 @@ test('Défis : dans Popcorn Pop, le même plateau et la réponse envoyée', asyn
   await expect(page.locator('#coups')).toContainText(String(creerNiveau(1).coups));
   await expect(page.locator('#contre .lui b')).toHaveText(/3.000/, { timeout: 30_000 });
   await page.screenshot({ path: 'test-results/defis-pop.png' });
-  await expect(page.getByRole('heading', { name: 'Mila gagne !' })).toBeVisible({
-    timeout: 60_000,
-  });
+  // La réponse ne part pas : le score reste là, on réessaie.
+  await expect(page.getByText('Ton score est gardé ici')).toBeVisible({ timeout: 60_000 });
+  await page.unroute('**/reponse');
+  await bouton(page, 'Réessayer').click();
+  await expect(page.getByRole('heading', { name: 'Mila gagne !' })).toBeVisible();
   await page.screenshot({ path: 'test-results/defis-resultat.png', animations: 'disabled' });
   expect(recu[0]).toMatchObject({ chemin: `/${id(1)}/reponse`, corps: { numero: 4 } });
   expect((recu[0]!.corps.resultat as unknown[]).length).toBeGreaterThan(2);
   await bouton(page, 'Revanche').click();
   await expect(page.getByRole('heading', { name: 'Fais ton meilleur score' })).toBeVisible();
+  await bouton(page, 'OK').click();
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'Arrêter').click();
+  // Un défi ne fait pas avancer la carte : on en est toujours au niveau 1.
+  await expect(page.locator('#points')).toContainText(/^0/);
 });

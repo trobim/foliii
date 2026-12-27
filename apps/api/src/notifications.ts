@@ -51,6 +51,7 @@ const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
   defiJoue: 'amis',
   arrivee: 'amis',
   arriveeNommee: 'amis',
+  plantage: 'messages',
 };
 const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   cadeauAmi: COURRIER,
@@ -64,6 +65,7 @@ const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   defi: DUELS,
   tir: DUELS,
   duelFini: DUELS,
+  plantage: `/${ANCRES_NOTIFICATIONS.plantages}`,
 };
 
 export const cles = (deps: Deps) => deps.depot.clesNotifications(nouvellesCles);

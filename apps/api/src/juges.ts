@@ -1,6 +1,6 @@
-import { commencer, creerNiveau as niveauPop, jouer } from '@foliii/pop/regles';
-import { DEFIS, type JeuDefi } from '@foliii/protocol';
-import { creerNiveau as niveauTricycle } from '@foliii/tricycle/regles';
+import { commencer, creerNiveau, jouer } from '@foliii/pop/regles';
+import { DEFIS, TRACE_TRICYCLE, type JeuDefi } from '@foliii/protocol';
+import { ALLURE, creerNiveau as niveauTricycle, TURBO } from '@foliii/tricycle/regles';
 
 /** Un résultat accepté : ce que l'ami doit battre, et ce qu'il en verra en jouant. */
 export interface Jugement {
@@ -21,9 +21,12 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
     juger(niveau, resultat) {
       const trace = DEFIS.tricycle.envoi.safeParse(resultat).data;
       if (!trace) return null;
-      const { clients } = niveauTricycle(niveau);
+      const { clients, vitesse } = niveauTricycle(niveau);
+      const vite = Math.max(...vitesse) * ALLURE.vite * TURBO.vitesse;
       let avant = 0;
-      for (const [s, , servis] of trace) {
+      for (const [i, [s, , servis]] of trace.entries()) {
+        // Personne ne roule plus vite que le turbo à fond ; une seconde de marge pour l'écran.
+        if (s > vite * (i * TRACE_TRICYCLE.pas + 1)) return null;
         // On ne sert que ceux qu'on a croisés, et personne ne rend son cornet.
         const croises = clients.filter((c) => c.s < s + DEVANT).length;
         if (servis < avant || servis > croises) return null;
@@ -50,6 +53,17 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
     },
   },
 };
+
+/** Fabriquer un niveau de Pop prend jusqu'à une seconde : on garde les derniers. */
+const niveaux = new Map<number, ReturnType<typeof creerNiveau>>();
+const NIVEAUX_GARDES = 40;
+function niveauPop(numero: number): ReturnType<typeof creerNiveau> {
+  const n = niveaux.get(numero) ?? creerNiveau(numero);
+  niveaux.delete(numero);
+  niveaux.set(numero, n);
+  if (niveaux.size > NIVEAUX_GARDES) niveaux.delete(niveaux.keys().next().value!);
+  return n;
+}
 
 /** Un cornet lancé en avance attrape un client encore devant (en pas de la route). */
 const DEVANT = 700;

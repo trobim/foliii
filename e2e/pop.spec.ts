@@ -313,4 +313,7 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
   await expect(page.locator('#coups')).toContainText('coup');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(bouton(page, 'Suivant')).toBeVisible({ timeout: 45_000 });
+  // Gagné avec une aide : un défi demande de rejouer sans elle.
+  await bouton(page, 'Défier un ami').click();
+  await expect(page.getByText('Tu avais une aide')).toBeVisible();
 });

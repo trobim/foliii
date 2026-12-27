@@ -15,10 +15,17 @@ import {
   type Lettre,
   type PartieFinie,
   type Session,
+  type Plantage,
+  type PlantageVu,
   type Statistiques,
   type JeuGarde,
 } from '@foliii/protocol';
-import { echecsPourBloquer, STATISTIQUES, type GenreNotification } from '@foliii/content';
+import {
+  echecsPourBloquer,
+  PLANTAGES,
+  STATISTIQUES,
+  type GenreNotification,
+} from '@foliii/content';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
@@ -738,6 +745,59 @@ export class FauxDepot implements Depot {
       return 'ok' as const;
     }
     return 'plein' as const;
+  }
+
+  /* Plantages : imite noter_plantage (20261227230000_plantages.sql). */
+  plantages: (PlantageVu & { repareLe: string | null })[] = [];
+  async noterPlantage(p: Plantage & { version: string }, oublierAvant: string) {
+    this.plantages = this.plantages.filter((x) => x.dernierLe >= oublierAvant);
+    const { jeu, moment, message, trace, version, appareil, navigateur, le } = p;
+    const jour = `${le.slice(0, 10)}T12:00:00.000Z`;
+    const v = this.plantages.find(
+      (x) => x.jeu === jeu && x.moment === moment && x.message === message,
+    );
+    if (!v) {
+      const tri = (x: { repare: boolean; dernierLe: string }) =>
+        `${x.repare ? 0 : 1}${x.dernierLe}`;
+      this.plantages.sort((x, y) => tri(y).localeCompare(tri(x)));
+      this.plantages.splice(PLANTAGES.max - 1);
+      this.plantages.push({
+        ...{ jeu, moment, message, trace, version },
+        id: Math.max(0, ...this.plantages.map((x) => x.id)) + 1,
+        fois: 1,
+        appareils: 1,
+        sur: [{ appareil, navigateur, fois: 1 }],
+        premierLe: jour,
+        dernierLe: jour,
+        repare: false,
+        repareLe: null,
+        revenu: false,
+      });
+      return true;
+    }
+    const revient = v.repareLe !== null && le > v.repareLe;
+    v.fois++;
+    v.appareils += Number(p.neuf);
+    const ici = v.sur.find((s) => s.appareil === appareil && s.navigateur === navigateur);
+    if (ici) ici.fois++;
+    else v.sur.push({ appareil, navigateur, fois: 1 });
+    v.sur.sort((x, y) => y.fois - x.fois);
+    Object.assign(v, { trace, version });
+    if (jour < v.premierLe) v.premierLe = jour;
+    if (jour > v.dernierLe) v.dernierLe = jour;
+    if (revient) Object.assign(v, { repare: false, repareLe: null, revenu: true });
+    return revient;
+  }
+  async listerPlantages() {
+    return [...this.plantages].sort((x, y) => y.dernierLe.localeCompare(x.dernierLe));
+  }
+  async reparerPlantage(id: number, repareLe: string) {
+    const v = this.plantages.find((x) => x.id === id);
+    if (v) Object.assign(v, { repare: true, repareLe, revenu: false });
+    return v !== undefined;
+  }
+  async listerAdmins() {
+    return [...this.joueurs.values()].filter((j) => j.admin).map((j) => j.id);
   }
 
   /* Statistiques : imite les fonctions SQL de 20261226140000_statistiques.sql. */

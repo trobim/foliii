@@ -55,8 +55,8 @@ export interface JeuAvecDefis<J extends JeuDefi> {
   niveau(): number;
   /** Quand on referme un résultat. */
   carte(): void;
-  /** Combien de défis attendent le joueur. */
-  attendent(n: number): void;
+  /** Combien de défis attendent le joueur, et le niveau du premier à jouer. */
+  attendent(n: number, niveau: number | null): void;
 }
 
 const RANGS = { fini: 0, moi: 1, libre: 2, lui: 3 } as const;
@@ -105,7 +105,10 @@ export class Defis<J extends JeuDefi> {
     const lu = r?.statut === 200 ? ListeDefisSchema.safeParse(r.json).data : undefined;
     if (!lu) return null;
     this.moi = lu.joueur;
-    this.hote.attendent(lu.amis.filter((a) => a.etat === 'moi' || a.etat === 'fini').length);
+    this.hote.attendent(
+      lu.amis.filter((a) => a.etat === 'moi' || a.etat === 'fini').length,
+      lu.amis.find((a) => a.etat === 'moi')?.niveau ?? null,
+    );
     return ranger(lu.amis);
   }
   private async demander(
@@ -195,12 +198,16 @@ export class Defis<J extends JeuDefi> {
 
   /** Son défi à jouer, ou le résultat à découvrir. */
   private async ouvrirDefi(ami: PartieDefi<J>['ami'], retour: () => void): Promise<void> {
+    // La fenêtre d'où l'on vient : fermée ou remplacée pendant l'attente, on ne dérange plus.
+    const ici = this.hote.fenetre.querySelector('h2');
+    const partie = (): boolean => !this.hote.fenetre.open || !ici?.isConnected;
     const d = await this.demander(ami.id);
-    if (!this.hote.fenetre.open) return;
+    if (partie()) return;
     if (!d || d === 'conflit') this.panne(() => void this.ouvrirDefi(ami, retour), T.panne, retour);
     else if (d.etat === 'fini') {
       const vu = await this.demander(ami.id, '/vu', {});
       void this.lister();
+      if (partie()) return;
       this.resultat(vu && vu !== 'conflit' ? vu : d);
     } else if (d.etat === 'moi') this.relever(d);
     // Entre-temps, il s'est arrêté.
@@ -276,7 +283,7 @@ export class Defis<J extends JeuDefi> {
   private tropTard(): void {
     this.hote.ouvrir(
       `<h2>${T.tropTard}</h2><p>${T.tropTardTexte}</p>`,
-      [{ mot: T.ok, gros: true, fait: () => this.voir() }],
+      [{ mot: T.ok, gros: true, fait: () => this.voir(null, () => this.hote.carte()) }],
       () => this.hote.carte(),
     );
   }

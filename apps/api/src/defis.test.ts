@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import { choisirCoup, commencer, creerNiveau, jouer } from '@foliii/pop/regles';
@@ -9,19 +10,23 @@ import {
   type CoupsPop,
   type TraceTricycle,
 } from '@foliii/protocol';
-import { creerNiveau as route } from '@foliii/tricycle/regles';
+import { conclure, creerNiveau as route, jouer as rouler, tracer } from '@foliii/tricycle/regles';
 import { appeler, mondeDeTest } from './faux.ts';
+import { JUGES } from './juges.ts';
 
 const JOUR = 24 * 60 * 60 * 1000;
 /** Un trajet où les `n` premiers clients sont servis. */
-const trajet = (n: number, niveau = 1): TraceTricycle => [
-  [0, 0, 0],
-  ...route(niveau)
+const trajet = (n: number, niveau = 1): TraceTricycle => {
+  const clients = route(niveau)
     .clients.map((c) => c.s)
     .sort((a, b) => a - b)
-    .slice(0, n)
-    .map((s, i): [number, number, number] => [Math.round(s), 0, i + 1]),
-];
+    .slice(0, n);
+  return Array.from({ length: Math.ceil(clients.at(-1)! / 50) + 1 }, (_, i) => [
+    i * 50,
+    0,
+    clients.filter((s) => s <= i * 50).length,
+  ]);
+};
 
 async function troisJoueurs() {
   const m = mondeDeTest();
@@ -171,6 +176,8 @@ describe('un résultat impossible est refusé', () => {
       [[0, 0, 3]],
       [...trajet(3), [9000, 0, 1]],
       [[900_000, 0, total + 1]],
+      // D'un seul bond jusqu'à l'arrivée.
+      [[route(1).longueur, 0, total]],
     ])
       expect((await m.envoyer(m.zoe, m.tom, faux)).statut).toBe(400);
   });
@@ -192,4 +199,48 @@ describe('un résultat impossible est refusé', () => {
     expect(recu.trace).toHaveLength(coups.length);
     expect((recu.trace as number[]).at(-1)).toBe(p.score);
   });
+
+  it('mais jamais une vraie partie de Popcorn Tricycle', () => {
+    for (const niveau of [1, 4, 9, 25, 80])
+      for (const graine of [1, 2]) {
+        const trace: TraceTricycle = [];
+        const joueur = { vue: 420, reflexe: 0.3, oubli: 0.15, retard: 0.2 };
+        const p = rouler(route(niveau), joueur, graine, (q, t) => tracer(trace, q, t));
+        const servis = p.clients.filter((c) => c === 'servi').length;
+        expect(JUGES.tricycle.juger(niveau, conclure(trace, p))).toMatchObject({ score: servis });
+      }
+  });
+
+  it('et trop d’envois à la suite attendent un peu', async () => {
+    const m = await troisJoueurs();
+    for (let i = 0; i < 12; i++)
+      expect((await m.envoyer(m.zoe, m.tom, [[0, 0, 3]])).statut).toBe(400);
+    expect((await m.envoyer(m.zoe, m.tom, trajet(2))).statut).toBe(429);
+    m.avancer(60_000);
+    expect((await m.envoyer(m.zoe, m.tom, trajet(2))).statut).toBe(200);
+  });
+});
+
+it('sans la table des présences, la liste répond quand même', async () => {
+  const m = await troisJoueurs();
+  vi.spyOn(m.depot, 'noterPresentDefis').mockRejectedValue(new Error('panne'));
+  expect(await m.liste(m.zoe)).toMatchObject([{ pseudo: 'Tom', la: false }]);
+});
+
+/**
+ * Ce test casse quand un niveau ou une règle change : augmenter alors `version` dans juges.ts (les
+ * défis en cours s'arrêtent sans perdant), puis mettre à jour les nombres.
+ */
+it('les niveaux et les règles sont ceux de la version des juges', () => {
+  const empreinte = (v: unknown) =>
+    createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 12);
+  const jouee = (numero: number) => {
+    let p = commencer(creerNiveau(numero));
+    while (!p.fin) p = jouer(p, ...choisirCoup(p, null)!, false)!.partie;
+    return [creerNiveau(numero), p.score];
+  };
+  expect({
+    pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
+    tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
+  }).toEqual({ pop: [1, '6d6f0057503f'], tricycle: [1, '231daf1ff925'] });
 });

@@ -4,7 +4,7 @@
 -- plus ne demande pas de migration. RLS activée sans aucune politique, aucun droit pour
 -- anon/authenticated : seule l'API (service_role) lit et écrit. Un compte effacé emporte ses défis.
 
-create table public.defis (
+create table if not exists public.defis (
   jeu text not null check (char_length(jeu) between 1 and 20),
   joueur_a uuid not null references public.joueurs (id) on delete cascade,
   joueur_b uuid not null references public.joueurs (id) on delete cascade,
@@ -32,12 +32,12 @@ alter table public.defis enable row level security;
 revoke all on table public.defis from anon, authenticated;
 grant select, insert, update on table public.defis to service_role;
 -- La clé primaire sert les recherches par joueur_a ; celle-ci, par joueur_b.
-create index defis_joueur_b on public.defis (joueur_b);
+create index if not exists defis_joueur_b on public.defis (joueur_b);
 
 -- Dans quel jeu est chaque joueur en ce moment : le point vert à côté d'un ami. Une ligne par
 -- joueur, réécrite tant qu'il joue : rien d'historique. « unlogged » : elle se vide si la base
 -- redémarre de travers, et se remplit toute seule.
-create unlogged table public.defis_presents (
+create unlogged table if not exists public.defis_presents (
   joueur_id uuid primary key references public.joueurs (id) on delete cascade,
   jeu text not null check (char_length(jeu) between 1 and 20),
   vu_le timestamptz not null

@@ -36,6 +36,22 @@ const DUREE_MS = DEFI_JOURS * JOUR_MS;
 /** Un « je suis là » peut se perdre en route. */
 const PRESENT_MS = 2.5 * DEFIS_POULS_MS;
 
+/**
+ * Relire un résultat coûte du calcul : au plus tant par minute et par joueur, bien plus qu'on n'en
+ * joue. Compté dans la mémoire de ce serveur, sans rien écrire.
+ */
+const LECTURES_MINUTE = 12;
+const lectures = new Map<string, { depuis: number; n: number }>();
+function tropDeLectures(joueur: string, t: number): boolean {
+  let l = lectures.get(joueur);
+  if (!l || t - l.depuis >= 60_000) {
+    for (const [id, { depuis }] of lectures) if (t - depuis >= 60_000) lectures.delete(id);
+    lectures.set(joueur, (l = { depuis: t, n: 0 }));
+  }
+  l.n += 1;
+  return l.n > LECTURES_MINUTE;
+}
+
 const lireDonnees = (l: DefiLigne | null): DefiRange =>
   DefiRangeSchema.safeParse(l?.donnees).data ?? { enCours: null, fin: null };
 
@@ -144,7 +160,7 @@ defis.get('/:jeu', async (c) => {
   const [joueurs, lignes] = await Promise.all([
     moiEtMesAmis(depot, joueur),
     depot.listerDefis(joueur.id, jeu),
-    depot.noterPresentDefis(joueur.id, jeu, new Date(t)),
+    depot.noterPresentDefis(joueur.id, jeu, new Date(t)).catch(() => undefined),
   ]);
   const amis = joueurs.filter((j) => !j.moi);
   const la = await presents(
@@ -236,6 +252,13 @@ defis.post('/:jeu/:ami', async (c) => {
   if (!lu) return erreur(c, 'pasAmis', 403);
   const { jeu, ami, moi } = lu;
   const { niveau, resultat } = envoi;
+  const { depot, maintenant } = c.get('deps');
+  // Un défi est déjà en cours : inutile de relire la partie, sauf si c'est peut-être celle-ci.
+  const l = await depot.lireDefi(jeu, moi, ami.id);
+  const vu = ligneDe(jeu, l && { ...l, aVoir: null }, moi, ami, false, maintenant());
+  if (vu.etat === 'moi' || (vu.etat === 'lui' && vu.niveau !== niveau))
+    return erreur(c, 'conflit', 409);
+  if (tropDeLectures(moi, maintenant())) return erreur(c, 'tropDeDemandes', 429);
   const jugement = JUGES[jeu].juger(niveau, resultat);
   if (!jugement) return erreur(c, 'partieInvalide', 400);
   const { score, trace } = jugement;
@@ -274,10 +297,12 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
   if (!lu) return erreur(c, 'pasAmis', 403);
   const { jeu, ami, moi } = lu;
   const { numero, resultat } = envoi;
-  const avant = await c.get('deps').depot.lireDefi(jeu, moi, ami.id);
+  const { depot, maintenant } = c.get('deps');
+  const avant = await depot.lireDefi(jeu, moi, ami.id);
   const niveau = lireDonnees(avant).enCours?.niveau;
-  const jugement =
-    niveau && avant?.numero === numero ? JUGES[jeu].juger(niveau, resultat) : undefined;
+  const aMoi = niveau && avant?.numero === numero && avant.tour === moi;
+  if (aMoi && tropDeLectures(moi, maintenant())) return erreur(c, 'tropDeDemandes', 429);
+  const jugement = aMoi ? JUGES[jeu].juger(niveau, resultat) : undefined;
   if (jugement === null) return erreur(c, 'partieInvalide', 400);
   return modifier(
     c,

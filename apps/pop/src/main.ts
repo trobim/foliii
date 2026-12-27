@@ -197,7 +197,8 @@ const defis = new Defis('pop', stockage, (...a) => fetch(...a), {
   // Le dernier niveau gagné : on le connaît, il est à la bonne hauteur.
   niveau: () => Math.max(1, compte.progression.niveau - 1),
   carte: voirCarte,
-  attendent(n) {
+  attendent(n, aJouer) {
+    if (aJouer !== null) preparer(aJouer);
     const p = $('#defis-neufs');
     p.hidden = n === 0;
     p.textContent = String(n);

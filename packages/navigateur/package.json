@@ -13,6 +13,7 @@
     "./defis.css": "./src/defis.css",
     "./depart": "./src/depart.ts",
     "./parties": "./src/parties.ts",
+    "./plantages": "./src/plantages.ts",
     "./stockage": "./src/stockage.ts"
   },
   "dependencies": {

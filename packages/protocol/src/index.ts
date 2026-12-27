@@ -10,6 +10,7 @@ export * from './cadeauJour';
 export * from './lettres';
 export * from './notifications';
 export * from './statistiques';
+export * from './plantages';
 export * from './accueil';
 export * from './pop';
 export * from './machine';

@@ -21,8 +21,9 @@ Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemi
 ## Comment c'est fait
 
 - **Un seul service** (`/api/defis/<jeu>`, table `defis`) : une ligne par jeu et par paire d'amis, écrite avec une révision pour que deux joueurs au même instant ne s'effacent pas. Rejouer la même demande ne compte pas deux fois.
-- **Le serveur relit chaque résultat** (`apps/api/src/juges.ts`). Pop : le jeu envoie ses échanges, le serveur rejoue la partie et compte les points lui-même. Tricycle : le trajet doit être possible (on ne sert que des clients croisés) ; il n'est pas rejoué, car il dépend du rythme de l'écran.
-- Changer les règles ou les niveaux d'un jeu : augmenter sa `version` dans `juges.ts`, ce qui arrête les défis en cours sans perdant.
+- **Le serveur relit chaque résultat** (`apps/api/src/juges.ts`). Pop : le jeu envoie ses échanges, le serveur rejoue la partie et compte les points lui-même. Tricycle : le trajet doit être possible (pas plus vite que le turbo, et on ne sert que des clients croisés) ; il n'est pas rejoué, car il dépend du rythme de l'écran.
+- Changer les règles ou les niveaux d'un jeu : augmenter sa `version` dans `juges.ts`, ce qui arrête les défis en cours sans perdant. Un test le rappelle.
+- Relire coûte du calcul : douze envois par minute et par joueur au plus.
 - **Le point vert** : tant qu'un jeu est à l'écran, il redemande la liste toutes les 30 secondes, et le serveur note qu'il est là (`defis_presents`, seule la dernière fois existe). On ne prévient pas par notification un ami déjà dans le jeu.
 
 ## Un jeu de plus
