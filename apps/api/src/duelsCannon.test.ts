@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Hasard,
   jouerTir,
@@ -211,7 +211,14 @@ describe('/api/cannon/duels', () => {
     const vues: unknown[] = [];
     m.depot.deposerNotification = async (qui, genre, etiquette, message) =>
       void vues.push([qui, genre, etiquette, message.titre, message.valeurs, message.adresse]);
+    // Toujours le même terrain : sur certains, un tir coince un canon et change l'ordre des tours.
+    const hasard = vi.spyOn(crypto, 'getRandomValues').mockImplementation((t) => {
+      (t as Uint32Array)[0] = 2468;
+      return t;
+    });
     const d = await m.defier(m.zoe, m.tom);
+    hasard.mockRestore();
+    expect(d.duel!.graine).toBe(1234);
     expect(vues).toEqual([]);
     await m.tirer(m.zoe, m.tom, d);
     const pour = [m.tom.id];
