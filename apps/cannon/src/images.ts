@@ -14,6 +14,7 @@ export type NomImage =
   | `blocs/grand-${string}`
   | `blocs/${string}`
   | `canons/${string}`
+  | `boutique/${string}`
   | `decor/${string}`
   | `carte/${1 | 2 | 3 | 4}`
   | 'pages/logo'

@@ -3,6 +3,7 @@ import { longueur } from './exact';
 import { Hasard } from './hasard';
 import {
   BLOC,
+  BORD,
   CHUTE,
   FEU,
   FORCE_MIN,
@@ -15,21 +16,63 @@ import {
   PAS,
   POIS,
   PUISSANCE,
+  PUISSANCE_LARGE,
   PV,
   REPARE_TOUS_LES,
+  SOL,
 } from './reglages';
 import { creerRelief, milieuDe } from './relief';
-import type { Bloc, Camp, Champignon, Heros, Niveau, Obus, Partie, Visee } from './types';
-import { creerObus, voler } from './vol';
+import type {
+  Atouts,
+  Bloc,
+  Camp,
+  Canon,
+  Champignon,
+  Heros,
+  Niveau,
+  Obus,
+  Partie,
+  Visee,
+} from './types';
+import { aSonEffet, creerObus, largeurBase, voler } from './vol';
 
 export const autre = (c: Camp): Camp => (c === 0 ? 1 : 0);
 
-export function creerPartie(
-  niveau: Niveau,
-  equipes: [Heros[], Heros[]],
-  puissance: [number, number] = [0, 0],
-): Partie {
+export const SANS_ATOUT: Atouts = {
+  puissance: 0,
+  bouclier: 0,
+  reparation: 0,
+  ventilateur: 0,
+  vigie: 0,
+  obus: {},
+  heros: {},
+};
+/** Tous les canons d'un camp, le principal d'abord. */
+export const canonsDe = (p: Partie, camp: Camp): Canon[] => [p.canons[camp], ...p.renforts[camp]];
+const tousLesCanons = (p: Partie): Canon[] => [...canonsDe(p, 0), ...canonsDe(p, 1)];
+/** Celui qui vise ou vient de tirer ; pour l'autre camp, le principal. */
+export const canonActif = (p: Partie, camp: Camp): Canon =>
+  canonsDe(p, camp)[p.tour === camp ? p.actif : 0]!;
+
+/** Une base plus large que le plateau, ou une cave : on aplanit, puis on creuse. */
+function terrasser(p: Partie, camp: Camp): void {
+  const plan = p.niveau.bases[camp];
+  const { cave = 0, colonnes } = plan;
+  if (colonnes <= 6 && !cave) return;
+  const poser = (x: number, y: number, v: number): void =>
+    p.relief.poser(camp === 0 ? x : LARGEUR - 1 - x, y, v);
+  const bord = largeurBase(plan);
+  const fond = SOL + Math.min(2, cave) * BLOC;
+  for (let x = BORD; x < bord + 6; x++) {
+    for (let y = HAUTEUR >> 1; y <= SOL; y++) poser(x, y, 0);
+    for (let y = SOL + 1; y < HAUTEUR; y++) poser(x, y, x < bord && y <= fond ? 0 : 1);
+  }
+  p.relief.version++;
+}
+
+export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]]): Partie {
   const hasard = new Hasard(niveau.graine);
+  const atouts = niveau.atouts ?? [SANS_ATOUT, SANS_ATOUT];
   const relief = creerRelief(niveau, hasard);
   let id = 0;
   const suivant = (): number => ++id;
@@ -50,16 +93,21 @@ export function creerPartie(
     niveau,
     relief,
     blocs: [...a.blocs, ...b.blocs],
-    canons: [a.canon, b.canon],
+    canons: [a.canons[0]!, b.canons[0]!],
+    renforts: [a.canons.slice(1), b.canons.slice(1)],
+    actif: 0,
+    file: [],
+    atouts,
+    boucliers: [atouts[0].bouclier, atouts[1].bouclier],
     champignons,
     equipes,
-    puissance,
     munitions: [{ ...niveau.munitions[0] }, { ...niveau.munitions[1] }],
     obus: [],
     eboulis: [],
     phase: 'vise',
     tour: 0,
     tirs: [0, 0],
+    tours: [0, 0],
     vent: 0,
     gagnant: null,
     depart: [a.blocs.length, b.blocs.length],
@@ -69,12 +117,27 @@ export function creerPartie(
     calme: 0,
   };
   soufflerVent(p);
+  terrasser(p, 0);
+  terrasser(p, 1);
+  p.file = canonsDe(p, 0)
+    .map((_, i) => i)
+    .slice(1);
   return p;
 }
 function soufflerVent(p: Partie): void {
   p.vent = Math.round((p.hasard.tirer() * 2 - 1) * p.niveau.ventMax);
 }
 
+/** Poupi entraîné gèle plus souvent. */
+export const glaceTousLes = (niveau: number): number =>
+  Math.max(1, GLACE_TOUS_LES - (niveau >= 3 ? 1 : 0) - (niveau >= 9 ? 1 : 0));
+/** Mimou entraîné : des explosions encore plus grandes. */
+export const feuDe = (niveau: number): number => FEU + niveau * 0.6;
+/** Chocolat entraîné : combien de blocs, et tous les combien de tours. */
+export const reparationDe = (niveau: number): { blocs: number; tous: number } => ({
+  blocs: 1 + (niveau >= 3 ? 1 : 0) + (niveau >= 9 ? 1 : 0),
+  tous: niveau >= 6 ? 1 : REPARE_TOUS_LES,
+});
 /** Tire, si c'est bien à ce camp et s'il lui reste de ces obus. */
 export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
   if (p.phase !== 'vise' || p.tour !== camp || v.force < FORCE_MIN) return false;
@@ -83,11 +146,12 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
     if (!reste) return false;
     p.munitions[camp][v.sorte] = reste - 1;
   }
-  const c = p.canons[camp];
+  const c = canonActif(p, camp);
   const o = creerObus(p, camp, c, { ...v, force: Math.min(1, v.force) });
   p.tirs[camp]++;
+  const glace = glaceTousLes(p.atouts[camp].heros.poupi ?? 0);
   o.feu = p.equipes[camp].includes('mimou');
-  o.glace = p.equipes[camp].includes('poupi') && p.tirs[camp] % GLACE_TOUS_LES === 0;
+  o.glace = p.equipes[camp].includes('poupi') && p.tirs[camp] % glace === 0;
   c.abri = false;
   p.obus.push(o);
   p.phase = 'vol';
@@ -104,7 +168,8 @@ export function guider(p: Partie, x: number, y: number): boolean {
   const v = Math.max(170, longueur(o.vx, o.vy));
   o.vx = ((x - o.x) / l) * v;
   o.vy = ((y - o.y) / l) * v;
-  o.guide = false;
+  o.guide = o.encore;
+  o.encore = false;
   return true;
 }
 
@@ -121,17 +186,28 @@ function casser(p: Partie, b: Bloc, force: number): void {
     p.faits.push({ quoi: 'cloche', camp: b.camp, x: b.x + BLOC / 2, y: b.y + BLOC / 2 });
   }
 }
-function bloquer(p: Partie, camp: Camp, gele: boolean): void {
-  const c = p.canons[camp];
+function bloquer(p: Partie, c: Canon, gele: boolean): void {
   if (c.bloque || c.abri || p.gagnant !== null) return;
   c.bloque = 1;
   c.gele = gele;
-  p.faits.push({ quoi: gele ? 'gele' : 'bloque', camp, x: c.x, y: c.y });
+  p.faits.push({ quoi: gele ? 'gele' : 'bloque', camp: c.camp, x: c.x, y: c.y });
 }
 
-function exploser(p: Partie, o: Obus): void {
+/** `petit` : la citrouille entraînée éclate un peu à chaque rebond. */
+function exploser(p: Partie, o: Obus, petit = false): void {
+  const { puissance, obus, heros } = p.atouts[o.camp];
+  const sorte = o.sorte === 'pois' ? 'grappe' : o.sorte;
+  const niveau = obus[sorte] ?? 0;
+  const effet = (s: typeof sorte): boolean => sorte === s && aSonEffet(p, o.camp, s);
+  const large = Math.min(puissance, PUISSANCE_LARGE);
   const r =
-    OBUS[o.sorte].souffle * (1 + (p.puissance[o.camp] * PUISSANCE) / 11) + (o.feu ? FEU : 0);
+    (petit ? 7 : OBUS[o.sorte].souffle) * (1 + (large * PUISSANCE) / 11) * (1 + niveau * 0.04) +
+    (o.feu ? feuDe(heros.mimou ?? 0) : 0);
+  // La betterave entraînée cogne deux fois plus fort.
+  const degats =
+    (1 + (puissance - large) * 0.15 + niveau * 0.08) *
+    (effet('boulet') ? 2 : 1) *
+    (petit ? 0.5 : 1);
   p.faits.push({ quoi: 'boum', x: o.x, y: o.y, r, feu: o.feu, glace: o.glace });
   p.relief.creuser(o.x, o.y, r * MONDES[p.niveau.monde].creuse);
   const loin = (b: Bloc): number =>
@@ -141,13 +217,15 @@ function exploser(p: Partie, o: Obus): void {
   for (const { b, d } of touches) {
     // La cloche ne craint rien tant qu'un mur prend le coup pour elle.
     if (b.matiere === 'cloche' && d > pres) continue;
-    casser(p, b, 1);
+    casser(p, b, degats);
   }
-  for (const c of p.canons)
+  const coince = r + (effet('mortier') ? 30 : 5);
+  const gele = 90 + (heros.poupi ?? 0) * 8;
+  for (const c of tousLesCanons(p))
     if (c.camp !== o.camp) {
       const d = longueur(c.x - o.x, c.y - 8 - o.y);
-      if (d < r + 5) bloquer(p, c.camp, false);
-      else if (o.glace && d < 90) bloquer(p, c.camp, true);
+      if (d < coince) bloquer(p, c, false);
+      else if (o.glace && d < gele) bloquer(p, c, true);
     }
   p.champignons = p.champignons.filter((c) => longueur(c.x - o.x, c.y + 12 - o.y) > r);
 }
@@ -183,11 +261,11 @@ function tomber(p: Partie, dt: number): boolean {
     if (chute !== null && chute > CHUTE && b.matiere !== 'cloche') casser(p, b, 1);
     appui.set(k, b.y);
   }
-  for (const c of p.canons) {
+  for (const c of tousLesCanons(p)) {
     const x = c.x - BLOC / 2;
     const sol = appui.get(cle(c.camp, x)) ?? p.relief.sommet(x, BLOC, c.y - 1);
     const chute = descendre(c, c.y, sol);
-    if (chute !== null && chute > CHUTE) bloquer(p, c.camp, false);
+    if (chute !== null && chute > CHUTE) bloquer(p, c, false);
   }
   for (const e of [...p.eboulis]) {
     bouge = true;
@@ -198,13 +276,13 @@ function tomber(p: Partie, dt: number): boolean {
       const dessous = p.blocs.filter(
         (b) => b.x < e.x + e.l && b.x + BLOC > e.x && b.y < e.y + e.h && b.y + BLOC > e.y,
       );
-      const canon = p.canons.find(
+      const canon = tousLesCanons(p).find(
         (c) => c.x > e.x - 4 && c.x < e.x + e.l + 4 && c.y > e.y && c.y - 10 < e.y + e.h,
       );
       if (dessous.length || canon) {
         for (const b of dessous)
           if (b.matiere !== 'cloche' || dessous.length === 1) casser(p, b, 2);
-        if (canon) bloquer(p, canon.camp, false);
+        if (canon) bloquer(p, canon, false);
         fini = true;
       } else if (p.relief.touche(e)) {
         p.relief.reposer(e);
@@ -229,14 +307,15 @@ function tomber(p: Partie, dt: number): boolean {
 /** Chocolat remet un bloc fêlé d'aplomb, ou en repose un. */
 function reparer(p: Partie, camp: Camp): void {
   const miens = p.blocs.filter((b) => b.camp === camp);
-  const fele = miens.find((b) => b.pv < PV[b.matiere]);
-  if (fele) fele.pv++;
+  const plein = (b: Bloc): number => b.max ?? PV[b.matiere];
+  const fele = miens.find((b) => b.pv < plein(b));
+  if (fele) fele.pv = Math.min(plein(fele), fele.pv + 1);
   else if (miens.length < p.depart[camp]) {
-    const canon = Math.round(p.canons[camp].x - BLOC / 2);
-    // La colonne la plus basse, du côté de l'autre base d'abord ; jamais sous le canon.
+    const canons = canonsDe(p, camp).map((c) => Math.round(c.x - BLOC / 2));
+    // La colonne la plus basse, du côté de l'autre base d'abord ; jamais sous un canon.
     const { colonnes } = p.niveau.bases[camp];
     const xs = Array.from({ length: colonnes }, (_, i) => colonne(camp, colonnes - 1 - i)).filter(
-      (x) => x !== canon,
+      (x) => !canons.includes(x),
     );
     const haut = (x: number): number =>
       Math.min(
@@ -260,23 +339,47 @@ function reparer(p: Partie, camp: Camp): void {
   p.faits.push({ quoi: 'repare', camp, x: fele.x + BLOC / 2, y: fele.y + BLOC / 2 });
 }
 
+/** Parmi ces canons, ceux qui tireront. Coincé ou gelé, un canon passe ce tour, et sera prêt au suivant. */
+function reveiller(p: Partie, camp: Camp, lesquels?: readonly number[]): number[] {
+  return canonsDe(p, camp).flatMap((c, i) => {
+    if (lesquels && !lesquels.includes(i)) return [];
+    if (!c.bloque) return [i];
+    c.bloque = 0;
+    c.gele = false;
+    c.abri = true;
+    return [];
+  });
+}
+
 function passerLaMain(p: Partie): void {
   if (p.gagnant !== null) {
     p.phase = 'fini';
     return;
   }
-  p.tour = autre(p.tour);
-  const c = p.canons[p.tour];
-  if (c.bloque) {
-    // Coincé ou gelé : il passe ce tour, et sera prêt au suivant.
-    c.bloque = 0;
-    c.gele = false;
-    c.abri = true;
-    p.tour = autre(p.tour);
+  // Un autre canon du même camp n'a pas encore tiré.
+  p.file = reveiller(p, p.tour, p.file);
+  const suivant = p.file.shift();
+  if (suivant !== undefined) {
+    p.actif = suivant;
+    p.phase = 'vise';
+    p.faits.push({ quoi: 'canon', camp: p.tour });
+    return;
   }
-  const tirs = p.tirs[p.tour];
-  if (p.equipes[p.tour].includes('chocolat') && tirs > 0 && tirs % REPARE_TOUS_LES === 0)
-    reparer(p, p.tour);
+  p.tours[p.tour]++;
+  p.tour = autre(p.tour);
+  const prets = reveiller(p, p.tour);
+  // Tout est coincé ou gelé : il passe ce tour.
+  if (!prets.length) p.tour = autre(p.tour);
+  const tous = canonsDe(p, p.tour).map((_, i) => i);
+  const libres = tous.filter((i) => !canonsDe(p, p.tour)[i]!.bloque);
+  p.file = prets.length ? prets : libres.length ? libres : tous;
+  p.actif = p.file.shift() ?? 0;
+  const { heros, reparation } = p.atouts[p.tour];
+  const tours = p.tours[p.tour];
+  const soin = reparationDe(heros.chocolat ?? 0);
+  const chocolat = p.equipes[p.tour].includes('chocolat') && tours > 0 && tours % soin.tous === 0;
+  for (let i = tours > 0 ? reparation : 0; i > 0; i--) reparer(p, p.tour);
+  for (let i = chocolat ? soin.blocs : 0; i > 0; i--) reparer(p, p.tour);
   soufflerVent(p);
   p.phase = 'vise';
   p.faits.push({ quoi: 'tour', camp: p.tour });
@@ -294,13 +397,22 @@ export function avancer(p: Partie, dt = PAS): void {
       if (c.quoi === 'perce') {
         p.relief.creuser(o.x, o.y, 6.5);
         p.faits.push({ quoi: 'perce', ...fait });
-      } else if (c.quoi === 'rebond' || c.quoi === 'champignon')
+      } else if (c.quoi === 'bouclier') {
+        // Il arrête tout le tir, même en morceaux.
+        p.boucliers[c.camp]--;
+        p.obus = [];
+        p.faits.push({ quoi: 'bouclier', camp: c.camp, ...fait });
+        break;
+      } else if (c.quoi === 'rebond' || c.quoi === 'champignon') {
         p.faits.push({ quoi: 'rebond', ...fait });
-      else if (c.quoi === 'ouvre') {
+        if (c.quoi === 'rebond' && o.sorte === 'rebond' && aSonEffet(p, o.camp, 'rebond'))
+          exploser(p, o, true);
+      } else if (c.quoi === 'ouvre') {
         oter();
         p.faits.push({ quoi: 'ouvre', ...fait });
-        for (let i = 0; i < POIS; i++) {
-          const k = i - (POIS - 1) / 2;
+        const pois = POIS + (aSonEffet(p, o.camp, 'grappe') ? 2 : 0);
+        for (let i = 0; i < pois; i++) {
+          const k = i - (pois - 1) / 2;
           p.obus.push({ ...o, sorte: 'pois', vx: o.vx + k * 13, vy: o.vy + Math.abs(k) * 5 });
         }
       } else {

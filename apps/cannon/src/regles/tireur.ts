@@ -1,8 +1,9 @@
 import { longueur } from './exact';
 import type { Hasard } from './hasard';
-import { BLOC, FORCE_MIN, LARGEUR, SORTES } from './reglages';
+import { canonActif } from './partie';
+import { BLOC, FORCE_MIN, LARGEUR, SORTES, VENTILATEUR_COMPRIS } from './reglages';
 import type { Camp, Obus, Partie, Sorte, Visee } from './types';
-import { creerObus, voler } from './vol';
+import { creerObus, voler, type Air } from './vol';
 
 interface Essai {
   v: Visee;
@@ -10,12 +11,23 @@ interface Essai {
   loin: number;
 }
 
+/** Le champ de bataille comme il le comprend : pas de bouclier, et le ventilateur peu à peu. */
+function ceQuIlSait(p: Partie, camp: Camp): Air {
+  const lui = camp === 0 ? 1 : 0;
+  const { ventilateur } = p.atouts[lui];
+  if (!ventilateur) return { ...p, boucliers: [0, 0] };
+  const compris = Math.min(1, p.tours[camp] / VENTILATEUR_COMPRIS);
+  const atouts: Air['atouts'] = [...p.atouts];
+  atouts[lui] = { ...atouts[lui], ventilateur: ventilateur * compris };
+  return { ...p, boucliers: [0, 0], atouts };
+}
 /** Où tomberait cet obus. Les trous de la foreuse ne sont pas creusés pour de vrai. */
 function essayer(p: Partie, camp: Camp, v: Visee, but: { x: number; y: number }): number {
-  const o: Obus = creerObus(p, camp, p.canons[camp], v);
+  const air = ceQuIlSait(p, camp);
+  const o: Obus = creerObus(air, camp, canonActif(p, camp), v);
   let ouvert = false;
   for (let i = 0; i < 700; i++) {
-    const c = voler(p, o);
+    const c = voler(air, o);
     if (!c || c.quoi === 'rebond' || c.quoi === 'champignon' || c.quoi === 'perce') continue;
     if (c.quoi === 'ouvre') {
       ouvert = true;
@@ -76,4 +88,4 @@ export function viser(p: Partie, camp: Camp, erreur: number, h: Hasard, auHasard
 
 /** Les renards s'approchent à chaque tir manqué. */
 export const erreurDesRenards = (p: Partie): number =>
-  p.niveau.erreur * Math.max(0.45, 1 - p.tirs[1] * 0.07);
+  p.niveau.erreur * Math.max(0.45, 1 - p.tours[1] * 0.07);

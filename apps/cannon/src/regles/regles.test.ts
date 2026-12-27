@@ -19,11 +19,7 @@ import {
 
 /** `erreur` : 0.5 pour un bon joueur, 1.6 pour quelqu'un qui débute. */
 function jouer(n: number, pr: Progression, erreur: number, graine: number): Partie {
-  const p = creerPartie(
-    creerNiveau(n, pr.ameliorations),
-    [pr.equipe, []],
-    [pr.ameliorations.canon, 0],
-  );
+  const p = creerPartie(creerNiveau(n, pr.ameliorations), [pr.equipe, []]);
   const h = new Hasard(graine);
   for (let i = 0; i < 200_000 && p.phase !== 'fini' && p.tirs[0] < 60; i++) {
     if (p.phase !== 'vise') avancer(p);

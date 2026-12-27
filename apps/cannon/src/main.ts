@@ -19,10 +19,12 @@ import {
   dessinerAchats,
   dessinerBase,
   dessinerCarte,
-  dessinerEquipe,
+  dessinerRayons,
   etoile,
+  expliquerRayon,
   piece,
   recentrer,
+  type Regard,
 } from './ecrans';
 import { Compte } from './compte';
 import { Facteur, ListeDuels, aMonTour, enDirect } from './duels';
@@ -31,16 +33,23 @@ import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import { Pouls, RYTHME } from './pouls';
 import {
+  BLOC,
   OBUS_DES,
+  RENARDS,
+  SOL,
   SORTES,
   VERSION_DUEL,
   aDeux,
   acheter,
   creerNiveau,
   etoilesDe,
+  habiller,
+  largeurBase,
   niveauDuel,
   noter,
+  prixStyle,
   type Amelioration,
+  type Habillage,
   type Heros,
   type Niveau,
   type Partie,
@@ -52,14 +61,15 @@ import { Sons } from './sons';
 import { stockage } from './stockage';
 import {
   DUELS,
-  EQUIPE,
   IMAGES_NEUF,
   MONDES,
   MOTS,
   NEUF,
   OBUS_DITS,
+  RENFORTS_DITS,
   VICTOIRES,
   type Carton,
+  type Rayon,
 } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -75,7 +85,11 @@ const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'cannon');
 const nouveautes = new Nouveautes(stockage, 'cannon', nouveauDe('cannon'));
 let progression: Progression = compte.progression;
 if (essai || tout)
-  progression = { ...progression, niveau: Math.max(essai ?? 33, progression.niveau), pieces: 3000 };
+  progression = {
+    ...progression,
+    niveau: Math.max(essai ?? 33, progression.niveau),
+    pieces: 20000,
+  };
 function changer(p: Progression): void {
   progression = p;
   if (!essai && !tout) compte.garder(p);
@@ -214,7 +228,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     if (!duel) return;
     void facteur.poster(duel.d.id, duel.d.numero, duel.connus++, tir).then(signaler);
   },
-  cadre: placerNoms,
+  cadre() {
+    placerNoms();
+    placerObus();
+  },
   sonne(p) {
     if (duel) {
       // Le tir de l'ami : je viens de voir la fin.
@@ -368,42 +385,74 @@ function voirBase(): void {
   quitterCombat();
   montrer('base');
   $('#fond-base').setAttribute('src', adresse(`mondes/${creerNiveau(progression.niveau).monde}`));
-  decrire(progression.equipe[0]);
+  regard = null;
   peindreBase();
 }
+/** Le rayon ouvert de la boutique, et ce qu'on y regarde. */
+let rayon: Rayon = 'chateau';
+let regard: Regard = null;
 function peindreBase(): void {
   bourse();
-  dessinerBase($<HTMLCanvasElement>('#fort'), images, progression);
-  dessinerAchats($('#achats'), progression);
-  dessinerEquipe($('#equipe'), progression.equipe);
+  // Un habillage pas encore acheté s'essaie d'abord.
+  const style =
+    regard && 'n' in regard ? { ...progression.style, [regard.habillage]: regard.n } : undefined;
+  dessinerBase($<HTMLCanvasElement>('#fort'), images, progression, style);
+  dessinerRayons($('#rayons'), rayon);
+  dessinerAchats($('#achats'), images, progression, rayon, regard);
+  $('#pouvoir').innerHTML = expliquerRayon(progression, rayon, regard);
 }
-function decrire(q: Heros | undefined): void {
-  $('#pouvoir').innerHTML = q ? `<b>${EQUIPE[q].titre}</b> ${EQUIPE[q].texte}` : '';
-}
-$('#achats').addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-achat]');
-  if (!b) return;
-  const quoi = b.dataset.achat as Amelioration;
-  const p = acheter(progression, quoi);
-  if (p === progression) return;
-  changer(p);
-  sons.repare();
+/** Redessine, et rend le clavier au bouton qu'on vient de toucher. */
+function repeindre(bouton: string): void {
   peindreBase();
-  $(`[data-achat="${quoi}"]`).focus({ preventScroll: true });
-});
-$('#equipe').addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-ami]');
+  $(bouton)?.focus({ preventScroll: true });
+}
+$('#rayons').addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-rayon]');
   if (!b) return;
-  const q = b.dataset.ami as Heros;
+  rayon = b.dataset.rayon as Rayon;
+  regard = null;
+  sons.clic();
+  repeindre(`[data-rayon="${rayon}"]`);
+});
+$('#achats').addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('button');
+  if (!b) return;
+  const { achat, ami, habit } = b.dataset;
+  if (achat) acheterOuVoir(achat as Amelioration);
+  else if (ami) choisirAmi(ami as Heros);
+  else if (habit) essayerHabit(habit as Habillage, Number(b.dataset.n));
+});
+/** Un premier toucher explique, le suivant achète : personne ne dépense sans savoir. */
+function acheterOuVoir(quoi: Amelioration): void {
+  const deja = regard !== null && 'quoi' in regard && regard.quoi === quoi;
+  regard = { quoi };
+  const p = deja ? acheter(progression, quoi) : progression;
+  if (p === progression) sons.clic();
+  else {
+    changer(p);
+    sons.repare();
+  }
+  repeindre(`[data-achat="${quoi}"]`);
+}
+function choisirAmi(q: Heros): void {
   const { equipe } = progression;
   // Deux places : le nouveau venu prend celle du plus ancien. Il en reste toujours au moins un.
   if (!equipe.includes(q)) changer({ ...progression, equipe: [...equipe, q].slice(-2) });
   else if (equipe.length > 1) changer({ ...progression, equipe: equipe.filter((x) => x !== q) });
+  regard = null;
   sons.clic();
-  decrire(q);
-  peindreBase();
-  $(`[data-ami="${q}"]`).focus({ preventScroll: true });
-});
+  repeindre(`[data-ami="${q}"]`);
+}
+function essayerHabit(habillage: Habillage, n: number): void {
+  const deja = regard !== null && 'n' in regard && regard.habillage === habillage && regard.n === n;
+  const prix = prixStyle(progression, habillage, n);
+  const p = deja || !prix ? habiller(progression, habillage, n) : progression;
+  regard = p === progression ? { habillage, n } : null;
+  if (p !== progression) changer(p);
+  if (prix && !regard) sons.repare();
+  else sons.clic();
+  repeindre(`[data-habit="${habillage}"][data-n="${n}"]`);
+}
 
 // --- Un niveau ------------------------------------------------------------------------------------
 
@@ -425,7 +474,15 @@ const aPresenter = ({ numero, monde }: Niveau): Carton[] => [
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
     .filter(jamaisVu)
     .map((s) => OBUS_DITS[s]),
+  ...nouveauChezLesRenards(numero),
 ];
+/** Les renards se sont renforcés : une chose à la fois. */
+function nouveauChezLesRenards(numero: number): Carton[] {
+  const quoi = (['or', 'bouclier', 'canon', 'cave'] as const).find(
+    (q) => numero >= RENARDS[q] && jamaisVu(`renards-${q}`),
+  );
+  return quoi ? [RENFORTS_DITS[quoi]] : [];
+}
 function lancer(numero: number): void {
   // Un ami attend depuis la fin du niveau d'avant : on le dit d'abord.
   if (niveau && proposer(() => lancer(numero))) return;
@@ -436,7 +493,7 @@ function lancer(numero: number): void {
   ecrit = '';
   dire('');
   montrer('jeu');
-  scene.ouvrir(niveau, progression.equipe, progression.ameliorations.canon);
+  scene.ouvrir(niveau, progression.equipe, progression.style);
   expliquer(scene.robot ? [] : aPresenter(niveau), () => {
     if (numero === 1) dire(MOTS.geste, 0);
     else dire(MOTS.niveau(numero));
@@ -590,7 +647,27 @@ function placerNoms(): void {
     const demi = e.offsetWidth / 2 + 8;
     e.style.left = `clamp(${demi}px, ${x[i]! * 100}%, calc(100% - ${demi}px))`;
     e.style.top = `${y * 100}%`;
+    // Un très grand château touche le ciel : la bulle se range à côté du vent.
+    const vent = $('#vent').getBoundingClientRect();
+    const haut = joue && e.getBoundingClientRect().top < vent.bottom + 4;
+    e.classList.toggle('haut', haut);
+    if (!haut) return;
+    e.style.left = `${vent.right + 8 + e.offsetWidth / 2}px`;
+    e.style.top = `${vent.top + (vent.height + e.offsetHeight) / 2}px`;
   });
+}
+/** Une cave descend là où se rangent les obus : ils se poussent pour la laisser voir. */
+function placerObus(): void {
+  const plan = scene.partie?.niveau.bases[0];
+  boutonsObus.style.translate = '';
+  if (!plan?.cave) return;
+  const fond = scene.lieuEcran(largeurBase(plan), SOL + Math.min(2, plan.cave) * BLOC);
+  const premier = boutonsObus.firstElementChild?.getBoundingClientRect();
+  const dernier = boutonsObus.lastElementChild?.getBoundingClientRect();
+  if (!premier || !dernier || premier.top > fond.y) return;
+  const place = innerWidth - 6 - dernier.right;
+  const pousse = Math.min(place, fond.x + 8 - premier.left);
+  if (pousse > 0) boutonsObus.style.translate = `${pousse}px 0`;
 }
 /** Mon tir est parti, ou attend le retour d'Internet. */
 let coupe = false;
@@ -850,7 +927,7 @@ window.setInterval(() => {
   // Le mien est dans ma bulle, au bout.
   c.style.left =
     qui === 'moi' ? `${bulle.offsetLeft + bulle.offsetWidth / 2 - 23}px` : `${x[1] * 100}%`;
-  c.style.top = `${y * 100}%`;
+  c.style.top = qui === 'moi' ? `${bulle.offsetTop}px` : `${y * 100}%`;
   c.style.setProperty('--part', `${(reste / TOUR_MS) * 100}%`);
   c.classList.toggle('lui', qui === 'lui');
   c.classList.toggle('vite', n <= 5);
@@ -940,7 +1017,8 @@ function direLesNouveautes(): void {
   };
   const essayer = (): void => {
     nouveautes.noter();
-    voirDuels();
+    fermer();
+    voirBase();
   };
   ouvrir(
     pageNouveautes(

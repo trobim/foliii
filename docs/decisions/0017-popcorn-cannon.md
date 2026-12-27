@@ -34,6 +34,18 @@ Première mise à jour, montrée à Fabio en images puis construite (26 décembr
 - Un tir part dès qu'on lâche et reste sur l'appareil jusqu'à la réponse : fermer le jeu ne permet pas de recommencer un tir raté. Seul le piment attend d'avoir été guidé.
 - La fin d'un duel se montre à celui qui ne l'a pas encore vue, même si l'autre a déjà lancé la revanche (`fin`).
 
+## La grande boutique
+
+Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces »), choisie sur image puis construite (27 décembre 2026).
+
+- **Cinq rayons** : château (murs, taille, bouclier, cave, réparations, ventilateur), canons (puissance, nombre, réserve, vigie), obus (sept, dix niveaux chacun), équipe (quatre amis, dix niveaux chacun), style. **Murs et puissance n'ont pas de dernier niveau** : il reste toujours quelque chose à acheter. Tous les prix sont dans `src/regles/progression.ts`. Un premier toucher explique, le suivant achète. **Chaque achat change quelque chose** (un test le vérifie) : un agrandissement déjà donné par les canons épaissit les murs, et passé le cristal chaque niveau de murs ajoute de la solidité.
+- **Plusieurs canons** : chacun tire une fois par tour, le joueur vise chacun. Un canon coincé ou gelé passe son tour, les autres tirent. Un canon par terre reste perdu.
+- **Au niveau 5, chaque obus change** : la cosse lâche sept pois, le vent ne pousse plus la fusée, le piment se guide deux fois… Le niveau affiché est celui de la sauvegarde plus un.
+- **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20, bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
+- **Rien de tout ça ne compte en duel** : une partie sans `atouts` se joue exactement comme avant, `VERSION_DUEL` n'a pas bougé. Seul l'habillage part dans les données du duel (`styles`), et il ne change que le dessin.
+- **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
+- Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
+
 ## Qui est qui, et à qui de jouer (27 décembre 2026)
 
 Fabio : on ne voyait pas bien qui est qui, ni quand c'est son tour. Il a choisi « le projecteur » : le côté de celui qui ne joue pas s'assombrit, une banderole « À toi ! » passe au début de mon tour, et les obus laissent leur place à « Lulu vise… » quand c'est à l'autre. Moi, c'est toujours à gauche et en doré (`--moi`) ; l'autre, ami ou renards, à droite et en violet (`--lui`). Pendant le vol d'un obus, tout est éclairé. Voir `eclairer` et `banderole` dans `main.ts`.

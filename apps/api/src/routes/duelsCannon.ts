@@ -5,9 +5,11 @@ import {
   TIRS_DUEL_MAX,
   VERSION_DUEL,
   jouerTir,
+  prixStyle,
   rejouerDuel,
   type Camp,
   type Fait,
+  type Habillage,
   type Heros,
 } from '@foliii/cannon/regles';
 import {
@@ -26,6 +28,7 @@ import {
   type DuelRangeCannon,
   type LieuCannon,
   type LigneDuelCannon,
+  type StyleCannon,
   type NouvellesCannon,
 } from '@foliii/protocol';
 import { erreur, lireJson, type Deps, type Env } from '../contexte.ts';
@@ -102,6 +105,7 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
     graine: d.graine,
     equipes: d.equipes,
     tirs: d.tirs,
+    styles: d.styles,
     camp: d.premier === moi ? 0 : 1,
   });
   const aVoir = ligne.etat === 'fini';
@@ -114,10 +118,24 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
   };
 }
 
-async function equipeDe({ depot }: Deps, id: string): Promise<Heros[]> {
+/** Ce qu'un joueur amène en duel : ses deux amis et l'habillage de son château. Rien d'autre ne compte. */
+async function chateauDe(
+  { depot }: Deps,
+  id: string,
+): Promise<{ equipe: Heros[]; style: StyleCannon }> {
   const { progression } = await depot.lireCannon(id);
-  const equipe = ProgressionCannonSchema.safeParse(progression).data?.equipe ?? DEBUT.equipe;
-  return aDeux(equipe);
+  const { equipe, style, styles } = ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
+  // Une couleur payante doit être dans ses achats.
+  const porte = (h: Habillage): number => (prixStyle({ styles }, h, style[h]) ? 0 : style[h]);
+  return {
+    equipe: aDeux(equipe),
+    style: {
+      drapeau: porte('drapeau'),
+      toit: porte('toit'),
+      murs: porte('murs'),
+      canon: porte('canon'),
+    },
+  };
 }
 
 duelsCannon.get('/', async (c) => {
@@ -172,10 +190,10 @@ export async function poulsCannon(c: Context<Env>) {
   ]);
   const amis = amisDans(amities);
   const ami = amis.find((a) => a.id === avec);
-  const [presents, ligne, equipe] = await Promise.all([
+  const [presents, ligne, chateau] = await Promise.all([
     depot.presentsCannon(amis.map((a) => a.id)),
     ami && connu ? depot.lireDuelCannon(moi, ami.id) : null,
-    ami && ou === 'salle' ? equipeDe(deps, ami.id) : null,
+    ami && ou === 'salle' ? chateauDe(deps, ami.id) : null,
   ]);
   const invites = amis.filter((a) => {
     const l = presents.get(a.id);
@@ -199,7 +217,7 @@ export async function poulsCannon(c: Context<Env>) {
             la,
             refuse: lui?.refus === moi && lieuDe(lui, t) !== null,
             visee: la ? (ViseeCannonSchema.safeParse(lui?.visee).data ?? null) : null,
-            equipe,
+            equipe: chateau?.equipe ?? null,
           }
         : null,
       duel: pareil ? null : vue,
@@ -233,13 +251,14 @@ duelsCannon.post('/:ami', async (c) => {
     const l = await depot.lireDuelCannon(moi, ami.id);
     if (l && enCours(l, t)) return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
     const avant = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
-    const [mienne, sienne] = await Promise.all([equipeDe(deps, moi), equipeDe(deps, ami.id)]);
+    const [mien, sien] = await Promise.all([chateauDe(deps, moi), chateauDe(deps, ami.id)]);
     // Il n'a pas encore vu la fin : on la lui garde, la revanche l'attend derrière.
     const garder = avant && l.aVoir === ami.id && l.version === VERSION_DUEL;
     const { fin: vieille, ...dernier } = avant ?? {};
     const donnees = {
       graine: crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1,
-      equipes: [mienne, sienne],
+      equipes: [mien.equipe, sien.equipe],
+      styles: [mien.style, sien.style],
       tirs: [],
       premier: moi,
       ...(garder && { fin: vieille ?? (dernier as DuelRangeCannon) }),
