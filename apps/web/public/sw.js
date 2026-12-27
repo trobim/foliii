@@ -94,7 +94,8 @@ async function fichier(event, adresse) {
         .then((cache) => cache.put(adresse, copie))
         .catch(() => undefined),
     );
-  } else if (rep.status === 404 && /\.(js|css)$/.test(adresse)) {
+  } else if (/\.(js|css)$/.test(adresse) && (rep.status === 404 || rep.ok)) {
+    // Disparu : 404, ou la page des jeux à sa place (repli du site, vercel.json).
     event.waitUntil(reparer(event.clientId).catch(() => undefined));
   }
   return rep;
@@ -114,7 +115,11 @@ async function reparer(id) {
   if (!ouvertures.has(id) || maintenant - derniereReparation < REPARER_MS) return;
   derniereReparation = maintenant;
   const page = await self.clients.get(id);
-  await page?.navigate(page.url);
+  if (!page) return;
+  // Avec une ancre (lien d'invitation), aller à la même adresse ne rechargerait rien.
+  const adresse = new URL(page.url);
+  adresse.searchParams.set('reparer', '1');
+  await page.navigate(adresse.href);
 }
 
 /** Les musiques se lisent par morceaux (Range) : Safari refuse le fichier entier à la place. */
@@ -155,9 +160,14 @@ async function page(req, chemin) {
     ]);
   } catch {
     // Trop lent ou coupé : la page gardée (du jeu, sinon le choix du jeu) ; sinon on attend le réseau.
-    const cache = await caches.open(CACHE);
     const jeu = /^\/[\w-]+/.exec(chemin);
-    return (jeu && (await garde(cache, `${jeu[0]}/`))) ?? (await garde(cache, '/')) ?? reseau;
+    const gardee = caches
+      .open(CACHE)
+      .then(
+        async (cache) =>
+          (jeu && (await garde(cache, `${jeu[0]}/`))) ?? (await garde(cache, '/')) ?? undefined,
+      );
+    return (await auPlus(DELAI_RESERVE_MS, gardee)) ?? reseau;
   } finally {
     clearTimeout(minuteur);
   }

@@ -62,7 +62,12 @@ class Site {
         return;
       }
       const vieux = pathname.includes('-vieux.');
-      if (vieux && !this.vieille.fichiers) return void res.writeHead(404).end();
+      if (vieux && !this.vieille.fichiers) {
+        // Comme Vercel : 404 pour la page des jeux, la page des jeux elle-même pour un autre jeu.
+        if (pathname.startsWith('/assets/')) return void res.writeHead(404).end();
+        res.setHeader('Content-Type', 'text/html');
+        return void createReadStream(join(DIST, 'index.html')).pipe(res);
+      }
       const nom = pathname.replace('-vieux.', '.');
       const fichier = join(DIST, nom.endsWith('/') ? `${nom}index.html` : nom);
       // Comme Vercel : la page se redemande, mais un onglet rouvert peut montrer celle d'avant.
@@ -81,7 +86,8 @@ class Site {
       // Comme Vercel : la réponse dépend des en-têtes de la demande.
       res.setHeader('Vary', 'Accept, Accept-Encoding');
       const flux = createReadStream(fichier);
-      if (pathname !== '/' || !(this.titre || this.vieille.page)) return void flux.pipe(res);
+      const changee = this.vieille.page ? pathname.endsWith('/') : pathname === '/' && this.titre;
+      if (!changee) return void flux.pipe(res);
       let html = '';
       flux.on('data', (m) => (html += m));
       flux.on('end', () => {
@@ -263,6 +269,8 @@ test('Une version sort : l’appareil se met à jour, et range sans gêner une p
   });
   const revenir = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
+  // La page fait son ménage 3 s après s'être ouverte (`garderHorsLigne`) : la version sort après.
+  await page.waitForTimeout(3500);
   site.sortie = { modele, parti };
   await revenir();
   await expect.poll(liste, { timeout: 20_000 }).toBe('neuve');
@@ -301,15 +309,24 @@ test('@fumee Un onglet d’une ancienne version, rouvert plus tard, n’est pas 
   });
   await page.goBack();
   await expect(jeu(page, 'Popcorn Pop')).toBeVisible();
+  // La bonne page du premier coup : elle n'a pas eu besoin d'être réparée.
+  expect(new URL(page.url()).search).toBe('');
 });
 
-test('Une page dont le code n’existe plus se recharge toute seule', async ({ page }) => {
-  await page.goto(adresse('/'));
-  await expect.poll(() => pris(page)).toBe(true);
-  site.vieille = { page: true, fichiers: false };
-  await page.goto(adresse('/'), { waitUntil: 'commit' });
-  await expect(jeu(page, 'Popcorn Pop')).toBeVisible();
-});
+for (const [chemin, visible] of [
+  ['/', 'Compte de Zoe'],
+  // Un lien d'invitation : la même adresse avec une ancre ne se rechargerait pas.
+  ['/#messages', 'Compte de Zoe'],
+  ['/pop/', 'Niveau 1'],
+] as const)
+  test(`${chemin} se recharge tout seul quand son code n’existe plus`, async ({ page }) => {
+    await page.goto(adresse('/'));
+    await expect.poll(() => pris(page)).toBe(true);
+    await page.goto(adresse('/hors-ligne.json'));
+    site.vieille = { page: true, fichiers: false };
+    await page.goto(adresse(chemin), { waitUntil: 'commit' });
+    await expect(page.getByRole('button', { name: visible, exact: true })).toBeAttached();
+  });
 
 test('Les pages s’ouvrent même si la réserve de l’appareil ne répond plus', async ({ page }) => {
   const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
