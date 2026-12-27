@@ -211,6 +211,7 @@ class FauxCopains {
     const ok: [number, unknown] = [200, { ok: true }];
 
     if (chemin === '/compte/moi') return [200, { joueur: MOI }];
+    if (chemin === '/temps') return [200, { maintenant: Date.now(), ailleurs: 0, regles: null }];
     if (chemin === '/ferme' && m === 'GET')
       return [200, { ferme: this.ferme, revision: this.revision }];
     if (chemin === '/ferme' && m === 'PUT') {
