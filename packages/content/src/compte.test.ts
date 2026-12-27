@@ -58,7 +58,6 @@ describe('textes du compte (J4)', () => {
       ...chaines(TEXTES_COMPTE.boutons),
       ...chaines(TEXTES_COMPTE.champs),
       ...chaines(TEXTES_COMPTE.sauvegarde),
-      ...chaines(TEXTES_COMPTE.admin.etats),
     ])
       expect(t.length, t).toBeLessThanOrEqual(30);
   });

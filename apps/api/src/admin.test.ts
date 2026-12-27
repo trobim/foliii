@@ -73,6 +73,7 @@ describe('administration', () => {
   it.each([
     ['POST', '/api/admin/invitations'],
     ['GET', '/api/admin/invitations'],
+    ['DELETE', '/api/admin/invitations/1'],
     ['GET', '/api/admin/avis'],
     ['GET', '/api/admin/joueurs'],
     ['POST', '/api/admin/avis/1/fait'],
@@ -89,7 +90,7 @@ describe('administration', () => {
     expect(anonyme.corps).toEqual({ erreur: 'nonConnecte' });
   });
 
-  it('crée un code XXXX-XXXX-XXXX montré une fois, seule l’empreinte est gardée', async () => {
+  it('crée un code XXXX-XXXX-XXXX, relisible par l’admin tant qu’il n’a pas servi', async () => {
     const m = await monde();
     const r = await appeler(m.app, 'POST', '/api/admin/invitations', { jeton: m.jetonAdmin });
     expect(r.statut).toBe(201);
@@ -97,7 +98,17 @@ describe('administration', () => {
     expect(code).toMatch(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
     const gardee = m.depot.invitations.at(-1)!;
     expect(gardee.codeHash).toBe(await empreinte(code));
-    expect(JSON.stringify(gardee)).not.toContain(code);
+    const lire = async () =>
+      ListeInvitationsSchema.parse(
+        (await appeler(m.app, 'GET', '/api/admin/invitations', { jeton: m.jetonAdmin })).corps,
+      ).invitations.find((i) => i.id === gardee.id);
+    expect(await lire()).toMatchObject({ etat: 'libre', nom: '', code });
+    // Expirée : elle ne se renvoie plus.
+    const fin = gardee.expireLe;
+    gardee.expireLe = m.horloge() - 1;
+    expect(await lire()).toMatchObject({ etat: 'expiree' });
+    expect(await lire()).not.toHaveProperty('code');
+    gardee.expireLe = fin;
     expect(gardee.apercu).toBe(code.slice(0, 4));
     expect(gardee.admin).toBe(false);
     // Expire dans 30 jours.
@@ -110,6 +121,50 @@ describe('administration', () => {
       });
     expect((await creer('Lou')).statut).toBe(201);
     expect((await creer('Max')).corps).toEqual({ erreur: 'invitationInvalide' });
+    const servie = await lire();
+    expect(servie).toMatchObject({ etat: 'utilisee', utiliseePar: 'Lou' });
+    expect(servie?.utiliseeLe).toBeDefined();
+    expect(JSON.stringify(servie)).not.toContain(code);
+    expect(JSON.stringify(gardee)).not.toContain(code);
+  });
+
+  it('donne un nom à une invitation (24 caractères au plus)', async () => {
+    const m = await monde();
+    const creer = (nom: string) =>
+      appeler(m.app, 'POST', '/api/admin/invitations', { jeton: m.jetonAdmin, corps: { nom } });
+    expect((await creer('  Cousins ')).statut).toBe(201);
+    expect(m.depot.invitations.at(-1)!.nom).toBe('Cousins');
+    expect((await creer('x'.repeat(25))).statut).toBe(400);
+  });
+
+  it('efface une invitation dont personne ne s’est servi, jamais une autre', async () => {
+    const m = await monde();
+    const effacer = async (id: number | string) =>
+      (await appeler(m.app, 'DELETE', `/api/admin/invitations/${id}`, { jeton: m.jetonAdmin }))
+        .statut;
+    const libre = await m.depot.ajouterInvitation('LIBR-XXXX-XXXX');
+    const vieille = await m.depot.ajouterInvitation('VIEU-XXXX-XXXX', {
+      expireLe: m.horloge() - 1,
+    });
+    const enCours = await m.depot.ajouterInvitation('ENCO-URSX-XXXX');
+    enCours.reserveLe = m.horloge();
+    expect(await effacer(libre.id)).toBe(200);
+    expect(await effacer(libre.id)).toBe(404);
+    expect(await effacer(vieille.id)).toBe(200);
+    // Un compte est en train de se créer avec elle.
+    expect(await effacer(enCours.id)).toBe(404);
+    // Le code fondateur ne se recrée pas.
+    const fondateur = await m.depot.ajouterInvitation('FOND-DEUX-XXXX', { admin: true });
+    expect(await effacer(fondateur.id)).toBe(404);
+    // Déjà utilisées, ou pas une invitation.
+    expect(await effacer(1)).toBe(404);
+    expect(await effacer(2)).toBe(404);
+    expect(await effacer('abc')).toBe(404);
+    expect(m.depot.invitations.map((i) => i.apercu)).toEqual(['FOND', 'JOUE', 'ENCO', 'FOND']);
+    const r = await appeler(m.app, 'POST', '/api/compte/creer', {
+      corps: { pseudo: 'Max', codeSecret: 'secret1', invitation: 'LIBR-XXXX-XXXX' },
+    });
+    expect(r.corps).toEqual({ erreur: 'invitationInvalide' });
   });
 
   it('liste les codes : utilisé par, libre, expiré (dates ISO)', async () => {

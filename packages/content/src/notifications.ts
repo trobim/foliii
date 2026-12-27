@@ -71,6 +71,12 @@ export const MESSAGES_NOTIFICATIONS = traduire({
   },
   defi: { titre: '{pseudo} te défie !', texte: 'Un duel de canons t’attend.' },
   tir: { titre: '{pseudo} a tiré', texte: 'À toi de jouer !' },
+  /** À l'admin : quelqu'un a créé son compte avec son invitation. */
+  arrivee: { titre: '{pseudo} a rejoint Foliii !', texte: 'Avec ton invitation.' },
+  arriveeNommee: {
+    titre: '{pseudo} a rejoint Foliii !',
+    texte: 'Avec ton invitation « {invitation} ».',
+  },
   duelFini: { titre: '{pseudo} a fini votre duel', texte: 'Viens voir son dernier tir !' },
 });
 export type MessageNotification = keyof typeof MESSAGES_NOTIFICATIONS;

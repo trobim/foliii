@@ -46,6 +46,8 @@ const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
   defi: 'amis',
   tir: 'amis',
   duelFini: 'amis',
+  arrivee: 'amis',
+  arriveeNommee: 'amis',
 };
 const ADRESSE_DE: Readonly<Partial<Record<MessageNotification, string>>> = {
   cadeauAmi: COURRIER,
@@ -120,6 +122,25 @@ export async function prevenir(
     const joueurs = joueur === TOUS ? null : [joueur];
     await deposer(deps, joueurs, q);
     await envoyerAttente(deps, joueurs);
+  } catch (e) {
+    console.error('[api] notifications :', (e as Error).message);
+  }
+}
+
+/** À l'admin qui a créé l'invitation : quelqu'un vient de s'en servir. Ne lève jamais. */
+export async function prevenirArrivee(
+  deps: Deps,
+  invitation: number,
+  { id, pseudo }: { id: string; pseudo: string },
+): Promise<void> {
+  try {
+    const auteur = await deps.depot.auteurInvitation(invitation);
+    if (!auteur?.joueurId) return;
+    await prevenir(deps, auteur.joueurId, {
+      message: auteur.nom ? 'arriveeNommee' : 'arrivee',
+      de: id,
+      valeurs: { pseudo, invitation: auteur.nom },
+    });
   } catch (e) {
     console.error('[api] notifications :', (e as Error).message);
   }
