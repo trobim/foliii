@@ -4198,6 +4198,11 @@ body,
   min-height: 132px;
 }
 
+/* Un nombre impair de tuiles : la dernière prend toute la rangée. */
+.admin-accueil .admin-tuile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .admin-tuile .icone {
   width: 44px;
   height: 44px;
@@ -4870,6 +4875,41 @@ body,
 
 .stats-bloque .admin-date {
   font-size: var(--texte-petit);
+}
+
+.admin-plantage {
+  justify-content: flex-start;
+}
+
+.admin-plantage .admin-nouveau {
+  display: inline-block;
+  margin: 3px 0;
+  font-style: normal;
+}
+
+.plantage-appareils li {
+  display: flex;
+  gap: var(--espace-3);
+  justify-content: space-between;
+  padding: var(--espace-2) var(--espace-3);
+  font-weight: 800;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.plantage-technique {
+  margin: 0;
+  padding: var(--espace-3);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--texte-petit);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--couleur-blanc);
+  border: 2px solid #ddcdb4;
+  border-radius: var(--rayon-2);
 }
 
 .admin-champ {

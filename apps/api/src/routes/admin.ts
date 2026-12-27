@@ -21,6 +21,7 @@ import {
   type ListeAvis,
   type ListeInvitations,
   type ListeJoueurs,
+  type ListePlantages,
   type Ok,
   type Sauvegardes,
   type Statistiques,
@@ -142,6 +143,21 @@ admin.get('/statistiques', async (c) => {
     joursAvant(jour, STATISTIQUES.garderJours),
   );
   return c.json(reponse, 200);
+});
+
+/** Les plantages des jeux : ce qui casse, sur quels appareils, jamais chez qui. */
+admin.get('/plantages', async (c) => {
+  const reponse: ListePlantages = { plantages: await c.get('deps').depot.listerPlantages() };
+  return c.json(reponse, 200);
+});
+
+admin.post('/plantages/:id/repare', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  const { depot, maintenant } = c.get('deps');
+  if (id === null || !(await depot.reparerPlantage(id, new Date(maintenant()).toISOString()))) {
+    return erreur(c, 'interne', 404);
+  }
+  return c.json({ ok: true } satisfies Ok, 200);
 });
 
 admin.get('/avis', async (c) => {

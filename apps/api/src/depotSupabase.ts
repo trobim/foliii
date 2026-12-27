@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { echecsPourBloquer, STATISTIQUES } from '@foliii/content';
+import { echecsPourBloquer, PLANTAGES, STATISTIQUES } from '@foliii/content';
 import {
   DIFFICULTES_METAL,
   EMPLACEMENTS_METAL,
@@ -7,6 +7,7 @@ import {
   AvatarSchema,
   HumeurSchema,
   JeuANiveauxSchema,
+  PlantageVuSchema,
   StatistiquesSchema,
   avatarParDefaut,
   type Lettre,
@@ -579,6 +580,70 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           },
         ]),
       );
+    },
+
+    async noterPlantage(p, oublierAvant) {
+      const { data, error } = await db.rpc('noter_plantage', {
+        p_jeu: p.jeu,
+        p_moment: p.moment,
+        p_message: p.message,
+        p_trace: p.trace,
+        p_version: p.version,
+        p_sur: `${p.appareil} ${p.navigateur}`,
+        p_neuf: p.neuf,
+        p_le: p.le,
+        p_oublier_avant: oublierAvant,
+        p_max: PLANTAGES.max,
+      });
+      if (error) echec('plantage', error);
+      return data === true;
+    },
+
+    async listerPlantages() {
+      const { data, error } = await db
+        .from('plantages')
+        .select('*')
+        .order('dernier_le', { ascending: false })
+        .limit(PLANTAGES.max);
+      if (error) echec('plantages', error);
+      return (data ?? []).map((l) =>
+        PlantageVuSchema.parse({
+          id: Number(l.id),
+          jeu: l.jeu,
+          moment: l.moment,
+          message: l.message,
+          trace: l.trace,
+          version: l.version,
+          fois: l.fois,
+          appareils: l.appareils,
+          sur: Object.entries(l.sur as Record<string, number>)
+            .map(([quoi, fois]) => {
+              const [appareil, navigateur] = quoi.split(' ');
+              return { appareil, navigateur, fois };
+            })
+            .sort((x, y) => y.fois - x.fois),
+          premierLe: iso(l.premier_le as string),
+          dernierLe: iso(l.dernier_le as string),
+          repare: l.repare_le !== null,
+          revenu: l.revenu,
+        }),
+      );
+    },
+
+    async reparerPlantage(id, le) {
+      const { data, error } = await db
+        .from('plantages')
+        .update({ repare_le: le, revenu: false })
+        .eq('id', id)
+        .select('id');
+      if (error) echec('réparer un plantage', error);
+      return (data ?? []).length > 0;
+    },
+
+    async listerAdmins() {
+      const { data, error } = await db.from('joueurs').select('id').eq('admin', true);
+      if (error) echec('admins', error);
+      return (data ?? []).map((j) => j.id as string);
     },
 
     async noterParties(joueurId, parties, oublierAvant) {

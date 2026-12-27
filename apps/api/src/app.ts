@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { JEUX_GARDES, type Sante } from '@foliii/protocol';
 import { AuthIndisponible, creerAuthSupabase } from './auth.ts';
-import { LIMITES, erreur, type Deps, type Env } from './contexte.ts';
+import { LIMITES, erreur, versionDuSite, type Deps, type Env } from './contexte.ts';
 import { creerDepotSupabase } from './depotSupabase.ts';
 import { creerPousser } from './pousse.ts';
 import { accueil } from './routes/accueil.ts';
@@ -21,6 +21,7 @@ import { pop } from './routes/pop.ts';
 import { cannon } from './routes/cannon.ts';
 import { machine } from './routes/machine.ts';
 import { parties } from './routes/parties.ts';
+import { plantages } from './routes/plantages.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -51,7 +52,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
     const corps: Sante = {
       ok: true,
       jeu: 'Guinea Pig Foliii',
-      version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local',
+      version: versionDuSite(),
       env: environnement(),
     };
     return c.json(corps);
@@ -97,6 +98,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   for (const jeu of JEUX_GARDES) app.route(`/${jeu}`, jeu === 'cannon' ? cannon : routesJeu(jeu));
   app.route('/machine', machine);
   app.route('/parties', parties);
+  app.route('/plantages', plantages);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).

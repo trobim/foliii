@@ -2,11 +2,12 @@ import { deuxPoints } from '@foliii/langues';
 import { useEffect, useRef, useState } from 'react';
 import { JEUX, TEXTES, TEXTES_INVITATION } from '@foliii/content';
 import { avatarDe, clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
-import type { ListeAvis, ListeJoueurs } from '@foliii/protocol';
+import type { ListeAvis, ListeJoueurs, PlantageVu } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
 import { EffacerJoueur, RevenirEnArriere } from './AdminJoueur';
 import { AccesDesJeux, Nouvelles } from './AdminPage';
+import { nomPlantage, Plantages, UnPlantage } from './AdminPlantages';
 import { VoirStatistiques } from './AdminStatistiques';
 import {
   copier,
@@ -40,6 +41,8 @@ export type ApiAdmin = Pick<
   | 'envoyerCadeau'
   | 'redonnerCode'
   | 'statistiques'
+  | 'listerPlantages'
+  | 'plantageRepare'
   | 'lireAnnonce'
   | 'publierAnnonce'
   | 'retirerAnnonce'
@@ -479,6 +482,8 @@ function FicheJoueur({
 
 interface Props {
   api: ApiAdmin;
+  /** L'écran montré d'abord : une notification mène aux plantages. */
+  depart?: 'accueil' | 'plantages';
   onFermer: () => void;
 }
 
@@ -490,6 +495,7 @@ const TUILES = [
   { ecran: 'nouvelles', icone: 'annonce', nom: A.nouvelles.titre },
   { ecran: 'statistiques', icone: 'statistiques', nom: A.statistiques.titre },
   { ecran: 'jeux', icone: 'jeux', nom: A.jeux.titre },
+  { ecran: 'plantages', icone: 'alerte', nom: A.plantages.titre },
 ] as const;
 type Tuile = (typeof TUILES)[number]['ecran'];
 type EcranAdmin =
@@ -502,15 +508,16 @@ type EcranAdmin =
   | 'offrir'
   | 'amis'
   | 'revenir'
-  | 'effacer';
+  | 'effacer'
+  | 'plantage';
 
 /**
  * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
  * ses tuiles, puis les joueurs (inviter, fiche d'un joueur), les avis, les cadeaux, les nouvelles, les
- * statistiques et l'ouverture des jeux. Sur une tablette, les tuiles restent à gauche. Le serveur refuse tout à un compte qui n'est pas admin.
+ * statistiques, l'ouverture des jeux et leurs plantages. Sur une tablette, les tuiles restent à gauche. Le serveur refuse tout à un compte qui n'est pas admin.
  */
-export function Admin({ api, onFermer }: Props) {
-  const [ecran, setEcran] = useState<EcranAdmin>('accueil');
+export function Admin({ api, depart = 'accueil', onFermer }: Props) {
+  const [ecran, setEcran] = useState<EcranAdmin>(depart);
   const [choisi, setChoisi] = useState<JoueurVu | null>(null);
   const [invitation, setInvitation] = useState<APartager | null>(null);
   /** Gardé quand on revient d'une fiche. */
@@ -519,6 +526,9 @@ export function Admin({ api, onFermer }: Props) {
   const [panneJoueurs, setPanneJoueurs] = useState<ErreurCompte | null>(null);
   const [avis, setAvis] = useState<AvisRecu[] | null>(null);
   const [panneAvis, setPanneAvis] = useState<ErreurCompte | null>(null);
+  const [plantages, setPlantages] = useState<PlantageVu[] | null>(null);
+  const [pannePlantages, setPannePlantages] = useState<ErreurCompte | null>(null);
+  const [plantage, setPlantage] = useState<PlantageVu | null>(null);
   const carte = useRef<HTMLDivElement>(null);
   // À chaque écran, le lecteur d'écran repart du haut de la carte.
   useEffect(() => {
@@ -536,12 +546,21 @@ export function Admin({ api, onFermer }: Props) {
       if (r.ok) setAvis(r.donnees.avis);
       else setPanneAvis(r.erreur);
     });
+    void api.listerPlantages().then((r) => {
+      if (!actif) return;
+      if (r.ok) setPlantages(r.donnees.plantages);
+      else setPannePlantages(r.erreur);
+    });
     return () => {
       actif = false;
     };
   }, [api]);
 
-  const nonLus = avis?.filter((a) => !a.lu).length ?? 0;
+  /** Le chiffre rouge d'une tuile. */
+  const neufs: Partial<Record<Tuile, number>> = {
+    avis: avis?.filter((a) => !a.lu).length ?? 0,
+    plantages: plantages?.filter((p) => !p.repare).length ?? 0,
+  };
   const titres: Record<EcranAdmin, string> = {
     accueil: A.titre,
     joueurs: A.joueurs,
@@ -555,6 +574,8 @@ export function Admin({ api, onFermer }: Props) {
     statistiques: A.statistiques.titre,
     nouvelles: A.nouvelles.titre,
     jeux: A.jeux.titre,
+    plantages: A.plantages.titre,
+    plantage: plantage ? nomPlantage(plantage) : A.plantages.titre,
     revenir: A.retourArriere.titre,
     effacer: remplir(A.effacer.titre, { pseudo: choisi?.pseudo ?? '' }),
     amis: remplir(A.amis.titre, { pseudo: choisi?.pseudo ?? '' }),
@@ -573,12 +594,15 @@ export function Admin({ api, onFermer }: Props) {
     statistiques: 'accueil',
     nouvelles: 'accueil',
     jeux: 'accueil',
+    plantages: 'accueil',
+    plantage: 'plantages',
     amis: 'joueur',
     revenir: 'joueur',
     effacer: 'joueur',
   };
   const retour = avant[ecran];
-  const tuile = TUILES.find((t) => t.ecran === ecran)?.ecran ?? 'joueurs';
+  const tuile =
+    TUILES.find((t) => t.ecran === ecran || t.ecran === avant[ecran])?.ecran ?? 'joueurs';
   return (
     <div className="voile voile-carnet">
       <div
@@ -608,10 +632,10 @@ export function Admin({ api, onFermer }: Props) {
               >
                 <IconeCommune nom={t.icone} />
                 {t.nom}
-                {t.ecran === 'avis' && nonLus > 0 && (
+                {(neufs[t.ecran] ?? 0) > 0 && (
                   <span className="admin-nouveau">
                     <span className="masque">{deuxPoints(A.nonLu, '')}</span>
-                    {nonLus}
+                    {neufs[t.ecran]}
                   </span>
                 )}
               </button>
@@ -712,6 +736,34 @@ export function Admin({ api, onFermer }: Props) {
             )}
             {ecran === 'nouvelles' && <Nouvelles api={api} />}
             {ecran === 'jeux' && <AccesDesJeux api={api} attente={<Chargement />} />}
+            {ecran === 'plantages' && (
+              <Plantages
+                liste={plantages}
+                panne={pannePlantages}
+                attente={<Chargement />}
+                onChoisir={(p) => {
+                  setPlantage(p);
+                  setEcran('plantage');
+                }}
+              />
+            )}
+            {ecran === 'plantage' && plantage && (
+              <UnPlantage
+                key={plantage.id}
+                api={api}
+                plantage={plantage}
+                onRepare={() => {
+                  setPlantages(
+                    (l) =>
+                      l?.map((p) =>
+                        p.id === plantage.id ? { ...p, repare: true, revenu: false } : p,
+                      ) ?? null,
+                  );
+                  // Réponse lente : l'admin est peut-être parti ailleurs.
+                  setEcran((e) => (e === 'plantage' ? 'plantages' : e));
+                }}
+              />
+            )}
             {ecran === 'statistiques' && <VoirStatistiques api={api} attente={<Chargement />} />}
             {ecran === 'avis' && (
               <ListeDesAvis
