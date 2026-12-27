@@ -208,7 +208,7 @@ function avancee(p: Progression, q: Amelioration): string {
   const plus = q === 'canons' ? 1 : 0;
   const max = AMELIORATIONS[q].max + plus;
   const n = p.ameliorations[q] + plus;
-  if (max > 9) return `<span class="rang">${MOTS.niveau(n + 1)}</span>`;
+  if (max > 8) return `<span class="rang">${MOTS.niveau(n + 1)}</span>`;
   return `<span class="points">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'fait' : ''}"></i>`).join('')}</span>`;
 }
 const vu = (r: Regard, q: Amelioration): boolean => r !== null && 'quoi' in r && r.quoi === q;

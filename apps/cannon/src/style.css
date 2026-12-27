@@ -1555,6 +1555,9 @@ dialog:has(.nouveautes) {
     gap: 4px;
     padding: 4px 6px;
   }
+  .achat img {
+    width: 28px;
+  }
   .achat .nom,
   .habits {
     font-size: 0.74rem;

@@ -94,6 +94,7 @@ test('Popcorn Cannon : la boutique, rayon par rayon', async ({ page }) => {
   await expect(pieces).toHaveText('19300');
   await bouton(page, 'Obus').click();
   await expect(page.locator('.achat')).toHaveCount(7);
+  await expect(page.locator('.achat .rang')).toHaveText(Array(7).fill('Niveau 1'));
   await bouton(page, 'Équipe').click();
   await page.getByRole('button', { name: /^Mimou/ }).click();
   await expect(page.locator('.copain.choisi')).toHaveCount(2);
