@@ -56,6 +56,7 @@ async function phrasesDesConstantes(charger: () => Promise<unknown>): Promise<st
 const CONTENT = 'packages/content/src';
 /** Les textes que la page des jeux et tous les jeux partagent. */
 const PARTAGES = [
+  'autocollants',
   'compte',
   'jeux',
   'champions',

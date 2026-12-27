@@ -73,6 +73,9 @@ export class Parties {
     ({ places: this.places, attente: this.attente } = this.relire(this.serveur.joueurId));
   }
 
+  get joueurId(): string | null {
+    return this.serveur.joueurId;
+  }
   get dansLeCompte(): boolean {
     return this.serveur.joueurId !== null;
   }

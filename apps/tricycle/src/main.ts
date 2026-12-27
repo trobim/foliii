@@ -32,6 +32,8 @@ import { remplir } from '@foliii/langues';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import { MOTS, NEUF, NOUVEAUTES, VICTOIRES } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresEtoiles } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=4 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue.
@@ -225,6 +227,19 @@ function voirCarte(): void {
   montrer('carte');
   peindreCarte();
   version.arrivee();
+  // Après ce qui s'ouvre à l'arrivée (« Du nouveau ! », un défi) : une fenêtre à la fois.
+  setTimeout(feter);
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (essai || carteEssai) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'tricycle',
+    mesuresEtoiles(compte.progression),
+    parDessus,
+  );
 }
 function peindreCarte(): void {
   carte.montrer(progression());
@@ -236,6 +251,7 @@ compte.change = () => {
   if ($('#carte').hidden) return;
   peindreCarte();
   direLesNouveautes();
+  feter();
 };
 
 const classement = new Classement($('#classement'));
@@ -324,6 +340,7 @@ function fini(p: Partie): void {
         voirCarte,
       );
     resultat();
+    feter(true);
     return;
   }
   sons.perdu();

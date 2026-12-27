@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Tricycle : un jeu à part, servi sous /tricycle/ par le même site que la ferme. */
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -89,6 +90,7 @@ test('Popcorn Tricycle : gagner ouvre le niveau suivant, même après un retour'
   await bouton(page, 'OK').click();
   await bouton(page, 'OK').click();
   await expect(page.locator('.moisson')).toBeVisible({ timeout: 80_000 });
+  await rangerAutocollants(page, 'tricycle-1');
   await bouton(page, 'OK').click();
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
   await page.goto('/tricycle/');
@@ -141,6 +143,7 @@ test('Popcorn Tricycle : la progression vient du compte, et le classement des co
   await page.screenshot({ path: 'test-results/tricycle-nouveautes.png' });
   await bouton(page, 'Fermer').click();
   await page.reload();
+  await rangerAutocollants(page, 'tricycle-1', 'tricycle-2');
   await expect(bouton(page, 'Niveau 9')).toBeInViewport();
   // Le vrai site refuse les styles écrits dans le HTML : chaque niveau doit quand même être à sa place.
   await expect(page.locator('.attend')).toBeInViewport({ ratio: 0.9 });

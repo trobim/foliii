@@ -24,7 +24,8 @@ const OUVERTURE_MS = 15_000;
 const REPARER_MS = 60_000;
 /** Peu à la fois : le jeu ouvert passe devant. */
 const EN_MEME_TEMPS = 3;
-const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones|avatars)\/|^\/farm\/compte\.js$/;
+const FICHIER =
+  /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones|avatars|autocollants)\/|^\/farm\/compte\.js$/;
 
 self.addEventListener('install', () => self.skipWaiting());
 
