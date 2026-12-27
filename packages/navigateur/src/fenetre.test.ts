@@ -12,7 +12,8 @@ class FauxDialog extends EventTarget {
   showModal = vi.fn(() => (this.open = true));
   close(): void {
     this.open = false;
-    this.dispatchEvent(new Event('close'));
+    // En différé, comme dans un navigateur.
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
   }
   /** Un toucher sur l'élément qui répond à ce sélecteur. */
   toucher(selecteur: string, { i = '', dedans = true } = {}): void {
@@ -97,16 +98,17 @@ it('ignore le doigt qui se lève après avoir ouvert la fenêtre', () => {
   expect(autre).toHaveBeenCalledTimes(1);
 });
 
-it('fermée de force par le navigateur, elle ne laisse pas le jeu figé', () => {
+it('fermée de force par le navigateur, elle ne laisse pas le jeu figé', async () => {
   const { dialog, fenetre, figer } = monter();
   const quitter = vi.fn(fenetre.fermer);
   fenetre.ouvrir('', [], quitter);
   dialog.close();
+  await Promise.resolve();
   expect(quitter).toHaveBeenCalledTimes(1);
   expect(figer).toHaveBeenLastCalledWith(false);
 });
 
-it('téléphone debout : cachée sans bloquer la page, et Échap attend', () => {
+it('téléphone debout : cachée sans bloquer la page, et Échap attend', async () => {
   const debout = { matches: true };
   const { dialog, fenetre } = monter(debout);
   const quitter = vi.fn();
@@ -116,6 +118,8 @@ it('téléphone debout : cachée sans bloquer la page, et Échap attend', () => 
   expect(quitter).not.toHaveBeenCalled();
   debout.matches = false;
   fenetre.reposer();
+  await Promise.resolve();
+  expect(quitter).not.toHaveBeenCalled();
   expect(dialog.showModal).toHaveBeenCalled();
   expect(fenetre.ouverte).toBe(true);
 });
