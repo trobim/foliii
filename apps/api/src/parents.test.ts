@@ -120,7 +120,11 @@ describe('limites', () => {
     const jeton = await m.creerLien();
     const limites = { semaine: 45, weekend: null, calme: { debut: 20, fin: 7 } };
     expect((await m.parents(jeton, 'PUT', '/limites', limites)).statut).toBe(200);
-    expect((await m.noter(TABLETTE, [])).regles).toEqual({ ...limites, plus: null, demande: false });
+    expect((await m.noter(TABLETTE, [])).regles).toEqual({
+      ...limites,
+      plus: null,
+      demande: false,
+    });
     for (const mauvais of [
       { ...limites, semaine: 7 },
       { ...limites, calme: { debut: 3, fin: 7 } },

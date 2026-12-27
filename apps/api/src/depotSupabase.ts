@@ -678,7 +678,10 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async creerParents(joueurId, jeton) {
       const { error } = await db
         .from('parents')
-        .upsert({ joueur_id: joueurId, jeton }, { onConflict: 'joueur_id', ignoreDuplicates: true });
+        .upsert(
+          { joueur_id: joueurId, jeton },
+          { onConflict: 'joueur_id', ignoreDuplicates: true },
+        );
       if (error) echec('créer le lien des parents', error);
       const ligne = await this.parentsDe(joueurId);
       if (!ligne) throw new Error('base : lien des parents');

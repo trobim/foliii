@@ -20,7 +20,10 @@ export const parents = new Hono<Env>();
 const parmi = (choix: readonly number[], n: number | null) => n === null || choix.includes(n);
 
 /** Une demande d'hier n'attend plus de réponse. */
-export const reglesDe = ({ limites, plus, demandeLe }: ParentsLigne, jour: string): ReglesTemps => ({
+export const reglesDe = (
+  { limites, plus, demandeLe }: ParentsLigne,
+  jour: string,
+): ReglesTemps => ({
   ...limites,
   plus,
   demande: demandeLe !== null && jourDe(demandeLe) === jour,
@@ -71,8 +74,7 @@ parents.put('/limites', async (c) => {
   if (
     !parmi(PARENTS.semaine, semaine) ||
     !parmi(PARENTS.weekend, weekend) ||
-    (calme &&
-      !(parmi(PARENTS.calmeDebuts, calme.debut) && parmi(PARENTS.calmeFins, calme.fin)))
+    (calme && !(parmi(PARENTS.calmeDebuts, calme.debut) && parmi(PARENTS.calmeFins, calme.fin)))
   ) {
     return erreur(c, 'interne', 400);
   }
@@ -85,7 +87,8 @@ parents.put('/limites', async (c) => {
 
 parents.post('/plus', async (c) => {
   const lu = DonnerPlusSchema.safeParse(await lireJson(c));
-  if (!lu.success || !parmi([0, ...PARENTS.plus], lu.data.minutes)) return erreur(c, 'interne', 400);
+  if (!lu.success || !parmi([0, ...PARENTS.plus], lu.data.minutes))
+    return erreur(c, 'interne', 400);
   const jeton = jetonDe(c);
   const { depot, maintenant } = c.get('deps');
   if (!jeton || !(await depot.donnerPlus(jeton, jourDe(maintenant()), lu.data.minutes))) {

@@ -30,6 +30,7 @@ import {
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import { BONUS, IMAGES_NEUF, LECONS, MACHINES, MOTS, NEUF } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -56,10 +57,13 @@ const fenetre = $<HTMLDialogElement>('#fenetre');
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau. */
+const rienEnCours = () => !fenetre.open && $('#jeu').hidden === true;
 const version = garderAJour({
-  calme: () => !fenetre.open && $('#jeu').hidden === true,
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
 });
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({ jeu: 'steam', calme: rienEnCours });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Planche> {
@@ -305,6 +309,7 @@ function bonus(p: Partie): void {
 /** Le dernier niveau demandé : un paysage qui arrive trop tard ne l'ouvre plus. */
 let demande = 0;
 async function lancer(n: number): Promise<void> {
+  if (temps.fini(voirCarte)) return;
   const celle = ++demande;
   sons.reveiller();
   const jouer = $('[data-fait="jouer"]');

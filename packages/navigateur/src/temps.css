@@ -17,15 +17,17 @@
   position: fixed;
   inset: calc(12px + env(safe-area-inset-top)) 0 auto;
   z-index: 1000;
-  display: grid;
-  gap: 2px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
   width: max-content;
   max-width: calc(100vw - 24px);
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 10px 22px 10px 12px;
   overflow: visible;
   font-size: 1rem;
   line-height: 1.3;
+  text-align: left;
   pointer-events: none;
   border: 0;
   border-radius: var(--temps-rond);
@@ -33,6 +35,20 @@
 }
 .temps-mot[hidden] {
   display: none;
+}
+.temps-mot img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+.temps-mot > span {
+  display: grid;
+  gap: 2px;
+}
+.temps-mot > span > span {
+  color: var(--temps-doux);
+  font-weight: 700;
 }
 .temps-mot b {
   font-size: 1.15em;

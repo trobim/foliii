@@ -29,6 +29,7 @@ import {
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import {
   LOTO,
   MISSIONS_NOMS,
@@ -59,10 +60,13 @@ let puzzle: string | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const rienEnCours = () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden);
 const version = garderAJour({
-  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
 });
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({ jeu: 'pop', calme: rienEnCours });
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {
@@ -295,6 +299,7 @@ function voirPuzzle(): void {
 }
 
 function lancer(numero: number): void {
+  if (temps.fini(voirCarte)) return;
   puzzle = null;
   niveau = prendre(numero);
   if (essai && adresseEssai.has('repus'))
@@ -312,6 +317,7 @@ function lancer(numero: number): void {
   expliquer([...unCadeau(cadeau), ...consigne(niveau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function lancerPuzzle(jour: string): void {
+  if (temps.fini(voirCarte)) return;
   puzzle = jour;
   const numero = numeroPuzzle(jour);
   niveau = prendre(numero);

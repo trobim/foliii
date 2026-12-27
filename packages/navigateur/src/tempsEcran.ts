@@ -3,7 +3,8 @@ import { PARENTS, TEXTES_TEMPS as T } from '@foliii/content/parents';
 import { LOCALES, langue, remplir } from '@foliii/langues';
 import type { JeuCompte } from '@foliii/protocol';
 import { adresseAvatar } from './avatar';
-import type { Stockage } from './compte';
+import { avatarDuJoueur } from './compte';
+import { stockage } from './stockage';
 import { Chrono, DELAIS, serveurTemps, type Reste, type ServeurTemps } from './temps';
 import './temps.css';
 
@@ -21,13 +22,15 @@ interface Options {
   jeu: JeuCompte | null;
   /** Rien n'est en cours : la fenêtre de fin peut s'ouvrir. */
   calme: () => boolean;
-  stockage?: Stockage;
   serveur?: ServeurTemps;
 }
 
 export interface SuiviTemps {
-  /** À appeler avant d'ouvrir un niveau. Vrai : le temps est fini, l'enfant le voit, on n'ouvre pas. */
-  fini: () => boolean;
+  /**
+   * À appeler avant d'ouvrir un niveau. Vrai : le temps est fini, on n'ouvre pas ; `retour` remet la
+   * carte du jeu, et l'enfant voit la fenêtre de fin par-dessus.
+   */
+  fini: (retour?: () => void) => boolean;
   arreter: () => void;
 }
 
@@ -42,11 +45,12 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTemps {
-  const chrono = new Chrono(
-    stockage ?? localStorage,
-    serveur ?? serveurTemps(stockage ?? localStorage, (...a) => fetch(...a)),
-  );
+export function suivreTemps({
+  jeu,
+  calme,
+  serveur = serveurTemps(stockage, (...a) => fetch(...a)),
+}: Options): SuiviTemps {
+  const chrono = new Chrono(stockage, serveur);
   if (!chrono.compte) return { fini: () => false, arreter: () => undefined };
 
   let dernierTic = performance.now();
@@ -65,7 +69,7 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
   titre.id = 'temps-fin-titre';
   fenetre.setAttribute('aria-labelledby', titre.id);
   const image = element('img');
-  image.src = adresseAvatar('feutrine-popcorn');
+  image.src = adresseAvatar(avatarDuJoueur(stockage) ?? 'feutrine-popcorn');
   image.alt = '';
   const texte = element('p');
   const reponse = element('p', '', 'temps-reponse');
@@ -78,8 +82,9 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
 
   const envoyer = async (): Promise<void> => {
     dernierEnvoi = performance.now();
+    const attendait = demande === 'attend';
     await chrono.synchroniser();
-    if (demande === 'attend' && chrono.regles && !chrono.regles.demande) demande = 'refus';
+    if (attendait && chrono.regles && !chrono.regles.demande) demande = 'refus';
     if (fenetre.open) dessiner(chrono.reste());
   };
   function dessiner({ ms, cause }: Reste): void {
@@ -94,7 +99,10 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
     titre.textContent = nuit ? T.titreCalme : T.titre;
     texte.textContent = nuit
       ? remplir(T.gardeCalme, {
-          heure: heure.toLocaleTimeString(LOCALES[langue()], { hour: 'numeric', minute: '2-digit' }),
+          heure: heure.toLocaleTimeString(LOCALES[langue()], {
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
         })
       : T.garde;
     reponse.textContent = { non: '', attend: T.demande, panne: T.internet, refus: T.refus }[
@@ -104,6 +112,7 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
   }
   function montrerFin(reste: Reste): void {
     cacherMot();
+    if (demande === 'non' && chrono.regles?.demande) demande = 'attend';
     dessiner(reste);
     if (fenetre.open) return;
     fenetre.showModal();
@@ -117,10 +126,14 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
     mot.hidden = true;
   }
   function prevenir(ms: number): void {
-    mot.replaceChildren(
-      element('b', remplir(T.bientot, { n: Math.ceil(ms / 60_000) })),
-      ...(jeu === 'farm' ? [] : [element('span', T.finirNiveau)]),
-    );
+    const popcorn = element('img');
+    popcorn.src = adresseAvatar('feutrine-popcorn');
+    popcorn.alt = '';
+    const mots = element('span');
+    mots.append(element('b', remplir(T.bientot, { n: Math.ceil(ms / 60_000) })));
+    // À la ferme, il n'y a pas de niveau à finir.
+    if (jeu !== 'farm') mots.append(element('span', T.finirNiveau));
+    mot.replaceChildren(popcorn, mots);
     mot.hidden = false;
     // Au-dessus de tout, même d'une fenêtre du jeu.
     if ('popover' in mot) {
@@ -151,6 +164,12 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
     });
   });
 
+  /** Le jeu se charge encore : son cadeau et ses nouveautés passent d'abord. */
+  const charge = () =>
+    document.querySelector('#chargement:not([hidden]), .chargement:not([hidden])');
+  /** Le niveau commencé avait le temps de se finir. */
+  const trop = (reste: Reste) => reste.ms <= -DELAIS.finir;
+
   const tic = (): void => {
     const t = performance.now();
     // Un appareil endormi ne joue pas : jamais plus que le temps d'un tic en retard.
@@ -167,7 +186,7 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
         prevenu = true;
         prevenir(reste.ms);
       }
-    } else if (jeu && pret && !fenetre.open && (calme() || reste.ms <= -DELAIS.finir)) {
+    } else if (jeu && pret && !fenetre.open && !charge() && (calme() || trop(reste))) {
       montrerFin(reste);
     }
   };
@@ -188,9 +207,10 @@ export function suivreTemps({ jeu, calme, stockage, serveur }: Options): SuiviTe
   });
 
   return {
-    fini: () => {
+    fini: (retour) => {
       const reste = chrono.reste();
       if (reste.ms > 0) return false;
+      retour?.();
       montrerFin(reste);
       return true;
     },

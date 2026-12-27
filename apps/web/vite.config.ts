@@ -15,10 +15,10 @@ if (!regle) throw new Error('Pas de Content-Security-Policy dans vercel.json');
 
 export default defineConfig({
   plugins: [react()],
-  // Deux pages : la page des jeux Foliii (/) et la ferme (/farm/), chacune avec ses fichiers.
+  // La page des jeux Foliii (/), la ferme (/farm/) et la page des parents (/parents/).
   build: {
     chunkSizeWarningLimit: 1500,
-    rollupOptions: { input: ['index.html', 'farm/index.html'] },
+    rollupOptions: { input: ['index.html', 'farm/index.html', 'parents/index.html'] },
   },
   preview: { headers: { [CSP]: regle.value } },
   server: { proxy: { '/api': 'http://localhost:8787' } },

@@ -1,12 +1,13 @@
 import { deuxPoints } from '@foliii/langues';
 import { useEffect, useRef, useState } from 'react';
-import { JEUX, TEXTES, TEXTES_INVITATION } from '@foliii/content';
+import { JEUX, TEXTES, TEXTES_INVITATION, TEXTES_PARENTS } from '@foliii/content';
 import { avatarDe, clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
 import type { ListeAvis, ListeJoueurs } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
 import { ReglerGroupe, type Groupe } from './AdminGroupes';
 import { EffacerJoueur, RevenirEnArriere } from './AdminJoueur';
+import { LienDesParents } from './AdminParents';
 import { AccesDesJeux, Nouvelles } from './AdminPage';
 import { VoirStatistiques } from './AdminStatistiques';
 import {
@@ -58,6 +59,9 @@ export type ApiAdmin = Pick<
   | 'effacerJoueur'
   | 'listerSauvegardes'
   | 'rendreSauvegarde'
+  | 'lienParents'
+  | 'creerLienParents'
+  | 'couperLienParents'
 >;
 
 function Erreur({ erreur }: { erreur: ErreurCompte | null }) {
@@ -329,6 +333,7 @@ function FicheJoueur({
   joueur,
   onOffrir,
   onAmis,
+  onParents,
   onRevenir,
   onEffacer,
   onChange,
@@ -337,6 +342,7 @@ function FicheJoueur({
   joueur: JoueurVu;
   onOffrir: () => void;
   onAmis: () => void;
+  onParents: () => void;
   onRevenir: () => void;
   onEffacer: () => void;
   onChange: (suite: Partial<JoueurVu>) => void;
@@ -443,6 +449,10 @@ function FicheJoueur({
           <IconeCommune nom="joueurs" />
           {A.amis.bouton}
         </button>
+        <button type="button" className="bouton reglage-jeux admin-tuile" onClick={onParents}>
+          <IconeCommune nom="partager" />
+          {TEXTES_PARENTS.lien}
+        </button>
         <button type="button" className="bouton reglage-jeux admin-tuile" onClick={onRevenir}>
           <IconeCommune nom="remonter" />
           {A.retourArriere.bouton}
@@ -508,6 +518,7 @@ type EcranAdmin =
   | 'joueur'
   | 'offrir'
   | 'amis'
+  | 'parents'
   | 'revenir'
   | 'effacer';
 
@@ -569,6 +580,7 @@ export function Admin({ api, onFermer }: Props) {
     revenir: A.retourArriere.titre,
     effacer: remplir(A.effacer.titre, { pseudo: choisi?.pseudo ?? '' }),
     amis: remplir(A.amis.titre, { pseudo: choisi?.pseudo ?? '' }),
+    parents: remplir(TEXTES_PARENTS.lienTitre, { pseudo: choisi?.pseudo ?? '' }),
   };
   /** L'écran d'avant, et la tuile dont on vient. */
   const avant: Record<EcranAdmin, EcranAdmin | null> = {
@@ -587,6 +599,7 @@ export function Admin({ api, onFermer }: Props) {
     nouvelles: 'accueil',
     jeux: 'accueil',
     amis: 'joueur',
+    parents: 'joueur',
     revenir: 'joueur',
     effacer: 'joueur',
   };
@@ -707,6 +720,7 @@ export function Admin({ api, onFermer }: Props) {
                 joueur={choisi}
                 onOffrir={() => setEcran('offrir')}
                 onAmis={() => setEcran('amis')}
+                onParents={() => setEcran('parents')}
                 onRevenir={() => setEcran('revenir')}
                 onEffacer={() => setEcran('effacer')}
                 onChange={(suite) => {
@@ -733,6 +747,9 @@ export function Admin({ api, onFermer }: Props) {
             {ecran === 'amis' && choisi && (
               <AmisDe api={api} joueur={choisi} joueurs={joueurs} attente={<Chargement />} />
             )}
+            {ecran === 'parents' && choisi && (
+              <LienDesParents key={choisi.id} api={api} joueur={choisi} attente={<Chargement />} />
+            )}
             {ecran === 'revenir' && choisi && (
               <RevenirEnArriere api={api} joueur={choisi} attente={<Chargement />} />
             )}
@@ -748,7 +765,9 @@ export function Admin({ api, onFermer }: Props) {
                   setCherche('');
                   // Réponse lente : l'admin a pu quitter la fiche de ce joueur, il reste où il est.
                   setEcran((e) =>
-                    ['joueur', 'offrir', 'amis', 'revenir', 'effacer'].includes(e) ? 'joueurs' : e,
+                    ['joueur', 'offrir', 'amis', 'parents', 'revenir', 'effacer'].includes(e)
+                      ? 'joueurs'
+                      : e,
                   );
                 }}
               />

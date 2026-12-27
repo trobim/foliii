@@ -17,6 +17,7 @@ import { lire, niveauDe } from './regles';
 import { solutionDe } from './regles/indice';
 import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
+import { suivreTemps } from '@foliii/navigateur/temps';
 import { CAUSES, DECOUVERTES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -102,10 +103,13 @@ const dejaAide = (n: number): boolean => (horsCompte ? aidesEssai.has(n) : indic
 const lesFinis = (): number => (horsCompte ? finisEssai : compte.finis);
 const lesIndices = (): number => (horsCompte ? indicesEssai : indices.nombre);
 const fenetre = $<HTMLDialogElement>('#fenetre');
+const rienEnCours = () => !partie && !fenetre.open;
 const version = garderAJour({
-  calme: () => !partie && !fenetre.open,
+  calme: rienEnCours,
   avant: () => compte.synchroniser(),
 });
+/** Le temps joué, et les limites de ses parents. */
+const temps = suivreTemps({ jeu: 'machine', calme: rienEnCours });
 
 const images = await chargerOuReessayer();
 await document.fonts.load("800 18px 'Nunito Variable'", 'Aşğ').catch(() => undefined);
@@ -261,6 +265,7 @@ function rafraichir(): void {
   );
 }
 function ouvrirNiveau(n: number): void {
+  if (temps.fini(montrerCarte)) return;
   fete = false;
   niveau = n;
   $('#carte').hidden = true;

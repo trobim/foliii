@@ -40,16 +40,17 @@ export const TEXTES_TEMPS = traduire({
   internet: 'Il faut Internet pour demander.',
 });
 
-/** Le message qui part avec le lien, dans la langue de l'admin. */
+/** L'écran de l'admin (le message part dans sa langue), puis la page des parents. */
 export const TEXTES_PARENTS = traduire({
   parents: 'Parents',
-  /** L'écran de l'admin. */
   lien: 'Lien des parents',
   lienTitre: 'Parents de {pseudo}',
   lienAide:
     'Il ne montre que {pseudo}. Pour un frère ou une sœur, envoie aussi son lien : tout sera sur la même page.',
+  scanner: 'À côté de vous ? Ils scannent ce code.',
   creer: 'Créer le lien',
-  creerAide: 'Les parents voient le temps de jeu, les jeux et les amis. Ils peuvent mettre des limites.',
+  creerAide:
+    'Les parents voient le temps de jeu, les jeux et les amis. Ils peuvent mettre des limites.',
   message: 'La page de {pseudo} sur Foliii, pour ses parents : {lien}',
   couper: 'Couper le lien',
   couperAide: 'Le lien ne marchera plus et les limites s’enlèvent.',
