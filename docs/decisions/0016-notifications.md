@@ -7,7 +7,7 @@ Date : 26 décembre 2026. Demandé par Fabio pour tout Foliii, pas pour un seul 
 - Foliii ouvert depuis l'écran d'accueil propose les notifications **une seule fois** par joueur, sur la page des jeux. Ensuite, tout se règle dans le menu de l'engrenage, « Notifications ».
 - Cinq sortes : **Amis**, **Messages**, **Nouveautés** (allumées quand on dit oui), **Records**, **Cadeau du jour** à 17 h (éteintes). Un interrupteur coupe tout l'appareil.
 - Trois par jour au plus et par appareil, jamais entre 20 h et 8 h à l'heure de l'appareil : ce qui arrive la nuit part le matin.
-- Des pseudos seulement, jamais le texte d'un message : l'écran verrouillé se lit par tout le monde.
+- Des pseudos seulement, jamais le texte d'un message : l'écran verrouillé se lit par tout le monde. Seule exception, pour l'admin : le nom qu'il a donné à l'invitation dont quelqu'un vient de se servir (`prevenirArrivee`).
 - Toucher une notification ouvre la bonne fenêtre. Si un niveau est en cours, on y reste.
 - iPhone et iPad : seulement depuis l'icône de l'écran d'accueil (iOS 16.4). Dans Safari, le menu montre donc comment l'y mettre.
 

@@ -603,6 +603,23 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   const NOAH = '1c8e6b63-3f1f-4b66-8e1d-4f5c9b2d3e4f';
   const cadeaux: unknown[] = [];
   const reglages: string[] = [];
+  const dans = (jours: number) => new Date(Date.now() + jours * 864e5).toISOString();
+  const invitation = { etat: 'libre', creeLe: dans(-4), expireLe: dans(26) };
+  let invitations: { id: number }[] = [
+    { ...invitation, id: 1, apercu: 'AAAA', nom: 'Copain du judo', code: 'AAAA-BBBB-CCCC' },
+    // Créée avant qu'on garde les codes : elle ne se renvoie pas.
+    { ...invitation, id: 2, apercu: 'DDDD', nom: '' },
+    { ...invitation, id: 3, apercu: 'EEEE', nom: 'École', etat: 'expiree', expireLe: dans(-1) },
+    {
+      ...invitation,
+      id: 4,
+      apercu: 'FFFF',
+      nom: 'Cousins',
+      etat: 'utilisee',
+      utiliseePar: 'Maximiliane-2015',
+      utiliseeLe: dans(-2),
+    },
+  ];
   let annonce: { id: number; texte: string } | null = null;
   let fermes = {};
   let amis = false;
@@ -641,6 +658,17 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       const jours = [{ id: 3, faiteLe: new Date(Date.now() - 864e5).toISOString(), niveau: 13 }];
       return r.fulfill({ json: { ferme: { niveau: 12, jours }, metal: [] } });
     }
+    if (chemin.includes('/invitations')) {
+      if (methode === 'DELETE') {
+        invitations = invitations.filter((i) => !chemin.endsWith(`/${i.id}`));
+        return r.fulfill({ json: { ok: true } });
+      }
+      if (methode === 'GET') return r.fulfill({ json: { invitations } });
+      const { nom } = r.request().postDataJSON();
+      const code = 'FOLIII-AB12-CD34-EF56';
+      invitations = [{ ...invitation, id: 9, apercu: 'FOLI', nom, code }, ...invitations];
+      return r.fulfill({ status: 201, json: { code, expireLe: dans(30) } });
+    }
     if (methode === 'PUT' || methode === 'DELETE' || chemin.includes('/sauvegardes/')) {
       reglages.push(
         `${methode} ${chemin.replace('/api/admin', '')} ${r.request().postData() ?? ''}`,
@@ -657,8 +685,6 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
       cadeaux.push(r.request().postDataJSON());
       return r.fulfill({ status: 201, json: { joueurs: 1 } });
     }
-    if (r.request().method() === 'POST')
-      return r.fulfill({ status: 201, json: { code: 'FOLIII-AB12-CD34-EF56' } });
     const maintenant = new Date().toISOString();
     const joueur = {
       creeLe: maintenant,
@@ -669,7 +695,6 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     };
     return r.fulfill({
       json: {
-        invitations: [],
         joueurs: [
           { ...joueur, id: LINA, pseudo: 'Lina', admin: false },
           { ...joueur, id: NOAH, pseudo: 'Noah', admin: false },
@@ -786,12 +811,28 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     `DELETE /joueurs/${NOAH} {"pseudo":"noah"}`,
   ]);
 
-  // Inviter : un code tout neuf (effacer a ramené à la liste).
+  // Inviter : effacer celle dont personne ne s'est servi (effacer un joueur a ramené à la liste).
   await outils.getByRole('button', { name: 'Inviter' }).click();
-  await outils.getByRole('button', { name: 'Nouveau code' }).click();
+  const liste = outils.getByTestId('admin-invitations');
+  await expect(liste.getByRole('region', { name: 'En attente' })).toContainText('Encore 26 jours');
+  await expect(liste.getByRole('button', { name: 'Renvoyer' })).toHaveCount(1);
+  await expect(liste.getByRole('button', { name: 'Effacer' })).toHaveCount(3);
+  await liste.getByRole('button', { name: 'Effacer École' }).click();
+  await page.screenshot({ path: 'test-results/admin-invitations.png' });
+  await liste.getByRole('button', { name: 'Sûr ?' }).click();
+  await expect(liste.getByRole('region', { name: 'Expirées' })).toHaveCount(0);
+  await expect(liste).toContainText('Maximiliane-2015');
+  // Renvoyer celle du judo, puis en créer une avec un nom.
+  await liste.getByRole('button', { name: 'Renvoyer Copain du judo' }).click();
+  await expect(outils.getByTestId('admin-code-nouveau')).toContainText('AAAA-BBBB-CCCC');
+  await outils.getByRole('button', { name: 'Retour' }).click();
+  await liste.getByRole('button', { name: 'Nouvelle invitation' }).click();
+  await outils.getByRole('textbox', { name: 'Pour qui ?' }).fill('Cousines');
+  await page.screenshot({ path: 'test-results/admin-invitation-nouvelle.png' });
+  await outils.getByRole('button', { name: 'Créer' }).click();
   await expect(outils.getByTestId('admin-code-nouveau')).toContainText('FOLIII-AB12-CD34-EF56');
   // Le message se partage, dans la langue de l'invité, avec le lien qui porte le code.
-  await expect(outils.getByRole('button', { name: 'Partager' })).toBeFocused();
+  await expect(outils.getByRole('img', { name: 'Code à scanner' })).toBeVisible();
   await outils.getByRole('button', { name: 'Türkçe' }).click();
   await expect(outils.getByText('Davetini aç')).toContainText('/#i=FOLIII-AB12-CD34-EF56&l=tr');
   await outils.getByRole('button', { name: 'Partager' }).click();
@@ -799,6 +840,9 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
     'Davetini aç',
   );
   await page.screenshot({ path: 'test-results/admin-inviter.png', fullPage: true });
+
+  await outils.getByRole('button', { name: 'Retour' }).click();
+  await expect(liste).toContainText('Cousines');
 
   // Les avis.
   await outils.getByRole('button', { name: 'Retour' }).click();

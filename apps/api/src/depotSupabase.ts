@@ -928,6 +928,8 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async creerInvitation(inv) {
       const { error } = await db.from('invitations').insert({
         code_hash: inv.codeHash,
+        code: inv.code,
+        nom: inv.nom,
         apercu: inv.apercu,
         cree_par: inv.creePar,
         admin: false,
@@ -939,7 +941,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async listerInvitations() {
       const { data, error } = await db
         .from('invitations')
-        .select('id, apercu, utilise_par, reserve_le, utilise_le, expire_le, cree_le')
+        .select('id, apercu, nom, code, utilise_par, reserve_le, utilise_le, expire_le, cree_le')
         .order('cree_le', { ascending: false })
         .limit(LISTE_MAX);
       if (error) echec('invitations', error);
@@ -950,12 +952,30 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return lignes.map((l): InvitationLigne => ({
         id: Number(l.id),
         apercu: l.apercu as string,
+        nom: l.nom as string,
+        code: l.code as string | null,
         utiliseePar: l.utilise_par ? (pseudos.get(l.utilise_par as string) ?? null) : null,
         reserveLe: isoOuNull(l.reserve_le as string | null),
         utiliseLe: isoOuNull(l.utilise_le as string | null),
         expireLe: isoOuNull(l.expire_le as string | null),
         creeLe: iso(l.cree_le as string),
       }));
+    },
+
+    async effacerInvitation(id) {
+      const { data, error } = await db.rpc('effacer_invitation', { p_id: id });
+      if (error) echec('effacer invitation', error);
+      return data === true;
+    },
+
+    async auteurInvitation(id) {
+      const { data, error } = await db
+        .from('invitations')
+        .select('cree_par, nom')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) echec('auteur invitation', error);
+      return data && { joueurId: data.cree_par as string | null, nom: data.nom as string };
     },
 
     async listerAvis() {

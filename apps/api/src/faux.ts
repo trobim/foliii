@@ -77,6 +77,9 @@ const paire = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 type Invitation = {
   id: number;
   codeHash: string;
+  code: string | null;
+  nom: string;
+  creePar: string | null;
   apercu: string;
   admin: boolean;
   reserveLe: number | null;
@@ -176,6 +179,9 @@ export class FauxDepot implements Depot {
     const inv: Invitation = {
       id: this.invitations.length + 1,
       codeHash: await empreinte(code),
+      code: null,
+      nom: '',
+      creePar: null,
       apercu: code.slice(0, 4),
       admin: options.admin ?? false,
       reserveLe: null,
@@ -238,6 +244,7 @@ export class FauxDepot implements Depot {
     this.fermes.set(n.id, { donnees: structuredClone(n.ferme), version: n.version, revision: 1 });
     i.utilisePar = n.id;
     i.utiliseLe = this.horloge();
+    i.code = null;
     return { admin: i.admin };
   }
   /** Anciens pseudos : clé → leur joueur (table pseudos_anciens). */
@@ -769,8 +776,11 @@ export class FauxDepot implements Depot {
   }
   async creerInvitation(inv: Parameters<Depot['creerInvitation']>[0]) {
     this.invitations.push({
-      id: this.invitations.length + 1,
+      id: Math.max(0, ...this.invitations.map((i) => i.id)) + 1,
       codeHash: inv.codeHash,
+      code: inv.code,
+      nom: inv.nom,
+      creePar: inv.creePar,
       apercu: inv.apercu,
       admin: false,
       reserveLe: null,
@@ -802,12 +812,30 @@ export class FauxDepot implements Depot {
     return this.invitations.map((i) => ({
       id: i.id,
       apercu: i.apercu,
+      nom: i.nom,
+      code: i.code,
       utiliseePar: i.utilisePar ? (this.joueurs.get(i.utilisePar)?.pseudo ?? null) : null,
       reserveLe: iso(i.reserveLe),
       utiliseLe: iso(i.utiliseLe),
       expireLe: iso(i.expireLe),
       creeLe: new Date(i.creeLe).toISOString(),
     }));
+  }
+  async effacerInvitation(id: number) {
+    const t = this.horloge();
+    const n = this.invitations.findIndex(
+      (i) =>
+        i.id === id &&
+        !i.admin &&
+        i.utiliseLe === null &&
+        (i.reserveLe === null || i.reserveLe < t - 10 * 60_000),
+    );
+    if (n >= 0) this.invitations.splice(n, 1);
+    return n >= 0;
+  }
+  async auteurInvitation(id: number) {
+    const i = this.invitations.find((x) => x.id === id);
+    return i ? { joueurId: i.creePar, nom: i.nom } : null;
   }
   async listerAvis() {
     return this.avis.map(({ joueurId, creeLe, ...a }) => ({

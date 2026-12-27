@@ -4591,6 +4591,60 @@ body,
   color: var(--couleur-encre-douce);
 }
 
+[data-testid='admin-invitations'] > .admin-section {
+  align-self: stretch;
+  width: 100%;
+}
+
+/* Une invitation : son nom et sa date à gauche, ses boutons toujours sur la même ligne. */
+[data-testid='admin-invitations'] .admin-ligne {
+  flex-wrap: nowrap;
+}
+
+[data-testid='admin-invitations'] .admin-etat {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--texte-normal);
+}
+
+[data-testid='admin-invitations'] .admin-date {
+  display: block;
+  font-size: var(--texte-petit);
+}
+
+.admin-rond {
+  width: 48px;
+  height: 48px;
+}
+
+.admin-rond .icone {
+  width: 24px;
+  height: 24px;
+}
+
+.admin-sur {
+  flex: none;
+  min-width: 104px;
+  min-height: 48px;
+  padding-block: 0;
+}
+
+.admin-invitation .admin-code {
+  align-items: center;
+  text-align: center;
+}
+
+.admin-qr {
+  align-self: center;
+  width: 200px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  color: var(--couleur-encre);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-1);
+}
+
 .admin-date {
   color: var(--couleur-encre-douce);
   font-weight: 700;

@@ -84,7 +84,7 @@ test('Popcorn Cannon : la boutique, rayon par rayon', async ({ page }) => {
   await expect(pieces).toHaveText('20000');
   // Le premier toucher explique, le deuxième achète.
   await bouton(page, 'Bouclier').click();
-  await expect(page.locator('#pouvoir')).toContainText('Il arrête le premier tir');
+  await expect(page.locator('#pouvoir')).toContainText('Il arrête le premier tir des renards');
   await expect(pieces).toHaveText('20000');
   await bouton(page, 'Bouclier').click();
   await expect(pieces).toHaveText('19700');

@@ -46,6 +46,7 @@ import {
   type Entrer,
   type EntrerReponse,
   type FermeServeur,
+  type CreerInvitation,
   type InvitationCreee,
   type CadeauEnvoye,
   type EnvoyerCadeau,
@@ -253,8 +254,13 @@ export function creerApi(options: OptionsApi) {
       ),
     envoyerAvis: (avis: Avis): Promise<Reponse<Ok>> =>
       appel({ methode: 'POST', chemin: '/avis', corps: avis, auth: true }, OkSchema),
-    creerInvitation: (): Promise<Reponse<InvitationCreee>> =>
-      appel({ methode: 'POST', chemin: '/admin/invitations', auth: true }, InvitationCreeeSchema),
+    creerInvitation: (corps: CreerInvitation): Promise<Reponse<InvitationCreee>> =>
+      appel(
+        { methode: 'POST', chemin: '/admin/invitations', corps, auth: true },
+        InvitationCreeeSchema,
+      ),
+    effacerInvitation: (id: ListeInvitations['invitations'][number]['id']): Promise<Reponse<Ok>> =>
+      appel({ methode: 'DELETE', chemin: `/admin/invitations/${id}`, auth: true }, OkSchema),
     listerInvitations: (): Promise<Reponse<ListeInvitations>> =>
       appel({ methode: 'GET', chemin: '/admin/invitations', auth: true }, ListeInvitationsSchema),
     listerJoueurs: (): Promise<Reponse<ListeJoueurs>> =>
