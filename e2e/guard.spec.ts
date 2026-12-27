@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Guard : un jeu à part, servi sous /guard/ par le même site que la ferme. */
 const bouton = (page: Page, name: string | RegExp) =>
@@ -287,6 +288,7 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   await page.screenshot({ path: 'test-results/guard-nouveautes.png' });
   await bouton(page, 'Fermer').click();
   await page.reload();
+  await rangerAutocollants(page, 'guard-1');
   await expect(page.locator('#total')).toHaveText('20');
   await expect(page.locator('#fenetre')).toBeHidden();
   await page.screenshot({ path: 'test-results/guard-carte-compte.png' });

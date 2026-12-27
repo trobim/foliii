@@ -200,6 +200,7 @@ import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { useTemps } from './useTemps';
 import { useAncre } from './useAncre';
+import { useAutocollants } from './useAutocollants';
 import { useCadeauJour } from './useCadeauJour';
 import { useLettresFerme } from './useLettresFerme';
 import { Carnet } from './Carnet';
@@ -2524,6 +2525,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const id = window.setTimeout(() => setNouveau({ id: premiereDue, avantJeu: false }), attente);
     return () => window.clearTimeout(id);
   }, [libreNouveau, premiereDue, debutNouveautes]);
+
+  // L'album d'autocollants, comme ces cartes : jamais par-dessus autre chose, ni un jeu.
+  const libreAutocollants =
+    !sansTuto && tuto.etape === 'fini' && !menuOuvert && !occupe && !horsFerme && annonce === null;
+  useAutocollants(stockage, compte.joueur?.id ?? null, ferme, libreAutocollants);
 
   // Le doigt court (après une carte ou « Montre ») s'en va seul.
   const nDoigt = doigtCourt?.n;

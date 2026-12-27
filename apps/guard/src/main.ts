@@ -47,6 +47,8 @@ import {
   VICTOIRES,
   type Nouveaute,
 } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresEtoiles } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -275,6 +277,18 @@ function voirCarte(): void {
   terrain(mondeDe(compte.progression.niveau));
   version.arrivee();
   direLesNouveautes();
+  feter();
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (essai) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'guard',
+    mesuresEtoiles(compte.progression),
+    parDessus,
+  );
 }
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
@@ -316,6 +330,7 @@ compte.change = () => {
   if ($('#carte').hidden) return;
   peindreCarte();
   direLesNouveautes();
+  feter();
 };
 
 const classement = new Classement($('#classement'));
@@ -435,6 +450,7 @@ function fini(p: Partie): void {
       [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
       voirCarte,
     );
+    feter(true);
   } else {
     const cadeau = essai ? 0 : popcornEnPlus(compte.progression, numero);
     fenetre.ouvrir(

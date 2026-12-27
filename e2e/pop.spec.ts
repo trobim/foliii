@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /** Popcorn Pop : un jeu à part, servi sous /pop/ par le même site que la ferme. */
 const bouton = (page: Page, name: string | RegExp) =>
@@ -189,6 +190,10 @@ async function connecter(page: Page, etat: Record<string, unknown>) {
   await page.route('**/api/defis/**', (route) =>
     route.fulfill({ json: { joueur: { pseudo: 'Zoe', avatar: '' }, amis: [] } }),
   );
+  // Le temps de jeu, sans limite des parents (`e2e/parents.spec.ts` les vérifie).
+  await page.route('**/api/temps', (route) =>
+    route.fulfill({ json: { maintenant: Date.now(), ailleurs: 0, regles: null } }),
+  );
   // La fenêtre « Du nouveau ! » est déjà vue (`e2e/tricycle.spec.ts` la vérifie).
   await page.addInitScript(() => localStorage.setItem('foliii.nouveautes-vues.v1.pop', 'defis'));
   await page.addInitScript(() =>
@@ -249,6 +254,7 @@ test('Popcorn Pop : le loto du jour, la guirlande et le classement', async ({ pa
   await page.screenshot({ path: 'test-results/pop-bouquet.png' });
   // « OK » ferme tout : la carte revient, avec les points gagnés.
   await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+  await rangerAutocollants(page, 'pop-3');
   await expect(page.locator('#points')).toContainText(/24.000/);
   // Déjà joué aujourd'hui : on revoit son lot, plus aucun grain à toucher.
   await bouton(page, 'Loto').click();
@@ -298,6 +304,7 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
     },
   });
   await page.goto('/pop/?robot');
+  await rangerAutocollants(page, 'pop-1', 'pop-2', 'pop-4');
   await bouton(page, 'Niveau 49').click();
   // Première partie au volcan sur cet appareil : sa consigne se lit une fois.
   await expect(page.getByRole('dialog')).toContainText('maïs');

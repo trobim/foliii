@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rangerAutocollants } from './autocollants';
 
 /**
  * Le cadeau du jour : ouvert une fois sur la page des jeux, il donne sa part dans chaque jeu.
@@ -123,6 +124,7 @@ test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte
   }, JOUEUR);
   await page.goto('/metal/');
   await page.getByRole('button', { name: 'CONTINUER' }).click();
+  await rangerAutocollants(page, 'metal-1');
   const arme = page.getByRole('img', { name: /^Au départ/ });
   await expect(arme).toHaveAccessibleName('Au départ : Oignons-bombes, 35 s');
   await expect(arme).toContainText('x3');

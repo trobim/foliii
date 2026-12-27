@@ -46,6 +46,8 @@ import {
   unCadeau,
   VICTOIRES,
 } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresPop } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue,
@@ -248,6 +250,19 @@ function voirCarte(): void {
   compter();
   version.arrivee();
   preparer(vue().niveau);
+  // Après ce qui s'ouvre à l'arrivée (« Du nouveau ! », un défi) : une fenêtre à la fois.
+  setTimeout(feter);
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (essai || carteEssai) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'pop',
+    mesuresPop(compte.progression, compte.etat?.fleurs ?? 0),
+    parDessus,
+  );
 }
 const vue = (): Progression =>
   carteEssai
@@ -276,6 +291,7 @@ compte.change = () => {
   if (carte.niveau !== vue().niveau) carte.montrer(vue());
   compter();
   direLesNouveautes();
+  feter();
 };
 
 /** Les cadeaux viennent du serveur : on lui parle d'abord, puis on ouvre. */
@@ -548,6 +564,7 @@ function fini(partie: Partie): void {
           ],
       voirCarte,
     );
+    feter(true);
   } else {
     sons.perdu();
     const presque = partie.convives.every((c) => c.tours === 0);
