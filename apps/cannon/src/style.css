@@ -9,6 +9,9 @@
   --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
   --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
   --marge: 12px;
+  /* Moi et l'autre, partout les mêmes. */
+  --moi: #ffc93c;
+  --lui: #8a58c4;
   /* Largeur, hauteur et bords du jeu, comme le joueur les voit. */
   --l: 100vw;
   --h: 100vh;
@@ -608,7 +611,6 @@ header .rond .etoile {
   position: relative;
 }
 .point,
-#nom-moi.la::before,
 #nom-lui.la::before,
 #salle .la p::before {
   display: inline-block;
@@ -1117,9 +1119,87 @@ header .rond .etoile {
   filter: grayscale(1);
 }
 .attend #obus {
-  opacity: 0.6;
+  visibility: hidden;
 }
-/* En duel, le nom de chacun au-dessus de sa tour. */
+/* Le côté de celui qui ne joue pas : moins sombre quand je vise, je dois voir ma cible. */
+#ombre,
+#ombre::before,
+#ombre::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#ombre::before,
+#ombre::after {
+  content: '';
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+#ombre::before {
+  background: linear-gradient(to left, rgb(22 16 52 / 0.42) 24%, transparent 56%);
+}
+#ombre::after {
+  background: linear-gradient(to right, rgb(22 16 52 / 0.62) 24%, transparent 56%);
+}
+[data-joue='moi'] #ombre::before,
+[data-joue='lui'] #ombre::after {
+  opacity: 1;
+}
+/* La banderole « À toi ! ». */
+#a-moi {
+  position: absolute;
+  inset: 34% 0 auto;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  height: clamp(76px, calc(var(--h) * 0.24), 150px);
+  font-size: clamp(1.9rem, calc(var(--h) * 0.12), 4.4rem);
+  font-weight: 900;
+  line-height: 1.05;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--moi) 22% 78%, transparent);
+  opacity: 0;
+  transform: translateX(-12%);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ressort);
+}
+#a-moi.visible {
+  opacity: 1;
+  transform: none;
+}
+#a-moi img {
+  height: 124%;
+}
+/* À la place des obus, celui qui joue. */
+#a-lui {
+  position: absolute;
+  right: 0;
+  bottom: max(8px, var(--bord-bas));
+  left: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(var(--l) - 24px);
+  height: 52px;
+  padding: 0 22px 0 10px;
+  margin: 0 auto;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff;
+  pointer-events: none;
+  background: var(--lui);
+  border: 3px solid var(--encre);
+  border-radius: 18px;
+}
+#a-lui img {
+  height: 60px;
+  margin-top: -16px;
+  transform: scaleX(-1);
+}
+/* Le nom de chacun au-dessus de sa tour : moi en doré, l'autre en violet. */
 #nom-moi,
 #nom-lui {
   position: absolute;
@@ -1130,13 +1210,40 @@ header .rond .etoile {
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
-  background: var(--creme);
+  background: var(--moi);
+  border: 3px solid var(--encre);
   border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.3);
   translate: -50% -100%;
 }
 #nom-lui {
-  background: #e6d4ff;
+  color: #fff;
+  background: var(--lui);
+}
+/* Mon tour : une bulle, dont la pointe montre ma base. */
+#nom-moi.joue {
+  padding: 4px 16px;
+  overflow: visible;
+  font-size: 1.3rem;
+  border-radius: 14px;
+}
+/* À côté du vent, elle laisse la place aux messages. */
+#nom-moi.haut::after,
+#jeu:has(#annonce.visible) #nom-moi.haut {
+  visibility: hidden;
+}
+#nom-moi.joue.temps {
+  padding-right: 54px;
+}
+#nom-moi.joue::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 24px;
+  height: 15px;
+  content: '';
+  background: var(--encre);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  translate: -50% 0;
 }
 /* En direct : le temps qui reste, au-dessus de celui qui vise. */
 #chrono {
@@ -1147,7 +1254,7 @@ header .rond .etoile {
   height: 46px;
   margin-top: -34px;
   pointer-events: none;
-  background: conic-gradient(#3f9a2c var(--part), var(--creme) 0);
+  background: conic-gradient(#d97b00 var(--part), var(--creme) 0);
   border: 3px solid var(--encre);
   border-radius: 50%;
   translate: -50% -100%;
@@ -1155,8 +1262,19 @@ header .rond .etoile {
 #chrono[hidden] {
   display: none;
 }
+#chrono:not(.lui) {
+  width: 38px;
+  height: 38px;
+  margin-top: -3px;
+}
+#chrono:not(.lui) b {
+  width: 26px;
+  height: 26px;
+  font-size: 0.95rem;
+}
 #chrono.lui {
-  background: conic-gradient(#8a58c4 var(--part), var(--creme) 0);
+  margin-top: -38px;
+  background: conic-gradient(var(--lui) var(--part), var(--creme) 0);
 }
 #chrono.vite {
   background: conic-gradient(#d42f1e var(--part), var(--creme) 0);
@@ -1173,15 +1291,17 @@ header .rond .etoile {
 }
 #annonce {
   position: absolute;
-  top: calc(max(var(--marge), var(--bord-haut)) + 60px);
+  /* Entre le vent et la pause : jamais sur la bulle « À toi ! ». */
+  top: max(var(--marge), var(--bord-haut));
   right: 0;
   left: 0;
   margin: 0 auto;
   width: fit-content;
-  max-width: calc(var(--l) - 24px);
-  padding: 8px 22px;
-  font-size: 1.25rem;
+  max-width: calc(var(--l) - 290px);
+  padding: 8px 20px;
+  font-size: clamp(0.95rem, calc(var(--l) * 0.026), 1.25rem);
   font-weight: 900;
+  line-height: 1.15;
   text-align: center;
   pointer-events: none;
   background: var(--creme);

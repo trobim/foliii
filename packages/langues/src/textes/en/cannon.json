@@ -160,8 +160,6 @@
   "Les renards tirent deux fois par tour. Coince leurs canons !": "The foxes shoot twice per turn. Jam their cannons!",
   "Où est la cloche ?": "Where’s the bell?",
   "Cachée sous leur château. Ta foreuse sait creuser jusque-là.": "Hidden under their castle. Your drill can dig that deep.",
-  "Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !": "Gold, crystal, a shield, a cellar, three cannons… So much to buy for your castle!",
-  "Cristal": "Crystal",
   "Trois canons": "Three cannons",
   "Un de tes canons passe un tour.": "One of your cannons skips a turn.",
   "Un de leurs canons passe un tour.": "One of their cannons skips a turn.",
@@ -183,5 +181,7 @@
   "Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.": "Level 4: every other shot. Level 10: every shot.",
   "Drapeau": "Flag",
   "Toit": "Roof",
-  "Choisis {nom} pour en profiter.": "Pick {nom} to use it."
+  "Choisis {nom} pour en profiter.": "Pick {nom} to use it.",
+  "Les renards visent…": "The foxes are aiming…",
+  "La lumière montre qui joue : toi, à gauche, en doré ! Et la boutique a grandi.": "The light shows who is playing: you, on the left, in gold! And the shop has grown."
 }

@@ -315,7 +315,6 @@
   "À toi de jouer !": "Du bist dran!",
   "{pseudo} a fini votre duel": "{pseudo} hat euer Duell beendet",
   "Viens voir son dernier tir !": "Schau dir den letzten Schuss an!",
-  "Or, bouclier, trois canons : la boutique a grandi !": "Gold, Schild, drei Kanonen: Der Laden ist gewachsen!",
   "Marche une seule fois, jusqu’au {date}.": "Gilt einmal, bis {date}.",
   "Ton invitation marche une seule fois, jusqu’au {date}.": "Deine Einladung gilt einmal, bis {date}.",
   "Pour qui ?": "Für wen?",
@@ -334,5 +333,6 @@
   "Aucune invitation pour l’instant.": "Noch keine Einladungen.",
   "{pseudo} a rejoint Foliii !": "{pseudo} ist jetzt bei Foliii!",
   "Avec ton invitation.": "Mit deiner Einladung.",
-  "Avec ton invitation « {invitation} ».": "Mit deiner Einladung „{invitation}“."
+  "Avec ton invitation « {invitation} ».": "Mit deiner Einladung „{invitation}“.",
+  "On voit tout de suite à qui c’est de jouer !": "Du siehst sofort, wer dran ist!"
 }

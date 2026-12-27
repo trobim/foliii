@@ -160,8 +160,6 @@
   "Les renards tirent deux fois par tour. Coince leurs canons !": "Die Füchse schießen zweimal pro Runde. Blockiere ihre Kanonen!",
   "Où est la cloche ?": "Wo ist die Glocke?",
   "Cachée sous leur château. Ta foreuse sait creuser jusque-là.": "Unter ihrer Burg versteckt. Dein Bohrer kommt bis dorthin.",
-  "Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !": "Gold, Kristall, Schild, Keller, drei Kanonen… So viel zu kaufen für deine Burg!",
-  "Cristal": "Kristall",
   "Trois canons": "Drei Kanonen",
   "Un de tes canons passe un tour.": "Eine deiner Kanonen setzt eine Runde aus.",
   "Un de leurs canons passe un tour.": "Eine ihrer Kanonen setzt eine Runde aus.",
@@ -183,5 +181,7 @@
   "Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.": "Level 4: jeder zweite Schuss. Level 10: jeder Schuss.",
   "Drapeau": "Fahne",
   "Toit": "Dach",
-  "Choisis {nom} pour en profiter.": "Wähle {nom} aus, damit es wirkt."
+  "Choisis {nom} pour en profiter.": "Wähle {nom} aus, damit es wirkt.",
+  "Les renards visent…": "Die Füchse zielen…",
+  "La lumière montre qui joue : toi, à gauche, en doré ! Et la boutique a grandi.": "Das Licht zeigt, wer dran ist: du, links, in Gold! Und der Laden ist gewachsen."
 }

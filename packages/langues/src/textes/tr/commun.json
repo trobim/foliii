@@ -315,7 +315,6 @@
   "À toi de jouer !": "Sıra sende!",
   "{pseudo} a fini votre duel": "{pseudo} düellonuzu bitirdi",
   "Viens voir son dernier tir !": "Gel, son atışı izle!",
-  "Or, bouclier, trois canons : la boutique a grandi !": "Altın, kalkan, üç top: Dükkân büyüdü!",
   "Marche une seule fois, jusqu’au {date}.": "Bir kez, {date} tarihine kadar geçerli.",
   "Ton invitation marche une seule fois, jusqu’au {date}.": "Davetin bir kez, {date} tarihine kadar geçerli.",
   "Pour qui ?": "Kimin için?",
@@ -334,5 +333,6 @@
   "Aucune invitation pour l’instant.": "Henüz davet yok.",
   "{pseudo} a rejoint Foliii !": "{pseudo} Foliii’ye katıldı!",
   "Avec ton invitation.": "Senin davetinle.",
-  "Avec ton invitation « {invitation} ».": "“{invitation}” davetinle."
+  "Avec ton invitation « {invitation} ».": "“{invitation}” davetinle.",
+  "On voit tout de suite à qui c’est de jouer !": "Sıranın kimde olduğu hemen belli!"
 }
