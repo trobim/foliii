@@ -10,6 +10,8 @@ export * from './quetesDuJour';
 /* Les jeux de la collection Foliii et leur page de choix (voir jeux.ts). */
 export * from './jeux';
 export * from './champions';
+/* L'album d'autocollants, commun à tous les jeux. */
+export * from './autocollants';
 /* Le cadeau du jour, commun à tous les jeux. */
 export * from './cadeauJour';
 export * from './invitation';

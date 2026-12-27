@@ -26,6 +26,8 @@ import {
 import { Sons } from './sons';
 import { stockage } from '@foliii/navigateur/stockage';
 import { MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresEtoiles } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=4 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue.
@@ -187,6 +189,18 @@ function voirCarte(): void {
   montrer('carte');
   peindreCarte();
   version.arrivee();
+  feter();
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (essai || carteEssai) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'tricycle',
+    mesuresEtoiles(compte.progression),
+    parDessus,
+  );
 }
 function peindreCarte(): void {
   carte.montrer(progression());
@@ -195,7 +209,9 @@ function peindreCarte(): void {
 }
 // Un autre appareil est allé plus loin.
 compte.change = () => {
-  if (!$('#carte').hidden) peindreCarte();
+  if ($('#carte').hidden) return;
+  peindreCarte();
+  feter();
 };
 
 const classement = new Classement($('#classement'));
@@ -249,6 +265,7 @@ function fini(p: Partie): void {
       [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
       voirCarte,
     );
+    feter(true);
     return;
   }
   sons.perdu();

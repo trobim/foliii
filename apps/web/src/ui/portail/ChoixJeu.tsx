@@ -39,6 +39,7 @@ import steamCarre from '../images/jeu-steam-carre.webp';
 import steamLarge from '../images/jeu-steam-large.webp';
 import tricycleCarre from '../images/jeu-tricycle-carre.webp';
 import tricycleLarge from '../images/jeu-tricycle-large.webp';
+import { Album, AlbumPose } from './Album';
 import { Amis } from './Amis';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
@@ -53,6 +54,7 @@ import { ProposerNotifications, ReglerNotifications } from './Notifications';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useListeAmis, type ApiAmisPortail } from './useListeAmis';
+import { useAlbum } from './useAlbum';
 import { useAccueil } from './useAccueil';
 import { useAvisNeufs } from './useAvisNeufs';
 import { useHorsLigne } from './useHorsLigne';
@@ -161,6 +163,7 @@ interface Props {
     | 'cadeauJour'
     | 'ouvrirCadeauJour'
     | 'champions'
+    | 'autocollants'
     | 'choisirAvatar'
     | 'changerPseudo'
     | 'accueil'
@@ -206,6 +209,9 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
   const { liste: listeAmis, relire: relireAmis } = useListeAmis(api, joueur?.id ?? null);
   const demandes = listeAmis?.demandesRecues.length ?? 0;
   const boutonAmis = useRef<HTMLButtonElement>(null);
+  /** L'album d'autocollants, commun à tous les jeux. */
+  const [albumOuvert, setAlbumOuvert] = useState(false);
+  const album = useAlbum(api, stockage, joueur?.id ?? null);
   /** Les outils de Fabio (invitations, avis, joueurs), ouverts depuis le menu. */
   const [admin, setAdmin] = useState(false);
   const estAdmin = joueur?.admin === true;
@@ -246,6 +252,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
       compteOuvert ||
       messages ||
       amis ||
+      albumOuvert ||
       admin ||
       enPause ||
       depart ||
@@ -262,6 +269,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
     setReglesNotifications(false);
     setProfil(false);
     setAdmin(false);
+    setAlbumOuvert(false);
     setMessages(ancre === versMessages);
     setAmis(ancre === versAmis);
     setCourse(ancre === versChampions);
@@ -300,6 +308,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           compteOuvert ||
           messages ||
           amis ||
+          albumOuvert ||
           admin ||
           enPause ||
           reglesNotifications ||
@@ -403,7 +412,11 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
                 />
               ))}
             </div>
-            <Prairie />
+            <Prairie>
+              {joueur !== null && (
+                <AlbumPose neufs={album.neufs.size} onOuvrir={() => setAlbumOuvert(true)} />
+              )}
+            </Prairie>
           </div>
         </div>
       </main>
@@ -542,6 +555,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
           }}
         />
       )}
+      {albumOuvert && <Album album={album} onFermer={() => setAlbumOuvert(false)} />}
       {course && joueur !== null && (
         <Champions
           api={api}

@@ -26,7 +26,7 @@ import {
   recentrer,
   type Regard,
 } from './ecrans';
-import { Compte } from './compte';
+import { Compte, versCompte } from './compte';
 import { Facteur, ListeDuels, aMonTour, enDirect } from './duels';
 import { adresse, charger, type Images } from './images';
 import { defiler } from './jeu/defiler';
@@ -71,6 +71,8 @@ import {
   type Carton,
   type Rayon,
 } from './textes';
+import { feterAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresCannon } from '@foliii/protocol';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /**
@@ -353,7 +355,19 @@ function voirCarte(): void {
   version.arrivee();
   offrir();
   direLesNouveautes();
+  feter();
   void compterDuels();
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus = false): void {
+  if (essai || tout) return;
+  feterAutocollants(
+    stockage,
+    compte.joueurId,
+    'cannon',
+    mesuresCannon(versCompte(progression)),
+    parDessus,
+  );
 }
 /** Les pièces du cadeau du jour, une seule fois ; après le premier niveau, qui apprend à viser. */
 let relu = false;
@@ -537,6 +551,7 @@ function fini(p: Partie): void {
       [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, base, rejouer, carte],
       voirCarte,
     );
+    feter(true);
   } else {
     sons.perdu();
     ouvrir(
@@ -1169,6 +1184,7 @@ if (!essai && !tout) {
       bourse();
       dessinerCarte($('#chemin'), progression, lancer);
       direLesNouveautes();
+      feter();
     } else if (!$('#base').hidden) peindreBase();
   };
   // Le compte a pu répondre pendant le chargement des images.

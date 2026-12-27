@@ -6,6 +6,7 @@ export * from './amis';
 export * from './metal';
 export * from './cannon';
 export * from './champions';
+export * from './mesures';
 export * from './cadeauJour';
 export * from './lettres';
 export * from './notifications';

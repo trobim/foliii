@@ -6,6 +6,7 @@ import {
   AccueilSchema,
   AmisDuJoueurSchema,
   AnnonceAdminSchema,
+  AutocollantsSchema,
   ChampionsSchema,
   CadeauJourSchema,
   CodeTemporaireSchema,
@@ -36,6 +37,7 @@ import {
   type AnnonceAdmin,
   type PublierAnnonce,
   type Avis,
+  type Autocollants,
   type Champions,
   type CodeErreur,
   type CodeTemporaire,
@@ -391,6 +393,9 @@ export function creerApi(options: OptionsApi) {
     /** Champions Foliii : mes niveaux et ceux de mes amis dans tous les jeux. */
     champions: (): Promise<Reponse<Champions>> =>
       appel({ methode: 'GET', chemin: '/champions', auth: true }, ChampionsSchema),
+    /** Ceux de l'album que mes sauvegardes font gagner. */
+    autocollants: (): Promise<Reponse<Autocollants>> =>
+      appel({ methode: 'GET', chemin: '/autocollants', auth: true }, AutocollantsSchema),
     /* Le cadeau du jour de la page des jeux. */
     cadeauJour: (): Promise<Reponse<EtatCadeauJour>> =>
       appel({ methode: 'GET', chemin: '/cadeau-jour', auth: true }, CadeauJourSchema),

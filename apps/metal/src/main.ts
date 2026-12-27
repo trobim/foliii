@@ -91,6 +91,8 @@ import {
   type NiveauMetal,
   type PartieMetal,
 } from '@foliii/protocol';
+import { feterAutocollants, okAutocollants } from '@foliii/navigateur/autocollants';
+import { mesuresMetal } from '@foliii/protocol';
 
 type Ecran =
   | 'chargement'
@@ -306,6 +308,12 @@ function aller(vers: Ecran, enArriere = false): void {
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
+  if (vers === 'carte' || vers === 'gagne') feter(vers === 'gagne');
+}
+/** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
+function feter(parDessus: boolean): void {
+  if (BROUILLON) return;
+  feterAutocollants(stockage, parties.joueurId, 'metal', mesuresMetal(parties.liste), parDessus);
 }
 
 function partie(): PartieMetal | null {
@@ -401,7 +409,10 @@ parties.change = () => {
   else if (ecran === 'titre' || ecran === 'parties') {
     if (disparue) courante = parties.recente?.id ?? null;
     rafraichir();
-  } else if (ecran === 'carte') rafraichir();
+  } else if (ecran === 'carte') {
+    rafraichir();
+    feter(false);
+  }
 };
 
 /** Les records s'ouvrent tout de suite ; les scores des amis arrivent après. */
@@ -768,7 +779,10 @@ function manette(): Commande {
     c.pause ||= boutonPause(g);
   }
   const neuf = (b: Bouton | 'pause'): boolean => c[b] && !avantManette[b];
-  if (neuf('pause') && ecran === 'pause') aller('jeu');
+  const ok = okAutocollants();
+  if (ok) {
+    if (neuf('saut') || neuf('solo') || neuf('tir')) ok.click();
+  } else if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
     if (neuf('droite')) versLeCote(1);

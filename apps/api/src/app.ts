@@ -8,6 +8,7 @@ import { creerPousser } from './pousse.ts';
 import { accueil } from './routes/accueil.ts';
 import { admin } from './routes/admin.ts';
 import { amis, cadeaux } from './routes/amis.ts';
+import { autocollants } from './routes/autocollants.ts';
 import { avis } from './routes/avis.ts';
 import { routesJeu } from './routes/jeu.ts';
 import { lettres } from './routes/lettres.ts';
@@ -92,6 +93,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/cadeaux', cadeaux);
   app.route('/metal', metal);
   app.route('/champions', champions);
+  app.route('/autocollants', autocollants);
   app.route('/cadeau-jour', cadeauJour);
   app.route('/pop', pop);
   for (const jeu of JEUX_GARDES) app.route(`/${jeu}`, jeu === 'cannon' ? cannon : routesJeu(jeu));
