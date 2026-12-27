@@ -177,6 +177,9 @@
   display: flex;
   flex-direction: column;
   width: min(100%, 420px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .fenetre-profil .compte-erreur:empty {

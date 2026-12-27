@@ -41,6 +41,7 @@ import tricycleLarge from '../images/jeu-tricycle-large.webp';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import type { ProfilJoueur } from '../synchro';
 import { LigneJoueur, MonProfil } from './MonProfil';
 import { Installer } from './Installer';
 import { appareilAEquiper } from './installer';
@@ -169,7 +170,7 @@ interface Props {
   /** Rien d'autre ne s'ouvre à l'arrivée : on peut proposer les notifications. */
   proposer: boolean;
   /** Pseudo ou avatar changé ; `avant` : le joueur quand la question est partie. */
-  onProfil: (profil: Pick<Joueur, 'pseudo' | 'avatar'>, avant: Joueur) => void;
+  onProfil: (profil: ProfilJoueur, avant?: ProfilJoueur) => void;
   onDeconnecter: () => void;
 }
 
@@ -485,7 +486,7 @@ export function ChoixJeu({ joueur, api, stockage, proposer, onProfil, onDeconnec
         <MonProfil
           joueur={joueur}
           api={api}
-          onChange={(j) => onProfil(j, joueur)}
+          onChange={(j) => onProfil(j)}
           onRetour={revenirAuMenu}
           onFermer={() => {
             flushSync(() => setProfil(false));

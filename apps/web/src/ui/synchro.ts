@@ -88,6 +88,9 @@ export function decisionConnexion(
   return aDeLaProgression(locale) ? 'choisir' : 'adopter';
 }
 
+/** Ce que les autres voient d'un joueur. */
+export type ProfilJoueur = Pick<Joueur, 'id' | 'pseudo' | 'avatar'>;
+
 export class Synchro {
   private readonly d: Required<Omit<DepsSynchro, 'onChange' | 'onAnnonce'>> &
     Pick<DepsSynchro, 'onChange' | 'onAnnonce'>;
@@ -468,14 +471,15 @@ export class Synchro {
   }
 
   /**
-   * Avatar ou pseudo changé, ici ou sur un autre appareil. `avant` : le joueur quand la question
-   * est partie ; s'il a changé depuis, la réponse est déjà vieille.
+   * Avatar ou pseudo changé, ici ou sur un autre appareil. `avant`, pour une simple lecture : le
+   * joueur quand la question est partie ; s'il a changé depuis, la réponse est déjà vieille. Sans
+   * lui, le serveur vient d'accepter le changement : c'est lui qui compte.
    */
-  noterProfil({ pseudo, avatar }: Pick<Joueur, 'pseudo' | 'avatar'>, avant: Joueur) {
+  noterProfil({ id, pseudo, avatar }: ProfilJoueur, avant?: ProfilJoueur) {
     const c = this.compte;
-    if (!c || c.joueur.id !== avant.id) return;
-    if (c.joueur.pseudo !== avant.pseudo || c.joueur.avatar !== avant.avatar) return;
-    if (pseudo === avant.pseudo && avatar === avant.avatar) return;
+    if (!c || c.joueur.id !== id) return;
+    if (avant && (c.joueur.pseudo !== avant.pseudo || c.joueur.avatar !== avant.avatar)) return;
+    if (pseudo === c.joueur.pseudo && avatar === c.joueur.avatar) return;
     ecrireCompte(this.d.stockage, { ...c, joueur: { ...c.joueur, pseudo, avatar } });
     this.signaler();
   }

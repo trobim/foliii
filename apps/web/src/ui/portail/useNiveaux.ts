@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Joueur, LigneChampions } from '@foliii/protocol';
+import type { Joueur } from '@foliii/protocol';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { garderNiveaux, lireNiveaux, niveauxDe, type Niveaux } from './niveaux';
 import { useRetour } from './useRetour';
+import type { ProfilJoueur } from '../synchro';
 
 /** Où j'en suis dans chaque jeu : d'abord selon l'appareil, puis selon le compte. */
 export function useNiveaux(
@@ -11,7 +12,7 @@ export function useNiveaux(
   stockage: Stockage,
   joueur: Joueur | null,
   /** Mon pseudo et mon avatar selon le compte : un autre appareil a pu les changer. */
-  onMoi: (moi: LigneChampions, avant: Joueur) => void,
+  onMoi: (moi: ProfilJoueur, avant: ProfilJoueur) => void,
 ): Niveaux {
   const [lus, setLus] = useState<{ de: string; niveaux: Niveaux } | null>(null);
   const retour = useRetour();
@@ -27,7 +28,7 @@ export function useNiveaux(
     void api.champions().then((r) => {
       const moi = r.ok ? r.donnees.lignes.find((l) => l.moi) : undefined;
       if (parti || !moi) return;
-      if (avant) dernier.current.onMoi(moi, avant);
+      if (avant) dernier.current.onMoi({ ...moi, id: avant.id }, avant);
       const niveaux = niveauxDe(moi.niveaux);
       garderNiveaux(stockage, joueurId, niveaux);
       setLus({ de: joueurId, niveaux });
