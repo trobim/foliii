@@ -59,6 +59,22 @@
     "felt.png"
    ],
    "texte": "A tall empty felt PENNANT banner for pinning badges, soft needle-felted wool toy 3D look: thick deep teal-blue wool felt with visible fibres, cream stitched border, hanging from a round light wooden stick with an orange cord at the very top, ending in two points at the very bottom, filling almost all of the picture, seen perfectly from the front, on a plain warm cream background. The felt is completely EMPTY: no pins, no drawing, no text."
+  },
+  {
+   "id": "ROOM-full2",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/ROOM-full.png"
+   ],
+   "texte": "Edit the reference image: keep EVERYTHING exactly the same, same framing, same camera, same light, same objects at the same places. Only two corrections: erase the eight small white circled numbers floating near the objects, and remove the letter carved on the wooden shield so that the shield is plain wood. No numbers and no letters anywhere."
+  },
+  {
+   "id": "ROOM-wide",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/ROOM-full.png"
+   ],
+   "texte": "Redraw this same clubhouse for a WIDE screen: same felt 3D look, same warm light, same hollow tree, same string lights, same two guinea pigs, but as ONE wide single-floor room with a long wooden shelf on the back wall, filling the image edge to edge. The same eight treasures, well separated from left to right, each exactly once: flame guitar on the wall, green cactus in a pot, red and white popcorn tricycle, brass steam popcorn machine on the shelf, red pot of popcorn hanging from a pulley rope, red cape with a plain wooden shield on a stand, bronze cannon with popcorn balls, big smiling popcorn cushion behind the two guinea pigs. No small white numbers, no letters, no text."
   }
  ]
 }
