@@ -2,79 +2,144 @@
  "contexte": "Original art for a children's game collection about guinea pigs, players are 10 to 13 years old. Cute but cool, never babyish. Original characters only.",
  "rendus": [
   {
-   "id": "STICKERS",
-   "ratio": "1:1",
+   "id": "P-farm",
+   "ratio": "3:2",
    "references": [
+    "style.png",
     "cartoon.png",
-    "games.png"
+    "c-farm.png"
    ],
-   "texte": "A strict 4 by 4 grid of equal squares filling the whole square image. In each square exactly ONE item, perfectly centred, whole, with a wide empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow on the background, no lines between squares. No magenta, pink-purple or violet inside the items. No text, no letters, no numbers. The items are 16 die-cut collectible STICKERS in a bold cartoon style: clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. Each sticker is a character or object with a funny attitude, not a round badge, all with different silhouettes. The first reference gives Popcorn (white guinea pig with blue-grey patches) and Chocolat (dark brown and red-orange swirly guinea pig). Row 1 (farm): (1) Popcorn hugging a big carrot; (2) a baby guinea pig in half an eggshell-shaped straw nest; (3) a smiling green cactus with a pink-red flower in a terracotta pot; (4) a small wooden cabin with a straw roof. Row 2: (5) Chocolat pushing a wheelbarrow full of hay; (6) a grandma villager's straw basket with a sleeping guinea pig in it; (7) a guinea pig rock guitarist with a red headband jumping with a flaming guitar; (8) a fox with a pirate hat looking dizzy with stars around the head. Row 3: (9) Popcorn riding a red popcorn tricycle; (10) a grumpy zombie carrot with bandages; (11) a brass steam robot with a popcorn belly; (12) a happy smiling popcorn kernel character with arms. Row 4, these four are SHINY GOLD special stickers, all in gold and warm yellow with sparkling facets: (13) golden popcorn crown; (14) Popcorn and Chocolat doing a high five, in gold tones; (15) golden rocket; (16) golden paw trophy."
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) a tiny newborn guinea pig yawning in a round straw nest, no egg; (2) a wobbly tower of three guinea pigs of different colours standing on each other; (3) a small wooden cabin with a straw roof and a flower box; (4) a guinea pig with frosty pale blue fur and snowflakes, shivering happily; (5) Chocolat proudly holding an open notebook full of guinea pig portraits; (6) GOLD: Popcorn hugging a giant carrot, all in gold."
   },
   {
-   "id": "ALBUM",
-   "ratio": "3:4",
+   "id": "BG-farm",
+   "ratio": "2:3",
    "references": [
-    "felt.png"
+    "c-farm.png"
    ],
-   "texte": "A single closed children's collector ALBUM lying on short green meadow grass, seen from the front at a slight high angle, soft felt toy 3D look like the reference: thick padded sky-blue felt cover, stitched edges, a big fluffy white felt popcorn sewn in the middle, a few colourful cartoon stickers peeking out of the pages, an orange ribbon bookmark. The album is alone, whole, centred, with a wide margin, on one single perfectly flat pure magenta background (#FF00FF), without any grass, without shadow. No text, no letters."
+   "texte": "The empty background of one page of a sticker album: a soft meadow with a wooden fence and hay. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
   },
   {
-   "id": "ROOM-full",
-   "ratio": "9:16",
+   "id": "P-metal",
+   "ratio": "3:2",
    "references": [
-    "felt.png",
-    "games.png"
+    "style.png",
+    "r-metal.png",
+    "cartoon.png"
    ],
-   "texte": "A cosy CLUBHOUSE interior, soft needle-felted wool toy 3D look exactly like the first reference, warm evening light, portrait phone format, seen straight from the front like an open doll's house cut in half, filling the image edge to edge. Two floors inside a hollow giant tree with a round window and string lights. Popcorn (white with blue-grey patches) and Chocolat (dark brown and red-orange swirls) relax in it. It holds exactly EIGHT big treasures, one brought back from each game, well separated and easy to spot, each on its own shelf, wall or floor spot, no two of the same kind: UPPER FLOOR left to right: (1) a rock guitar with flame shape hanging on the wall; (2) a small brass steam popcorn machine with a glass dome; (3) a red pot full of popcorn hanging from a pulley rope with a small mirror; (4) a hero's red cape with a wooden shield on a stand. LOWER FLOOR left to right: (5) a big green felt cactus in a pot; (6) a red and white striped popcorn tricycle; (7) a small bronze cannon with a heap of popcorn balls; (8) a giant smiling popcorn-shaped cushion. No text, no letters, no numbers, no buttons, no frame."
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) the grumpy Pumpkin King boss with a crown; (2) Popcorn with a red headband playing a flaming electric guitar; (3) a furious green fennel kraken with tentacles; (4) a pickle tyrannosaurus roaring, its body is a bumpy green pickle; (5) a butternut squash pharaoh with crossed arms holding a wooden fork and spoon; (6) GOLD: a flame-shaped electric guitar, all in gold."
   },
   {
-   "id": "ROOM-start",
-   "ratio": "9:16",
+   "id": "BG-metal",
+   "ratio": "2:3",
    "references": [
-    "../rendus/ROOM-full.png"
+    "c-metal.png"
    ],
-   "texte": "Edit the reference image: keep EXACTLY the same room, same framing, same camera, same light, same walls, same shelves, same window and same two guinea pigs at the same places. Only REMOVE five of the eight treasures and leave their spots clean and empty: remove the steam popcorn machine, the hanging red pot with its rope and mirror, the red cape with shield, the bronze cannon with its popcorn balls, and the smiling popcorn cushion. Keep the flame guitar, the cactus and the red tricycle. Nothing added. No text."
+   "texte": "The empty background of one page of a sticker album: a night sky with a red moon, dark rocks and glowing embers, mysterious and warm. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
   },
   {
-   "id": "HOUSE",
-   "ratio": "1:1",
+   "id": "P-pop",
+   "ratio": "3:2",
    "references": [
-    "felt.png"
+    "style.png",
+    "r-pop.png"
    ],
-   "texte": "The outside of a small round CLUBHOUSE in a chubby tree stump, soft needle-felted wool toy 3D look like the reference: mossy green felt roof, small round door, two lit round windows, string lights, a tiny flag with a popcorn shape, a little ladder. Alone, whole, centred, seen from the front, with a wide margin, on one single perfectly flat pure magenta background (#FF00FF), without ground shadow. No characters, no text, no letters."
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) the smiling fluffy popcorn flower jumping; (2) a cool blueberry character with sunglasses; (3) a lush bouquet of pink, white and yellow flowers with a smiling face; (4) Poupi popping out of a snow globe; (5) a big laughing sunflower; (6) GOLD: a cooking pot overflowing with popcorn, all in gold."
   },
   {
-   "id": "PINS",
-   "ratio": "1:1",
+   "id": "BG-pop",
+   "ratio": "2:3",
    "references": [
-    "cartoon.png",
-    "games.png"
+    "c-pop.png"
    ],
-   "texte": "A strict 4 by 4 grid of equal squares filling the whole square image. In each square exactly ONE item, perfectly centred, whole, with a wide empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow on the background, no lines between squares. No magenta, pink-purple or violet inside the items. No text, no letters, no numbers. The items are 16 collectible ENAMEL PINS, real metal pin badges photographed from the front: raised polished metal outlines filled with glossy coloured enamel, small highlights, each with its own silhouette shape, not all round, all the same visual size. Row 1, polished GOLD metal: (1) a cactus face in a pot; (2) a flaming rock guitar; (3) a smiling popcorn flower; (4) a wooden shield with a red cape. Row 2, polished SILVER metal: (5) a red popcorn tricycle; (6) a red pot of popcorn under a light bulb; (7) a brown top hat with brass goggles and a gear; (8) a cannon shooting popcorn. Row 3, polished BRONZE metal: (9) a carrot; (10) a lightning bolt; (11) a strawberry; (12) a hay bale. Row 4, large extra special pins with rainbow coloured enamel and gold: (13) Popcorn the white guinea pig with blue-grey patches and Chocolat the dark brown and red-orange guinea pig, cheek to cheek in a heart; (14) a comet with a rainbow tail; (15) a crown with eight small coloured gems; (16) a popcorn with wings."
+   "texte": "The empty background of one page of a sticker album: a cosy blurred kitchen garden table with leaves and pastel light. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
   },
   {
-   "id": "BANNER",
-   "ratio": "9:16",
+   "id": "P-guard",
+   "ratio": "3:2",
    "references": [
-    "felt.png"
+    "style.png",
+    "r-guard.png"
    ],
-   "texte": "A tall empty felt PENNANT banner for pinning badges, soft needle-felted wool toy 3D look: thick deep teal-blue wool felt with visible fibres, cream stitched border, hanging from a round light wooden stick with an orange cord at the very top, ending in two points at the very bottom, filling almost all of the picture, seen perfectly from the front, on a plain warm cream background. The felt is completely EMPTY: no pins, no drawing, no text."
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) the giant monster vacuum cleaner truck, dizzy, its hose tied in a knot; (2) the mole with glasses peeking out of a dirt hole; (3) the smiling watermelon with a small crown; (4) the zombie carrot frozen inside an ice cube; (5) the ninja guinea pig leaping with a wooden spoon; (6) GOLD: the sneaky fox running with a bag of popcorn, all in gold."
   },
   {
-   "id": "ROOM-full2",
-   "ratio": "9:16",
+   "id": "BG-guard",
+   "ratio": "2:3",
    "references": [
-    "../rendus/ROOM-full.png"
+    "c-guard.png"
    ],
-   "texte": "Edit the reference image: keep EVERYTHING exactly the same, same framing, same camera, same light, same objects at the same places. Only two corrections: erase the eight small white circled numbers floating near the objects, and remove the letter carved on the wooden shield so that the shield is plain wood. No numbers and no letters anywhere."
+   "texte": "The empty background of one page of a sticker album: a sunny garden lawn with a wooden fence and hedges. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
   },
   {
-   "id": "ROOM-wide",
-   "ratio": "16:9",
+   "id": "P-tricycle",
+   "ratio": "3:2",
    "references": [
-    "../rendus/ROOM-full.png"
+    "style.png",
+    "r-tricycle.png",
+    "cartoon.png"
    ],
-   "texte": "Redraw this same clubhouse for a WIDE screen: same felt 3D look, same warm light, same hollow tree, same string lights, same two guinea pigs, but as ONE wide single-floor room with a long wooden shelf on the back wall, filling the image edge to edge. The same eight treasures, well separated from left to right, each exactly once: flame guitar on the wall, green cactus in a pot, red and white popcorn tricycle, brass steam popcorn machine on the shelf, red pot of popcorn hanging from a pulley rope, red cape with a plain wooden shield on a stand, bronze cannon with popcorn balls, big smiling popcorn cushion behind the two guinea pigs. No small white numbers, no letters, no text."
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) Popcorn riding a red tricycle with a red and white striped popcorn cart; (2) the tortoise with a sailor hat holding a popcorn cone; (3) the hedgehog with a woolly scarf and a snowflake on the nose; (4) the frog holding a glowing lantern, sleepy; (5) the mole riding a carousel horse; (6) GOLD: the popcorn tricycle alone, all in gold."
+  },
+  {
+   "id": "BG-tricycle",
+   "ratio": "2:3",
+   "references": [
+    "c-tricycle.png"
+   ],
+   "texte": "The empty background of one page of a sticker album: a winding cream path between round felt hills and tiny houses. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
+  },
+  {
+   "id": "P-machine",
+   "ratio": "3:2",
+   "references": [
+    "style.png",
+    "r-machine.png",
+    "cartoon.png"
+   ],
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) a red torch lamp character with a smiling face and a yellow light beam; (2) a red cooking pot with popcorn exploding out, surprised face; (3) a sleeping popcorn kernel inside an ice cube; (4) Popcorn swinging on a rope while holding big scissors; (5) a glass triangle prism character with a rainbow coming out; (6) GOLD: a light bulb with a popcorn glowing inside, all in gold."
+  },
+  {
+   "id": "BG-machine",
+   "ratio": "2:3",
+   "references": [
+    "c-machine.png"
+   ],
+   "texte": "The empty background of one page of a sticker album: a light green meadow with a pulley beam and ropes at the top. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
+  },
+  {
+   "id": "P-steam",
+   "ratio": "3:2",
+   "references": [
+    "style.png",
+    "r-steam.png"
+   ],
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) Popcorn the inventor with brown top hat, goggles and a brass popcorn blaster; (2) the pumpkin on a brass robot body; (3) the crying onion with a brass wind-up key hanging from a small hot-air balloon; (4) the aubergine peeking over its round brass shield; (5) the big cabbage with a saucepan helmet, arms crossed; (6) GOLD: the sneaky radish running with a bag of gears, all in gold."
+  },
+  {
+   "id": "BG-steam",
+   "ratio": "2:3",
+   "references": [
+    "c-steam.png"
+   ],
+   "texte": "The empty background of one page of a sticker album: a sunset steampunk town with brass pipes along the edges. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
+  },
+  {
+   "id": "P-cannon",
+   "ratio": "3:2",
+   "references": [
+    "style.png",
+    "r-cannon.png"
+   ],
+   "texte": "A sheet of 6 die-cut collectible STICKERS, a strict grid of 3 columns and 2 rows of equal squares filling the whole image. The style is EXACTLY the one of the first reference: bold cartoon, clean thick dark brown outlines, vivid flat colours with one simple shade, and an even thick WHITE die-cut border around each silhouette. In each square exactly ONE sticker, large, perfectly centred, whole, with an empty margin all around, never touching the edge of its square. The background of the whole image is one single perfectly flat pure magenta colour (#FF00FF), no gradient, no shadow, no lines between squares. No pure magenta inside the stickers. No text, no letters, no numbers, no skulls. The other references only show who the characters are: redraw them in the sticker style, never in pixel art. Popcorn = white guinea pig with blue-grey patches. Chocolat = dark brown guinea pig with red-orange swirls. Poupi = pale cream guinea pig with light brown patches and an icy blue knitted hat. The sixth sticker is a rare one, entirely in SHINY GOLD and warm yellow with small sparkles. The six stickers, left to right, top row then bottom row: (1) the fox floating down under an umbrella, surprised; (2) Poupi throwing a shell of ice; (3) Popcorn as an astronaut with a round glass helmet sitting on a crescent moon; (4) two crossed copper cannons on wooden carriages; (5) Chocolat the builder with a tool belt holding a wrench and a plank; (6) GOLD: a big ringing bell, all in gold."
+  },
+  {
+   "id": "BG-cannon",
+   "ratio": "2:3",
+   "references": [
+    "c-cannon.png"
+   ],
+   "texte": "The empty background of one page of a sticker album: a bright blue sky with snowy mountains far away and grass at the bottom. Same painting style and colours as the reference, but WITHOUT any title, character, button or object in the middle. Very calm and simple, few details, all interesting shapes only along the top and bottom edges, a wide quiet area in the whole centre where stickers will be glued. Fills the image edge to edge. No text, no letters, no frame."
   }
  ]
 }
