@@ -1,11 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import {
-  COMPTE,
-  EMOJIS_AMIS,
-  TEXTES_AMIS,
-  TEXTES_COURRIER,
-  type EmojiAmiId,
-} from '@foliii/content';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { EMOJIS_AMIS, TEXTES_AMIS, TEXTES_COURRIER, type EmojiAmiId } from '@foliii/content';
 import type {
   Ami,
   CadeauRecu,
@@ -129,7 +123,6 @@ export function CarteSansCompte({
 export type ApiCourrier = Pick<
   Api,
   | 'listeAmis'
-  | 'demanderAmi'
   | 'accepterAmi'
   | 'refuserAmi'
   | 'retirerAmi'
@@ -145,6 +138,8 @@ interface Props {
   vue: VueCourrier;
   onVue: (v: VueCourrier) => void;
   onFermer: () => void;
+  /** Les amis s'ajoutent sur la page des jeux, pour tous les jeux à la fois. */
+  onAjouter: () => void;
   onVisiter: (ami: AmiChoisi) => void;
   onOffrir: (ami: AmiChoisi) => void;
   /** Ouvre un cadeau (le serveur écrit la ferme) ; rend l'erreur, ou null si tout va bien. */
@@ -157,7 +152,7 @@ interface Props {
 }
 
 const AUCUN_EMOJI: Nouvelles['emojis'] = [];
-const LISTE_VIDE: ListeAmis = { amis: [], demandesRecues: [], demandesEnvoyees: [] };
+const LISTE_VIDE: ListeAmis = { amis: [], demandesRecues: [], demandesEnvoyees: [], groupes: [] };
 
 /**
  * L'écran « Courrier » en plein écran (bouton Courrier du coin bas gauche, ou boîte aux lettres
@@ -172,6 +167,7 @@ export function Courrier({
   vue,
   onVue,
   onFermer,
+  onAjouter,
   onVisiter,
   onOffrir,
   onOuvrir,
@@ -329,13 +325,7 @@ export function Courrier({
         emojis={emojis}
         occupe={occupe}
         onAmi={(a) => aller({ vue: 'ami', id: a.id })}
-        onAjouter={(pseudo) =>
-          geste(
-            () => api.demanderAmi(pseudo),
-            remplir(TA.amis.demandeEnvoyee, { pseudo }),
-            () => void chargerListe(),
-          )
-        }
+        onAjouter={onAjouter}
         onVider={() => void geste(() => api.viderEmojis(), TA.boite.videe, onRelever)}
         onRepondre={(d, oui) =>
           void geste(
@@ -426,7 +416,7 @@ interface VueLettresProps {
   emojis: Nouvelles['emojis'];
   occupe: boolean;
   onAmi: (ami: Ami) => void;
-  onAjouter: (pseudo: string) => Promise<boolean>;
+  onAjouter: () => void;
   onRepondre: (d: { id: string; pseudo: string }, oui: boolean) => void;
   onOuvrir: (c: CadeauRecu) => Promise<void>;
   /** « Vider » : les dessins déjà vus partent. */
@@ -455,8 +445,6 @@ function VueLettres({
   onOuvrir,
   onVider,
 }: VueLettresProps) {
-  const [ajout, setAjout] = useState(false);
-  const idAjout = useId();
   const duNeuf = amisAvecDuNeuf(cadeaux, emojis);
   const demandes = liste?.demandesRecues ?? [];
   const aucuneLettre = demandes.length === 0 && cadeaux.length === 0 && emojis.length === 0;
@@ -503,13 +491,7 @@ function VueLettres({
           </li>
         ))}
         <li>
-          <button
-            type="button"
-            className="bouton rond-ami rond-ajouter"
-            aria-expanded={ajout}
-            aria-controls={idAjout}
-            onClick={() => setAjout((o) => !o)}
-          >
+          <button type="button" className="bouton rond-ami rond-ajouter" onClick={onAjouter}>
             <span className="rond-ami-tete rond-plus">
               <IconePlus />
             </span>
@@ -517,14 +499,7 @@ function VueLettres({
           </button>
         </li>
       </ul>
-      <div id={idAjout} hidden={!ajout}>
-        {ajout && (
-          <AjoutAmi nbAmis={liste?.amis.length ?? 0} occupe={occupe} onAjouter={onAjouter} />
-        )}
-      </div>
-      {liste && liste.amis.length === 0 && !ajout && (
-        <p className="copains-vide">{TA.amis.aucun}</p>
-      )}
+      {liste && liste.amis.length === 0 && <p className="copains-vide">{TA.amis.aucun}</p>}
 
       {aucuneLettre ? (
         <p className="courrier-vide">{liste ? TE.vide : TA.carte.chargement}</p>
@@ -611,59 +586,6 @@ function VueLettres({
         </button>
       )}
     </>
-  );
-}
-
-function AjoutAmi({
-  nbAmis,
-  occupe,
-  onAjouter,
-}: {
-  nbAmis: number;
-  occupe: boolean;
-  onAjouter: (pseudo: string) => Promise<boolean>;
-}) {
-  const id = useId();
-  const [pseudo, setPseudo] = useState('');
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault();
-    const p = pseudo.trim();
-    if (!p || occupe) return;
-    void onAjouter(p).then((ok) => {
-      if (ok) setPseudo('');
-    });
-  };
-  return (
-    <form className="copains-ajout" onSubmit={envoyer} noValidate>
-      <label className="champ-label" htmlFor={id}>
-        {TA.amis.champ}
-        <span className="copains-compteur">{remplir(TA.amis.compteur, { n: nbAmis })}</span>
-      </label>
-      <div className="copains-ajout-ligne">
-        <input
-          id={id}
-          name="pseudo-copain"
-          className="champ-saisie"
-          value={pseudo}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={COMPTE.pseudo.max}
-          enterKeyHint="send"
-          // Le rond « + » vient d'être touché : on écrit tout de suite.
-          autoFocus
-          onChange={(e) => setPseudo(e.target.value)}
-        />
-        <button
-          type="submit"
-          className="bouton dialogue-bouton principal copains-ajouter"
-          disabled={occupe || pseudo.trim() === ''}
-        >
-          {TA.boutons.ajouter}
-        </button>
-      </div>
-    </form>
   );
 }
 

@@ -104,11 +104,24 @@ export const DemandeSchema = z.object({
 });
 export type Demande = z.infer<typeof DemandeSchema>;
 
+/** Longueur du nom d'un groupe, que ses joueurs voient. */
+export const GROUPE_NOM_MAX = 24;
+
+/** Un groupe (famille, judo) vu par un de ses joueurs : ceux de ses amis qui y sont. */
+export const GroupeAmisSchema = z.object({
+  id: IdLigneSchema,
+  nom: z.string().min(1).max(GROUPE_NOM_MAX),
+  amis: z.array(IdJoueurSchema),
+});
+export type GroupeAmis = z.infer<typeof GroupeAmisSchema>;
+
 /** `GET /api/amis`. */
 export const ListeAmisSchema = z.object({
   amis: z.array(AmiSchema),
   demandesRecues: z.array(DemandeSchema),
   demandesEnvoyees: z.array(DemandeSchema),
+  /** Absent d'une réponse gardée d'avant les groupes. */
+  groupes: z.array(GroupeAmisSchema).default([]),
 });
 export type ListeAmis = z.infer<typeof ListeAmisSchema>;
 
@@ -120,6 +133,31 @@ export type ListeAmis = z.infer<typeof ListeAmisSchema>;
  */
 export const DemandeAmiSchema = z.strictObject({ pseudo: PseudoSchema });
 export type DemandeAmi = z.infer<typeof DemandeAmiSchema>;
+
+/** `POST /api/amis/numero` : le numéro à dire à son ami, bon jusqu'à `expireLe`. */
+export const NumeroAmiSchema = z.object({
+  numero: z.string().regex(/^\d{5}$/),
+  expireLe: HorodatageSchema,
+});
+export type NumeroAmi = z.infer<typeof NumeroAmiSchema>;
+
+/**
+ * `POST /api/amis/ajouter` : le numéro d'un ami (cinq chiffres, espaces permis) ou son pseudo exact.
+ * Avec un numéro : amis tout de suite. Avec un pseudo : une demande. Mêmes erreurs que
+ * `POST /api/amis/demandes`.
+ */
+export const AjouterAmiSchema = z.strictObject({ qui: z.string().trim().min(1).max(40) });
+export const AjouterAmiReponseSchema = z.object({
+  /** Le nouvel ami ; null : la demande est partie. */
+  ami: DemandeSchema.nullable(),
+});
+export type AjouterAmiReponse = z.infer<typeof AjouterAmiReponseSchema>;
+
+/** `GET /api/amis/suggestions` : des amis de mes amis. `par` : le pseudo d'un ou deux amis communs. */
+export const SuggestionsSchema = z.object({
+  suggestions: z.array(DemandeSchema.extend({ par: z.array(PseudoAmi).min(1) })),
+});
+export type Suggestions = z.infer<typeof SuggestionsSchema>;
 
 /* ---------- Boîte aux lettres ---------- */
 

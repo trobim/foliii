@@ -83,6 +83,7 @@ type Invitation = {
   places: number;
   pieces: number | null;
   amis: string[];
+  groupe: number | null;
   parente: number | null;
   apercu: string;
   admin: boolean;
@@ -162,6 +163,7 @@ export class FauxDepot implements Depot {
       places: 1,
       pieces: null,
       amis: [],
+      groupe: null,
       parente: null,
       apercu: code.slice(0, 4),
       admin: options.admin ?? false,
@@ -565,6 +567,107 @@ export class FauxDepot implements Depot {
     return 'amis' as const;
   }
 
+  /* Groupes, numéro d'ami : imitent les fonctions SQL de 20261227220000_groupes_amis.sql. */
+  groupes: { id: number; nom: string; membres: string[] }[] = [];
+  numeros = new Map<string, { numero: string; expireLe: number }>();
+  async listerGroupes() {
+    return this.groupes.map(({ id, nom, membres }) => ({
+      id,
+      nom,
+      membres: membres.flatMap((m) => {
+        const j = this.joueurs.get(m);
+        return j ? [{ id: m, pseudo: j.pseudo, avatar: j.avatar }] : [];
+      }),
+    }));
+  }
+  async groupesDe(joueurId: string) {
+    return this.groupes.filter((g) => g.membres.includes(joueurId)).map((g) => structuredClone(g));
+  }
+  async reglerGroupe(
+    { id, nom, ajouter, retirer }: Parameters<Depot['reglerGroupe']>[0],
+    maxMembres: number,
+    maxAmis: number,
+  ) {
+    let g = this.groupes.find((x) => x.id === id);
+    if (id !== null && !g) return false;
+    if (!g) {
+      g = { id: Math.max(0, ...this.groupes.map((x) => x.id)) + 1, nom, membres: [] };
+      this.groupes.push(g);
+    }
+    const { id: groupe } = g;
+    g.nom = nom;
+    g.membres = g.membres.filter((m) => !retirer.includes(m));
+    for (const i of this.invitations) if (i.groupe === groupe && i.utiliseLe === null) i.nom = nom;
+    for (const j of ajouter) await this.rejoindreGroupe(groupe, j, maxMembres, maxAmis);
+    return true;
+  }
+  async effacerGroupe(id: number) {
+    for (const i of this.invitations.filter((x) => x.groupe === id && x.parente === null))
+      await this.effacerInvitation(i.id);
+    for (const i of this.invitations) if (i.groupe === id) i.groupe = null;
+    const avant = this.groupes.length;
+    this.groupes = this.groupes.filter((g) => g.id !== id);
+    return this.groupes.length < avant;
+  }
+  async rejoindreGroupe(groupe: number, joueurId: string, maxMembres: number, maxAmis: number) {
+    const g = this.groupes.find((x) => x.id === groupe);
+    if (!g || !this.joueurs.has(joueurId)) return 'inconnu' as const;
+    if (g.membres.includes(joueurId)) return 'ok' as const;
+    if (g.membres.length >= maxMembres) return 'plein' as const;
+    for (const m of g.membres) await this.lierAmis(joueurId, m, maxAmis);
+    g.membres.push(joueurId);
+    return 'ok' as const;
+  }
+  async creerNumeroAmi(joueurId: string, minutes: number) {
+    const t = this.horloge();
+    const avant = this.numeros.get(joueurId);
+    const numero =
+      avant && avant.expireLe > t ? avant.numero : String(10_000 + this.numeros.size * 111);
+    const expireLe = t + minutes * 60_000;
+    this.numeros.set(joueurId, { numero, expireLe });
+    return { numero, expireLe: new Date(expireLe).toISOString() };
+  }
+  async ajouterParNumero(
+    moi: string,
+    numero: string,
+    jour: string,
+    maxAmis: number,
+    maxRecherches: number,
+  ) {
+    if (!this.compterEnvoi(moi, 'recherche', jour, maxRecherches))
+      return { statut: 'tropDeDemandes' as const, ami: null };
+    const ami = [...this.numeros].find(
+      ([, n]) => n.numero === numero && n.expireLe > this.horloge(),
+    )?.[0];
+    if (!ami) return { statut: 'joueurInconnu' as const, ami: null };
+    if (ami === moi) return { statut: 'soiMeme' as const, ami: null };
+    if (await this.sontAmis(moi, ami)) return { statut: 'dejaAmis' as const, ami };
+    return { statut: await this.lierAmis(moi, ami, maxAmis), ami };
+  }
+  async suggererAmis(joueurId: string, max: number) {
+    const amisDe = (id: string) =>
+      [...this.amities.values()]
+        .filter((x) => x.etat === 'amis' && (x.a === id || x.b === id))
+        .map((x) => this.joueurs.get(x.a === id ? x.b : x.a)!);
+    const par = new Map<string, string[]>();
+    for (const relais of amisDe(joueurId).filter((j) => !j.admin))
+      for (const j of amisDe(relais.id))
+        if (
+          j.id !== joueurId &&
+          !j.admin &&
+          !this.pauses.has(j.id) &&
+          !this.amities.has(paire(joueurId, j.id))
+        )
+          par.set(j.id, [...(par.get(j.id) ?? []), relais.pseudo].sort());
+    return [...par]
+      .sort(([, x], [, y]) => y.length - x.length)
+      .slice(0, max)
+      .map(([id, communs]) => {
+        const { pseudo, avatar } = this.joueurs.get(id)!;
+        return { id, pseudo, avatar, par: communs.slice(0, 2) };
+      });
+  }
+
   /* Revenir en arrière, pause : imite 20261226170000_sauvegardes.sql (sans les déclencheurs de la
      ferme : un test pose lui-même la copie de la veille). */
   private pauses = new Set<string>();
@@ -697,6 +800,7 @@ export class FauxDepot implements Depot {
       places: inv.places,
       pieces: inv.pieces,
       amis: inv.amis,
+      groupe: inv.groupe,
       parente: null,
       apercu: inv.apercu,
       admin: false,
@@ -731,6 +835,7 @@ export class FauxDepot implements Depot {
       id: i.id,
       places: i.places,
       arrives: vues.filter((x) => x.parente === i.id).length,
+      groupe: i.groupe,
       apercu: i.apercu,
       nom: i.nom,
       code: i.code,

@@ -3,6 +3,7 @@ import {
   CodeTemporaireSchema,
   CreerCompteReponseSchema,
   EntrerReponseSchema,
+  ListeGroupesSchema,
   InvitationCreeeSchema,
   ListeAvisSchema,
   ListeInvitationsSchema,
@@ -74,6 +75,10 @@ describe('administration', () => {
     ['POST', '/api/admin/invitations'],
     ['GET', '/api/admin/invitations'],
     ['DELETE', '/api/admin/invitations/1'],
+    ['GET', '/api/admin/groupes'],
+    ['POST', '/api/admin/groupes'],
+    ['PUT', '/api/admin/groupes/1'],
+    ['DELETE', '/api/admin/groupes/1'],
     ['GET', '/api/admin/avis'],
     ['GET', '/api/admin/joueurs'],
     ['POST', '/api/admin/avis/1/fait'],
@@ -182,6 +187,60 @@ describe('administration', () => {
     const complete = (await lire())[0]!;
     expect(complete).toMatchObject({ etat: 'utilisee', arrives: 2 });
     expect(complete.code).toBeUndefined();
+  });
+
+  it('groupe : son lien fait entrer, et rend ami avec tout le groupe', async () => {
+    const m = await monde();
+    const admin = m.depot.joueurs.values().next().value!.id;
+    const zoe = m.zoe.joueur.id;
+    const appelerAdmin = (methode: string, chemin: string, corps?: unknown) =>
+      appeler(m.app, methode, `/api/admin${chemin}`, { jeton: m.jetonAdmin, corps });
+    const lire = async () =>
+      ListeGroupesSchema.parse((await appelerAdmin('GET', '/groupes')).corps).groupes;
+
+    expect(
+      (await appelerAdmin('POST', '/groupes', { nom: ' Judo ', membres: [admin, zoe, zoe] }))
+        .statut,
+    ).toBe(201);
+    expect(await m.depot.sontAmis(admin, zoe)).toBe(true);
+    const [judo] = await lire();
+    expect(judo).toMatchObject({ nom: 'Judo', membres: [{ pseudo: 'Papa' }, { pseudo: 'Zoe' }] });
+
+    const lien = await appelerAdmin('POST', '/invitations', { places: 10, groupe: judo!.id });
+    const { code } = InvitationCreeeSchema.parse(lien.corps);
+    const lou = await appeler(m.app, 'POST', '/api/compte/creer', {
+      corps: { pseudo: 'Lou', codeSecret: 'secret1', invitation: code },
+    });
+    const { groupe, joueur } = CreerCompteReponseSchema.parse(lou.corps);
+    expect(groupe?.nom).toBe('Judo');
+    expect(groupe?.amis.map((a) => a.pseudo).sort()).toEqual(['Papa', 'Zoe']);
+    expect(await m.depot.sontAmis(joueur.id, zoe)).toBe(true);
+
+    // Sortir du groupe garde les amis ; le lien ouvert suit le nouveau nom.
+    const chemin = `/groupes/${judo!.id}`;
+    expect(
+      (await appelerAdmin('PUT', chemin, { nom: 'Judo club', ajouter: [], retirer: [zoe] })).statut,
+    ).toBe(200);
+    expect((await lire())[0]!.membres.map((x) => x.pseudo)).toEqual(['Lou', 'Papa']);
+    expect(await m.depot.sontAmis(admin, zoe)).toBe(true);
+    const { invitations } = ListeInvitationsSchema.parse(
+      (await appelerAdmin('GET', '/invitations')).corps,
+    );
+    expect(invitations.find((i) => i.etat === 'libre')).toMatchObject({
+      nom: 'Judo club',
+      groupe: judo!.id,
+    });
+
+    // Effacer le groupe éteint son lien.
+    expect((await appelerAdmin('DELETE', chemin)).statut).toBe(200);
+    expect((await appelerAdmin('DELETE', chemin)).statut).toBe(404);
+    expect(await lire()).toEqual([]);
+    const max = await appeler(m.app, 'POST', '/api/compte/creer', {
+      corps: { pseudo: 'Max', codeSecret: 'secret1', invitation: code },
+    });
+    expect(max.corps).toEqual({ erreur: 'invitationInvalide' });
+    expect((await appelerAdmin('POST', '/invitations', { groupe: judo!.id })).statut).toBe(404);
+    expect((await appelerAdmin('POST', '/groupes', { nom: '', membres: [] })).statut).toBe(400);
   });
 
   it('effacer une invitation à plusieurs garde ceux qui sont arrivés', async () => {

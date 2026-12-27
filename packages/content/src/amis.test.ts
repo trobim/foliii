@@ -27,7 +27,7 @@ const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}|️/u;
 describe('réglages des copains (J5)', () => {
   it('suivent le contrat J5', () => {
     expect(AMIS).toMatchObject({
-      maxAmis: 30,
+      maxAmis: 100,
       demandesParJour: 10,
       recherchesParJour: 20,
       cadeauxParJour: 1,
@@ -143,7 +143,6 @@ describe('textes des copains (J5)', () => {
     expect(TEXTES_AMIS.boiteAuxLettres.sansCompte).toBe(
       'Crée un compte pour jouer avec tes copains !',
     );
-    expect(TEXTES_AMIS.amis.champ).toBe('Pseudo de ton copain');
     expect(fill(TEXTES_AMIS.boite.cadeau, lulu)).toBe('Lulu t’offre Noisette !');
     expect(fill(TEXTES_AMIS.boite.demande, lulu)).toBe('Lulu veut être ton ami');
     expect(fill(TEXTES_AMIS.offrir.question, lulu)).toBe('Offrir Noisette à Lulu ?');
@@ -181,7 +180,6 @@ describe('textes des copains (J5)', () => {
 
   it('les limites écrites dans les textes suivent AMIS', () => {
     expect(TEXTES_AMIS.erreurs.tropDAmis).toContain(`${AMIS.maxAmis} amis`);
-    expect(TEXTES_AMIS.amis.compteur).toContain(`/${AMIS.maxAmis}`);
     expect(TEXTES_AMIS.erreurs.tropDeDemandes).toContain('demain');
     expect(TEXTES_AMIS.erreurs.tropDEmojis).toContain(`${AMIS.emojisParJour} dessins`);
     expect(AMIS.cadeauxParJour).toBe(1);
