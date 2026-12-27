@@ -111,7 +111,11 @@ parents.post('/plus', async (c) => {
     return erreur(c, 'interne', 400);
   const jeton = jetonDe(c);
   const { depot, maintenant } = c.get('deps');
-  if (!jeton || !(await depot.donnerPlus(jeton, jourDe(maintenant()), lu.data.minutes))) {
+  // À Istanbul, minuit passe avant Zurich ; à Lisbonne, après. Jamais plus d'un jour d'écart.
+  const ici = jourDe(maintenant());
+  const { minutes, jour = ici } = lu.data;
+  const proche = jour >= joursAvant(ici, 1) && jour <= joursAvant(ici, -1);
+  if (!jeton || !(await depot.donnerPlus(jeton, proche ? jour : ici, minutes))) {
     return erreur(c, 'interne', 404);
   }
   return repondre(c, jeton);

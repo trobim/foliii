@@ -102,5 +102,8 @@ export const PageParentsSchema = z.object({
 });
 export type PageParents = z.infer<typeof PageParentsSchema>;
 
-/** 0 : la réponse à l'enfant est non. */
-export const DonnerPlusSchema = z.object({ minutes: z.number().int().min(0).max(1440) });
+/** 0 : la réponse à l'enfant est non. `jour` : « aujourd'hui » chez les parents, pas chez le serveur. */
+export const DonnerPlusSchema = z.object({
+  minutes: z.number().int().min(0).max(1440),
+  jour: z.iso.date().optional(),
+});
