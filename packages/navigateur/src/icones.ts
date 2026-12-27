@@ -33,6 +33,7 @@ export const TRAITS = {
   ajouter: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
   installer:
     '<path d="M12 5H5.5a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V13M9 20h6M16.5 4v7M13.5 8.2l3 3 3-3"/>',
+  alerte: '<path d="M12 4.2 20.8 19.5H3.2zM12 10v4.3M12 16.9v.01"/>',
   points: '<path d="M12 5v.01M12 12v.01M12 19v.01"/>',
   cadenas: '<path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   sortir: '<path d="M13.5 4H6v16h7.5M10.5 12h10M16.8 8.2l3.8 3.8-3.8 3.8"/>',

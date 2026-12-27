@@ -80,6 +80,8 @@ export const MESSAGES_NOTIFICATIONS = traduire({
     titre: '{pseudo} a rejoint Foliii !',
     texte: 'Avec ton invitation « {invitation} ».',
   },
+  /** À l'admin seulement. `jeu` : son nom, ou Foliii pour la page des jeux. */
+  plantage: { titre: '{jeu} a planté', texte: 'Les détails sont dans ton espace admin.' },
   duelFini: { titre: '{pseudo} a fini votre duel', texte: 'Viens voir son dernier tir !' },
 });
 export type MessageNotification = keyof typeof MESSAGES_NOTIFICATIONS;
@@ -92,4 +94,6 @@ export const ANCRES_NOTIFICATIONS = {
   courrier: '#courrier',
   /** Dans Popcorn Cannon. */
   duels: '#duels',
+  /** L'espace admin. */
+  plantages: '#plantages',
 } as const;

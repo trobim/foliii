@@ -32,6 +32,10 @@ export const LIMITES = {
   fenetreEchecsMs: 15 * 60 * 1000,
 } as const;
 
+/** Le commit publié. */
+export const versionDuSite = (): string =>
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local';
+
 type Statut = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503;
 
 /** Réponse d'erreur `{ erreur }` (ErreurSchema). */
