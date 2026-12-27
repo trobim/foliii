@@ -1562,8 +1562,8 @@ dialog:has(.nouveautes) {
   .habits {
     font-size: 0.74rem;
   }
-  .habit .prix {
-    font-size: 0.68rem;
+  .habit .piece {
+    display: none;
   }
 }
 @media (min-height: 600px) {

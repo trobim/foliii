@@ -101,7 +101,7 @@
   "Pas d’Internet. Ton tir partira tout seul.": "İnternet yok. Atışın kendiliğinden gönderilecek.",
   "Ce duel s’est arrêté. Lance-lui un nouveau défi !": "Bu düello durdu. Yenisini başlat!",
   "Son canon est coincé ! Tu rejoues.": "Karşı top sıkıştı! Bir daha sen atıyorsun.",
-  "Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Herkes bir atış yapar, hemen ya da yarın. Üç gün atış olmazsa düello durur.",
+  "Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête. Les deux châteaux ont la même force.": "Herkes bir atış yapar, hemen ya da yarın. Üç gün atış olmazsa düello durur. İki kale de aynı güçte.",
   "Ton canon est gelé ! Tu passes un tour.": "Topun dondu! Bir tur bekliyorsun.",
   "Contre {pseudo}": "Rakip: {pseudo}",
   "{pseudo} vise…": "{pseudo} nişan alıyor…",
@@ -134,7 +134,7 @@
   "Taille": "Boyut",
   "Un château plus haut, plus large et plus épais.": "Daha yüksek, daha geniş ve daha kalın bir kale.",
   "Bouclier": "Kalkan",
-  "Il arrête le premier tir de chaque combat. Un de plus par niveau.": "Her savaşta ilk atışı durdurur. Her seviyede bir atış daha.",
+  "Il arrête le premier tir des renards. Un de plus à chaque achat.": "Tilkilerin ilk atışını durdurur. Her satın alışta bir atış daha.",
   "Cave": "Mahzen",
   "Ta cloche se cache sous la terre, derrière des blocs solides.": "Çanın yerin altında, sağlam blokların arkasında saklanır.",
   "Réparations": "Onarım",
@@ -163,8 +163,8 @@
   "Or, cristal, bouclier, cave, trois canons… Il y a tant à acheter pour ton château !": "Altın, kristal, kalkan, mahzen, üç top… Kalen için alınacak çok şey var!",
   "Cristal": "Kristal",
   "Trois canons": "Üç top",
-  "Un de tes canons passe un tour.": "Toplarından biri bir tur bekliyor.",
-  "Un de leurs canons passe un tour.": "Toplarından biri bir tur atladı.",
+  "Un de tes canons passe un tour.": "Senin toplarından biri bir tur bekliyor.",
+  "Un de leurs canons passe un tour.": "Tilkilerin toplarından biri bir tur bekliyor.",
   "Ton bouclier a tout arrêté !": "Kalkanın hepsini durdurdu!",
   "Leur bouclier a arrêté ton tir !": "Kalkanları atışını durdurdu!",
   "Entraîner {nom}": "Eğit: {nom}",
@@ -182,5 +182,6 @@
   "Chaque niveau agrandit encore les explosions.": "Her seviye patlamaları daha da büyütür.",
   "Niveau 4 : un tir sur deux. Niveau 10 : tous les tirs.": "Seviye 4: iki atışta bir. Seviye 10: her atış.",
   "Drapeau": "Bayrak",
-  "Toit": "Çatı"
+  "Toit": "Çatı",
+  "Choisis {nom} pour en profiter.": "Yararlanmak için {nom} seç."
 }

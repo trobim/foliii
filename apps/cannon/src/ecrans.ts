@@ -310,5 +310,7 @@ export function expliquerRayon(p: Progression, rayon: Rayon, regard: Regard): st
       : quoi in EFFETS
         ? [OBUS_DITS[quoi as Sorte].titre, EFFETS[quoi as Sorte]]
         : [ACHATS[quoi as keyof typeof ACHATS].titre, ACHATS[quoi as keyof typeof ACHATS].texte];
-  return `<b>${titre}</b> ${texte}${suite(prixDe(p.ameliorations, quoi))}`;
+  const dehors = quoi in ENTRAINEMENT && !p.equipe.includes(quoi as Heros);
+  const equiper = dehors ? ` ${BOUTIQUE.equiper(titre)}` : '';
+  return `<b>${titre}</b> ${texte}${equiper}${suite(prixDe(p.ameliorations, quoi))}`;
 }
