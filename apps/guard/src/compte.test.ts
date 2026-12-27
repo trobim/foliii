@@ -1,5 +1,5 @@
 import { CLE_CADEAU_JOUR } from '@foliii/content/cadeauJour';
-import { fusionnerGuard, type ProgressionGuard } from '@foliii/protocol';
+import { SAUVEGARDE_GUARD, type ProgressionGuard } from '@foliii/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prendreCadeau } from './cadeau';
 import { astuce } from './classement';
@@ -20,7 +20,7 @@ class FauxServeur {
     if (this.horsLigne) throw new TypeError('hors ligne');
     if (init.method === 'PUT') {
       const { progression: p } = JSON.parse(init.body as string);
-      this.progression = this.progression ? fusionnerGuard(this.progression, p) : p;
+      this.progression = this.progression ? SAUVEGARDE_GUARD.fusionner(this.progression, p) : p;
     }
     const json = Response.json({ progression: this.progression });
     this.pendant();

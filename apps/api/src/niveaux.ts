@@ -16,11 +16,11 @@ export async function lireNiveauxGagnes(
     depot.classementDe(ids),
     depot.recordsMetalDe(ids),
     depot.niveauxPopDe(ids),
-    depot.rangsGuardDe(ids),
-    depot.rangsTricycleDe(ids),
+    depot.rangsJeuDe('guard', ids),
+    depot.rangsJeuDe('tricycle', ids),
     depot.rangsMachineDe(ids),
-    depot.rangsSteamDe(ids),
-    depot.rangsCannonDe(ids),
+    depot.rangsJeuDe('steam', ids),
+    depot.rangsJeuDe('cannon', ids),
   ]);
   return (id) => {
     const finis = metal.filter(
@@ -34,7 +34,7 @@ export async function lireNiveauxGagnes(
       metalFacile: finis.filter((r) => r.difficulte === 'facile').length,
       metalDifficile: finis.filter((r) => r.difficulte === 'difficile').length,
       pop: borner((pop.get(id) ?? 1) - 1),
-      guard: borner((guard.get(id)?.niveau ?? 1) - 1),
+      guard: borner(guard.get(id)?.gagnes ?? 0),
       tricycle: borner(tricycle.get(id)?.gagnes ?? 0),
       machine: borner(machine.get(id)?.finis ?? 0),
       steam: borner(steam.get(id)?.gagnes ?? 0),

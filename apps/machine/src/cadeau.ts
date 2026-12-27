@@ -1,5 +1,6 @@
-import { cadeauNumero, CLE_CADEAU_JOUR, INDICES_MAX } from '@foliii/content/cadeauJour';
+import { cadeauNumero, INDICES_MAX } from '@foliii/content/cadeauJour';
 import { CLE_LETTRES, type IndicesOfferts } from '@foliii/content/lettres';
+import { prendreCadeauDuJour } from '@foliii/navigateur/cadeau';
 import type { Stockage } from '@foliii/navigateur/compte';
 
 /**
@@ -29,26 +30,13 @@ export class Indices {
    * eu plusieurs, c'est le dernier qui compte.
    */
   recevoir(): number {
-    const { stockage: s, joueurId } = this;
-    if (joueurId === null) return 0;
-    try {
-      const ouvert = JSON.parse(s.getItem(CLE_CADEAU_JOUR) ?? 'null') as {
-        joueurId?: unknown;
-        numero?: unknown;
-      } | null;
-      const numero = Number(ouvert?.numero);
-      if (ouvert?.joueurId !== joueurId || !Number.isSafeInteger(numero)) return 0;
-      if (numero < 1 || numero <= Number(s.getItem(this.cle('cadeau')) ?? 0)) return 0;
-      // Noté d'abord : sans place pour le retenir, le cadeau reviendrait à chaque niveau.
-      s.setItem(this.cle('cadeau'), String(numero));
-      const avant = this.nombre;
-      this.garder(
-        Math.max(avant, Math.min(INDICES_MAX, avant + cadeauNumero(numero).machine.indices)),
-      );
-      return this.nombre - avant;
-    } catch {
-      return 0;
-    }
+    const numero = prendreCadeauDuJour(this.stockage, this.joueurId, 'machine');
+    if (numero === 0) return 0;
+    const avant = this.nombre;
+    this.garder(
+      Math.max(avant, Math.min(INDICES_MAX, avant + cadeauNumero(numero).machine.indices)),
+    );
+    return this.nombre - avant;
   }
   /**
    * Prend les indices offerts par l'admin (lettres notées par la page des jeux), une seule fois
@@ -77,7 +65,7 @@ export class Indices {
     this.garder(Math.max(0, this.nombre - 1));
   }
 
-  private cle(quoi: 'indices' | 'cadeau' | 'aides' | 'lettre'): string {
+  private cle(quoi: 'indices' | 'aides' | 'lettre'): string {
     return `popcorn-machine.${quoi}.${this.joueurId}`;
   }
   private garder(nombre: number): void {

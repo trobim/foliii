@@ -28,7 +28,7 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import { CarnetParties } from '@foliii/navigateur/parties';
-import { stockage } from './stockage';
+import { stockage } from '@foliii/navigateur/stockage';
 import {
   LOTO,
   MISSIONS_NOMS,

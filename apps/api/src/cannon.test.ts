@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import {
-  ClassementCannonSchema,
+  ClassementJeuSchema,
   CreerCompteReponseSchema,
-  EtatCannonSchema,
+  lireEtatJeu,
+  SAUVEGARDES,
   ProgressionCannonSchema,
   type ProgressionCannon,
 } from '@foliii/protocol';
@@ -35,14 +36,16 @@ async function deuxJoueurs() {
   const zoe = await creer('Zoe', 'AAAA-BBBB-CCCC');
   const tom = await creer('Tom', 'DDDD-EEEE-FFFF');
   const lire = async (jeton: string) =>
-    EtatCannonSchema.parse((await appeler(m.app, 'GET', '/api/cannon/moi', { jeton })).corps)
-      .progression;
+    lireEtatJeu(
+      SAUVEGARDES.cannon,
+      (await appeler(m.app, 'GET', '/api/cannon/moi', { jeton })).corps,
+    )!.progression;
   const ranger = async (jeton: string, p: unknown) => {
     const corps = { progression: p };
     return appeler(m.app, 'PUT', '/api/cannon/progression', { jeton, corps });
   };
   const classement = async (jeton: string) =>
-    ClassementCannonSchema.parse(
+    ClassementJeuSchema.parse(
       (await appeler(m.app, 'GET', '/api/cannon/classement', { jeton })).corps,
     ).lignes;
   return { ...m, zoe, tom, lire, ranger, classement };
@@ -70,7 +73,7 @@ describe('/api/cannon', () => {
   it('deux appareils en même temps : rien ne se perd', async () => {
     const m = await deuxJoueurs();
     const { jeton } = m.zoe;
-    m.depot.avantEcritureCannon = () => m.ranger(jeton, progression(3));
+    m.depot.avantEcritureJeu = () => m.ranger(jeton, progression(3));
     await m.ranger(jeton, progression(1, 2));
     expect(await m.lire(jeton)).toEqual(progression(3, 2));
   });
@@ -80,7 +83,13 @@ describe('/api/cannon', () => {
     const { jeton, id } = m.zoe;
     expect((await m.ranger(jeton, { ...progression(1), version: 2 })).statut).toBe(400);
     expect((await m.ranger(jeton, { ...progression(1), etoiles: [4] })).statut).toBe(400);
-    await m.depot.enregistrerCannon(id, { bizarre: true }, 0, 0, 0, '2026-12-07');
+    await m.depot.enregistrerJeu(
+      'cannon',
+      id,
+      { progression: { bizarre: true }, gagnes: 0, points: 0 },
+      0,
+      '2026-12-07',
+    );
     expect(await m.lire(jeton)).toBeNull();
     await m.ranger(jeton, progression(2));
     expect(await m.lire(jeton)).toEqual(progression(2));

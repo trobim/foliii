@@ -1,5 +1,5 @@
 import { CLE_CADEAU_JOUR } from '@foliii/content/cadeauJour';
-import { fusionnerTricycle, type ProgressionTricycle } from '@foliii/protocol';
+import { SAUVEGARDE_ETOILES, type ProgressionEtoiles } from '@foliii/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prendreCadeau } from './cadeau';
 import { astuce } from './classement';
@@ -9,7 +9,7 @@ const JOUEUR = '11111111-1111-4111-8111-111111111111';
 
 /** Le serveur en mémoire : mêmes réponses que l'API. */
 class FauxServeur {
-  progression: ProgressionTricycle | null = null;
+  progression: ProgressionEtoiles | null = null;
   horsLigne = false;
   appels: string[] = [];
   /** Appelé avant chaque réponse. */
@@ -19,7 +19,7 @@ class FauxServeur {
     if (this.horsLigne) throw new TypeError('hors ligne');
     if (init.method === 'PUT') {
       const { progression: p } = JSON.parse(init.body as string);
-      this.progression = this.progression ? fusionnerTricycle(this.progression, p) : p;
+      this.progression = this.progression ? SAUVEGARDE_ETOILES.fusionner(this.progression, p) : p;
     }
     const json = Response.json({ progression: this.progression });
     this.pendant();
