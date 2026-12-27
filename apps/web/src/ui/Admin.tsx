@@ -1,14 +1,20 @@
 import { deuxPoints } from '@foliii/langues';
 import { useEffect, useRef, useState } from 'react';
-import { JEUX, TEXTES } from '@foliii/content';
+import { JEUX, TEXTES, TEXTES_INVITATION } from '@foliii/content';
 import { clePseudo, LETTRE_MAX_CARACTERES } from '@foliii/protocol';
-import type { ListeAvis, ListeInvitations, ListeJoueurs } from '@foliii/protocol';
+import type { ListeAvis, ListeJoueurs } from '@foliii/protocol';
 import { AmisDe } from './AdminAmis';
 import { Cadeaux, Choix } from './AdminCadeaux';
 import { EffacerJoueur, RevenirEnArriere } from './AdminJoueur';
 import { AccesDesJeux, Nouvelles } from './AdminPage';
 import { VoirStatistiques } from './AdminStatistiques';
-import { copier, InvitationNeuve } from './AdminInviter';
+import {
+  copier,
+  Invitations,
+  NouvelleInvitation,
+  PartagerInvitation,
+  type APartager,
+} from './AdminInviter';
 import type { Api } from './api';
 import { dateCourte, depuisQuand, depuisQuandSeul } from './dates';
 import { texteErreur, type ErreurCompte } from './Compte';
@@ -26,6 +32,7 @@ export type ApiAdmin = Pick<
   Api,
   | 'creerInvitation'
   | 'listerInvitations'
+  | 'effacerInvitation'
   | 'listerJoueurs'
   | 'listerAvis'
   | 'repondreAvis'
@@ -47,14 +54,6 @@ export type ApiAdmin = Pick<
   | 'listerSauvegardes'
   | 'rendreSauvegarde'
 >;
-
-type Invitation = ListeInvitations['invitations'][number];
-
-export function etatInvitation(i: Invitation): string {
-  if (i.etat === 'libre') return A.etats.libre;
-  if (i.etat === 'expiree') return A.etats.expire;
-  return remplir(A.etats.utilise, { pseudo: i.utiliseePar ?? '?' });
-}
 
 function Erreur({ erreur }: { erreur: ErreurCompte | null }) {
   return (
@@ -95,73 +94,6 @@ function CodeNeuf({ code, aide, testId }: { code: string; aide: string; testId: 
       <p className="champ-aide" role="status">
         {copie ? A.copie : aide}
       </p>
-    </div>
-  );
-}
-
-function Invitations({ api }: { api: ApiAdmin }) {
-  const [liste, setListe] = useState<Invitation[] | null>(null);
-  const [nouveau, setNouveau] = useState<string | null>(null);
-  const [erreur, setErreur] = useState<ErreurCompte | null>(null);
-  const [envoi, setEnvoi] = useState(false);
-
-  /** Relecture de la liste (au départ, puis après chaque code généré). */
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    let actif = true;
-    void api.listerInvitations().then((r) => {
-      if (!actif) return;
-      if (r.ok) setListe(r.donnees.invitations);
-      else setErreur(r.erreur);
-    });
-    return () => {
-      actif = false;
-    };
-  }, [api, version]);
-
-  const generer = async () => {
-    setEnvoi(true);
-    setErreur(null);
-    const r = await api.creerInvitation();
-    setEnvoi(false);
-    if (!r.ok) {
-      setErreur(r.erreur);
-      return;
-    }
-    setNouveau(r.donnees.code);
-    setVersion((v) => v + 1);
-  };
-
-  return (
-    <div className="admin-section">
-      {nouveau ? (
-        <InvitationNeuve key={nouveau} code={nouveau} />
-      ) : (
-        <p className="admin-vide">{A.inviterAide}</p>
-      )}
-      <button
-        type="button"
-        className={`bouton dialogue-bouton admin-principal ${nouveau ? 'secondaire' : 'principal'}`}
-        disabled={envoi}
-        aria-busy={envoi}
-        onClick={() => void generer()}
-      >
-        {A.nouveauCode}
-      </button>
-      <Erreur erreur={erreur} />
-      {!liste && !erreur && <Chargement />}
-      {liste && liste.length === 0 && <p className="admin-vide">{A.aucuneInvitation}</p>}
-      {liste && liste.length > 0 && (
-        <ul className="admin-liste" data-testid="admin-invitations">
-          {liste.map((i) => (
-            <li key={String(i.id)} className={`admin-ligne invitation-${i.etat}`}>
-              <code className="admin-apercu">{`${i.apercu}…`}</code>
-              <span className="admin-etat">{etatInvitation(i)}</span>
-              <span className="admin-date">{dateCourte(i.creeLe)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -561,7 +493,16 @@ const TUILES = [
 ] as const;
 type Tuile = (typeof TUILES)[number]['ecran'];
 type EcranAdmin =
-  'accueil' | Tuile | 'inviter' | 'joueur' | 'offrir' | 'amis' | 'revenir' | 'effacer';
+  | 'accueil'
+  | Tuile
+  | 'inviter'
+  | 'nouvelleInvitation'
+  | 'partager'
+  | 'joueur'
+  | 'offrir'
+  | 'amis'
+  | 'revenir'
+  | 'effacer';
 
 /**
  * L'espace admin (compte admin seulement), ouvert depuis le menu de la page des jeux : l'accueil et
@@ -571,6 +512,7 @@ type EcranAdmin =
 export function Admin({ api, onFermer }: Props) {
   const [ecran, setEcran] = useState<EcranAdmin>('accueil');
   const [choisi, setChoisi] = useState<JoueurVu | null>(null);
+  const [invitation, setInvitation] = useState<APartager | null>(null);
   /** Gardé quand on revient d'une fiche. */
   const [cherche, setCherche] = useState('');
   const [joueurs, setJoueurs] = useState<JoueurVu[] | null>(null);
@@ -604,6 +546,8 @@ export function Admin({ api, onFermer }: Props) {
     accueil: A.titre,
     joueurs: A.joueurs,
     inviter: A.inviter,
+    nouvelleInvitation: TEXTES_INVITATION.nouvelle,
+    partager: invitation?.nom || TEXTES_INVITATION.nouvelle,
     joueur: choisi?.pseudo ?? A.joueurs,
     avis: A.avis,
     cadeaux: A.cadeaux,
@@ -620,6 +564,8 @@ export function Admin({ api, onFermer }: Props) {
     accueil: null,
     joueurs: 'accueil',
     inviter: 'joueurs',
+    nouvelleInvitation: 'inviter',
+    partager: 'inviter',
     joueur: 'joueurs',
     offrir: 'joueur',
     avis: 'accueil',
@@ -685,7 +631,30 @@ export function Admin({ api, onFermer }: Props) {
                 onInviter={() => setEcran('inviter')}
               />
             )}
-            {ecran === 'inviter' && <Invitations api={api} />}
+            {ecran === 'inviter' && (
+              <Invitations
+                api={api}
+                attente={<Chargement />}
+                onNouvelle={() => setEcran('nouvelleInvitation')}
+                onPartager={(i) => {
+                  setInvitation(i);
+                  setEcran('partager');
+                }}
+              />
+            )}
+            {ecran === 'nouvelleInvitation' && (
+              <NouvelleInvitation
+                api={api}
+                onCreee={(i) => {
+                  setInvitation(i);
+                  // Réponse lente : l'admin est peut-être parti ailleurs, la liste la lui montrera.
+                  setEcran((e) => (e === 'nouvelleInvitation' ? 'partager' : e));
+                }}
+              />
+            )}
+            {ecran === 'partager' && invitation && (
+              <PartagerInvitation key={invitation.code} invitation={invitation} />
+            )}
             {ecran === 'joueur' && choisi && (
               <FicheJoueur
                 key={choisi.id}

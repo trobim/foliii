@@ -16,6 +16,7 @@ import {
   type AnnonceAdmin,
   type CadeauEnvoye,
   type CodeTemporaire,
+  CreerInvitationSchema,
   type InvitationCreee,
   type ListeAvis,
   type ListeInvitations,
@@ -43,17 +44,22 @@ export const admin = new Hono<Env>();
 
 admin.use('*', exigerJoueur, exigerAdmin);
 
-/** Nouveau code d'invitation : rendu en clair une seule fois, seule son empreinte est gardée. */
+/** Nouvelle invitation, avec un nom si l'admin en donne un. Son code reste lisible pour lui tant qu'il peut servir. */
 admin.post('/invitations', async (c) => {
   const { depot, maintenant } = c.get('deps');
+  const lu = CreerInvitationSchema.safeParse((await lireJson(c)) ?? {});
+  if (!lu.success) return erreur(c, 'interne', 400);
   const code = nouveauCodeInvitation();
+  const expireLe = new Date(maintenant() + COMPTE.invitationJours * JOUR_MS).toISOString();
   await depot.creerInvitation({
     codeHash: await empreinte(code),
+    code,
+    nom: lu.data.nom,
     apercu: code.slice(0, 4),
     creePar: c.get('joueur').id,
-    expireLe: new Date(maintenant() + COMPTE.invitationJours * JOUR_MS).toISOString(),
+    expireLe,
   });
-  const reponse: InvitationCreee = { code };
+  const reponse: InvitationCreee = { code, expireLe };
   return c.json(reponse, 201);
 });
 
@@ -68,15 +74,31 @@ admin.get('/invitations', async (c) => {
   const { depot, maintenant } = c.get('deps');
   const t = maintenant();
   const reponse: ListeInvitations = {
-    invitations: (await depot.listerInvitations()).map((i) => ({
-      id: i.id,
-      apercu: i.apercu,
-      etat: etat(i, t),
-      ...(i.utiliseePar ? { utiliseePar: i.utiliseePar } : {}),
-      creeLe: i.creeLe,
-      expireLe: i.expireLe,
-    })),
+    invitations: (await depot.listerInvitations()).map((i) => {
+      const e = etat(i, t);
+      return {
+        id: i.id,
+        apercu: i.apercu,
+        nom: i.nom,
+        etat: e,
+        ...(e === 'libre' && i.code ? { code: i.code } : {}),
+        ...(i.utiliseePar ? { utiliseePar: i.utiliseePar } : {}),
+        ...(i.utiliseLe ? { utiliseeLe: i.utiliseLe } : {}),
+        creeLe: i.creeLe,
+        expireLe: i.expireLe,
+      };
+    }),
   };
+  return c.json(reponse, 200);
+});
+
+/** Efface une invitation dont personne ne s'est servi : son lien ne marche plus. */
+admin.delete('/invitations/:id', async (c) => {
+  const id = idLigne(c.req.param('id'));
+  if (id === null || !(await c.get('deps').depot.effacerInvitation(id))) {
+    return erreur(c, 'interne', 404);
+  }
+  const reponse: Ok = { ok: true };
   return c.json(reponse, 200);
 });
 

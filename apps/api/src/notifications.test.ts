@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { JEUX, type GenreNotification } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
-import { CleNotificationsSchema, CreerCompteReponseSchema } from '@foliii/protocol';
+import {
+  CleNotificationsSchema,
+  CreerCompteReponseSchema,
+  InvitationCreeeSchema,
+} from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
 import { nouvellesCles } from './pousse.ts';
 
@@ -355,5 +359,31 @@ describe('la tournée', () => {
     expect(m.poussees).toEqual([
       expect.objectContaining({ endpoint: adresse('tom'), titre: 'Ton cadeau du jour t’attend' }),
     ]);
+  });
+});
+
+describe('une invitation qui sert', () => {
+  it('prévient l’admin qui l’a créée, avec son nom', async () => {
+    const m = await monde();
+    await m.inscrire(m.zoe, 'zoe', ['amis']);
+    const inviter = async (nom: string, pseudo: string) => {
+      const r = await appeler(m.app, 'POST', '/api/admin/invitations', {
+        jeton: m.zoe.jeton,
+        corps: { nom },
+      });
+      const { code } = InvitationCreeeSchema.parse(r.corps);
+      const corps = { pseudo, codeSecret: 'secret1', invitation: code };
+      expect((await appeler(m.app, 'POST', '/api/compte/creer', { corps })).statut).toBe(201);
+    };
+    await inviter('Cousins', 'Max');
+    await inviter('', 'Lou');
+    expect(m.poussees.map((p) => [p.titre, p.texte])).toEqual([
+      ['Max a rejoint Foliii !', 'Avec ton invitation « Cousins ».'],
+      ['Lou a rejoint Foliii !', 'Avec ton invitation.'],
+    ]);
+    // Une panne ici n'empêche jamais un compte de se créer.
+    m.depot.auteurInvitation = () => Promise.reject(new Error('panne'));
+    await inviter('', 'Eva');
+    expect(m.poussees).toHaveLength(2);
   });
 });

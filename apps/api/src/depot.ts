@@ -95,6 +95,10 @@ export interface Depot {
   listerJoueurs(): Promise<JoueurVuLigne[]>;
   creerInvitation(invitation: NouvelleInvitation): Promise<void>;
   listerInvitations(): Promise<InvitationLigne[]>;
+  /** false : utilisée, inconnue, ou un compte est en train de se créer avec elle. */
+  effacerInvitation(id: number): Promise<boolean>;
+  /** Qui a créé cette invitation (null : code fondateur), et le nom donné. */
+  auteurInvitation(id: number): Promise<{ joueurId: string | null; nom: string } | null>;
   listerAvis(): Promise<AvisLigne[]>;
   /** L'avis est lu et fait ; false s'il n'existe pas. */
   marquerAvisFait(id: number): Promise<boolean>;
@@ -581,6 +585,9 @@ export type FermeLigne = { donnees: unknown; revision: number };
 
 export type NouvelleInvitation = {
   codeHash: string;
+  /** En clair, pour la renvoyer ; effacé dès qu'elle est utilisée. */
+  code: string;
+  nom: string;
   apercu: string;
   creePar: string;
   /** ISO 8601. */
@@ -591,6 +598,8 @@ export type NouvelleInvitation = {
 export type InvitationLigne = {
   id: number;
   apercu: string;
+  nom: string;
+  code: string | null;
   /** Pseudo du joueur qui l'a utilisée. */
   utiliseePar: string | null;
   reserveLe: string | null;

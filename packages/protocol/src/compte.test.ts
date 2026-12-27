@@ -17,6 +17,7 @@ import {
   ErreurSchema,
   FERME_MAX_OCTETS,
   FermeServeurSchema,
+  CreerInvitationSchema,
   InvitationCreeeSchema,
   InvitationSchema,
   JoueurSchema,
@@ -331,7 +332,12 @@ describe('avis', () => {
 
 describe('administration', () => {
   it('invitation créée et code temporaire', () => {
-    expect(InvitationCreeeSchema.parse({ code: 'ABCD-1234' })).toEqual({ code: 'ABCD-1234' });
+    const creee = { code: 'ABCD-1234', expireLe: quand };
+    expect(InvitationCreeeSchema.parse(creee)).toEqual(creee);
+    // Une page d'avant n'envoie pas de nom.
+    expect(CreerInvitationSchema.parse({})).toEqual({ nom: '' });
+    expect(CreerInvitationSchema.parse({ nom: ' Cousins ' })).toEqual({ nom: 'Cousins' });
+    expect(CreerInvitationSchema.safeParse({ nom: 'x'.repeat(25) }).success).toBe(false);
     expect(CodeTemporaireSchema.parse({ codeTemporaire: 'tmp-123456' }).codeTemporaire).toBe(
       'tmp-123456',
     );

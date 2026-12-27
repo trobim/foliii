@@ -271,12 +271,9 @@ export const TEXTES_COMPTE = traduire({
     depuis: 'Joueur depuis le {date}',
     niveaux: 'Niveau dans chaque jeu',
     aucunJoueur: 'Aucun joueur trouvé.',
-    /** Au-dessus du bouton `nouveauCode`. */
-    inviterAide: 'Un code crée un seul compte.',
     nouveauCode: 'Nouveau code',
     copie: 'Copié !',
-    etats: { libre: 'Libre', utilise: 'Utilisé par {pseudo}', expire: 'Expiré' },
-    aucuneInvitation: 'Aucun code pour l’instant.',
+    aucuneInvitation: 'Aucune invitation pour l’instant.',
     aucunAvis: 'Aucun avis ici.',
     nonLu: 'Nouveau',
     /** Les trois onglets des avis. */

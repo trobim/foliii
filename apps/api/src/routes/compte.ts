@@ -14,6 +14,7 @@ import {
 import { emailTechnique } from '../auth.ts';
 import { codeSecretFacile, empreinte, pseudoAutorise } from '../codes.ts';
 import { LIMITES, adresseIp, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { prevenirArrivee } from '../notifications.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /** Champ refusé par CreerCompteSchema → code d'erreur montré à l'enfant (par priorité). */
@@ -36,7 +37,8 @@ const EMAIL_FANTOME = emailTechnique('00000000-0000-4000-8000-000000000000');
  * ne peut pas tester quels pseudos existent.
  */
 compte.post('/creer', async (c) => {
-  const { depot, auth, maintenant } = c.get('deps');
+  const deps = c.get('deps');
+  const { depot, auth, maintenant } = deps;
   const lu = CreerCompteSchema.safeParse(await lireJson(c));
   if (!lu.success) {
     const champs = new Set(lu.error.issues.map((i) => String(i.path[0] ?? '')));
@@ -106,6 +108,8 @@ compte.post('/creer', async (c) => {
     await depot.libererInvitation(reservee.id);
     return erreur(c, 'pseudoPris', 409);
   }
+
+  await prevenirArrivee(deps, reservee.id, { id, pseudo });
 
   const session = await auth.seConnecter(email, codeSecret);
   if (!session) return erreur(c, 'interne', 500);
