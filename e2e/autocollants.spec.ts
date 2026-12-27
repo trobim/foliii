@@ -112,5 +112,7 @@ test('Nouvel autocollant : à la ferme, un bébé déjà accueilli', async ({ pa
   });
   await page.goto('/farm/');
   await bouton(page, 'Non').click({ timeout: 20_000 });
+  // La fenêtre attend que rien d'autre ne soit ouvert ou en cours.
+  await expect(page.locator('#nouvel-autocollant')).toBeVisible({ timeout: 20_000 });
   await rangerAutocollants(page, 'farm-1');
 });
