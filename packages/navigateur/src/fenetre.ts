@@ -32,6 +32,8 @@ interface Options {
   touche?: (bouton: boolean) => void;
   /** Un toucher qui n'est ni un bouton du bas, ni la croix, ni la flèche. */
   autre?: (cible: Element) => void;
+  /** Ce que fait la croix quand elle ferme tout, si ce n'est pas seulement fermer la fenêtre. */
+  tout?: () => void;
   /** Jeu couché : vrai quand le téléphone est debout et que la page demande de le tourner. */
   debout?: Pick<MediaQueryList, 'matches'>;
 }
@@ -119,6 +121,12 @@ export class Fenetre {
     this.o.figer(false);
   };
 
+  /** Pendant une attente : plus rien à toucher, ni Échap, jusqu'à la prochaine fenêtre. */
+  bloquer(): void {
+    for (const b of this.dialog.querySelectorAll('button')) b.disabled = true;
+    this.echap = () => undefined;
+  }
+
   /** Le téléphone vient de tourner : la fenêtre ouverte se repose comme il faut. */
   reposer(): void {
     if (!this.dialog.open) return;
@@ -181,7 +189,8 @@ export class Fenetre {
     const b = cible.closest<HTMLElement>('[data-i]');
     this.o.touche?.(!!b);
     if (b) this.actions[Number(b.dataset.i)]?.fait();
-    else if (cible.closest('[data-ferme]')) (this.retour ? this.fermer : this.echap)();
+    else if (cible.closest('[data-ferme]'))
+      (this.retour ? (this.o.tout ?? this.fermer) : this.echap)();
     else if (cible.closest('[data-retour]')) this.echap();
     else this.o.autre?.(cible);
   }

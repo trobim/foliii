@@ -8,6 +8,8 @@ class FauxDialog extends EventTarget {
   innerHTML = '';
   className = '';
   querySelector = () => null;
+  boutons = [{ disabled: false }];
+  querySelectorAll = () => this.boutons;
   show = vi.fn(() => (this.open = true));
   showModal = vi.fn(() => (this.open = true));
   close(): void {
@@ -39,7 +41,7 @@ const mots = {
   son: 'Son',
   musique: 'Musique',
 };
-function monter(debout = { matches: false }) {
+function monter(debout = { matches: false }, tout?: () => void) {
   const stockage = { getItem: () => null, setItem: () => undefined };
   const volumes = {
     son: new Volume(stockage, 'a', 'b'),
@@ -55,6 +57,7 @@ function monter(debout = { matches: false }) {
     regle: () => undefined,
     autre,
     debout,
+    ...(tout && { tout }),
   });
   return { dialog, fenetre, figer, autre };
 }
@@ -132,4 +135,31 @@ it('menu et pause : mêmes boutons, « Changer de jeu » en dernier', () => {
   expect(lire()).toEqual(['Classement', 'Changer de jeu']);
   fenetre.pause({ titre: 'Niveau 3', image: '', but: '', texte: '', rejouer: rien, carte: rien });
   expect(lire()).toEqual(['Reprendre', 'Rejouer', 'Carte', 'Changer de jeu']);
+});
+
+it('partie finie : la croix ramène à la carte, la flèche à la fenêtre d’avant', () => {
+  const tout = vi.fn();
+  const avant = vi.fn();
+  const { dialog, fenetre } = monter(undefined, tout);
+  fenetre.ouvrir('', [], avant, { retour: true });
+  dialog.toucher('[data-retour]');
+  expect(avant).toHaveBeenCalledOnce();
+  expect(tout).not.toHaveBeenCalled();
+  dialog.toucher('[data-ferme]');
+  expect(tout).toHaveBeenCalledOnce();
+  expect(avant).toHaveBeenCalledOnce();
+});
+
+it('pendant une attente, ni bouton ni Échap ; la fenêtre suivante répond de nouveau', () => {
+  const quitter = vi.fn();
+  const { dialog, fenetre } = monter();
+  fenetre.ouvrir('', [fenetre.reprendre], quitter);
+  fenetre.bloquer();
+  expect(dialog.boutons[0]!.disabled).toBe(true);
+  dialog.annuler();
+  expect(quitter).not.toHaveBeenCalled();
+  expect(fenetre.ouverte).toBe(true);
+  fenetre.ouvrir('', [], quitter);
+  dialog.annuler();
+  expect(quitter).toHaveBeenCalledOnce();
 });

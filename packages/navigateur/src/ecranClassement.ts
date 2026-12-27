@@ -37,7 +37,7 @@ export const element = <K extends keyof HTMLElementTagNameMap>(
   return e;
 };
 
-/** Le classement entre amis d'un jeu à niveaux : le podium (`#podium`), puis la liste (`#suite`). */
+/** Le classement entre amis d'un jeu à niveaux : le podium, la liste, puis une phrase. */
 export class ClassementAmis {
   private lignes: Lignes | 'attente' | 'panne' = 'attente';
   private onglet: OngletAmis = 'semaine';
@@ -91,12 +91,12 @@ export class ClassementAmis {
       );
       return li;
     };
-    ecran.querySelector('#podium')!.replaceChildren(...rangs.slice(0, 3).map(ligne));
-    const suite = ecran.querySelector<HTMLElement>('#suite')!;
+    ecran.querySelector('#podium, .podium')!.replaceChildren(...rangs.slice(0, 3).map(ligne));
+    const suite = ecran.querySelector<HTMLElement>('#suite, .suite')!;
     suite.replaceChildren(...rangs.slice(3).map(ligne));
     suite.hidden = rangs.length <= 3;
     suite.querySelector('.moi')?.scrollIntoView({ block: 'nearest' });
-    ecran.querySelector('#astuce')!.textContent =
+    ecran.querySelector('#astuce, .astuce')!.textContent =
       typeof lignes === 'string' ? mots[lignes] : astuceAmis(mots, lignes, onglet);
   }
 }
