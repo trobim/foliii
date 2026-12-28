@@ -678,7 +678,7 @@ function voirMonde(vers: number): void {
 
 function rangerTemps(): void {
   const secondes = Math.floor(pasJoues / 60);
-  if (demo || BROUILLON || defi || !courante || secondes === 0) return;
+  if (demo || BROUILLON || !courante || secondes === 0) return;
   pasJoues -= secondes * 60;
   parties.modifier(courante, (p) => ({ ...p, joue: p.joue + secondes }));
 }
@@ -979,7 +979,7 @@ function pas(c: Commande): void {
     if (monde.phase !== 'jeu') lancerDemo();
     return;
   }
-  pasJoues++;
+  if (!defi) pasJoues++;
   for (const e of monde.evenements) {
     if (e.type === 'reprise' && !defi) avancerPartie((p) => noter(p, niveauVu, monde));
     sons.evenement(e);
