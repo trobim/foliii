@@ -472,10 +472,35 @@ test.describe('Le marché du village', () => {
     await expect(m.getByRole('button', { name: 'Câlin' })).toBeAttached();
     await expect(m.getByRole('button', { name: 'Eau' })).toBeAttached();
     await expect(m.getByRole('button', { name: 'Champignons exotiques' })).toBeAttached();
-    // Installée : la toucher n'ouvre plus de carte (elle frétille ; décision de Fabio du
-    // 19 décembre 2026, l'appui long la bouge, la vend ou la range).
-    await expect(emplacement(page, 'mangeoire')).toHaveCount(0);
+    // Installée : la toucher ouvre sa carte d'amélioration (décision de Fabio du 28 décembre 2026) ;
+    // l'appui long la bouge, la vend ou la range.
+    await appuyer(emplacement(page, 'mangeoire'));
+    await expect(carteDe(page, 'Mangeoire').getByTestId('construction-mangeoire3')).toHaveAttribute(
+      'data-etat',
+      'niveau',
+    );
+    await page.keyboard.press('Escape');
+    await expect(carteDe(page, 'Mangeoire')).toHaveCount(0);
     await expect(page.getByTestId('deplacer-mangeoire')).toBeAttached();
+    expect(erreurs).toEqual([]);
+  });
+
+  test('vrai toucher sur la mangeoire achetée : sa carte, l’amélioration payée, un cran de plus', async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page, fermeV5({ pieces: 1000, xp: 20_000, achats: ['mangeoire'] }));
+    await toucher3D(page, 'emplacement-mangeoire', 0.3);
+    const carte = carteDe(page, 'Mangeoire');
+    await expect(carte.getByRole('img', { name: '2 / 5' })).toBeVisible();
+    const avant = await pieces(page);
+    await carte.getByTestId('construction-mangeoire3').getByRole('button').click();
+    await expect(carte).toHaveCount(0);
+    expect((await lireSauvegarde(page)).achats).toContain('mangeoire3');
+    await expect.poll(() => pieces(page)).toBe(avant - 400);
+    await toucher3D(page, 'emplacement-mangeoire', 0.3);
+    await expect(carte.getByRole('img', { name: '3 / 5' })).toBeVisible();
     expect(erreurs).toEqual([]);
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { CapsuleGeometry, type BufferGeometry, type Group, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ObjetAmeliore, type AllureCode } from './Ameliorations3D';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import { Bloc, GEO, MAT_INVISIBLE, boite, matOmbreDouce, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
@@ -468,6 +469,9 @@ export function AbreuvoirCode({ palette }: { palette: Palette }): JSX.Element {
   );
 }
 
+/** Une allure dessinée en code (après le modèle du premier achat). */
+const estAllureCode = (allure: number): allure is AllureCode => allure >= 3;
+
 /** Le petit panneau en bois, un peu plus petit qu'avant : il tient à côté d'un objet d'une case. */
 const ECHELLE_PANNEAU = 0.85;
 
@@ -482,6 +486,7 @@ const ECHELLE_PANNEAU = 0.85;
 export function Emplacement({
   achat,
   etat,
+  allure = 2,
   palette,
   placement,
   deplacement,
@@ -491,6 +496,8 @@ export function Emplacement({
 }: {
   achat: AchatEmplacement;
   etat: EtatEmplacement;
+  /** Acheté : son allure, de 2 (le modèle d'origine) à 5. */
+  allure?: number | undefined;
   palette: Palette;
   placement: PlacementEnScene;
   deplacement?: DeplacementEnScene | null | undefined;
@@ -571,7 +578,14 @@ export function Emplacement({
           ombre={achat === 'mangeoire' ? OMBRE_MANGEOIRE : OMBRE_ABREUVOIR}
           mouvementReduit={mouvementReduit}
         >
-          {achat === 'mangeoire' ? (
+          {estAllureCode(allure) ? (
+            <ObjetAmeliore
+              objet={achat}
+              allure={allure}
+              palette={palette}
+              immobile={mouvementReduit}
+            />
+          ) : achat === 'mangeoire' ? (
             <Mangeoire palette={palette} />
           ) : (
             <Abreuvoir palette={palette} />

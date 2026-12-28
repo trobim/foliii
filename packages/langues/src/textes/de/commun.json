@@ -619,7 +619,6 @@
   "Tu as tenu plus longtemps !": "Du hast länger durchgehalten!",
   "{pseudo} a tenu plus longtemps !": "{pseudo} hat länger durchgehalten!",
   "Tiens plus longtemps que tes amis !": "Halte länger durch als deine Freunde!",
-  "Fais la course contre les cochons d’Inde de tes amis !": "Lauf mit den Meerschweinchen deiner Freunde um die Wette!",
   "Cours plus vite que {pseudo}": "Lauf schneller als {pseudo}",
   "Fais ton meilleur temps": "Lauf deine beste Zeit",
   "{pseudo} courra sur la même piste.": "{pseudo} läuft dann auf der gleichen Strecke.",
@@ -640,5 +639,6 @@
   "Joue à côté du héros d’un ami !": "Spiel neben dem Helden eines Freundes!",
   "Une seule vie ! À battre : {score}.": "Nur ein Leben! Zu schlagen: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Nur ein Leben! {pseudo} spielt dasselbe Level.",
-  "Rejoue ce niveau avec une seule vie, et ça part.": "Spiel das Level mit nur einem Leben, dann geht es los."
+  "Rejoue ce niveau avec une seule vie, et ça part.": "Spiel das Level mit nur einem Leben, dann geht es los.",
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Verbessere deine Vorratskammer, deine Tränke und deine Heuraufe!"
 }

@@ -10,6 +10,7 @@ import type {
 import { ACHATS, EXTENSIONS_ACHETABLES, FRUITS, LEGUMES } from '@foliii/content';
 import {
   achatsEtats,
+  allureObjet,
   cheminCabane,
   cotesLibres,
   niveauCabane,
@@ -32,7 +33,7 @@ import {
 } from '@foliii/game-core';
 import { bandesDeFerme, type BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
-import type { ContenuGardeManger, GardeMangerPose } from './culturesPlan';
+import type { AllureGardeManger, ContenuGardeManger, GardeMangerPose } from './culturesPlan';
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
@@ -102,6 +103,8 @@ export interface MarcheEnScene {
   /** Dans l'ordre d'arrivée (3 au plus). */
   villageois: readonly VillageoisEnScene[];
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
+  /** Allure de chacun, de 1 à 5 (game-core `allureObjet`). Absent : celle du premier achat. */
+  allures?: Readonly<Record<AchatEmplacement, number>> | undefined;
   /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
   niveauCabane: number;
   /**
@@ -190,7 +193,13 @@ export function culturesEnScene(ferme: Ferme, t: number): CulturesEnScene {
     parcelles: parcellesPotager(ferme, t),
     arbres: arbresVerger(ferme, t),
     pots: potsFerme(ferme, t),
-    gardeManger: gm ? { pose: gm, contenu: contenuGardeManger(ferme) } : null,
+    gardeManger: gm
+      ? {
+          pose: gm,
+          contenu: contenuGardeManger(ferme),
+          allure: allureObjet(ferme, 'gardeManger') as AllureGardeManger,
+        }
+      : null,
   };
 }
 
@@ -223,6 +232,10 @@ export function marcheEnScene(ferme: Ferme, t: number = ferme.majLe): MarcheEnSc
       race: v.commande.type === 'type' ? v.commande.race : undefined,
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
+    allures: {
+      mangeoire: allureObjet(ferme, 'mangeoire'),
+      abreuvoir: allureObjet(ferme, 'abreuvoir'),
+    },
     niveauCabane: niveauCabane(ferme),
     tailleGrille: tailleGrille(ferme),
     placement: {

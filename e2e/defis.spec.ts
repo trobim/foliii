@@ -394,7 +394,8 @@ test('Défis : « Du nouveau ! » se montre une fois à la ferme', async ({ page
   await expect(titre).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: 'test-results/defis-farm-nouveau.png', animations: 'disabled' });
   await bouton(page, 'Essayer').click();
-  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  // Ni mangeoire ni abreuvoir achetés : la carte du garde-manger.
+  await expect(page.getByRole('dialog', { name: 'Garde-manger' })).toBeVisible();
   await page.reload();
   await expect(page.locator('.jeton-course button')).toHaveCount(1, { timeout: 30_000 });
   await page.waitForTimeout(4_000);

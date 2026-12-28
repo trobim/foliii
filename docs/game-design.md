@@ -806,6 +806,27 @@ achète un sac sous 3 granulés et les pots 3 à 6 dès l'abreuvoir, donne 6 fri
 - Une vieille sauvegarde garde tout son stock (même au-dessus de 40) et reçoit le cadeau sans
   dépasser la capacité, une seule fois.
 
+### 9.4 bis Améliorations par niveau (images choisies par Fabio, 28 décembre 2026)
+
+Le garde-manger, l'abreuvoir et la mangeoire ont cinq allures chacun. On touche l'objet : sa carte
+montre son allure, cinq pastilles et l'amélioration suivante, achetée d'un toucher. Les chiffres
+vivent dans `packages/content/src/marche.ts`, les règles dans `game-core/src/ameliorations.ts`.
+
+| Allure | Garde-manger                                  | Abreuvoir                              | Mangeoire                           |
+| ------ | --------------------------------------------- | -------------------------------------- | ----------------------------------- |
+| 1      | 40 places                                     | eau à la main                          | foin à la main                      |
+| 2      | 80 places (N3, 100)                           | eau à volonté (N2, 60)                 | foin à volonté (N1, 60)             |
+| 3      | 120 places (N6, 250)                          | légumes 10 % plus rapides (N9, 400)    | bébés grands en 15 min (N11, 400)   |
+| 4      | 200 places, 10 granulés par jour (N13, 800)   | légumes 20 % plus rapides (N18, 1 200) | bébés grands en 12 min (N19, 1 200) |
+| 5      | 300 places, 20 granulés par jour (N25, 2 500) | légumes 30 % plus rapides (N28, 3 000) | bébés grands en 10 min (N30, 3 000) |
+
+- Le bonus se fixe à la plantation ou à la naissance, et ne vaut que si l'objet est dans la ferme.
+- Les granulés offerts : le premier sac du jour (minuit, heure de Zurich) dans la carte du
+  garde-manger. Un jour manqué ne perd rien d'autre.
+- Vendre l'abreuvoir ou la mangeoire rend la moitié de tout ce qui a été payé, améliorations comprises.
+- Simulateur (12 parties de 120 h) : chaque amélioration est achetée vers son niveau ; niveau 30 vers
+  4 655 min (4 791 avant) ; il reste environ 14 000 pièces au lieu de 25 500.
+
 ## 10. Niveaux, quêtes et mini-jeux
 
 ### 10.1 Niveaux du joueur (infinis)

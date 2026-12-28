@@ -16,7 +16,8 @@ import { confortFerme, etatAchat, reserveDe, type EtatAchat, type Ferme } from '
 import { EnTete } from './Fenetre';
 import { ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
 import { nomObjet } from './deplacement';
-import { avantagesDe, DESSIN_ACHAT, ligneEtatAchat } from './MarcheCartes';
+import { achatDAllure, estAmeliorable } from './allures';
+import { avantagesDe, DESSIN_ACHAT, ligneEtatAchat, vignetteAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
 import { useFenetre } from './useFenetre';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
@@ -81,6 +82,8 @@ export function idsRayon(ferme: Ferme, rayon: Rayon): { aAcheter: AchatId[]; dej
       .map((a) => a.id),
     deja: achats
       .filter((a) => pris(a.id) && !ranges.includes(a.id))
+      // Rangé avec ses améliorations : elles sont dans la réserve aussi.
+      .filter((a) => a.ou !== 'amelioration' || !ranges.some((r) => a.id.startsWith(r)))
       .filter((a) => !achats.some((b) => b.requiert === a.id && pris(b.id)))
       .map((a) => a.id),
   };
@@ -107,12 +110,14 @@ interface CatalogueProps {
 }
 
 /** Dessin d'un objet de la réserve : la vignette d'une construction, sinon une illustration. */
-function DessinReserve({ objet }: { objet: ObjetId }) {
-  if ((CONSTRUCTIONS as readonly string[]).includes(objet)) {
+function DessinReserve({ objet, ferme }: { objet: ObjetId; ferme: Ferme }) {
+  const achat = estAmeliorable(objet) ? achatDAllure(ferme, objet) : (objet as AchatId);
+  const vignette = vignetteAchat(achat);
+  if (vignette) {
     return (
       <img
         className="reserve-vignette"
-        src={VIGNETTES_CONSTRUCTION[objet as ConstructionId]}
+        src={vignette}
         alt=""
         width={256}
         height={256}
@@ -120,16 +125,11 @@ function DessinReserve({ objet }: { objet: ObjetId }) {
       />
     );
   }
-  const emoji =
-    objet === 'mangeoire'
-      ? (NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? ICONES_MARCHE.cabane)
-      : objet === 'abreuvoir'
-        ? TI.emojis.eau
-        : objet.startsWith('fleur')
-          ? '🌼'
-          : objet.startsWith('champignons')
-            ? ICONES_MARCHE.champignon
-            : ICONES_OBJET.buisson;
+  const emoji = objet.startsWith('fleur')
+    ? '🌼'
+    : objet.startsWith('champignons')
+      ? ICONES_MARCHE.champignon
+      : ICONES_OBJET.buisson;
   return <Illustration emoji={emoji} classe="reserve-vignette" />;
 }
 
@@ -138,9 +138,11 @@ function DessinReserve({ objet }: { objet: ObjetId }) {
  * l'appui long, dessin et nom, avec « Sortir » pour les reposer dans la ferme, gratuitement.
  */
 function Reserve({
+  ferme,
   objets,
   onSortir,
 }: {
+  ferme: Ferme;
   objets: readonly ObjetId[];
   onSortir: (o: ObjetId) => void;
 }) {
@@ -159,7 +161,7 @@ function Reserve({
             const idNom = `${idTitre}-${o}`;
             return (
               <li key={o} className="reserve-objet" data-testid={`reserve-${o}`}>
-                <DessinReserve objet={o} />
+                <DessinReserve objet={o} ferme={ferme} />
                 <span id={idNom} className="reserve-nom">
                   {nomObjet(o)}
                 </span>
@@ -183,10 +185,11 @@ function Reserve({
 
 /** Le dessin d'un achat : sa vignette 3D (constructions), sinon une illustration. */
 function DessinAchat({ id }: { id: AchatId }) {
-  return estConstruction(id) ? (
+  const vignette = vignetteAchat(id);
+  return vignette ? (
     <img
       className="construction-vignette"
-      src={VIGNETTES_CONSTRUCTION[id]}
+      src={vignette}
       alt=""
       width={256}
       height={256}
@@ -229,7 +232,7 @@ export function LigneAchat({
         <h3 id={idNom} className="construction-nom">
           {court ? (avantages[0]?.texte ?? achat.nom) : achat.nom}
         </h3>
-        {(court ? [] : avantages).map((a) => (
+        {(court ? avantages.slice(1) : avantages).map((a) => (
           <p key={a.texte} className="construction-avantage">
             <Illustration emoji={a.emoji} classe="construction-coeur" />
             {a.texte}
@@ -322,7 +325,9 @@ export function Catalogue({ ferme, onChoisir, onSortir, onFermer, rayonDepart }:
           role="tabpanel"
           aria-labelledby={`${idBase}-${rayon}`}
         >
-          {onSortir && reserve.length > 0 && <Reserve objets={reserve} onSortir={onSortir} />}
+          {onSortir && reserve.length > 0 && (
+            <Reserve ferme={ferme} objets={reserve} onSortir={onSortir} />
+          )}
           {aAcheter.length > 0 ? (
             <ul className="catalogue-liste">
               {aAcheter.map((id) => (

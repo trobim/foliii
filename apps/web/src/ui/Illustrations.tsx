@@ -1286,6 +1286,7 @@ function Buisson() {
 
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
+  '🐹': TeteCochon,
   '🌾': Foin,
   '🥕': Carotte,
   '🥣': Granules,
@@ -1383,6 +1384,8 @@ export const ICONES_MARCHE = {
   confort: '❤️',
   /** Quêtes du jour : le champignon exotique du bonus des 3. */
   champignon: '🍄',
+  /** Améliorations de la mangeoire : les bébés. */
+  bebe: '🐹',
 } as const;
 
 /** Appui long sur un objet : les boutons de l'anneau et le buisson de la réserve. */

@@ -8,7 +8,6 @@ import {
   CylinderGeometry,
   ExtrudeGeometry,
   InstancedMesh,
-  LatheGeometry,
   Matrix4,
   MeshStandardMaterial,
   Object3D,
@@ -17,7 +16,6 @@ import {
   Shape,
   TorusGeometry,
   TubeGeometry,
-  CatmullRomCurve3,
   Vector2,
   Vector3,
   DoubleSide,
@@ -25,10 +23,10 @@ import {
   type Group,
   type Sprite,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GrandObjetId } from './constructionsScene';
 import { textureEnvie } from './iconesMarche';
 import type { SerreEnScene } from './marcheScene';
+import { MAT_SOMMETS, fusion, parPalette, peindre, piece, profil, tube } from './formesFusion';
 import { GEO, boite, matBrillant } from './partage';
 import type { Palette } from './palettes';
 
@@ -43,71 +41,6 @@ import type { Palette } from './palettes';
  */
 
 type Couleurs = Palette['grandsObjets'];
-
-/** Feutrine et bois peint : mat, couleur par sommet. Une seule matière pour les trois objets. */
-const MAT_SOMMETS = new MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.9,
-  metalness: 0,
-});
-
-/** Une pièce : sa forme (à elle), sa couleur, sa place. */
-function piece(
-  g: BufferGeometry,
-  couleur: string,
-  p: readonly [number, number, number] = [0, 0, 0],
-  r: readonly [number, number, number] = [0, 0, 0],
-  s: readonly [number, number, number] = [1, 1, 1],
-): BufferGeometry {
-  const o = new Object3D();
-  o.position.set(...p);
-  o.rotation.set(...r);
-  o.scale.set(...s);
-  o.updateMatrix();
-  // Copie sans index : les formes extrudées n'en ont pas, et la fusion les veut toutes pareilles.
-  const copie = g.index ? g.toNonIndexed() : g.clone();
-  copie.deleteAttribute('uv');
-  copie.applyMatrix4(o.matrix);
-  peindre(copie, () => couleur);
-  return copie;
-}
-
-/** Couleur de chaque sommet, selon sa hauteur. */
-function peindre(g: BufferGeometry, couleurDe: (y: number) => string | Color): void {
-  const pos = g.getAttribute('position');
-  const t = new Float32Array(pos.count * 3);
-  const c = new Color();
-  for (let k = 0; k < pos.count; k++) c.set(couleurDe(pos.getY(k))).toArray(t, k * 3);
-  g.setAttribute('color', new BufferAttribute(t, 3));
-}
-
-function fusion(pieces: BufferGeometry[]): BufferGeometry {
-  const g = mergeGeometries(pieces);
-  for (const p of pieces) p.dispose();
-  if (!g) throw new Error('Grands objets : formes incompatibles');
-  g.computeBoundingSphere();
-  return g;
-}
-
-/** Une géométrie construite une seule fois par palette, partagée par toutes les scènes. */
-function parPalette<T>(faire: (c: Couleurs) => T): (c: Couleurs) => T {
-  const faites = new WeakMap<Couleurs, T>();
-  return (c) => {
-    let g = faites.get(c);
-    if (!g) faites.set(c, (g = faire(c)));
-    return g;
-  };
-}
-
-const profil = (points: readonly (readonly [number, number])[], segments = 48) =>
-  new LatheGeometry(
-    points.map(([r, y]) => new Vector2(r, y)),
-    segments,
-  );
-
-/** Un tube dodu le long de points (arches, jets d'eau). */
-const tube = (points: Vector3[], rayon: number, segments = 28) =>
-  new TubeGeometry(new CatmullRomCurve3(points), segments, rayon, 10, false);
 
 interface PropsObjet {
   palette: Palette;
@@ -141,7 +74,7 @@ const JETS = [0, 1, 2, 3].map((k) => {
   );
 });
 
-const formeFontaine = parPalette((c) => {
+const formeFontaine = parPalette((c: Couleurs) => {
   const pieces: BufferGeometry[] = [
     // Socle bombé, puis gros bord rond ; l'intérieur descend sous l'eau.
     piece(
@@ -209,7 +142,7 @@ const formeFontaine = parPalette((c) => {
 });
 
 /** L'eau : le disque du bassin, les quatre jets et le bouillon là où ils retombent. */
-const formeEau = parPalette((c) => {
+const formeEau = parPalette((c: Couleurs) => {
   const pieces = [
     piece(new CircleGeometry(EAU.rayon, 48), c.eau, [0, EAU.y, 0], [-Math.PI / 2, 0, 0]),
   ];
@@ -321,7 +254,7 @@ function pisteInterieure(rayon: number, long: number): BufferGeometry {
 }
 
 /** Ce qui reste fixe : la coque, ses deux bords dodus, le socle, les fanions. */
-const formeRoueFixe = parPalette((c) => {
+const formeRoueFixe = parPalette((c: Couleurs) => {
   const { y, coque, demi } = ROUE;
   const couche = [Math.PI / 2, 0, 0] as const;
   const pieces: BufferGeometry[] = [
@@ -375,7 +308,7 @@ const formeRoueFixe = parPalette((c) => {
 });
 
 /** Ce qui tourne (centré sur l'axe) : la piste, ses taquets, le fond et ses rayons. */
-const formeRoueMobile = parPalette((c) => {
+const formeRoueMobile = parPalette((c: Couleurs) => {
   const { piste, demi } = ROUE;
   const pieces: BufferGeometry[] = [
     piece(pisteInterieure(piste, demi * 2), c.piste, [0, 0, 0], [Math.PI / 2, 0, 0]),
@@ -461,7 +394,7 @@ const arche = (demi: number, droit: number, rayon: number) =>
     48,
   );
 
-const formeSerre = parPalette((c) => {
+const formeSerre = parPalette((c: Couleurs) => {
   const { demi, droit, fond, milieu, avant } = SERRE_3D;
   const long = avant - fond;
   const centre = (avant + fond) / 2;
@@ -597,7 +530,7 @@ function matVitre(couleur: string): MeshStandardMaterial {
 }
 
 /** Un champignon exotique (hauteur 1) : pied dodu, chapeau corail au sommet, violet au bord. */
-const formeChampignon = parPalette((c) => {
+const formeChampignon = parPalette((c: Couleurs) => {
   const chapeau = profil(
     [
       [0, 0.5],

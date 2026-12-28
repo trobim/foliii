@@ -31,6 +31,7 @@ import {
   TEXTES_TUTO,
   TUTO,
   type AchatId,
+  type AmeliorableId,
   type IdNouveau,
   type TuileGuide,
   estMondeAventure,
@@ -201,6 +202,8 @@ import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { useTemps } from './useTemps';
 import { useAncre } from './useAncre';
+import { AMELIORABLES, estAmeliorable } from './allures';
+import { CarteAmelioration } from './CarteAmelioration';
 import { DefisFerme, type OuvrirDefis } from './DefisFerme';
 import { useAutocollants } from './useAutocollants';
 import { useCadeauJour } from './useCadeauJour';
@@ -727,6 +730,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   } | null>(null);
   /** Carte du garde-manger (toucher le buffet dans la scène), plein écran. */
   const [gardeMangerOuvert, setGardeMangerOuvert] = useState(false);
+  /** La carte de l'abreuvoir ou de la mangeoire touchés (améliorations). */
+  const [amelioration, setAmelioration] = useState<AmeliorableId | null>(null);
   /** J3 : cochons d'Inde confiés en train de partir (scène). */
   const [departs, setDeparts] = useState<Depart[]>([]);
   /** J3 : compteur de sauts de joie par cochon d'Inde (envie satisfaite). */
@@ -1119,6 +1124,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setMenuNid(null);
       setMenuCulture(null);
       setGardeMangerOuvert(false);
+      setAmelioration(null);
       setMenuCabane(null);
       setConfier(null);
       setPlusOuvert(false);
@@ -1533,11 +1539,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
   const toucherEmplacement = (achat: AchatEmplacement) => {
-    // Mangeoire ou abreuvoir installés : plus de carte, l'objet frétille (toucherObjet).
-    if (ferme.achats.includes(achat) && objetsPresents(ferme).includes(achat)) return;
     dernierEmplacement.current = performance.now();
     fermerMenu();
     setSalue(false);
+    // Déjà installé : ses améliorations.
+    if (ferme.achats.includes(achat) && objetsPresents(ferme).includes(achat)) {
+      setAmelioration(achat);
+      return;
+    }
     setAchatOuvert(achat);
   };
 
@@ -1633,6 +1642,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (cochon) {
       lancer({ type: 'donnerRecolte', cochonId: cochon.id, recolte }, recolteDe(recolte).emoji);
     }
+  };
+
+  /** « Essayer » de « Du nouveau ! » : la carte d'un objet qui s'améliore, sinon le garde-manger. */
+  const essayerAmeliorations = () => {
+    const objet = AMELIORABLES.find((o) => presents.includes(o));
+    if (objet) setAmelioration(objet);
+    else setGardeMangerOuvert(true);
+  };
+
+  /** Acheter l'amélioration montrée : la carte se ferme, on voit l'objet changer. */
+  const ameliorer = (achat: AchatId) => {
+    const r = faire({ type: 'acheter', achat });
+    if (r.ok) {
+      if (amelioration && !mouvementReduit) fretiller(amelioration);
+      setAmelioration(null);
+    }
+    reagir(texteDe(r.message));
   };
 
   const acheterOuvert = () => {
@@ -2123,6 +2149,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // frétille ; l'astuce de l'appui long est dite une fois.
     if (fretilleAuToucher(objet) && !refDeplacement.current) {
       if (!mouvementReduit) fretiller(objet);
+      // L'abreuvoir et la mangeoire : leur carte s'ouvre (toucherEmplacement).
+      if (estAmeliorable(objet)) return;
       // La serre : un toucher cueille ses champignons (ou dit quand vient le prochain).
       if (objet === 'serre') {
         cueillirLaSerre();
@@ -2304,6 +2332,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     catalogue ||
     achatOuvert !== null ||
     gardeMangerOuvert ||
+    amelioration !== null ||
     dialogue !== null ||
     carteCompte !== null ||
     courrier !== null ||
@@ -2334,6 +2363,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const menuOuvert =
     menuScene ||
     gardeMangerOuvert ||
+    amelioration !== null ||
     defisActifs ||
     enCacheCache ||
     reglagesOuverts ||
@@ -3488,7 +3518,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           ref={poserMenuCulture}
           genre={menuCulture.genre}
           n={menuCulture.n}
-          pieces={ferme.pieces}
+          ferme={ferme}
           onChoisir={planterCulture}
         />
       )}
@@ -3499,6 +3529,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onAcheterGranules={acheterGranules}
           onAgrandir={setAchatOuvert}
           onFermer={() => setGardeMangerOuvert(false)}
+        />
+      )}
+
+      {amelioration && (
+        <CarteAmelioration
+          ferme={ferme}
+          objet={amelioration}
+          onAcheter={ameliorer}
+          onFermer={() => setAmelioration(null)}
         />
       )}
 
@@ -3792,6 +3831,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           fini={temps.fini}
           onActif={setDefisActifs}
           onAttendent={setDefisAttendent}
+          onEssayer={essayerAmeliorations}
         />
       )}
 

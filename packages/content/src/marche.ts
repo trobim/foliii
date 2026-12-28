@@ -1376,3 +1376,8 @@ export const TEXTES_MARCHE = traduire({
     passee: '{nom} a oublié son envie. Ce sera pour la prochaine fois !',
   },
 });
+
+/** « Du nouveau ! » à la ferme : la phrase sous les trois images (garde-manger, abreuvoir, mangeoire). */
+export const NOUVEAUTE_FERME = traduire({
+  texte: 'Touche-les pour les améliorer. Plus de place, et tout pousse plus vite !',
+});

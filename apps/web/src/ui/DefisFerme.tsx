@@ -8,13 +8,22 @@ import {
   type JSX,
   type Ref,
 } from 'react';
-import { NOUVEAUTE_FERME, TEXTES_AMIS, TEXTES_NOUVEAUTES, nouveauDe } from '@foliii/content';
+import {
+  ACHATS,
+  NOUVEAUTE_FERME,
+  TEXTES_AMIS,
+  TEXTES_CULTURES,
+  TEXTES_NOUVEAUTES,
+  nouveauDe,
+  type AchatId,
+} from '@foliii/content';
 import { Fenetre, Nouveautes, pageNouveautes } from '@foliii/navigateur';
 import { lireCompte } from '@foliii/navigateur/compte';
 import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import '@foliii/navigateur/defis.css';
 import { NIVEAUX_GARDES_MAX, type Avatar, type CourseFerme } from '@foliii/protocol';
 import { CourseDefi, type CoureurFerme } from '../minigames/course/CourseDefi';
+import { IMAGES_ALLURES } from './allures';
 import type { Api } from './api';
 import type { Stockage } from './sauvegarde';
 import './defisFerme.css';
@@ -33,6 +42,13 @@ const MOTS = {
   musique: '',
   son: '',
 };
+
+/** Les trois images de « Du nouveau ! » : la plus belle allure de chaque objet. */
+const NOUVEAUTES: readonly { id: AchatId; titre: string }[] = [
+  { id: 'gardeManger5', titre: TEXTES_CULTURES.gardeManger.titre },
+  { id: 'abreuvoir5', titre: ACHATS.find((a) => a.id === 'abreuvoir')!.nom },
+  { id: 'mangeoire5', titre: ACHATS.find((a) => a.id === 'mangeoire')!.nom },
+];
 
 export interface OuvrirDefis {
   ouvrir: () => void;
@@ -56,6 +72,8 @@ interface Props {
   onActif: (actif: boolean) => void;
   /** Combien de défis attendent le joueur. */
   onAttendent: (n: number) => void;
+  /** « Essayer » de « Du nouveau ! » : ouvrir ce qui vient d'arriver. */
+  onEssayer: () => void;
 }
 
 /**
@@ -76,6 +94,7 @@ export function DefisFerme({
   fini,
   onActif,
   onAttendent,
+  onEssayer,
 }: Props): JSX.Element {
   const place = useRef<HTMLDivElement>(null);
   const outils = useRef<{ fenetre: Fenetre; defis: Defis<'farm'> } | null>(null);
@@ -88,9 +107,9 @@ export function DefisFerme({
   const [ouverte, setOuverte] = useState(false);
   const [coureur, setCoureur] = useState<string | null>(null);
 
-  const props = useRef({ api, fini, onActif, onAttendent });
+  const props = useRef({ api, fini, onActif, onAttendent, onEssayer });
   useLayoutEffect(() => {
-    props.current = { api, fini, onActif, onAttendent };
+    props.current = { api, fini, onActif, onAttendent, onEssayer };
   });
 
   useEffect(() => {
@@ -176,19 +195,29 @@ export function DefisFerme({
       o.fenetre.ouvrir(
         pageNouveautes(
           TEXTES_NOUVEAUTES.titre,
-          (['coureur', 'duo', 'arrivee'] as const).map((n) => ({
-            image: `<img src="/defis/${n}.webp" alt="" />`,
-            titre: NOUVEAUTE_FERME[n],
+          NOUVEAUTES.map(({ id, titre }) => ({
+            image: `<img src="${IMAGES_ALLURES[id]}" alt="" />`,
+            titre,
           })),
           NOUVEAUTE_FERME.texte,
         ),
-        [{ mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: ouvrir }],
+        [
+          {
+            mot: TEXTES_NOUVEAUTES.essayer,
+            icone: 'jouer',
+            gros: true,
+            fait: () => {
+              o.fenetre.fermer();
+              props.current.onEssayer();
+            },
+          },
+        ],
         o.fenetre.fermer,
         { croix: true },
       );
     }, ATTENTE_NOUVEAUTE_MS);
     return () => window.clearInterval(id);
-  }, [stockage, calme, decouvre, ouvrir]);
+  }, [stockage, calme, decouvre]);
 
   const arrivee = useCallback(
     (course: CourseFerme) => {
