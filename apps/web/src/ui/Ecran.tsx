@@ -3779,6 +3779,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
       {compte.joueur && !accueil && (
         <DefisFerme
+          key={compte.joueur.id}
           ref={defis}
           api={compte.api}
           joueurId={compte.joueur.id}

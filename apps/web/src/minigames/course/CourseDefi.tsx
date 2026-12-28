@@ -234,7 +234,7 @@ const ICI = new Vector3();
 function SuivreNom({ nomRef }: { nomRef: RefObject<HTMLSpanElement | null> }): null {
   useFrame(({ camera, scene, size }) => {
     const el = nomRef.current;
-    const g = scene.getObjectByName('ami');
+    const g = scene.getObjectByName('coureur:1');
     if (!el || !g) return;
     camera.updateMatrixWorld();
     ICI.copy(g.position).setY(1.25).project(camera);

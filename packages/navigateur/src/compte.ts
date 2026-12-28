@@ -17,7 +17,8 @@ const DELAI_MS = 8000;
 export type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
 export type Reponse = { statut: number; json: unknown } | null;
 
-function lireCompte(stockage: Stockage) {
+/** Le compte gardé sur cet appareil, `null` sans session. */
+export function lireCompte(stockage: Stockage) {
   try {
     const brut = JSON.parse(stockage.getItem(CLE_COMPTE) ?? 'null') as Record<string, unknown>;
     const session = SessionSchema.safeParse(brut?.session);

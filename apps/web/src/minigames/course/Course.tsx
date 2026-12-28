@@ -592,7 +592,7 @@ export function SceneCourse({
       {coureursDe.map((q, k) => (
         <group
           key={k}
-          name={k === 1 ? 'ami' : ''}
+          name={`coureur:${k}`}
           ref={(g) => {
             coureurs.current[k] = g;
           }}

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { NOUVEAUTE_FERME, TEXTES_AMIS, TEXTES_NOUVEAUTES, nouveauDe } from '@foliii/content';
 import { Fenetre, Nouveautes, pageNouveautes } from '@foliii/navigateur';
+import { lireCompte } from '@foliii/navigateur/compte';
 import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import '@foliii/navigateur/defis.css';
 import { NIVEAUX_GARDES_MAX, type Avatar, type CourseFerme } from '@foliii/protocol';
@@ -82,6 +83,8 @@ export function DefisFerme({
   const [but, setBut] = useState('');
   /** Chaque course repart de zéro, même contre le même ami sur la même piste. */
   const [numero, setNumero] = useState(0);
+  /** Décidé en arrivant : qui rejoue le tutoriel connaît déjà la ferme. */
+  const [decouvre] = useState(debutant);
   const [ouverte, setOuverte] = useState(false);
   const [coureur, setCoureur] = useState<string | null>(null);
 
@@ -126,7 +129,11 @@ export function DefisFerme({
       },
       {
         joueurId,
-        appel: (methode, quoi, corps) => props.current.api.appelerDefis(methode, quoi, corps),
+        // Un autre onglet a changé de joueur : rien ne part au nom de celui-là.
+        appel: async (methode, quoi, corps) =>
+          lireCompte(stockage)?.joueurId === joueurId
+            ? props.current.api.appelerDefis(methode, quoi, corps)
+            : null,
       },
     );
     outils.current = { fenetre, defis };
@@ -155,7 +162,7 @@ export function DefisFerme({
   // « Du nouveau ! », une seule fois, à qui connaît déjà la ferme.
   useEffect(() => {
     const nouveautes = new Nouveautes(stockage, 'farm', nouveauDe('farm'));
-    if (debutant) {
+    if (decouvre) {
       nouveautes.noter();
       return;
     }
@@ -181,7 +188,7 @@ export function DefisFerme({
       );
     }, ATTENTE_NOUVEAUTE_MS);
     return () => window.clearInterval(id);
-  }, [stockage, calme, debutant, ouvrir]);
+  }, [stockage, calme, decouvre, ouvrir]);
 
   const arrivee = useCallback(
     (course: CourseFerme) => {

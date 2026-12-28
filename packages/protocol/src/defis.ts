@@ -71,7 +71,17 @@ export const CourseFermeSchema = z.object({
     graine: z.string().regex(/^[\w:-]{1,64}$/),
   }),
   gestes: z
-    .array(z.tuple([z.number().int().min(0).max(7200), z.number().int().min(0).max(14)]))
+    .array(
+      z.tuple([
+        z.number().int().min(0).max(7200),
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(14)
+          .refine((g) => (g & 3) !== 3),
+      ]),
+    )
     .max(COURSE_GESTES_MAX),
 });
 export type CourseFerme = z.infer<typeof CourseFermeSchema>;

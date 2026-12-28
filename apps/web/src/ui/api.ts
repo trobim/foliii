@@ -448,7 +448,6 @@ export function creerApi(options: OptionsApi) {
     /** Ceux de l'album que mes sauvegardes font gagner. */
     autocollants: (): Promise<Reponse<Autocollants>> =>
       appel({ methode: 'GET', chemin: '/autocollants', auth: true }, AutocollantsSchema),
-    /** Les défis des amis qui attendent, dans tous les jeux. */
     /** Pour `Defis` (packages/navigateur), qui relit lui-même les réponses ; null : pas de réseau. */
     appelerDefis: async (
       methode: string,
@@ -465,6 +464,7 @@ export function creerApi(options: OptionsApi) {
       });
       return typeof b === 'string' || b.statut === 0 ? null : b;
     },
+    /** Les défis des amis qui attendent, dans tous les jeux. */
     defis: (): Promise<Reponse<{ defis: AttenteDefi[] }>> =>
       appel({ methode: 'GET', chemin: '/defis', auth: true }, AttenteDefisSchema),
     /* Le cadeau du jour de la page des jeux. */

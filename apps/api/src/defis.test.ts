@@ -248,6 +248,18 @@ it('dans Popcorn Farm, le plus rapide gagne : le serveur rejoue la course', asyn
   const { fin } = DefiSchema.parse(corps);
   expect(corps).toMatchObject({ moi: 1, lui: 0 });
   expect(fin!.moi).toBeLessThan(fin!.lui);
+
+  // Plus lent, il perd ; à égalité, personne ne marque.
+  expect((await m.envoyer(m.zoe, m.tom, rapide, 9, 'farm')).statut).toBe(200);
+  expect((await m.repondre(m.tom, m.zoe, 2, lente, 'farm')).corps).toMatchObject({
+    moi: 1,
+    lui: 1,
+  });
+  expect((await m.envoyer(m.zoe, m.tom, lente, 9, 'farm')).statut).toBe(200);
+  expect((await m.repondre(m.tom, m.zoe, 3, lente, 'farm')).corps).toMatchObject({
+    moi: 1,
+    lui: 1,
+  });
 });
 
 it('dans Popcorn Farm, une course fausse est refusée', async () => {
@@ -257,6 +269,8 @@ it('dans Popcorn Farm, une course fausse est refusée', async () => {
     { gestes },
     { coureur, gestes: [...gestes].reverse() },
     { coureur, gestes: [...gestes, [7000, 5]] },
+    // Deux couloirs d'un coup.
+    { coureur, gestes: [[1, 3], ...gestes] },
     { coureur: { ...coureur, type: 'renard' }, gestes },
     { coureur: { ...coureur, graine: '<b>Coucou</b>' }, gestes },
   ])
