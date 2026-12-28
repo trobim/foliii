@@ -49,8 +49,8 @@ export function lireSiege(niveau: number, trace: readonly number[]): number | nu
   for (const [i, reste] of trace.entries()) {
     // Tombée pile à la seconde, elle est notée deux fois.
     if (reste > USINE.popcorn || (reste === 0 && i < duree - 1)) return null;
-    // Une seconde de marge.
-    const arrives = bouches.reduce((a, b) => a + (b.quand <= i + 1 ? b.mange : 0), 0);
+    // Ce relevé est pris à la seconde i + 1, avec une seconde de marge.
+    const arrives = bouches.reduce((a, b) => a + (b.quand <= i + 2 ? b.mange : 0), 0);
     if (USINE.popcorn - reste > arrives) return null;
   }
   return duree;

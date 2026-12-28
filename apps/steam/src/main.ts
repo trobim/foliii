@@ -60,6 +60,8 @@ const niveauEssai = versDefis()
   ? 0
   : nombreEssai('niveau') || Number(essai.has('robot') || essai.has('rouages'));
 const carteEssai = nombreEssai('carte');
+/** Un lien d'essai ne garde rien, même une fois passé par les défis. */
+const sansGarder = ['niveau', 'robot', 'rouages', 'carte'].some((nom) => essai.has(nom));
 
 const compte = new Compte(stockage, (...a) => fetch(...a));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'steam');
@@ -79,6 +81,8 @@ const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
   volumes: sons.volumes,
   figer: (fige) => {
     scene.gele = fige;
+    // Fermer la fenêtre renonce au niveau qui se préparait derrière.
+    if (!fige) demande++;
     if (!fige && numero) $('#toile').focus({ preventScroll: true });
   },
   regle: (quoi, fini) => {
@@ -157,7 +161,7 @@ const scene = new Scene(
     choisir,
     bonus,
     gagne(p) {
-      if (niveauEssai || carteEssai || defi) return;
+      if (sansGarder || defi) return;
       compte.noter(numero, prix(p));
       carnet.noter(numero, true);
     },
@@ -198,7 +202,7 @@ function voirCarte(): void {
 }
 /** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
 function feter(parDessus = false): void {
-  if (niveauEssai || carteEssai || (!parDessus && $('#carte').hidden)) return;
+  if (sansGarder || (!parDessus && $('#carte').hidden)) return;
   feterAutocollants(
     stockage,
     compte.joueurId,
@@ -209,8 +213,9 @@ function feter(parDessus = false): void {
 }
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
-  if (carteEssai || fenetre.ouverte || !nouveautes.aMontrer(progression().etoiles.length > 0))
-    return;
+  // La liste des défis va s'ouvrir par-dessus : les nouveautés attendent la prochaine fois.
+  if (carteEssai || versDefis() || fenetre.ouverte) return;
+  if (!nouveautes.aMontrer(progression().etoiles.length > 0)) return;
   nouveautes.noter();
   fenetre.ouvrir(
     pageNouveautes(
@@ -337,6 +342,8 @@ function compterTemps(d: PartieDefi<'steam'>, moi: number): void {
   defis.compter($('#contre'), d, moi, lui);
   const devant = lui !== null && moi > lui;
   const e = $('#contre');
+  // En temps de jeu : une pause ou un bonus par-dessus ne le fait pas rater.
+  if (lui !== null && moi > lui + 4) $('#depasse').hidden = true;
   if (devant === e.classList.contains('devant')) return;
   e.classList.toggle('devant', devant);
   if (!devant) return;
@@ -344,7 +351,6 @@ function compterTemps(d: PartieDefi<'steam'>, moi: number): void {
   mot.innerHTML = `<img class="defi-avatar" src="${adresseAvatar(d.ami.avatar)}" alt="" />${remplir(MOTS.depasse, { pseudo: d.ami.pseudo })}`;
   mot.hidden = false;
   sons.bonus();
-  setTimeout(() => (mot.hidden = true), 4000);
 }
 function suivreAncre(): void {
   if (!versDefis() || numero || carteEssai) return;
@@ -384,10 +390,9 @@ async function lancer(n: number): Promise<void> {
   avant = -1;
   montrer('jeu');
   // Le premier niveau apprend à ramasser : le cadeau attend le suivant.
-  const essaie = niveauEssai || carteEssai;
   // Pour un nouveau joueur, rien n'est nouveau : il découvre tout en jouant.
-  if (!essaie && !progression().etoiles.length) nouveautes.noter();
-  const cadeau = essaie || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
+  if (!sansGarder && !progression().etoiles.length) nouveautes.noter();
+  const cadeau = sansGarder || n === 1 ? 0 : prendreCadeau(stockage, compte.joueurId);
   scene.ouvrir(creerNiveau(n), paysage, nombreEssai('rouages', 999) + cadeau);
   // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
   const neuf = niveauEssai || n > progression().etoiles.length;
@@ -421,7 +426,7 @@ function fini(p: Partie): void {
   }
   const n = prix(p);
   if (!n) {
-    if (!niveauEssai && !carteEssai) carnet.noter(numero, false);
+    if (!sansGarder) carnet.noter(numero, false);
     sons.perdu();
     fenetre.ouvrir(
       `${image('citrouille', 'vedette')}<h2>${MOTS.miam}</h2><p>${MOTS.miamTexte}</p>`,
