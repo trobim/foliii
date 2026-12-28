@@ -1,6 +1,7 @@
 import { direNombre, direScore, TEXTES_DEFIS } from '@foliii/content/defis';
 import { deuxPoints, remplir } from '@foliii/langues';
 import {
+  batDefi,
   DEFIS,
   DEFIS_POULS_MS,
   DefiSchema,
@@ -15,7 +16,7 @@ import {
   type TraceDefi,
 } from '@foliii/protocol';
 import { adresseAvatar } from './avatar';
-import { ServeurJoueur, type Reponse, type Stockage } from './compte';
+import { ServeurJoueur, type Reponse, type Serveur, type Stockage } from './compte';
 import type { Icone } from './icones';
 
 /**
@@ -31,7 +32,10 @@ const SANS_SCORE: Readonly<Partial<Record<JeuDefi, typeof T.casseTete>>> = {
 };
 type Phrases = Readonly<Record<keyof typeof T.siege, string>>;
 /** Les jeux qui disent certaines choses à leur façon. */
-const PHRASES: Readonly<Partial<Record<JeuDefi, Phrases>>> = { steam: T.siege };
+const PHRASES: Readonly<Partial<Record<JeuDefi, Phrases>>> = {
+  steam: T.siege,
+  farm: T.course,
+};
 
 export interface BoutonDefi {
   mot: string;
@@ -85,29 +89,33 @@ export class Defis<J extends JeuDefi> {
   private readonly t: Phrases;
   /** Moi, tel que le serveur me connaît. */
   private moi: MoiDefi | null = null;
-  private readonly serveur: ServeurJoueur;
 
   constructor(
     private readonly jeu: J,
     stockage: Stockage,
     leFetch: typeof fetch,
     private readonly hote: JeuAvecDefis<J>,
+    private readonly serveur: Serveur = new ServeurJoueur(stockage, leFetch, '/api/defis'),
   ) {
     this.autres = SANS_SCORE[jeu];
     this.t = PHRASES[jeu] ?? T;
-    this.serveur = new ServeurJoueur(stockage, leFetch, '/api/defis');
   }
 
-  /** Dit au serveur que je suis là et compte ce qui m'attend, tant que le jeu est à l'écran. */
-  veiller(): void {
-    if (!this.serveur.joueurId) return;
+  /** Dit au serveur que je suis là et compte ce qui m'attend, tant que le jeu est à l'écran. Rend de quoi arrêter. */
+  veiller(): () => void {
+    if (!this.serveur.joueurId) return () => undefined;
     const lire = (): void => {
       if (!document.hidden) void this.lister();
     };
     lire();
-    setInterval(lire, DEFIS_POULS_MS);
+    const id = setInterval(lire, DEFIS_POULS_MS);
     document.addEventListener('visibilitychange', lire);
     window.addEventListener('online', lire);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', lire);
+      window.removeEventListener('online', lire);
+    };
   }
 
   // --- Le serveur -------------------------------------------------------------------------------
@@ -289,6 +297,8 @@ export class Defis<J extends JeuDefi> {
       return;
     }
     const { autres } = this;
+    const mieux = batDefi(this.jeu, fin.moi, fin.lui);
+    const moins = batDefi(this.jeu, fin.lui, fin.moi);
     const titre = (modele: string): string => remplir(modele, { pseudo: d.pseudo });
     const gagne = (releve && autres?.trouve) || titre(autres?.amiPerdu ?? this.t.gagne);
     const perdu = titre((!releve && autres?.amiTrouve) || this.t.perdu);
@@ -304,8 +314,8 @@ export class Defis<J extends JeuDefi> {
         });
     };
     this.hote.ouvrir(
-      `<div class="defi-fin">${cote(this.moi, fin.moi, fin.moi > fin.lui)}${cote(d, fin.lui, fin.lui > fin.moi)}</div>
-       <h2>${fin.moi > fin.lui ? gagne : fin.lui > fin.moi ? perdu : T.egalite}</h2>
+      `<div class="defi-fin">${cote(this.moi, fin.moi, mieux)}${cote(d, fin.lui, moins)}</div>
+       <h2>${mieux ? gagne : moins ? perdu : T.egalite}</h2>
        <p>${remplir(T.entre, { moi: d.moi, lui: d.lui })}</p>`,
       [
         // Un autre défi est déjà parti chez lui : on attend sa réponse.

@@ -1,6 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { creerNiveau } from '../apps/pop/src/regles';
+import {
+  commandesRobot,
+  CourseDefi,
+  PAS_DEFI,
+  REGLAGE_DEFI,
+} from '../packages/game-core/src/piste';
 import type { TraceTricycle } from '../packages/protocol/src/defis';
+import { rangerAutocollants } from './autocollants';
+import { fermeConnue } from './ferme';
+import { sansPeindre } from './images';
 
 /** Les défis entre amis : la page des jeux, puis une partie dans chaque jeu. L'API est imitée. */
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -21,10 +30,10 @@ async function connecter(page: Page): Promise<void> {
 async function imiter(
   page: Page,
   jeu: string,
-  defi: { niveau: number; trace: unknown; moi?: number; lui?: number },
+  defi: { niveau: number; score?: number; trace: unknown; moi?: number; lui?: number },
 ) {
   const recu: { chemin: string; corps: Record<string, unknown> }[] = [];
-  const mila = ami(1, 'Mila', 'moi', { niveau: defi.niveau, score: 3 });
+  const mila = ami(1, 'Mila', 'moi', { niveau: defi.niveau, score: defi.score ?? 3 });
   await page.route('**/api/defis/**', (route) => {
     const chemin = new URL(route.request().url()).pathname.replace(`/api/defis/${jeu}`, '');
     if (chemin === '')
@@ -293,4 +302,86 @@ test('Défis : dans Popcorn Machine, demander la solution donne le point à l’
   await page.screenshot({ path: 'test-results/defis-machine-solution.png' });
   await expect(page.getByRole('heading', { name: 'Mila gagne !' })).toBeVisible();
   expect(recu).toMatchObject([{ corps: { numero: 4, resultat: null } }]);
+});
+
+test('Défis : dans Popcorn Farm, la course contre le cochon d’Inde de l’ami', async ({ page }) => {
+  test.setTimeout(180_000);
+  await connecter(page);
+  await page.route('**/api/ferme', (route) => route.fulfill({ status: 503, json: {} }));
+  // Mila a couru sans une faute.
+  const mila = new CourseDefi(12, null);
+  while (mila.vue.place === null)
+    mila.avancer(PAS_DEFI, commandesRobot(mila.vue, 'parfait', REGLAGE_DEFI));
+  const trace = { coureur: { type: 'chocolat', graine: 'chocolat' }, gestes: mila.gestes };
+  const recu = await imiter(page, 'farm', { niveau: 12, score: 2966, trace, moi: 3512, lui: 2966 });
+  await page.goto('/farm/#defis');
+  await expect(page.getByText('29,66 s. À toi !')).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/defis-farm-liste.png', animations: 'disabled' });
+  await bouton(page, 'Jouer : Mila').click();
+
+  // Je choisis mon coureur dans ma ferme : chacun a son portrait.
+  const course = page.locator('.course');
+  await expect(page.getByRole('heading', { name: 'Qui court contre Mila ?' })).toBeVisible();
+  const coureurs = page.locator('.course-grille button');
+  await expect(coureurs.locator('img')).toHaveCount(await coureurs.count(), { timeout: 30_000 });
+  await coureurs.filter({ hasText: 'Chocolat' }).click();
+  await expect(coureurs.filter({ hasText: 'Chocolat' })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: 'test-results/defis-farm-choix.png', animations: 'disabled' });
+  await bouton(page, 'Courir').click();
+  await expect(course).toHaveAttribute('data-phase', 'course', { timeout: 20_000 });
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.course-nom')).toHaveText('Mila');
+  await expect(page.locator('.course-nom')).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: 'test-results/defis-farm-course.png' });
+
+  await sansPeindre(page, () =>
+    expect(page.getByRole('heading', { name: 'Mila arrive en premier !' })).toBeVisible({
+      timeout: 120_000,
+    }),
+  );
+  await expect(page.locator('.defi-fin')).toContainText('35,12 s');
+  await page.screenshot({ path: 'test-results/defis-farm-resultat.png', animations: 'disabled' });
+  expect(recu[0]).toMatchObject({
+    chemin: `/${id(1)}/reponse`,
+    corps: { numero: 4, resultat: { coureur: { type: 'chocolat' } } },
+  });
+  // Le premier geste, puis le saut : ce que l'ami rejouera.
+  const { gestes } = (recu[0]!.corps as { resultat: { gestes: unknown[] } }).resultat;
+  expect(gestes.length).toBeGreaterThan(0);
+
+  await bouton(page, 'Revanche').click();
+  await expect(page.getByRole('heading', { name: 'Qui court ?' })).toBeVisible();
+  await bouton(page, 'Quitter').click();
+  await expect(course).toHaveCount(0);
+
+  // On y revient par l'arche de départ.
+  await page.locator('.jeton-course button').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Défier un ami' })).toContainText('1');
+  await page.screenshot({ path: 'test-results/defis-farm-arche.png', animations: 'disabled' });
+  await page.getByRole('button', { name: 'Défier un ami' }).click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+});
+
+test('Défis : « Du nouveau ! » se montre une fois à la ferme', async ({ page }) => {
+  test.setTimeout(90_000);
+  await connecter(page);
+  await fermeConnue(page);
+  await page.route('**/api/ferme', (route) => route.fulfill({ status: 503, json: {} }));
+  await imiter(page, 'farm', { niveau: 12, trace: null });
+  await page.goto('/farm/');
+  await bouton(page, 'Non').click({ timeout: 20_000 });
+  // L'autocollant gagné passe d'abord.
+  await expect(page.locator('#nouvel-autocollant')).toBeVisible({ timeout: 20_000 });
+  await rangerAutocollants(page, 'farm-1');
+  const titre = page.getByRole('heading', { name: 'Du nouveau !' });
+  await expect(titre).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/defis-farm-nouveau.png', animations: 'disabled' });
+  await bouton(page, 'Essayer').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.jeton-course button')).toHaveCount(1, { timeout: 30_000 });
+  await page.waitForTimeout(4_000);
+  await expect(titre).toHaveCount(0);
 });

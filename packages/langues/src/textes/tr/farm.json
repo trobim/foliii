@@ -1237,5 +1237,9 @@
   "{a} et {b}": "{a} ve {b}",
   "Reposer": "Yerleştir",
   "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "100 arkadaşın var bile! Yenisi için birini çıkar.",
-  "Pas encore de copains. Touche « Ajouter » !": "Henüz arkadaşın yok. “Ekle”ye dokun!"
+  "Pas encore de copains. Touche « Ajouter » !": "Henüz arkadaşın yok. “Ekle”ye dokun!",
+  "Choisis ton coureur": "Koşucunu seç",
+  "Cours contre un ami": "Bir arkadaşınla yarış",
+  "Gagne la course": "Yarışı kazan",
+  "Ton ami court à côté de toi, comme il a couru. Passe par l’arche de départ !": "Arkadaşın yanında, tıpkı koştuğu gibi koşar. Başlangıç kemerine dokun!"
 }

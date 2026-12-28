@@ -23,11 +23,12 @@ export type MotsFenetre = Record<
 
 interface Options {
   mots: MotsFenetre;
-  volumes: Readonly<Record<QuoiEntendre, Volume>>;
+  /** Absents : le jeu a ses réglages ailleurs. */
+  volumes?: Readonly<Record<QuoiEntendre, Volume>>;
   /** Fige le jeu derrière la fenêtre, puis le relance. */
   figer: (fige: boolean) => void;
   /** Un volume vient de changer ; `fini` : le doigt est levé. */
-  regle: (quoi: QuoiEntendre, fini: boolean) => void;
+  regle?: (quoi: QuoiEntendre, fini: boolean) => void;
   /** À chaque toucher dans la fenêtre, avant son effet ; `bouton` : sur un bouton du bas. */
   touche?: (bouton: boolean) => void;
   /** Un toucher qui n'est ni un bouton du bas, ni la croix, ni la flèche. */
@@ -81,7 +82,7 @@ export class Fenetre {
     dialog.addEventListener('close', () => {
       if (!dialog.open && this.voulue) this.echap();
     });
-    brancherVolumes(dialog, o.volumes, o.regle);
+    if (o.volumes) brancherVolumes(dialog, o.volumes, o.regle ?? (() => undefined));
   }
 
   get ouverte(): boolean {
@@ -173,7 +174,7 @@ export class Fenetre {
     return `<div class="rappel">${image}<p><b>${but}</b>${texte}</p></div>`;
   }
   reglages(): string {
-    return htmlVolumes(this.o.mots, this.o.volumes);
+    return this.o.volumes ? htmlVolumes(this.o.mots, this.o.volumes) : '';
   }
 
   /** Debout, la fenêtre cachée ne bloque pas la page : « Changer de jeu » doit répondre. */

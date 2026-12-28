@@ -314,3 +314,184 @@
     animation: none !important;
   }
 }
+
+/* ---------- Défi entre amis (docs/decisions/0020) ---------- */
+
+.course-defier {
+  position: relative;
+}
+
+/* La ligne d'avancée : les deux têtes, l'ami un peu au-dessus, moi un peu au-dessous. */
+.course-haut.duo {
+  right: calc(max(10px, env(safe-area-inset-right)) + 104px);
+  box-sizing: border-box;
+  width: auto;
+  max-width: 560px;
+  min-height: 60px;
+  padding: 4px 24px;
+}
+
+.course.defi .course-quitter {
+  min-height: 60px;
+}
+
+.course-tete {
+  position: absolute;
+  top: calc(50% + 11px);
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  background: #fff;
+  border: 2px solid #ffc62e;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: left 0.12s linear;
+}
+
+.course-tete .avatar-joueur {
+  width: 100%;
+}
+
+.course-tete.ami {
+  top: calc(50% - 11px);
+  z-index: 0;
+  border-color: #cdb6f2;
+}
+
+/* Le nom de l'ami, au-dessus de son cochon d'Inde (placé par la scène). */
+.course-nom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 200px;
+  padding: 3px 14px;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #e9dcff;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.course-voile {
+  position: absolute;
+  inset: 0;
+  background: var(--couleur-voile, rgba(74, 59, 44, 0.38));
+}
+
+.course-choix {
+  max-height: calc(100% - 24px);
+}
+
+.course-choix h2 {
+  font-size: 1.4rem;
+}
+
+.course-contre {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.course-contre .avatar-joueur {
+  width: 52px;
+}
+
+/* Mes cochons d'Inde : la grille défile sans barre, le bouton « Courir » reste en vue. */
+.course-grille {
+  --colonnes: 3;
+
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  min-height: 100px;
+  max-height: 356px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+.course-grille::-webkit-scrollbar {
+  display: none;
+}
+
+.course-grille button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc((100% - 8px * (var(--colonnes) - 1)) / var(--colonnes));
+  height: 112px;
+  padding: 0 4px 6px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 3px solid #fff;
+  border-radius: 18px;
+}
+
+.course-grille button[aria-pressed='true'] {
+  background: #ffe08a;
+  border-color: #f2b91f;
+}
+
+.course-grille button:focus-visible {
+  outline: 3px solid var(--couleur-focus, #2f6fd6);
+  outline-offset: -3px;
+}
+
+.course-grille button > span {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.course-grille img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.course-grille b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* L'atelier des portraits : dessiné, jamais vu. */
+.portraits-cochons {
+  position: absolute;
+  width: 112px;
+  height: 84px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Téléphone couché : la carte s'élargit et la grille prend plus de colonnes. */
+@media (max-height: 480px) {
+  .course-choix {
+    gap: 6px;
+    width: min(640px, calc(100% - 32px));
+    padding-block: 10px;
+  }
+
+  .course-choix .course-contre {
+    display: none;
+  }
+
+  .course-choix .course-grille {
+    --colonnes: 6;
+  }
+
+  .course-choix .course-bouton.principal {
+    min-height: 52px;
+  }
+}

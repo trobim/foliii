@@ -8,7 +8,7 @@ import {
   genererPiste,
   jouerCourse,
   positionActuelle,
-} from './logique';
+} from './piste';
 
 const GRAINES = Array.from({ length: 40 }, (_, k) => k * 7919 + 13);
 

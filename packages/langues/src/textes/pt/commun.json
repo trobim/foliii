@@ -619,5 +619,14 @@
   "{pseudo} aura la même route et les mêmes légumes.": "{pseudo} terá o mesmo caminho e os mesmos legumes.",
   "Tu as tenu plus longtemps !": "Aguentaste mais tempo!",
   "{pseudo} a tenu plus longtemps !": "{pseudo} aguentou mais tempo!",
-  "Tiens plus longtemps que tes amis !": "Aguenta mais tempo do que os teus amigos!"
+  "Tiens plus longtemps que tes amis !": "Aguenta mais tempo do que os teus amigos!",
+  "Fais la course contre les cochons d’Inde de tes amis !": "Corre contra os porquinhos-da-índia dos teus amigos!",
+  "Cours plus vite que {pseudo}": "Corre mais depressa do que {pseudo}",
+  "Fais ton meilleur temps": "Faz o teu melhor tempo",
+  "{pseudo} courra sur la même piste.": "{pseudo} vai correr na mesma pista.",
+  "Tu arrives en premier !": "Chegaste em primeiro!",
+  "{pseudo} arrive en premier !": "{pseudo} chegou em primeiro!",
+  "Qui court contre {pseudo} ?": "Quem corre contra {pseudo}?",
+  "Qui court ?": "Quem corre?",
+  "contre": "contra"
 }

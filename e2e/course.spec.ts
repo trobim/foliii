@@ -5,7 +5,7 @@ import { sansPeindre } from './images';
  * Mini-jeu « La course » : toucher l'arche de départ (bouton caché, clavier ou lecteur d'écran)
  * → « Courir » → démonstration de 3 s → Popcorn court seul jusqu'à l'arrivée → place et prix
  * (calculé par game-core) → « Ferme ». Les règles et les robots sont testés dans
- * apps/web/src/minigames/course/logique.test.ts ; ici, le parcours entier dans le vrai jeu.
+ * packages/game-core/src/piste.test.ts ; ici, le parcours entier dans le vrai jeu.
  */
 
 async function appuyer(loc: Locator) {

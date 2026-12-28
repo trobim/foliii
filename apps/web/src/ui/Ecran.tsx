@@ -122,6 +122,7 @@ import {
   reserveDe,
 } from '@foliii/game-core';
 import { garderAJour } from '@foliii/navigateur';
+import { avatarDe } from '@foliii/protocol';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import {
   Aventure,
@@ -200,6 +201,7 @@ import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { useTemps } from './useTemps';
 import { useAncre } from './useAncre';
+import { DefisFerme, type OuvrirDefis } from './DefisFerme';
 import { useAutocollants } from './useAutocollants';
 import { useCadeauJour } from './useCadeauJour';
 import { useLettresFerme } from './useLettresFerme';
@@ -665,6 +667,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number; nid: NidId } | null>(null);
   /** Mini-jeu « La course » ouvert (graine de la première manche), ou `null`. */
   const [course, setCourse] = useState<{ graine: number } | null>(null);
+  /** Les défis de la course (`DefisFerme`) : une fenêtre ou une course ouverte, et ce qui attend. */
+  const defis = useRef<OuvrirDefis>(null);
+  const [defisActifs, setDefisActifs] = useState(false);
+  const [defisAttendent, setDefisAttendent] = useState(0);
   /**
    * Cache-cache avec Chocolat (« Jouer » dans sa fiche) : la partie en cours, jouée dans la
    * ferme. `null` : pas de partie (la scène retrouve la ferme normale, Chocolat réapparaît).
@@ -2291,6 +2297,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const couvert =
     defi !== null ||
     course !== null ||
+    defisActifs ||
     aventure !== null ||
     enCacheCache ||
     carnet !== null ||
@@ -2327,6 +2334,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const menuOuvert =
     menuScene ||
     gardeMangerOuvert ||
+    defisActifs ||
     enCacheCache ||
     reglagesOuverts ||
     plusOuvert ||
@@ -2361,6 +2369,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     visite !== null ||
     defi !== null ||
     course !== null ||
+    defisActifs ||
     aventure !== null ||
     enCacheCache ||
     voyage !== null ||
@@ -2378,7 +2387,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   });
   const { finir } = compte;
   useEffect(() => garderAJour({ calme: () => !refOccupe.current, avant: finir }).fin, [finir]);
-  useTemps('farm', compte.joueur?.id ?? null, compte.api, () => !refOccupe.current);
+  const temps = useTemps('farm', compte.joueur?.id ?? null, compte.api, () => !refOccupe.current);
 
   /** « Go » de la bienvenue : l'étape suivante (la caméra). */
   const tutoGo = () => {
@@ -2579,6 +2588,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     [ANCRES_NOTIFICATIONS.courrier],
     !accueil && bilan === null && compte.joueur !== null && compte.choix === null,
     toucherBoite,
+  );
+  // « Tom te défie ! », sur la page des jeux ou en notification, mène aux défis de la course.
+  useAncre(
+    [ANCRES_NOTIFICATIONS.defis],
+    !accueil && bilan === null && compte.joueur !== null && compte.choix === null,
+    () => {
+      fermerMenu();
+      defis.current?.ouvrir();
+    },
   );
 
   /** Ouvrir un cadeau : le serveur l'ajoute à ma ferme, qui remplace celle de l'appareil. */
@@ -3000,7 +3018,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         gl={{ antialias: false }}
         // Jeu léger : le carnet et les mini-défis couvrent toute la ferme, la 3D se met en pause
         // derrière eux (dernière image gardée, redessinée seulement si l'écran change de taille).
-        frameloop={carnet || defi || catalogue || course || aventure ? 'demand' : 'always'}
+        frameloop={
+          carnet || defi || catalogue || course || defisActifs || aventure ? 'demand' : 'always'
+        }
         camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
         role="img"
         aria-label={TI.scene}
@@ -3744,6 +3764,33 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onArrivee={arriveeCourse}
           onFermer={() => setCourse(null)}
           mouvementReduit={mouvementReduit}
+          defis={
+            compte.joueur
+              ? {
+                  attendent: defisAttendent,
+                  ouvrir: () => {
+                    setCourse(null);
+                    defis.current?.ouvrir();
+                  },
+                }
+              : undefined
+          }
+        />
+      )}
+      {compte.joueur && !accueil && (
+        <DefisFerme
+          ref={defis}
+          api={compte.api}
+          joueurId={compte.joueur.id}
+          avatar={avatarDe(compte.joueur)}
+          stockage={stockage}
+          cochons={ferme.cochons}
+          mouvementReduit={mouvementReduit}
+          calme={libreAutocollants}
+          debutant={!sansTuto && tuto.etape !== 'fini' && tuto.etape !== 'propose'}
+          fini={temps.fini}
+          onActif={setDefisActifs}
+          onAttendent={setDefisAttendent}
         />
       )}
 

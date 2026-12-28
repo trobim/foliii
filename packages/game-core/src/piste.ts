@@ -8,8 +8,12 @@
  * couloir en continu (0 à couloirs − 1 ; le joueur glisse d'un couloir à l'autre).
  */
 import { COURSE, type ObstacleCourseId, type ReglageCourse } from '@foliii/content';
-import { creerHasard } from '@foliii/game-core';
-import { plafonnerDt } from '../logique';
+import { creerHasard } from './hasard';
+
+/** Plus grand pas de temps accepté (s). */
+const PAS_MAX = 0.1;
+const plafonnerDt = (dt: number): number =>
+  Number.isFinite(dt) && dt > 0 ? Math.min(dt, PAS_MAX) : 0;
 
 export interface Obstacle {
   id: number;
@@ -440,4 +444,126 @@ export function jouerCourse(
     e = avancerCourse(e, dt, commandesRobot(e, genre, r), r);
   }
   return e;
+}
+
+/* ---------- Le défi entre amis : la même piste, sans rivaux, puis rejouée geste par geste ---------- */
+
+/** Pas fixe d'un défi (s) : les mêmes gestes aux mêmes pas donnent la même course, partout. */
+export const PAS_DEFI = 1 / 60;
+/** Personne ne met deux minutes, même en heurtant tout. */
+const PAS_DEFI_MAX = 120 * 60;
+/** Personne d'autre sur la piste : seul l'ami court à côté. */
+export const REGLAGE_DEFI: ReglageCourse = { ...COURSE, vitessesRivaux: [] };
+
+/** Un geste : à quel pas, et lequel (voir `coderGeste`). */
+export type Geste = readonly [pas: number, geste: number];
+export const coderGeste = ({ couloir = 0, sauter, annulerSaut }: Commandes): number =>
+  couloir + 1 + (sauter ? 4 : 0) + (annulerSaut ? 8 : 0);
+export const lireGeste = (g: number): Commandes => ({
+  couloir: ((g & 3) - 1) as -1 | 0 | 1,
+  sauter: (g & 4) !== 0,
+  annulerSaut: (g & 8) !== 0,
+});
+/** Ce que vaut « aucun geste » : inutile à garder. */
+export const SANS_GESTE = coderGeste({});
+
+export const departDefi = (niveau: number): EtatCourse =>
+  demarrerCourse(niveau * 7919 + 17, REGLAGE_DEFI);
+export const avancerDefi = (e: EtatCourse, commandes: Commandes): EtatCourse =>
+  avancerCourse(e, PAS_DEFI, commandes, REGLAGE_DEFI);
+
+/** Le temps d'une course finie, en centièmes de seconde : le score d'un défi, le plus petit gagne. */
+export const tempsDefi = (e: EtatCourse): number => Math.round((e.joueur.arrive ?? 0) * 100);
+
+/** Une course qui se rejoue pas à pas, d'après ses gestes. */
+export class CourseRejouee {
+  etat: EtatCourse;
+  private pas = 0;
+  private suivant = 0;
+  constructor(
+    niveau: number,
+    private readonly gestes: readonly Geste[],
+  ) {
+    this.etat = departDefi(niveau);
+  }
+  avancer(): void {
+    const g = this.gestes[this.suivant];
+    const ici = g?.[0] === this.pas;
+    if (ici) this.suivant++;
+    this.etat = avancerDefi(this.etat, ici ? lireGeste(g![1]) : {});
+    this.pas++;
+  }
+  /** Tous les gestes ont servi : aucun n'est en désordre, ni après l'arrivée. */
+  get finie(): boolean {
+    return this.etat.place !== null && this.suivant === this.gestes.length;
+  }
+}
+
+/** Rejoue toute la course ; null : ces gestes ne mènent pas à l'arrivée. */
+export function rejouerDefi(niveau: number, gestes: readonly Geste[]): number | null {
+  const c = new CourseRejouee(niveau, gestes);
+  for (let i = 0; i < PAS_DEFI_MAX && c.etat.place === null; i++) c.avancer();
+  return c.finie ? tempsDefi(c.etat) : null;
+}
+
+const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
+/** Un coureur entre deux pas : l'image glisse, même quand l'écran ne bat pas à 60 par seconde. */
+const joueurEntre = (a: Joueur, b: Joueur, k: number): Joueur => ({
+  ...b,
+  z: entre(a.z, b.z, k),
+  x: entre(a.x, b.x, k),
+  saut: a.saut !== null && b.saut !== null ? entre(a.saut, b.saut, k) : b.saut,
+});
+
+/** La course d'un défi, image par image : moi au doigt, et l'ami qui refait la sienne à côté. */
+export class CourseDefi {
+  /** Mes gestes, à envoyer une fois arrivé. */
+  readonly gestes: Geste[] = [];
+  /** Ce qui se dessine : moi, et l'ami en seul rival. */
+  vue: EtatCourse;
+  private moi: EtatCourse;
+  private avant: Joueur;
+  private readonly ami: CourseRejouee | null;
+  private amiAvant: Joueur | null;
+  private pas = 0;
+  private reste = 0;
+  private attente: Commandes = {};
+
+  constructor(niveau: number, gestesAmi: readonly Geste[] | null) {
+    this.moi = departDefi(niveau);
+    this.avant = this.moi.joueur;
+    this.ami = gestesAmi && new CourseRejouee(niveau, gestesAmi);
+    this.amiAvant = this.ami?.etat.joueur ?? null;
+    this.vue = this.dessiner();
+  }
+
+  avancer(dt: number, commandes: Commandes): void {
+    // Un écran rapide peut n'avoir aucun pas à faire : le geste attend le prochain.
+    this.attente = { ...this.attente, ...commandes };
+    this.reste += Number.isFinite(dt) && dt > 0 ? Math.min(dt, RATTRAPAGE_MAX) : 0;
+    while (this.reste >= PAS_DEFI && this.moi.place === null) {
+      this.reste -= PAS_DEFI;
+      const geste = coderGeste(this.attente);
+      if (geste !== SANS_GESTE) this.gestes.push([this.pas, geste]);
+      this.avant = this.moi.joueur;
+      this.moi = avancerDefi(this.moi, this.attente);
+      this.attente = {};
+      if (this.ami) {
+        this.amiAvant = this.ami.etat.joueur;
+        this.ami.avancer();
+      }
+      this.pas++;
+    }
+    this.vue = this.dessiner();
+  }
+
+  private dessiner(): EtatCourse {
+    const k = this.moi.place === null ? this.reste / PAS_DEFI : 1;
+    return {
+      ...this.moi,
+      joueur: joueurEntre(this.avant, this.moi.joueur, k),
+      rivaux:
+        this.ami && this.amiAvant ? [joueurEntre(this.amiAvant, this.ami.etat.joueur, k)] : [],
+    };
+  }
 }
