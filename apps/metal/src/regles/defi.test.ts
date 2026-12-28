@@ -83,12 +83,16 @@ it('l’ami est revu là où il était, puis son arme reste où il est tombé', 
   expect(lirePassage(1, passage)).toBe(m.score);
 });
 
-it('la même chance pour les deux ; après le dernier niveau, on recommence', () => {
-  expect(jouer('poupi', 3).passage).toEqual(jouer('poupi', 3).passage);
-  const n = NIVEAUX_METAL.length;
-  expect(creerDefi('popcorn', n + 1).niveau.id).toBe('potager');
-  expect(NIVEAUX_METAL.every((id, i) => creerDefi('popcorn', i + 1).niveau.id === id)).toBe(true);
-}, LONG);
+it(
+  'la même chance pour les deux ; après le dernier niveau, on recommence',
+  () => {
+    expect(jouer('poupi', 3).passage).toEqual(jouer('poupi', 3).passage);
+    const n = NIVEAUX_METAL.length;
+    expect(creerDefi('popcorn', n + 1).niveau.id).toBe('potager');
+    expect(NIVEAUX_METAL.every((id, i) => creerDefi('popcorn', i + 1).niveau.id === id)).toBe(true);
+  },
+  LONG,
+);
 
 it('refuse un passage impossible', () => {
   const { passage: p } = jouer('popcorn', 1);
