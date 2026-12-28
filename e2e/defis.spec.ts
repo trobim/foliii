@@ -561,6 +561,11 @@ test('Défis : dans Popcorn Guard, une défense refusée se rejoue', async ({ pa
   await envoyerUn(page, 'Renard, 2 points', 1, 1);
   await bouton(page, 'Envoyer').click();
   await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible();
+  // La liste, puis la croix : la carte, jamais une partie figée.
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('#carte')).toBeVisible();
   await page.goto('/guard/?essai=2#defis');
   await bouton(page, 'Jouer : Mila').click();
   await expect(page.getByRole('heading', { name: 'Garde ton foin' })).toBeVisible();
@@ -627,6 +632,25 @@ test('Défis : dans Popcorn Metal, le héros de l’ami joue à côté, une vie 
   await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre');
   await expect(bouton(page, 'CONTINUER')).toHaveCount(0);
   expect(erreurs).toEqual([]);
+});
+
+test('Défis : dans Popcorn Metal, un défi refusé ramène au titre', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  const { trace, score } = passageDeMila();
+  await imiter(page, 'metal', { niveau: 1, score, trace, refus: true });
+  await page.goto('/metal/?robot#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'JOUER').click();
+  await metalVite(page, 12);
+  // Refusé par le serveur : la liste, puis la croix ; jamais la scène figée.
+  await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible({
+    timeout: 40_000,
+  });
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre');
 });
 
 test('Défis : dans Popcorn Metal, « Du nouveau ! » une fois, puis la carte', async ({ page }) => {

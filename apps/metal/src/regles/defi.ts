@@ -165,12 +165,15 @@ export function lirePassage(numero: number, p: PassageMetal): number | null {
   let x = 0;
   for (const [i, [dx]] of releve.entries()) {
     x += dx;
-    if (i > 0 && i < releve.length - 1 && Math.abs(dx) > VITE) return null;
+    // Le relevé est plein : le dernier déplacement porte tout le reste du chemin.
+    const reste = plein && i === releve.length - 1;
+    if (!reste && Math.abs(dx) > VITE) return null;
     if (x < -200 || x > niveau.longueur + 200) return null;
   }
   // On ne gagne qu'au bout, dans la dernière arène.
   if (p.gagne && x < niveau.arenes.at(-1)!.x - 400) return null;
-  return pointsDe(releve) > plafond(numero, t) ? null : scoreDefi(p);
+  const compte = Math.min(t, PASSAGE_METAL_MAX * TOUS_LES);
+  return pointsDe(releve) > plafond(numero, compte) ? null : scoreDefi(p);
 }
 
 /** Bien plus que tout ce qu'un niveau contient, renforts et écrous compris. */

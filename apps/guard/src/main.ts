@@ -82,6 +82,8 @@ const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
     // Un petit bruit pour entendre la force choisie.
     if (quoi === 'son' && fini) sons.grain();
   },
+  // Un défi s'est fini ici : derrière, la partie ne bouge plus.
+  tout: () => (defi ? voirCarte : fenetre.fermer)(),
   debout,
 });
 const ecrans = ['chargement', 'carte', 'classement', 'jeu'] as const;

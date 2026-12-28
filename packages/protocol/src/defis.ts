@@ -129,7 +129,8 @@ export const PassageMetalSchema = z.object({
   releve: z
     .array(
       z.tuple([
-        z.number().int().min(-9999).max(9999),
+        // Le dernier d'un relevé plein peut porter un niveau entier.
+        z.number().int().min(-20_000).max(20_000),
         z.number().int().min(-9999).max(9999),
         z.number().int().min(0).max(1023),
         z.number().int().min(0).max(999_999),

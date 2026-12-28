@@ -273,8 +273,14 @@ const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
     tactile.relacher();
   },
   touche: () => sons.reveiller(),
+  tout: () => sortir(),
   debout,
 });
+/** Ferme la fenêtre ; derrière, un défi déjà fini n'a plus rien à montrer : on retourne à la carte. */
+function sortir(): void {
+  fenetre.fermer();
+  if (ecran === 'jeu' && monde.phase !== 'jeu') aller(partie() ? 'carte' : 'titre');
+}
 const clavier = new Clavier(() => ecran === 'jeu' && !fenetre.ouverte);
 const tactile = new Tactile(zoneTactile, $('#stick'), $('#pouce'));
 const planches = await charger(chargerPlanches(), [
@@ -623,8 +629,9 @@ async function lancerDefi(d: PartieDefi<'metal'>): Promise<void> {
       `<h2>${TEXTES_DEFIS.titre}</h2><p>${t('Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.')}</p>`,
       [
         { mot: TEXTES_DEFIS.reessayer, gros: true, fait: () => void lancerDefi(d) },
-        { mot: TEXTES_DEFIS.ok, fait: fenetre.fermer },
+        { mot: TEXTES_DEFIS.ok, fait: sortir },
       ],
+      sortir,
     );
     return;
   }
@@ -671,7 +678,7 @@ function voirMonde(vers: number): void {
 
 function rangerTemps(): void {
   const secondes = Math.floor(pasJoues / 60);
-  if (demo || BROUILLON || !courante || secondes === 0) return;
+  if (demo || BROUILLON || defi || !courante || secondes === 0) return;
   pasJoues -= secondes * 60;
   parties.modifier(courante, (p) => ({ ...p, joue: p.joue + secondes }));
 }

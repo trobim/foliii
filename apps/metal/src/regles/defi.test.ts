@@ -1,4 +1,9 @@
-import { NIVEAUX_METAL, PASSAGE_METAL_MAX, PassageMetalSchema } from '@foliii/protocol';
+import {
+  NIVEAUX_METAL,
+  PASSAGE_METAL_MAX,
+  PassageMetalSchema,
+  type PassageMetal,
+} from '@foliii/protocol';
 import { expect, it } from 'vitest';
 import {
   avancer,
@@ -44,6 +49,20 @@ it('le passage d’un ami se relit, avec le bonus de la fin, et ne pèse pas tro
   }
 });
 
+it.each(NIVEAUX_METAL.map((id, i) => [id, i + 1] as const))(
+  '%s : une partie gagnée ou perdue passe chez le serveur',
+  (_, numero) => {
+    for (const seul of [false, true]) {
+      const { m, passage } = jouer(
+        (['popcorn', 'chocolat', 'mimou', 'poupi'] as const)[numero % 4]!,
+        numero,
+        seul,
+      );
+      if (m.phase !== 'jeu') expect(lirePassage(numero, passage)).toBe(scoreDefi(passage));
+    }
+  },
+);
+
 it('l’ami est revu là où il était, puis son arme reste où il est tombé', () => {
   const { m, passage, vrai } = jouer('popcorn', 1, true);
   expect(m.phase).toBe('perdu');
@@ -82,7 +101,17 @@ it('refuse un passage impossible', () => {
     { ...p, releve: bond },
     // Il dit avoir gagné, à mi-chemin.
     { ...p, t: 1500, releve: p.releve.slice(0, 150) },
-  ])
+    // Au bout du niveau en un seul bond.
+    { ...p, t: 1, releve: [[creerDefi('popcorn', 1).niveau.longueur - 300, 0, 0, 0]] },
+    // Des heures immobile, pour que le plafond monte.
+    {
+      ...p,
+      gagne: false,
+      vie: 0,
+      t: 1_000_000,
+      releve: Array.from({ length: PASSAGE_METAL_MAX }, (_, i) => [0, 0, 0, i ? 450 : 0]),
+    },
+  ] satisfies PassageMetal[])
     expect(lirePassage(1, faux)).toBeNull();
   expect(lirePassage(1, p)).toBe(scoreDefi(p));
   expect(p.releve.length).toBeLessThan(PASSAGE_METAL_MAX);
