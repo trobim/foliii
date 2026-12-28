@@ -128,7 +128,7 @@ export type EtatSacGranules =
   /** Le sac offert du jour attend (il remplace le sac à acheter jusqu'à ce qu'on le prenne). */
   | { etat: 'offert'; quantite: number }
   /** Pas la place pour tout le sac (`libres` places). */
-  | { etat: 'pasDePlace'; libres: number }
+  | { etat: 'pasDePlace'; libres: number; offerts?: number }
   /** Il manque `manque` pièces. */
   | { etat: 'pasAssez'; manque: number };
 
@@ -165,14 +165,15 @@ export function granulesOfferts(ferme: Ferme): number {
 }
 
 /**
- * L'état du bouton « Granulés » : le sac offert du jour s'il tient (sinon il attend), puis un sac à
- * acheter : place d'abord (rien ne se perd), puis pièces.
+ * L'état du bouton « Granulés » : le sac offert du jour d'abord (tant qu'il ne tient pas, « pas de
+ * place » : on ne vend rien à sa place), puis un sac à acheter : place (rien ne se perd), puis pièces.
  */
 export function etatSacGranules(ferme: Ferme): EtatSacGranules {
   const { quantite, prix } = GARDE_MANGER.sacGranules;
   const libres = placesLibres(ferme);
   const offerts = granulesOfferts(ferme);
   if (offerts > 0 && offerts <= libres) return { etat: 'offert', quantite: offerts };
+  if (offerts > 0) return { etat: 'pasDePlace', libres, offerts };
   if (libres < quantite) return { etat: 'pasDePlace', libres };
   if (ferme.pieces < prix) return { etat: 'pasAssez', manque: prix - ferme.pieces };
   return { etat: 'disponible', prix, quantite };

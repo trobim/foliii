@@ -65,6 +65,7 @@ import {
   rectangleFerme,
   capaciteCabane,
   etatAchat,
+  gardeManger,
   messageCommande,
   niveauDe,
   peutServir,
@@ -1626,9 +1627,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   };
 
   /** Acheter un sac de granulés depuis la carte : la réponse de game-core, écrite sur la carte. */
+  const sacOffert = useRef({ le: Number.NEGATIVE_INFINITY, texte: '' });
   const acheterGranules = () => {
+    // Un double appui sur « Offert » ne paie pas le sac suivant.
+    if (performance.now() - sacOffert.current.le < ATTENTE_CUEILLETTE_MS) {
+      return sacOffert.current.texte;
+    }
+    const offert = gardeManger(ferme).sac.etat === 'offert';
     const r = faire({ type: 'acheterGranules' });
-    return texteDe(r.message);
+    const texte = texteDe(r.message);
+    if (r.ok && offert) sacOffert.current = { le: performance.now(), texte };
+    return texte;
   };
 
   /**

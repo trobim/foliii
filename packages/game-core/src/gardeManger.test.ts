@@ -190,11 +190,12 @@ describe('sac offert de chaque jour (garde-manger des niveaux 4 et 5)', () => {
     expect(etatSacGranules({ ...g, majLe: T0 + 24 * HEURE })).toMatchObject({ etat: 'offert' });
   });
 
-  it('la tour en offre 20 ; sans la place il attend, et on peut encore acheter un petit sac', () => {
+  it('la tour en offre 20 ; sans la place il attend, et rien ne se vend à sa place', () => {
     const f = ferme(100, [...TOUT, 'gardeManger5']);
     expect(etatSacGranules(f)).toEqual({ etat: 'offert', quantite: 20 });
     const plein = avecStock(f, { carotte: 285 });
-    expect(etatSacGranules(plein)).toMatchObject({ etat: 'disponible' });
+    expect(etatSacGranules(plein)).toEqual({ etat: 'pasDePlace', libres: 15, offerts: 20 });
+    expect(agir(plein, { type: 'acheterGranules' }, T0).ok).toBe(false);
   });
 });
 

@@ -124,6 +124,15 @@ describe('mangeoire : des bébés grands plus vite', () => {
     });
   });
 
+  it('une heure de grandir abîmée est oubliée : il grandit à l’âge habituel', () => {
+    const { ferme, bebe: b } = bebe(avec('mangeoire', 'mangeoire3'));
+    const abimee = {
+      ...ferme,
+      cochons: ferme.cochons.map((c) => (c.id === b.id ? { ...c, adulteLe: c.neLe + 1e12 } : c)),
+    };
+    expect(relue(abimee)!.cochons.find((c) => c.id === b.id)!.adulteLe).toBeUndefined();
+  });
+
   it('offert à moitié grand, il arrive à moitié grand', () => {
     const { ferme, bebe: b } = bebe(avec(...FOIN));
     const r = offrirCadeau(ferme, { type: 'cochon', cochonId: b.id }, b.neLe + 5 * MIN);

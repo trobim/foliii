@@ -29,6 +29,7 @@ import {
   type SorteEnvie,
   type TypeId,
 } from '@foliii/content';
+import { MINUTE } from './etat';
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
@@ -281,8 +282,14 @@ function cochonV2(c: unknown): Cochon | null {
     if (!estPaire(c.parents)) return null;
     cochon.parents = [c.parents[0], c.parents[1]];
   }
-  // Bébé grand plus tôt (mangeoire améliorée) ; illisible : l'âge habituel.
-  if (estInstant(c.adulteLe) && c.adulteLe >= c.neLe) cochon.adulteLe = c.adulteLe;
+  // Bébé grand plus tôt (mangeoire améliorée) ; illisible ou plus tard que d'habitude : l'âge habituel.
+  if (
+    estInstant(c.adulteLe) &&
+    c.adulteLe >= c.neLe &&
+    c.adulteLe <= c.neLe + REPRODUCTION.adulteMinutes * MINUTE
+  ) {
+    cochon.adulteLe = c.adulteLe;
+  }
   if (c.pauseJusquA !== undefined) {
     if (!estInstant(c.pauseJusquA)) return null;
     cochon.pauseJusquA = c.pauseJusquA;

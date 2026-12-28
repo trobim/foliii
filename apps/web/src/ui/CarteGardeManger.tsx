@@ -77,8 +77,11 @@ export function CarteGardeManger({ ferme, onAcheterGranules, onAgrandir, onFerme
   const [reponse, setReponse] = useState<{ texte: string; n: number } | null>(null);
   const raison = raisonSac(vue.sac);
   const { prix } = GARDE_MANGER.sacGranules;
-  const offert = vue.sac.etat === 'offert';
-  const quantite = 'quantite' in vue.sac ? vue.sac.quantite : GARDE_MANGER.sacGranules.quantite;
+  const offert = vue.sac.etat === 'offert' || (vue.sac.etat === 'pasDePlace' && !!vue.sac.offerts);
+  const quantite =
+    vue.sac.etat === 'offert'
+      ? vue.sac.quantite
+      : (vue.sac.etat === 'pasDePlace' && vue.sac.offerts) || GARDE_MANGER.sacGranules.quantite;
   const agrandir = vue.agrandissement ? ACHATS.find((a) => a.id === vue.agrandissement) : null;
   const cases = [
     ...vue.sortes.map(({ sorte, n }) => ({ id: sorte as string, ...sorteDuGardeManger(sorte), n })),
