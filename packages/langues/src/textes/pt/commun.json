@@ -613,5 +613,11 @@
   "Tu as un autocollant de chaque jeu.": "Tens um autocolante de cada jogo.",
   "Autocollants, {n} à découvrir": "Autocolantes, {n} por descobrir",
   "{jeu} : {n} sur {total}": "{jeu}: {n} de {total}",
-  "{titre} (à gagner)": "{titre} (por ganhar)"
+  "{titre} (à gagner)": "{titre} (por ganhar)",
+  "Tiens plus longtemps que {pseudo}": "Aguenta mais tempo do que {pseudo}",
+  "Tiens le plus longtemps possible": "Aguenta o máximo de tempo que puderes",
+  "{pseudo} aura la même route et les mêmes légumes.": "{pseudo} terá o mesmo caminho e os mesmos legumes.",
+  "Tu as tenu plus longtemps !": "Aguentaste mais tempo!",
+  "{pseudo} a tenu plus longtemps !": "{pseudo} aguentou mais tempo!",
+  "Tiens plus longtemps que tes amis !": "Aguenta mais tempo do que os teus amigos!"
 }

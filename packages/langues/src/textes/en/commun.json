@@ -613,5 +613,11 @@
   "Tu as un autocollant de chaque jeu.": "You have one sticker from every game.",
   "Autocollants, {n} à découvrir": "Stickers, {n} new",
   "{jeu} : {n} sur {total}": "{jeu}: {n} of {total}",
-  "{titre} (à gagner)": "{titre} (to win)"
+  "{titre} (à gagner)": "{titre} (to win)",
+  "Tiens plus longtemps que {pseudo}": "Hold on longer than {pseudo}",
+  "Tiens le plus longtemps possible": "Hold on as long as you can",
+  "{pseudo} aura la même route et les mêmes légumes.": "{pseudo} will get the same road and the same vegetables.",
+  "Tu as tenu plus longtemps !": "You held longer!",
+  "{pseudo} a tenu plus longtemps !": "{pseudo} held longer!",
+  "Tiens plus longtemps que tes amis !": "Hold on longer than your friends!"
 }

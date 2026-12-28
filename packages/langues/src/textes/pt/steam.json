@@ -67,8 +67,9 @@
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|engrenagem|engrenagens}",
   "Il manque un décor": "Falta um cenário",
   "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Este nível precisa de Internet da primeira vez. Volta a ligar-te e tenta de novo.",
-  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "O caminho todo cabe no teu ecrã. Ficas com todas as tuas rodas douradas!",
-  "Vue d’en haut": "Vista de cima",
-  "Tu les vois venir": "Vês que eles vêm aí",
-  "De la place pour courir": "Mais espaço para correr"
+  "{pseudo} est dépassé !": "Passaste {pseudo}!",
+  "Même route et mêmes légumes pour vous deux. Tenir le plus longtemps, c’est gagner !": "O mesmo caminho e os mesmos legumes para os dois. Quem aguentar mais tempo ganha!",
+  "Défie un ami": "Desafia um amigo",
+  "Ils arrivent sans fin": "Nunca param de chegar",
+  "Qui tient le plus longtemps ?": "Quem aguenta mais tempo?"
 }

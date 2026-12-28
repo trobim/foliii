@@ -66,6 +66,28 @@ export const COLONNE = {
   secondes: 13,
 } as const;
 
+/**
+ * Un défi entre amis : la colonne ne s'arrête plus. Après le calme du début, les zombies sont plus
+ * nombreux à chaque vague, et plus solides à chaque demi-minute : l'usine finit toujours par tomber.
+ */
+export const SIEGE = {
+  /** Personne ne tient aussi longtemps ; un défi s'arrête là. */
+  duree: 600,
+  /** Et de quoi battre les derniers. */
+  reste: 120,
+  /** Secondes entre deux bonus. */
+  bonus: 60,
+  /** Vie de zombie par seconde, à la première vague ; puis fois `hausse` à chacune. */
+  depart: 8,
+  hausse: 1.08,
+  vague: 19,
+  calme: 60,
+  solide: 1.6,
+  parSecondes: 30,
+  /** Entre deux rangs, au plus serré. */
+  ecart: 0.6,
+} as const;
+
 /** Le prix de chaque taille. */
 export const PRIX_MACHINES: Readonly<Record<GenreMachine, readonly [number, number, number]>> = {
   tour: [6, 25, 60],

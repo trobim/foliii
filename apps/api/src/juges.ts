@@ -1,6 +1,7 @@
 import { commencer, creerNiveau, jouer } from '@foliii/pop/regles';
 import { defaut, resout } from '@foliii/machine/regles';
 import { DEFIS, TRACE_TRICYCLE, type JeuDefi } from '@foliii/protocol';
+import { lireSiege } from '@foliii/steam/regles';
 import { ALLURE, creerNiveau as niveauTricycle, TURBO } from '@foliii/tricycle/regles';
 
 /** Un résultat accepté : ce que l'ami doit battre, et ce qu'il en verra en jouant. */
@@ -71,6 +72,14 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
       // Il a demandé la solution : le point va à celui qui a inventé.
       if (lu.data === null) return { score: 0, contre: 1 };
       return resout(invente, lu.data) ? { score: 1, contre: 0 } : null;
+    },
+  },
+  steam: {
+    version: 1,
+    juger(niveau, resultat) {
+      const trace = DEFIS.steam.envoi.safeParse(resultat).data;
+      const score = trace ? lireSiege(niveau, trace) : null;
+      return score === null ? null : { score, trace };
     },
   },
 };

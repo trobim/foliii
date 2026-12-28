@@ -67,8 +67,9 @@
   "{nom} : {n} {n|rouage|rouages}": "{nom}: {n} {n|Zahnrad|Zahnräder}",
   "Il manque un décor": "Eine Kulisse fehlt",
   "Ce niveau a besoin d’Internet la première fois. Reconnecte-toi, puis réessaie.": "Dieses Level braucht beim ersten Mal Internet. Verbinde dich wieder und versuch es noch einmal.",
-  "Toute la route tient sur ton écran. Tu gardes tous tes rouages dorés !": "Die ganze Straße passt auf deinen Bildschirm. Du behältst alle goldenen Zahnräder!",
-  "Vue d’en haut": "Blick von oben",
-  "Tu les vois venir": "Du siehst sie kommen",
-  "De la place pour courir": "Mehr Platz zum Laufen"
+  "{pseudo} est dépassé !": "Du hast {pseudo} überholt!",
+  "Même route et mêmes légumes pour vous deux. Tenir le plus longtemps, c’est gagner !": "Gleicher Weg, gleiches Gemüse für euch beide. Wer am längsten durchhält, gewinnt!",
+  "Défie un ami": "Fordere einen Freund heraus",
+  "Ils arrivent sans fin": "Sie hören nie auf",
+  "Qui tient le plus longtemps ?": "Wer hält am längsten durch?"
 }

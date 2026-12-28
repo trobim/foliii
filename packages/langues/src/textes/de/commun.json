@@ -613,5 +613,11 @@
   "Tu as un autocollant de chaque jeu.": "Du hast einen Sticker aus jedem Spiel.",
   "Autocollants, {n} à découvrir": "Sticker, {n} neue",
   "{jeu} : {n} sur {total}": "{jeu}: {n} von {total}",
-  "{titre} (à gagner)": "{titre} (noch zu gewinnen)"
+  "{titre} (à gagner)": "{titre} (noch zu gewinnen)",
+  "Tiens plus longtemps que {pseudo}": "Halte länger durch als {pseudo}",
+  "Tiens le plus longtemps possible": "Halte so lange wie möglich durch",
+  "{pseudo} aura la même route et les mêmes légumes.": "{pseudo} bekommt denselben Weg und dasselbe Gemüse.",
+  "Tu as tenu plus longtemps !": "Du hast länger durchgehalten!",
+  "{pseudo} a tenu plus longtemps !": "{pseudo} hat länger durchgehalten!",
+  "Tiens plus longtemps que tes amis !": "Halte länger durch als deine Freunde!"
 }

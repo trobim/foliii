@@ -1,5 +1,5 @@
-import { direScore, TEXTES_DEFIS } from '@foliii/content/defis';
-import { deuxPoints, nombre, remplir } from '@foliii/langues';
+import { direNombre, direScore, TEXTES_DEFIS } from '@foliii/content/defis';
+import { deuxPoints, remplir } from '@foliii/langues';
 import {
   DEFIS,
   DEFIS_POULS_MS,
@@ -29,6 +29,9 @@ const T = TEXTES_DEFIS;
 const SANS_SCORE: Readonly<Partial<Record<JeuDefi, typeof T.casseTete>>> = {
   machine: T.casseTete,
 };
+type Phrases = Readonly<Record<keyof typeof T.siege, string>>;
+/** Les jeux qui disent certaines choses à leur façon. */
+const PHRASES: Readonly<Partial<Record<JeuDefi, Phrases>>> = { steam: T.siege };
 
 export interface BoutonDefi {
   mot: string;
@@ -79,6 +82,7 @@ const avatar = (j: Pick<MoiDefi, 'avatar'>): string =>
 
 export class Defis<J extends JeuDefi> {
   private readonly autres: typeof T.casseTete | undefined;
+  private readonly t: Phrases;
   /** Moi, tel que le serveur me connaît. */
   private moi: MoiDefi | null = null;
   private readonly serveur: ServeurJoueur;
@@ -90,6 +94,7 @@ export class Defis<J extends JeuDefi> {
     private readonly hote: JeuAvecDefis<J>,
   ) {
     this.autres = SANS_SCORE[jeu];
+    this.t = PHRASES[jeu] ?? T;
     this.serveur = new ServeurJoueur(stockage, leFetch, '/api/defis');
   }
 
@@ -176,7 +181,7 @@ export class Defis<J extends JeuDefi> {
     });
   }
   private ligne(a: LigneDefi, partage: APartager<J> | null): string {
-    const score = (a.score !== null && direScore(this.jeu, nombre(a.score))) || '';
+    const score = (a.score !== null && direScore(this.jeu, a.score)) || '';
     const phrase = {
       fini: T.repondu,
       moi: this.autres?.aToi ?? remplir(T.aToi, { score }),
@@ -285,10 +290,10 @@ export class Defis<J extends JeuDefi> {
     }
     const { autres } = this;
     const titre = (modele: string): string => remplir(modele, { pseudo: d.pseudo });
-    const gagne = (releve && autres?.trouve) || titre(autres?.amiPerdu ?? T.gagne);
-    const perdu = titre((!releve && autres?.amiTrouve) || T.perdu);
+    const gagne = (releve && autres?.trouve) || titre(autres?.amiPerdu ?? this.t.gagne);
+    const perdu = titre((!releve && autres?.amiTrouve) || this.t.perdu);
     const cote = (j: MoiDefi | null, score: number, gagne: boolean): string =>
-      `<div class="${gagne ? 'gagne' : ''}">${j ? avatar(j) : ''}<b>${j?.pseudo ?? ''}</b>${autres ? '' : `<strong>${nombre(score)}</strong>`}</div>`;
+      `<div class="${gagne ? 'gagne' : ''}">${j ? avatar(j) : ''}<b>${j?.pseudo ?? ''}</b>${autres ? '' : `<strong>${direNombre(this.jeu, score)}</strong>`}</div>`;
     const revanche = (): void => {
       if (d.etat === 'moi') this.relever(d);
       else
@@ -346,28 +351,33 @@ export class Defis<J extends JeuDefi> {
     const { pseudo } = ami;
     return contre
       ? {
-          titre: remplir(T.but, { pseudo }),
-          texte: remplir(T.butTexte, { score: direScore(this.jeu, nombre(contre.score))! }),
+          titre: remplir(this.t.but, { pseudo }),
+          texte: remplir(T.butTexte, { score: direScore(this.jeu, contre.score)! }),
         }
-      : { titre: T.premier, texte: remplir(T.premierTexte, { pseudo }) };
+      : { titre: this.t.premier, texte: remplir(this.t.premierTexte, { pseudo }) };
   }
-  /** Les deux scores, à côté des compteurs du jeu. Rien à montrer quand on lance le défi. */
-  compter(ou: HTMLElement, partie: PartieDefi<J> | null, moi: number, lui: number): void {
-    ou.hidden = !partie?.contre;
-    if (!partie?.contre) return;
-    const phrase = remplir(T.scores, {
-      moi: nombre(moi),
-      pseudo: partie.ami.pseudo,
-      lui: nombre(lui),
-    });
+  /**
+   * Les deux scores, à côté des compteurs du jeu. Quand on lance le défi, rien à montrer ; sauf mon
+   * score tout seul, avec `lui` à null.
+   */
+  compter(ou: HTMLElement, partie: PartieDefi<J> | null, moi: number, lui: number | null): void {
+    const seul = !partie?.contre;
+    ou.hidden = !partie || (seul && lui !== null);
+    if (ou.hidden || !partie) return;
+    const mien = direNombre(this.jeu, moi);
+    const sien = lui === null ? '' : direNombre(this.jeu, lui);
+    const phrase = seul
+      ? mien
+      : remplir(T.scores, { moi: mien, pseudo: partie.ami.pseudo, lui: sien });
     if (ou.getAttribute('aria-label') === phrase) return;
     ou.setAttribute('aria-label', phrase);
-    if (!ou.querySelector('.lui') || ou.dataset.ami !== partie.ami.id) {
-      ou.dataset.ami = partie.ami.id;
-      ou.innerHTML = `<span>${this.moi ? avatar(this.moi) : ''}<b></b></span><span class="lui"><b></b>${avatar(partie.ami)}</span>`;
+    const qui = seul ? 'moi' : partie.ami.id;
+    if (!ou.querySelector('b') || ou.dataset.ami !== qui) {
+      ou.dataset.ami = qui;
+      ou.innerHTML = `<span>${this.moi ? avatar(this.moi) : ''}<b></b></span>${seul ? '' : `<span class="lui"><b></b>${avatar(partie.ami)}</span>`}`;
     }
     const [a, b] = ou.querySelectorAll('b');
-    a!.textContent = nombre(moi);
-    b!.textContent = nombre(lui);
+    a!.textContent = mien;
+    if (b) b.textContent = sien;
   }
 }

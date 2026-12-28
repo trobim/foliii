@@ -125,6 +125,52 @@ test('Défis : dans Popcorn Pop, le même plateau et la réponse envoyée', asyn
   await expect(page.locator('#points')).toContainText(/^0/);
 });
 
+test('Défis : dans Popcorn Steam, tenir plus longtemps que l’ami', async ({ page }) => {
+  await connecter(page);
+  const recu = await imiter(page, 'steam', { niveau: 8, trace: [20, 20, 20, 0], moi: 187, lui: 3 });
+  // Le robot joue à notre place.
+  await page.goto('/steam/?robot#defis');
+  await expect(page.getByText('0:03. À toi !')).toBeVisible();
+  await bouton(page, 'Jouer : Mila').click();
+  // Qui n'a jamais joué apprend d'abord.
+  const titres = ['Touche un endroit', 'Ramasse et construis', 'Tiens plus longtemps que Mila'];
+  for (const titre of titres) {
+    await expect(page.getByRole('heading', { name: titre })).toBeVisible();
+    await bouton(page, 'OK').click();
+  }
+  await expect(page.locator('#contre .lui b')).toHaveText('0:03');
+  await expect(page.getByText('Mila est dépassé !')).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: 'test-results/defis-steam.png' });
+  await bouton(page, 'Pause').click();
+  await expect(page.getByRole('heading', { name: 'Contre Mila' })).toBeVisible();
+  await expect(bouton(page, 'Rejouer')).toHaveCount(0);
+  await bouton(page, 'Reprendre').click();
+  // Sans attendre quatre minutes : l'usine est vide.
+  await page.evaluate(() => {
+    type Essai = { popcornSteam: { partie: { popcorn: number } } };
+    (window as unknown as Essai).popcornSteam.partie.popcorn = 0;
+  });
+  await expect(page.getByRole('heading', { name: 'Tu as tenu plus longtemps !' })).toBeVisible();
+  await expect(page.locator('.defi-fin strong')).toHaveText(['3:07', '0:03']);
+  await page.screenshot({ path: 'test-results/defis-steam-fin.png', animations: 'disabled' });
+  const { resultat } = recu[0]!.corps as { resultat: number[] };
+  expect(resultat.length).toBeGreaterThan(3);
+  expect(resultat.at(-1)).toBe(0);
+
+  // La revanche : personne à battre, on voit seulement son temps.
+  await bouton(page, 'Revanche').click();
+  await expect(
+    page.getByRole('heading', { name: 'Tiens le plus longtemps possible' }),
+  ).toBeVisible();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#contre b')).toHaveText(['0:01']);
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'Arrêter').click();
+  // Un défi ne fait pas avancer la carte.
+  await expect(page.locator('#points')).toHaveText('0');
+  expect(recu).toHaveLength(1);
+});
+
 /** Un miroir puis un prisme, trois grains. */
 const CASSE_TETE = [
   '......',
