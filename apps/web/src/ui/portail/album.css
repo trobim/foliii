@@ -1,17 +1,40 @@
 /* ---------- L'album d'autocollants (dessins choisis par Fabio, 27 décembre 2026) ---------- */
 
+/* Derrière Popcorn et Chocolat, jamais devant leur tête (Fabio, 28 décembre 2026). */
+.prairie-derriere {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  /* Posé au ras de leur dos : on retire l'espace de la page et le vide au-dessus d'eux. */
+  margin-bottom: calc(-1 * var(--espace-portail) - var(--cochon) * 0.17);
+}
+
 .album-pose {
-  position: absolute;
-  bottom: -3%;
-  left: 50%;
-  z-index: 1;
-  height: 82%;
+  position: relative;
+  height: min(33vw, 31dvh, 160px);
   padding: 0;
   cursor: pointer;
   background: none;
   border: 0;
-  transform: translateX(-50%);
   touch-action: manipulation;
+}
+
+/* Écran couché : il reste de la place à côté de Chocolat, l'album s'y pose au sol. */
+@media (min-aspect-ratio: 16/9), (min-aspect-ratio: 5/4) and (min-width: 920px) {
+  .prairie-derriere {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 0;
+    margin-bottom: calc(-1 * var(--espace-portail));
+  }
+
+  .album-pose {
+    position: absolute;
+    top: calc(var(--cochon) * 0.98);
+    left: calc(50% + var(--cochon) * 1.02 + 25px);
+    transform: translateY(-100%);
+  }
 }
 
 .album-pose img {
