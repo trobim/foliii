@@ -39,9 +39,9 @@ jobs:
             sleep 15
           done
           echo "::error::L'aperçu de ce commit n'a pas répondu à temps ($URL)"; exit 1
-      - name: Deux codes d'invitation sur la base test
+      - name: Trois codes d'invitation sur la base test
         run: |
-          for N in A B; do
+          for N in A B C; do
             CODE=$(node -e "const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=require('crypto').randomBytes(12);console.log([0,4,8].map(i=>[...r.subarray(i,i+4)].map(b=>a[b%a.length]).join('')).join('-'))")
             echo "::add-mask::$CODE"
             HASH=$(printf '%s' "$CODE" | sha256sum | cut -d' ' -f1)
@@ -54,7 +54,10 @@ jobs:
         run: |
           JETON=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex').toUpperCase())")
           echo "::add-mask::$JETON"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.parents (joueur_id, jeton) select id, '$JETON' from public.joueurs where pseudo like 'Essai-A-%' order by cree_le desc limit 1"
+          # Le joueur de CET essai : toutes les branches partagent la base test.
+          HASH=$(printf '%s' "$INVITATION_A" | sha256sum | cut -d' ' -f1)
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.parents (joueur_id, jeton) select id, '$JETON' from public.joueurs where id = (select utilise_par from public.invitations where code_hash = '$HASH')"
+          [ "$(psql "$DB_URL" -v ON_ERROR_STOP=1 -tAq -c "select count(*) from public.parents where jeton = '$JETON'")" = 1 ] || { echo "::error::compte d'essai introuvable"; exit 1; }
           echo "JETON_PARENTS=$JETON" >> "$GITHUB_ENV"
       - name: Page des parents
         run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off --output test-results/apercu-parents parents

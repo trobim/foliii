@@ -18,7 +18,11 @@ async function connecter(page: Page): Promise<void> {
   });
 }
 /** Mila attend une réponse ; `recu` retient ce que le jeu envoie. */
-async function imiter(page: Page, jeu: string, defi: { niveau: number; trace: unknown }) {
+async function imiter(
+  page: Page,
+  jeu: string,
+  defi: { niveau: number; trace: unknown; moi?: number; lui?: number },
+) {
   const recu: { chemin: string; corps: Record<string, unknown> }[] = [];
   const mila = ami(1, 'Mila', 'moi', { niveau: defi.niveau, score: 3 });
   await page.route('**/api/defis/**', (route) => {
@@ -33,7 +37,7 @@ async function imiter(page: Page, jeu: string, defi: { niveau: number; trace: un
     if (route.request().method() === 'GET')
       return route.fulfill({ json: { ...mila, numero: 4, trace: defi.trace, fin: null } });
     recu.push({ chemin, corps: route.request().postDataJSON() as Record<string, unknown> });
-    const fin = { numero: 4, niveau: defi.niveau, moi: 0, lui: 3 };
+    const fin = { numero: 4, niveau: defi.niveau, moi: defi.moi ?? 0, lui: defi.lui ?? 3 };
     return route.fulfill({
       json: { ...ami(1, 'Mila', 'libre', { lui: 2 }), numero: 4, trace: null, fin },
     });
@@ -119,4 +123,128 @@ test('Défis : dans Popcorn Pop, le même plateau et la réponse envoyée', asyn
   await bouton(page, 'Arrêter').click();
   // Un défi ne fait pas avancer la carte : on en est toujours au niveau 1.
   await expect(page.locator('#points')).toContainText(/^0/);
+});
+
+/** Un miroir puis un prisme, trois grains. */
+const CASSE_TETE = [
+  '......',
+  '>..\\..',
+  '....#.',
+  '#.....',
+  'b..p.r',
+  '......',
+  '..#j..',
+  '......',
+];
+/** Du tiroir (`de` : sa place) ou du plateau (une case), vers une case. */
+async function glisser(page: Page, de: number | [number, number], [x, y]: [number, number]) {
+  const lu = await page.locator('#toile').getAttribute('data-reperes');
+  const r = JSON.parse(lu!) as { x: number; y: number; c: number; places: P[] };
+  type P = { x: number; y: number };
+  const centre = (a: number, b: number): P => ({
+    x: r.x + (a + 0.5) * r.c,
+    y: r.y + (b + 0.5) * r.c,
+  });
+  const a = typeof de === 'number' ? r.places[de]! : centre(...de);
+  const b = centre(x, y);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 3 });
+  await page.mouse.up();
+}
+async function toucher(page: Page, x: number, y: number) {
+  const lu = await page.locator('#toile').getAttribute('data-reperes');
+  const r = JSON.parse(lu!) as { x: number; y: number; c: number };
+  await page.mouse.click(r.x + (x + 0.5) * r.c, r.y + (y + 0.5) * r.c);
+}
+
+test('Défis : dans Popcorn Machine, inventer un casse-tête et l’envoyer', async ({ page }) => {
+  await connecter(page);
+  const recu = await imiter(page, 'machine', { niveau: 8, trace: CASSE_TETE });
+  await page.goto('/machine/');
+  await expect(page.locator('#defis-neufs')).toHaveText('1');
+  await bouton(page, 'Menu').click();
+  await page.screenshot({ path: 'test-results/defis-machine-menu.png', animations: 'disabled' });
+  await bouton(page, 'Défis').click();
+  await expect(page.getByText('Son défi t’attend')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-machine-liste.png', animations: 'disabled' });
+  await bouton(page, 'Inventer : Lulu').click();
+  await expect(page.getByText('Pose une torche.')).toBeVisible();
+  const [torche, jaune, rouge, bleu, caisse, miroir, prisme] = [0, 1, 2, 3, 4, 5, 6];
+  await glisser(page, torche, [0, 1]);
+  await expect(page.getByText('Ajoute un grain.')).toBeVisible();
+  await glisser(page, jaune, [4, 1]);
+  await expect(page.getByText('Trop facile ! Ajoute un miroir.')).toBeVisible();
+  // Déplacer, tourner, enlever.
+  await glisser(page, [4, 1], [3, 6]);
+  await glisser(page, miroir, [3, 1]);
+  await toucher(page, 3, 1);
+  await glisser(page, prisme, [3, 4]);
+  await glisser(page, rouge, [5, 4]);
+  await glisser(page, bleu, [1, 5]);
+  for (const k of [
+    [4, 2],
+    [0, 3],
+    [2, 6],
+  ] as [number, number][])
+    await glisser(page, caisse, k);
+  await page.screenshot({ path: 'test-results/defis-machine-atelier.png' });
+  // Pas encore prêt : il dit pourquoi.
+  await bouton(page, 'Envoyer : Lulu').click({ force: true });
+  await expect(page.getByText('Éclaire tous les grains.')).toBeVisible();
+  await glisser(page, [1, 5], [0, 4]);
+  await expect(bouton(page, 'Envoyer : Lulu')).toHaveAttribute('aria-disabled', 'false');
+  await page.screenshot({ path: 'test-results/defis-machine-pret.png' });
+
+  // Il se garde quand on part, et revient.
+  await page.reload();
+  await page.goto('/machine/#defis');
+  await bouton(page, 'Inventer : Lulu').click();
+  await bouton(page, 'Envoyer : Lulu').click();
+  await expect(page.getByRole('heading', { name: 'C’est envoyé !' })).toBeVisible();
+  expect(recu).toEqual([{ chemin: `/${id(3)}`, corps: { niveau: 1, resultat: CASSE_TETE } }]);
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#carte')).toBeVisible();
+});
+
+test('Défis : dans Popcorn Machine, résoudre celui d’un ami', async ({ page }) => {
+  await connecter(page);
+  const recu = await imiter(page, 'machine', { niveau: 8, trace: CASSE_TETE, moi: 1, lui: 0 });
+  await page.goto('/machine/#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByRole('heading', { name: 'Signé Mila' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-machine-recu.png' });
+  await bouton(page, 'Lancer').click();
+  await expect(page.getByText('Un grain attend encore sa lumière.')).toBeVisible();
+  await bouton(page, 'Recommencer').click();
+  await glisser(page, 0, [3, 1]);
+  await toucher(page, 3, 1);
+  await glisser(page, 1, [3, 4]);
+  await bouton(page, 'Lancer').click();
+  await expect(page.getByRole('heading', { name: 'Bien trouvé !' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-machine-fin.png', animations: 'disabled' });
+  expect(recu).toMatchObject([{ corps: { numero: 4, resultat: CASSE_TETE } }]);
+  // La revanche : à son tour d'en inventer un, sans l'ampoule de la partie d'avant.
+  await bouton(page, 'En faire un').click();
+  await expect(bouton(page, 'Envoyer : Mila')).toBeVisible();
+  await expect(page.locator('#solution')).toBeHidden();
+  await page.locator('#retour').click();
+  await expect(page.locator('#carte')).toBeVisible();
+});
+
+test('Défis : dans Popcorn Machine, demander la solution donne le point à l’ami', async ({
+  page,
+}) => {
+  await connecter(page);
+  const recu = await imiter(page, 'machine', { niveau: 8, trace: CASSE_TETE, moi: 0, lui: 1 });
+  await page.goto('/machine/#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'Solution').click();
+  await expect(page.getByText('Alors Mila gagne le point.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-machine-aide.png', animations: 'disabled' });
+  await page.locator('#fenetre').getByRole('button', { name: 'Solution', exact: true }).click();
+  await expect(page.getByText('Voilà la solution !')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-machine-solution.png' });
+  await expect(page.getByRole('heading', { name: 'Mila gagne !' })).toBeVisible();
+  expect(recu).toMatchObject([{ corps: { numero: 4, resultat: null } }]);
 });

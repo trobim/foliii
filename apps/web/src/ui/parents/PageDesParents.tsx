@@ -5,12 +5,14 @@ import type { Limites, PageParents } from '@foliii/protocol';
 import { Choix } from '../AdminCadeaux';
 import { AvatarJoueur } from '../AvatarJoueur';
 import { Dialogue } from '../Dialogues';
+import { IconeCommune } from '../Icones';
 import logo from '../images/logo.webp';
 import { Decor } from '../portail/Prairie';
 import { ChoixLangue } from '../portail/Profil';
 import type { Stockage } from '../sauvegarde';
 import { remplir } from '../textes';
-import { donnerPlus, lirePage, reglerLimites, type Reponse } from './appel';
+import { ClavierCode } from './ClavierCode';
+import { changerCode, donnerPlus, lirePage, reglerLimites, type Reponse } from './appel';
 import { garderEnfants } from './lien';
 import { duree, jourDe, semaine } from './semaine';
 
@@ -23,16 +25,19 @@ interface Props {
   depart: string | null;
   /** Premier passage par ce lien : on dit d'abord à quoi sert la page. */
   nouveau: boolean;
+  /** Ouverte avec le code sur l'appareil de l'enfant : rien n'est gardé, et on revient aux jeux. */
+  ici: boolean;
   stockage: Stockage;
 }
 
 /** La page des parents (rendus choisis par Fabio, 27 décembre 2026) : voir, et mettre des limites. */
-export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: Props) {
+export function PageDesParents({ jetons: auDepart, depart, nouveau, ici, stockage }: Props) {
   const [jetons, setJetons] = useState(auDepart);
   const [choisi, setChoisi] = useState(depart);
   const [pages, setPages] = useState<Readonly<Record<string, PageParents>>>({});
   const [bienvenue, setBienvenue] = useState(nouveau);
   const [souci, setSouci] = useState('');
+  const [code, setCode] = useState<'' | 'ouvert' | 'garde'>('');
   const [envoi, setEnvoi] = useState(false);
   /** Une réponse partie avant le dernier réglage ne l'efface pas. */
   const reglage = useRef(0);
@@ -69,7 +74,9 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
 
   const jeton = choisi !== null && jetons.includes(choisi) ? choisi : (jetons[0] ?? null);
   const page = jeton === null ? undefined : pages[jeton];
-  useEffect(() => garderEnfants(jetons, jeton, stockage), [jetons, jeton, stockage]);
+  useEffect(() => {
+    if (!ici) garderEnfants(jetons, jeton, stockage);
+  }, [ici, jetons, jeton, stockage]);
   /** Un appareil où l'enfant joue ne doit pas garder ce lien. */
   const retirer = (parti: string) => {
     const restent = jetons.filter((j) => j !== parti);
@@ -100,6 +107,16 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
           <img className="portail-logo" src={logo} alt="Foliii" />
         </h1>
         <span className="parents-nom">{T.parents}</span>
+        {ici && (
+          <button
+            type="button"
+            className="bouton rond"
+            aria-label={T.retourJeux}
+            onClick={() => location.replace('/')}
+          >
+            <IconeCommune nom="fermer" />
+          </button>
+        )}
       </header>
       <div className="portail-defile">
         <div className="parents-page" aria-busy={envoi}>
@@ -114,7 +131,10 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
                       type="button"
                       className="bouton"
                       aria-pressed={j === jeton}
-                      onClick={() => setChoisi(j)}
+                      onClick={() => {
+                        setChoisi(j);
+                        setCode('');
+                      }}
                     >
                       <AvatarJoueur avatar={p.avatar} />
                       {p.pseudo}
@@ -155,8 +175,24 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
             />
           )}
           <div className="parents-colonne">
-            <ChoixLangue inactif={false} />
+            {/* Sur l'appareil de l'enfant, la langue se choisit dans son menu : elle recharge la page. */}
+            {!ici && <ChoixLangue inactif={false} />}
             {jeton !== null && page && (
+              <Carte titre={T.code}>
+                <p className="parents-aide">{remplir(T.codeOuvre, { pseudo: page.pseudo })}</p>
+                <button
+                  type="button"
+                  className="bouton dialogue-bouton secondaire"
+                  onClick={() => setCode('ouvert')}
+                >
+                  {page.regles.code ? T.codeChanger : T.codeAucun}
+                </button>
+                <p className="parents-aide" role="status">
+                  {code === 'garde' ? T.codeGarde : ''}
+                </p>
+              </Carte>
+            )}
+            {!ici && jeton !== null && page && (
               <Carte titre={remplir(T.appareil, { pseudo: page.pseudo })}>
                 <p className="parents-aide">{remplir(T.appareilAide, { pseudo: page.pseudo })}</p>
                 <button
@@ -171,6 +207,21 @@ export function PageDesParents({ jetons: auDepart, depart, nouveau, stockage }: 
           </div>
         </div>
       </div>
+      {code === 'ouvert' && jeton !== null && page && (
+        <ClavierCode
+          consigne={T.codeChoisir}
+          aide={remplir(T.codeOuvre, { pseudo: page.pseudo })}
+          onRetour={() => setCode('')}
+          onFermer={() => setCode('')}
+          onCode={async (choisi) => {
+            const r = await changerCode(jeton, choisi);
+            if (r === 'panne') return T.pasEnregistre;
+            recevoir(jeton, r);
+            setCode('garde');
+            return null;
+          }}
+        />
+      )}
       {bienvenue && page && (
         <Dialogue
           titre={remplir(T.page, { pseudo: page.pseudo })}

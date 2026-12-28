@@ -15,6 +15,10 @@ export const TRAITS = {
   compte: '<circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
   joueurs:
     '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0M15.5 5.4a3.4 3.4 0 0 1 0 6.2M17.6 14a6.2 6.2 0 0 1 3.6 5.5"/>',
+  parents:
+    '<circle cx="8.8" cy="7.4" r="3.6"/><path d="M2.5 20a6.3 6.3 0 0 1 11.2-4"/><circle cx="17.3" cy="13.2" r="2.5"/><path d="M12.9 20.3a4.4 4.4 0 0 1 8.8 0"/>',
+  fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
+  effacer: '<path d="M9 5.5h11.5v13H9L3 12zM11.8 9.3l5.4 5.4M17.2 9.3l-5.4 5.4"/>',
   statistiques: '<path d="M5.5 20v-6.5M12 20V4.5M18.5 20V10"/>',
   cloche: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4M12 5V3.2"/>',
   etoile: '<path d="M12 3.5l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16.3l-5.2 3.2 1.4-5.9-4.6-4 6-.5z"/>',

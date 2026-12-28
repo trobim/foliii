@@ -59,6 +59,9 @@ importers:
       '@foliii/langues':
         specifier: workspace:*
         version: link:../../packages/langues
+      '@foliii/machine':
+        specifier: workspace:*
+        version: link:../machine
       '@foliii/pop':
         specifier: workspace:*
         version: link:../pop

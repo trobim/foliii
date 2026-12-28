@@ -374,7 +374,7 @@ dialog .rond {
   margin: -14px auto -10px;
 }
 /* L'indice : une ampoule, avec ce qu'il en reste. Elle prend la place des champignons. */
-#indice {
+:is(#indice, #solution) {
   position: absolute;
   display: grid;
   place-items: center;
@@ -400,11 +400,11 @@ dialog .rond {
   border: 2px solid var(--encre);
   border-radius: 14px;
 }
-#indice svg {
+:is(#indice, #solution) svg {
   width: 40px;
   height: 40px;
 }
-:is(#indice, .ampoule) svg {
+:is(#indice, #solution, .ampoule) svg {
   stroke: var(--encre);
   stroke-width: 3;
   stroke-linejoin: round;
@@ -571,6 +571,74 @@ dialog .avant {
   }
   .podium li:nth-child(3) {
     --boite: 28px;
+  }
+}
+
+/* Défis : le casse-tête qu'on invente, puis celui d'un ami. */
+#jeu.defi #numero {
+  width: calc(100% - 160px);
+  font-size: 27px;
+  text-align: center;
+}
+/* En jeu, le menu ne mène pas aux défis. */
+#jeu:not([hidden]) ~ #roue .pastille-defis {
+  display: none;
+}
+#jeu.atelier :is(#cochon, .champignons, #lancer) {
+  display: none;
+}
+#envoyer {
+  position: absolute;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+#envoyer img {
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+#envoyer[aria-disabled='true'] {
+  cursor: default;
+  filter: saturate(0.25);
+  opacity: 0.55;
+}
+.nouveautes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.nouveautes img {
+  display: block;
+  height: 72px;
+  margin: 0 auto 4px;
+}
+.nouveautes b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.defis {
+  --creme-fonce: #f1e2bf;
+}
+.defi-fin {
+  margin-top: 10px;
+}
+@media (orientation: landscape) {
+  #jeu.defi #numero {
+    font-size: 22px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+}
+@media (max-height: 480px) {
+  dialog:has(.defis) {
+    width: min(700px, calc(100vw - 32px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

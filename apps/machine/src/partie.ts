@@ -1,4 +1,4 @@
-import { ENCRE, peindreObjet, peindrePlateau, pincer, type Vue } from './dessin';
+import { peindreObjet, peindrePlateau, peindreTiroir, pincer, type Vue } from './dessin';
 import type { Images } from './images';
 import type { Monde } from './mondes';
 import { finie, mouvement } from './mouvements';
@@ -180,6 +180,10 @@ export class Partie {
       taille: court ? 68 : 84,
       largeurMot: Math.min(l - 164, 400),
     };
+  }
+  /** La place libre à gauche du plateau. */
+  get gauche(): number {
+    return this.coin.x;
   }
   /** Où sont le plateau et le tiroir, pour les parcours de test. */
   get reperes(): string {
@@ -523,25 +527,7 @@ export class Partie {
   }
   private peindreBac(): void {
     const { g, bac, c } = this;
-    g.lineJoin = 'round';
-    g.fillStyle = 'rgb(58 32 18 / 0.25)';
-    g.beginPath();
-    g.roundRect(bac.x + 2, bac.y + 6, bac.l, bac.h, 20);
-    g.fill();
-    g.beginPath();
-    g.roundRect(bac.x, bac.y, bac.l, bac.h, 20);
-    g.fillStyle = '#c17c45';
-    g.fill();
-    g.strokeStyle = ENCRE;
-    g.lineWidth = 4;
-    g.stroke();
-    g.save();
-    g.setLineDash([8, 7]);
-    g.lineWidth = 2;
-    g.beginPath();
-    g.roundRect(bac.x + 8, bac.y + 8, bac.l - 16, bac.h - 16, 13);
-    g.stroke();
-    g.restore();
+    peindreTiroir(g, bac);
     const taille = Math.min(c * 0.95, bac.pas * 0.86);
     this.rangees().forEach((pleine, i) => {
       if (!pleine) return;

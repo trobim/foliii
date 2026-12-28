@@ -220,6 +220,7 @@ test('un groupe : l’admin le crée, envoie son lien, et qui arrive a déjà se
   await bouton(chezMax, /^Créer/)
     .last()
     .click();
+  await bouton(chezMax, 'Non, je suis Max').click();
   const bienvenue = fenetre(chezMax, 'Bienvenue dans Judo !');
   await expect(bienvenue).toContainText('Tu as déjà 3 amis ici.');
   await tientDansLEcran(chezMax);

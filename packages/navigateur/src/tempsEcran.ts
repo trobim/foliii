@@ -33,6 +33,8 @@ export interface SuiviTemps {
    * carte du jeu, et l'enfant voit la fenêtre de fin par-dessus.
    */
   fini: (retour?: () => void) => boolean;
+  /** Ses parents ont un code, à taper dans le menu. */
+  aCode: () => boolean;
   arreter: () => void;
 }
 
@@ -54,7 +56,7 @@ export function suivreTemps({
   serveur = serveurTemps(stockage, (...a) => fetch(...a)),
 }: Options): SuiviTemps {
   const chrono = new Chrono(stockage, serveur);
-  if (!chrono.compte) return { fini: () => false, arreter: () => undefined };
+  if (!chrono.compte) return { fini: () => false, aCode: () => false, arreter: () => undefined };
 
   let dernierTic = performance.now();
   let dernierGeste = performance.now();
@@ -238,6 +240,7 @@ export function suivreTemps({
       montrerFin(reste);
       return true;
     },
+    aCode: () => chrono.regles?.code ?? false,
     arreter: () => {
       clearInterval(horloge);
       clearTimeout(minuteurMot);

@@ -17,6 +17,10 @@ Des casse-têtes de lumière et de chute. On pose les objets du tiroir (miroirs,
 - La CSP du site refuse `style="…"` dans le HTML : les places se donnent par le code.
 - Essayer : `/machine/?niveau=12` ouvre tout jusqu'à ce niveau, avec trois indices ; `?robot` résout chaque niveau. Ces liens n'enregistrent rien.
 
+## Les défis
+
+Inventer un casse-tête pour un ami, et résoudre le sien : voir `0020-defis-entre-amis.md`.
+
 ## Le compte, les copains, le cadeau
 
 - Les niveaux se gagnent dans l'ordre : la progression est un seul nombre. Le serveur garde le plus grand, donc deux appareils ne se gênent jamais. Ce qui est joué sans compte rejoint le premier compte connecté.

@@ -1,6 +1,7 @@
-import { t, traduire } from '@foliii/langues';
+import { t, traduire, traduireListe } from '@foliii/langues';
 import type { Decouverte } from './demo';
-import type { Cause } from './regles';
+import type { NomDessin } from './images';
+import type { Cause, Defaut } from './regles';
 
 export const MOTS = traduire({
   glisse: 'Glisse le miroir sur le plateau.',
@@ -25,6 +26,13 @@ export const MOTS = traduire({
   suite: 'Suite du classement',
   retour: 'Retour',
   indice: 'Indice',
+  /** Le casse-tête qu'on invente pour un ami, puis celui qu'un ami a inventé. */
+  atelier: 'Mon casse-tête',
+  signe: 'Signé {pseudo}',
+  solution: 'Solution',
+  solutionTexte: 'Tu veux la voir ? Alors {pseudo} gagne le point.',
+  continuer: 'Continuer',
+  voila: 'Voilà la solution !',
   bienPose: 'Tout est déjà à sa place.',
   cadeau: 'Cadeau du jour',
   cadeauOffert: 'Un cadeau pour toi !',
@@ -39,6 +47,23 @@ export const RANGS = traduire({
   doubler: (n: number, pseudo: string): string =>
     t('Encore {n} {n|casse-tête|casse-têtes} pour doubler {pseudo}.', { n, pseudo }),
   premier: 'Personne devant toi. Garde ta place !',
+});
+
+/** Ce qui manque au casse-tête avant de l'envoyer. */
+export const DEFAUTS: Readonly<Record<Defaut, string>> = traduire({
+  torche: 'Pose une torche.',
+  grain: 'Ajoute un grain.',
+  eteint: 'Éclaire tous les grains.',
+  facile: 'Trop facile ! Ajoute un miroir.',
+  trop: 'Six objets, pas plus !',
+});
+export const NEUF = traduireListe({
+  images: [
+    { image: 'torche', titre: 'Invente un casse-tête' },
+    { image: 'popcorn', titre: 'Envoie-le à un ami' },
+    { image: 'pense', titre: 'À ton ami de chercher !' },
+  ] as { image: NomDessin; titre: string }[],
+  texte: 'Ton ami trouve ? Le point est pour lui. Sinon, il est pour toi !',
 });
 
 /** Dit ce qui a manqué, sans donner la solution. */

@@ -14,6 +14,7 @@ const NOMS = [
   'popcorn',
 ] as const;
 export type NomImage = (typeof NOMS)[number];
+export type NomDessin = NomImage | 'pense' | 'joie' | 'triste';
 export type Images = Readonly<Record<NomImage, HTMLImageElement>>;
 export const adresse = (nom: string): string => fichiers[`./images/${nom}.webp`]!;
 

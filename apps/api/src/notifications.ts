@@ -48,6 +48,7 @@ const GENRE_DE: Readonly<Record<MessageNotification, GenreNotification>> = {
   tir: 'amis',
   duelFini: 'amis',
   defiJeu: 'amis',
+  defiCasseTete: 'amis',
   defiJoue: 'amis',
   arrivee: 'amis',
   arriveeNommee: 'amis',

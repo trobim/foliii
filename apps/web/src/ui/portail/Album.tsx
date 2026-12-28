@@ -18,7 +18,7 @@ const T = TEXTES_AUTOCOLLANTS;
 /** « Popcorn Farm » : seul le deuxième mot tient sous une icône. */
 const nomCourt = (nom: string) => nom.replace(/^Popcorn /, '');
 
-/** L'album fermé, posé dans l'herbe entre Popcorn et Chocolat. */
+/** L'album fermé, posé dans l'herbe derrière Popcorn et Chocolat. */
 export function AlbumPose({ neufs, onOuvrir }: { neufs: number; onOuvrir: () => void }) {
   return (
     <button

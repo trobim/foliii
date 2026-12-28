@@ -104,16 +104,18 @@ export function Decor() {
   );
 }
 
-/** Popcorn et Chocolat, en grand, tout en bas de la page (Fabio, 26 décembre 2026) ; `children` : posé entre eux. */
+/** Popcorn et Chocolat, en grand, tout en bas de la page (Fabio, 26 décembre 2026) ; `children` : posé derrière eux, sans les cacher. */
 export function Prairie({ children }: { children?: ReactNode }) {
   const { saison, moment } = useDecor();
   return (
-    <div className={`prairie prairie-${moment}`}>
-      <div className="prairie-scene">
-        <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
-        <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
-        {children}
+    <>
+      {children && <div className={`prairie-derriere prairie-${moment}`}>{children}</div>}
+      <div className={`prairie prairie-${moment}`}>
+        <div className="prairie-scene">
+          <Cochon nom="Popcorn" echarpe={saison === 'hiver'} />
+          <Cochon nom="Chocolat" echarpe={saison === 'hiver'} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

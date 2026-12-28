@@ -36,3 +36,26 @@ Tout est sans limite tant qu'un parent n'a rien choisi.
 - Plusieurs enfants : ouvrir le lien de chacun sur le même téléphone les met sur la même page. L'adresse
   ne porte que l'enfant regardé : la copier ne donne pas les autres.
 - « Retirer » oublie le lien sur un appareil où l'enfant joue aussi.
+
+## Le parent crée le compte, et son code
+
+Décision de Fabio, 27 décembre 2026 : le parent crée le compte avec l'invitation, puis Foliii demande
+« Vous êtes le parent de … ? ».
+
+- Oui : il choisit un code de quatre chiffres, puis garde le lien sur son téléphone (à scanner ou à
+  s'envoyer). Non : rien ne change, l'admin peut toujours envoyer un lien.
+- Le code ouvre « Parents » dans le menu de l'enfant (la ligne n'est là que s'il y a un code). La page
+  s'ouvre alors sans rien laisser sur l'appareil : le secret passe une fois par `sessionStorage`
+  (`ici.ts`), et la page rend les jeux si on la recharge, si on y revient ou si on la laisse de côté.
+- `PUT /api/compte/parents` ne marche que dans l'heure qui suit la création, et s'il n'y a pas encore de
+  parents : un enfant déjà inscrit ne peut pas s'en donner. Un enfant qui crée seul son compte peut
+  répondre « Oui » : aucune page ne peut le savoir.
+- Cinq erreurs de suite, et le code attend un quart d'heure (compté par la base, ligne verrouillée). On
+  garde son empreinte salée avec le jeton. Quatre chiffres se retrouvent vite pour qui lit la base : le
+  jeton y est déjà en clair, le code ne protège que l'appareil de l'enfant.
+- Rechargé avant d'avoir noté le lien, le parent retape le même code et le retrouve ; l'essai est compté.
+- Le lien s'ouvre sans code : envoyé depuis la tablette de l'enfant, il reste dans ses messages envoyés.
+  L'écran dit de le garder pour soi, et scanner le QR ne laisse rien.
+- Dans le doute (l'enfant a créé son compte seul), l'admin coupe le lien et en crée un neuf.
+- La question n'est posée que sur la page des jeux, pas dans les réglages de la ferme.
+- Oublié ou pas encore choisi : il se change sur la page des parents. Couper le lien enlève aussi le code.

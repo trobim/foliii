@@ -46,14 +46,32 @@ export type CoupsPop = z.infer<typeof CoupsPopSchema>;
 export const TracePopSchema = z.array(Entier).min(1);
 export type TracePop = z.infer<typeof TracePopSchema>;
 
-/** `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. Un jeu de plus = une ligne. */
+/**
+ * Machine : un casse-tête inventé, une ligne par rangée du plateau, solution en place. `.` vide,
+ * `#` caisse, `> < ^ v` torche, `j r b` grains, `/ \\` miroir, `p` prisme, `R B` verres.
+ */
+export const PLATEAU_MACHINE = { largeur: 6, hauteur: 8 } as const;
+export const CasseTeteSchema = z
+  .array(z.string().regex(/^[.#><^vjrb/\\pRB]{6}$/))
+  .length(PLATEAU_MACHINE.hauteur);
+export type CasseTete = z.infer<typeof CasseTeteSchema>;
+
+/**
+ * `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. `reponse` : ce que l'ami renvoie,
+ * si c'est autre chose qu'un `envoi`. Un jeu de plus = une ligne.
+ */
 export const DEFIS = {
   tricycle: { envoi: TraceTricycleSchema, trace: TraceTricycleSchema },
   pop: { envoi: CoupsPopSchema, trace: TracePopSchema },
+  /** La réponse : le même plateau, résolu ; null, il a demandé la solution. */
+  machine: { envoi: CasseTeteSchema, trace: CasseTeteSchema, reponse: CasseTeteSchema.nullable() },
 } as const;
 export type JeuDefi = keyof typeof DEFIS;
 export const JEUX_DEFIS = Object.keys(DEFIS) as readonly JeuDefi[];
 export type EnvoiDefi<J extends JeuDefi> = z.infer<(typeof DEFIS)[J]['envoi']>;
+export type ReponseDefi<J extends JeuDefi> = (typeof DEFIS)[J] extends { reponse: infer R }
+  ? z.infer<R>
+  : EnvoiDefi<J>;
 export type TraceDefi<J extends JeuDefi> = z.infer<(typeof DEFIS)[J]['trace']>;
 
 /* ---------- Les messages ---------- */
