@@ -1,3 +1,4 @@
+import { nouveauDe } from '../packages/content/src/jeux';
 import { expect, test, type Page } from '@playwright/test';
 import { rangerAutocollants } from './autocollants';
 
@@ -122,6 +123,11 @@ test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte
     const place = { revision: 0, majLe: 1, aEnvoyer: false, idServeur: null, partie };
     localStorage.setItem(cle, JSON.stringify({ places: [place, null, null] }));
   }, JOUEUR);
+  // La fenêtre « Du nouveau ! » est déjà vue (`e2e/metal.spec.ts` la vérifie).
+  await page.addInitScript(
+    (vu) => localStorage.setItem('foliii.nouveautes-vues.v1.metal', vu),
+    nouveauDe('metal') ?? '',
+  );
   await page.goto('/metal/');
   await page.getByRole('button', { name: 'CONTINUER' }).click();
   await rangerAutocollants(page, 'metal-1');

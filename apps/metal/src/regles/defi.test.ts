@@ -20,6 +20,8 @@ import {
   type Heros,
 } from '.';
 
+/** Un niveau entier joué par le robot : quelques secondes sur la machine de la CI. */
+const LONG = 30_000;
 function jouer(heros: Heros, numero: number, seul = false) {
   const m = creerDefi(heros, numero);
   const film = new Enregistreur();
@@ -32,13 +34,14 @@ function jouer(heros: Heros, numero: number, seul = false) {
   return { m, passage: film.conclure(m), vrai };
 }
 
-it('le passage d’un ami se relit, avec le bonus de la fin, et ne pèse pas trop', () => {
-  for (const [heros, numero] of [
-    ['popcorn', 1],
-    ['chocolat', 2],
-    ['mimou', 10],
-    ['poupi', 25],
-  ] as const) {
+it.each([
+  ['popcorn', 1],
+  ['chocolat', 2],
+  ['mimou', 10],
+  ['poupi', 25],
+] as const)(
+  'le passage de %s au niveau %i se relit, avec le bonus de la fin, et ne pèse pas trop',
+  (heros, numero) => {
     const { m, passage } = jouer(heros, numero);
     expect(m.phase).toBe('gagne');
     expect(PassageMetalSchema.parse(passage)).toEqual(passage);
@@ -46,8 +49,9 @@ it('le passage d’un ami se relit, avec le bonus de la fin, et ne pèse pas tro
     expect(b.vie).toBeGreaterThan(0);
     expect(lirePassage(numero, passage)).toBe(m.score + b.vie + b.vitesse);
     expect(JSON.stringify(passage).length).toBeLessThan(40_000);
-  }
-});
+  },
+  LONG,
+);
 
 it.each(NIVEAUX_METAL.map((id, i) => [id, i + 1] as const))(
   '%s : une partie gagnée ou perdue passe chez le serveur',
@@ -61,6 +65,7 @@ it.each(NIVEAUX_METAL.map((id, i) => [id, i + 1] as const))(
       if (m.phase !== 'jeu') expect(lirePassage(numero, passage)).toBe(scoreDefi(passage));
     }
   },
+  LONG,
 );
 
 it('l’ami est revu là où il était, puis son arme reste où il est tombé', () => {
@@ -78,12 +83,16 @@ it('l’ami est revu là où il était, puis son arme reste où il est tombé', 
   expect(lirePassage(1, passage)).toBe(m.score);
 });
 
-it('la même chance pour les deux ; après le dernier niveau, on recommence', () => {
-  expect(jouer('poupi', 3).passage).toEqual(jouer('poupi', 3).passage);
-  const n = NIVEAUX_METAL.length;
-  expect(creerDefi('popcorn', n + 1).niveau.id).toBe('potager');
-  expect(NIVEAUX_METAL.every((id, i) => creerDefi('popcorn', i + 1).niveau.id === id)).toBe(true);
-});
+it(
+  'la même chance pour les deux ; après le dernier niveau, on recommence',
+  () => {
+    expect(jouer('poupi', 3).passage).toEqual(jouer('poupi', 3).passage);
+    const n = NIVEAUX_METAL.length;
+    expect(creerDefi('popcorn', n + 1).niveau.id).toBe('potager');
+    expect(NIVEAUX_METAL.every((id, i) => creerDefi('popcorn', i + 1).niveau.id === id)).toBe(true);
+  },
+  LONG,
+);
 
 it('refuse un passage impossible', () => {
   const { passage: p } = jouer('popcorn', 1);
