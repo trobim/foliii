@@ -188,6 +188,26 @@ async function ouvrirFiche(page: Page, pseudo: string) {
   return c;
 }
 
+type EssaiGuard = {
+  popcornGuard: { vitesse: number; milieuCase(rang: number, col: number): [number, number] };
+};
+async function toucherJardin(page: Page, rang: number, col: number) {
+  const ici = await page.evaluate(
+    ([r, c]) => (window as unknown as EssaiGuard).popcornGuard.milieuCase(r!, c!),
+    [rang, col],
+  );
+  await page.mouse.click(...ici);
+}
+/** Ouvre le défi de l'ami dans Popcorn Guard, pose un maïs, puis laisse faire en accéléré. */
+async function defendreAuJardin(page: Page, pseudo: string) {
+  await page.goto('/guard/?essai#defis');
+  await page.getByRole('button', { name: `Jouer : ${pseudo}`, exact: true }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: 'Maïs, 2 popcorns', exact: true }).click();
+  await toucherJardin(page, 4, 0);
+  await page.evaluate(() => void ((window as unknown as EssaiGuard).popcornGuard.vitesse = 8));
+}
+
 async function capture(page: Page, nom: string) {
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${DOSSIER}/${nom}.png` });
@@ -417,6 +437,35 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
     expect(a.page.getByRole('heading', { name: 'Égalité !' })).toBeVisible({ timeout: 120_000 }),
   );
   await capture(a.page, '22-A-course-resultat');
+
+  // Dans Popcorn Guard, B attaque ; A défend puis attaque ; B défend. Le serveur rejoue les deux.
+  await json(
+    await request.post(`/api/defis/guard/${compteA.joueur.id}`, {
+      data: { niveau: 1, resultat: { attaque: [['carotte', 0]] } },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  // Un téléphone s'y joue couché.
+  await a.page.setViewportSize({ width: 860, height: 400 });
+  await defendreAuJardin(a.page, B.pseudo);
+  await expect(a.page.getByRole('heading', { name: 'Tu as gardé 4 bottes !' })).toBeVisible({
+    timeout: 90_000,
+  });
+  await a.page.getByRole('button', { name: 'Attaquer', exact: true }).click();
+  await ok.click();
+  await a.page.getByRole('button', { name: 'Aspirateur robot, 2 points', exact: true }).click();
+  await toucherJardin(a.page, 1, 0);
+  await a.page.getByRole('button', { name: 'Carotte zombie, 1 point', exact: true }).click();
+  await toucherJardin(a.page, 3, 1);
+  await capture(a.page, '23-A-attaque');
+  await a.page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(a.page.getByText(`Au tour de ${B.pseudo} de défendre.`)).toBeVisible();
+  await defendreAuJardin(b.page, A.pseudo);
+  await capture(b.page, '24-B-defense-tablette');
+  await expect(
+    b.page.getByRole('heading', { name: `${A.pseudo} a gardé plus de foin !` }),
+  ).toBeVisible({ timeout: 90_000 });
+  await capture(b.page, '25-B-defense-resultat-tablette');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);

@@ -30,7 +30,15 @@ async function connecter(page: Page): Promise<void> {
 async function imiter(
   page: Page,
   jeu: string,
-  defi: { niveau: number; score?: number; trace: unknown; moi?: number; lui?: number },
+  defi: {
+    niveau: number;
+    score?: number;
+    trace: unknown;
+    moi?: number;
+    lui?: number;
+    suite?: boolean;
+    refus?: boolean;
+  },
 ) {
   const recu: { chemin: string; corps: Record<string, unknown> }[] = [];
   const mila = ami(1, 'Mila', 'moi', { niveau: defi.niveau, score: defi.score ?? 3 });
@@ -46,6 +54,12 @@ async function imiter(
     if (route.request().method() === 'GET')
       return route.fulfill({ json: { ...mila, numero: 4, trace: defi.trace, fin: null } });
     recu.push({ chemin, corps: route.request().postDataJSON() as Record<string, unknown> });
+    if (defi.refus) return route.fulfill({ status: 400, json: { erreur: 'partieInvalide' } });
+    // La réponse ne finit pas toujours le défi : dans Guard, c'est d'abord à Mila de défendre.
+    if (defi.suite)
+      return route.fulfill({
+        json: { ...ami(1, 'Mila', 'lui'), numero: 4, trace: null, fin: null },
+      });
     const fin = { numero: 4, niveau: defi.niveau, moi: defi.moi ?? 0, lui: defi.lui ?? 3 };
     return route.fulfill({
       json: { ...ami(1, 'Mila', 'libre', { lui: 2 }), numero: 4, trace: null, fin },
@@ -384,4 +398,169 @@ test('Défis : « Du nouveau ! » se montre une fois à la ferme', async ({ page
   await expect(page.locator('.jeton-course button')).toHaveCount(1, { timeout: 30_000 });
   await page.waitForTimeout(4_000);
   await expect(titre).toHaveCount(0);
+});
+
+type EssaiGuard = {
+  popcornGuard: { vitesse: number; milieuCase(rang: number, col: number): [number, number] };
+};
+/** Popcorn Guard se joue couché. */
+async function coucher(page: Page): Promise<void> {
+  if (page.viewportSize()!.width <= 600) await page.setViewportSize({ width: 844, height: 390 });
+}
+const caseDuJardin = (page: Page, rang: number, col: number) =>
+  page.evaluate(
+    ([r, c]) => (window as unknown as EssaiGuard).popcornGuard.milieuCase(r!, c!),
+    [rang, col],
+  );
+async function envoyerUn(page: Page, carte: string, rang: number, col: number): Promise<void> {
+  await bouton(page, carte).click();
+  await page.mouse.click(...(await caseDuJardin(page, rang, col)));
+}
+/** Une à deux minutes de défense, en quelques secondes. */
+const accelerer = (page: Page) =>
+  page.evaluate(() => void ((window as unknown as EssaiGuard).popcornGuard.vitesse = 12));
+
+test('Défis : dans Popcorn Guard, poser ses attaquants chez un ami', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  const recu = await imiter(page, 'guard', { niveau: 2, trace: null });
+  await page.goto('/guard/?essai');
+  await expect(page.locator('#defis-neufs')).toHaveText('1');
+  await bouton(page, 'Menu').click();
+  await page.screenshot({ path: 'test-results/defis-guard-menu.png', animations: 'disabled' });
+  await bouton(page, 'Défis').click();
+  await expect(page.getByText('Ses attaquants arrivent !')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-guard-liste.png', animations: 'disabled' });
+  await bouton(page, 'Lancer : Lulu').click();
+  await expect(page.getByRole('heading', { name: 'Qui attaque Lulu ?' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-guard-comment.png', animations: 'disabled' });
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Envoyer')).toBeDisabled();
+  await expect(page.locator('#compteur')).toHaveText('20 points');
+
+  await envoyerUn(page, 'Carotte zombie, 1 point', 0, 0);
+  // Il reste choisi : on en pose un autre tout de suite, et toucher quelqu'un le reprend.
+  await page.mouse.click(...(await caseDuJardin(page, 1, 0)));
+  await expect(page.locator('#compteur')).toHaveText('18 points');
+  await page.mouse.click(...(await caseDuJardin(page, 1, 0)));
+  await expect(page.locator('#compteur')).toHaveText('19 points');
+  await envoyerUn(page, 'Renard, 2 points', 3, 2);
+  await envoyerUn(page, 'Aspirateur-traîneau, 3 points', 1, 5);
+  await envoyerUn(page, 'Carotte géante, 4 points', 2, 7);
+  // La carte se glisse aussi.
+  const carte = (await bouton(page, 'Carotte géante, 4 points').boundingBox())!;
+  await page.mouse.move(carte.x + carte.width / 2, carte.y + carte.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...(await caseDuJardin(page, 4, 8)), { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator('#compteur')).toHaveText('6 points');
+  await page.screenshot({ path: 'test-results/defis-guard-poser.png' });
+  await bouton(page, 'Envoyer').click();
+  await expect(page.getByRole('heading', { name: 'C’est envoyé !' })).toBeVisible();
+  const attaque = [
+    ['carotte', 0],
+    ['renard', 29],
+    ['traineau', 14],
+    ['geante', 25],
+    ['geante', 44],
+  ];
+  expect(recu).toEqual([{ chemin: `/${id(3)}`, corps: { niveau: 1, resultat: { attaque } } }]);
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#carte')).toBeVisible();
+});
+
+test('Défis : dans Popcorn Guard, garder son foin puis attaquer à son tour', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  const attaque = [
+    ['carotte', 9],
+    ['robot', 27],
+  ];
+  const trace = { attaque, retour: false };
+  const recu = await imiter(page, 'guard', { niveau: 2, score: 0, trace, suite: true });
+  await page.goto('/guard/?essai#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByRole('heading', { name: 'Garde ton foin' })).toBeVisible();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#contre')).toHaveText('Mila attaque');
+  await bouton(page, 'Maïs, 2 popcorns').click();
+  await page.mouse.click(...(await caseDuJardin(page, 2, 0)));
+  await page.screenshot({ path: 'test-results/defis-guard-defendre.png' });
+  await bouton(page, 'Pause').click();
+  await expect(page.getByRole('heading', { name: 'Contre Mila' })).toBeVisible();
+  await expect(bouton(page, 'Rejouer')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/defis-guard-pause.png', animations: 'disabled' });
+  await bouton(page, 'Reprendre').click();
+  await accelerer(page);
+  // Deux rangs vides : deux bottes emportées.
+  await expect(page.getByRole('heading', { name: 'Tu as gardé 3 bottes !' })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.screenshot({ path: 'test-results/defis-guard-garde.png', animations: 'disabled' });
+
+  // La défense est gardée : après un départ, il ne reste qu'à attaquer.
+  await page.reload();
+  await page.goto('/guard/?essai&#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'OK').click();
+  await envoyerUn(page, 'Aspirateur robot, 2 points', 4, 0);
+  await bouton(page, 'Envoyer').click();
+  await expect(page.getByText('Au tour de Mila de défendre.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-guard-suite.png', animations: 'disabled' });
+  expect(recu).toMatchObject([
+    { chemin: `/${id(1)}/reponse`, corps: { numero: 4, resultat: { attaque: [['robot', 36]] } } },
+  ]);
+  const { gestes } = (recu[0]!.corps as { resultat: { gestes: number[][] } }).resultat;
+  // Le maïs (deuxième carte) au début du troisième rang.
+  expect(gestes[0]!.slice(1)).toEqual([1, 0, 18]);
+});
+
+test('Défis : dans Popcorn Guard, la dernière défense dit qui gagne', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  const trace = { attaque: [['carotte', 9]], retour: true };
+  const recu = await imiter(page, 'guard', { niveau: 3, score: 3, trace, moi: 4, lui: 3 });
+  await page.goto('/guard/?essai#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByRole('heading', { name: 'Garde plus de foin que Mila' })).toBeVisible();
+  await expect(page.getByText('Mila a gardé 3 bottes sur 5.')).toBeVisible();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#contre b')).toHaveText(['5', '3']);
+  await page.screenshot({ path: 'test-results/defis-guard-retour.png' });
+  await accelerer(page);
+  await expect(page.getByRole('heading', { name: 'Ton foin est bien gardé !' })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.locator('.defi-fin strong')).toHaveText(['4', '3']);
+  await page.screenshot({ path: 'test-results/defis-guard-fin.png', animations: 'disabled' });
+  expect(recu).toMatchObject([{ corps: { numero: 4, resultat: { gestes: [] } } }]);
+  await bouton(page, 'Revanche').click();
+  await expect(bouton(page, 'Envoyer')).toBeVisible();
+});
+
+test('Défis : dans Popcorn Guard, une défense refusée se rejoue', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  // Celle d'une ancienne version du jeu, restée sur l'appareil.
+  await page.addInitScript((ami) => {
+    if (sessionStorage.getItem('pret')) return;
+    sessionStorage.setItem('pret', '1');
+    const joueur = '11111111-1111-4111-8111-111111111111';
+    const defense = { joueur, ami, numero: 4, gestes: [], foin: 5 };
+    localStorage.setItem('popcorn-guard.defense', JSON.stringify(defense));
+  }, id(1));
+  const trace = { attaque: [['carotte', 9]], retour: false };
+  await imiter(page, 'guard', { niveau: 2, score: 0, trace, refus: true });
+  // Après un bowling, où le popcorn ne se compte pas, les points se voient quand même.
+  await page.goto('/guard/?essai#defis');
+  await page.evaluate(() => document.querySelector('#jeu')!.classList.add('sans-popcorn'));
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#compteur')).toBeVisible();
+  await envoyerUn(page, 'Renard, 2 points', 1, 1);
+  await bouton(page, 'Envoyer').click();
+  await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible();
+  await page.goto('/guard/?essai=2#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByRole('heading', { name: 'Garde ton foin' })).toBeVisible();
 });

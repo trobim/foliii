@@ -1,8 +1,19 @@
-import { arriver, blesser, CAROTTES, dansRang, enLair, milieu, semer, tirer } from './base';
+import {
+  arriver,
+  blesser,
+  CAROTTES,
+  dansRang,
+  enLair,
+  milieu,
+  perdreBotte,
+  semer,
+  tirer,
+} from './base';
 import { croquer, fournir, fournirAvecLeTemps, jouerCache, roulerBoules, sortir } from './epreuves';
 import { graine } from './hasard';
 import { passerImprevus, souffler } from './imprevus';
 import {
+  ATTAQUE,
   ASPIRE,
   BOND,
   BOSS,
@@ -46,7 +57,7 @@ import {
   surGlace,
   traverser,
 } from './terrains';
-import type { Defenseur, Garde, Intrus, Niveau, Partie } from './types';
+import type { Defenseur, Garde, Geste, Intrus, Niveau, Partie } from './types';
 
 export { milieu, pvMax } from './base';
 export { discret, estRenfort, regard, renfortsDe, voisins } from './renforts';
@@ -58,6 +69,8 @@ export function commencer(niveau: Niveau, enPlus = 0): Partie {
   const p: Partie = {
     niveau,
     t: 0,
+    pas: 0,
+    gestes: [],
     popcorn: DEPART.popcorn + enPlus + (niveau.genre === 'pasteque' ? PASTEQUE.depart : 0),
     recharge: {},
     gardes: [],
@@ -121,10 +134,16 @@ export const libre = (p: Partie, rang: number, col: number, qui?: Defenseur): bo
   ) &&
   !p.gardes.some((g) => g.rang === rang && g.col === col);
 
+/** Pendant un défi, chaque geste est noté avec son pas : la même partie se rejoue ailleurs. */
+function noter(p: Partie, quoi: Geste[1], a: number, b = 0): void {
+  if (p.niveau.defi && !p.fin) p.gestes.push([p.pas, quoi, a, b]);
+}
+
 export function poser(p: Partie, qui: Defenseur, rang: number, col: number): boolean {
   if (!peutPoser(p, qui, rang, col)) return false;
   p.popcorn -= GARDES[qui].prix;
   p.recharge[qui] = GARDES[qui].recharge;
+  noter(p, 1, p.niveau.equipe.indexOf(qui), rang * COLONNES + col);
   installer(p, qui, rang, col);
   return true;
 }
@@ -159,6 +178,7 @@ export function ramasser(p: Partie, id: number): boolean {
   const i = p.grains.findIndex((g) => g.id === id);
   if (i < 0) return false;
   p.grains.splice(i, 1);
+  noter(p, 0, id);
   p.popcorn++;
   p.ramasses++;
   return true;
@@ -168,6 +188,7 @@ export function ramasser(p: Partie, id: number): boolean {
 export function rappeler(p: Partie, id: number): Garde | null {
   const g = p.gardes.find((x) => x.id === id);
   if (!g || p.fin) return null;
+  noter(p, 2, id);
   p.popcorn += Math.floor(GARDES[g.qui].prix / 2);
   p.gardes = p.gardes.filter((x) => x !== g);
   return g;
@@ -290,7 +311,10 @@ function aspirer(p: Partie): void {
     const rayon = e.qui in ASPIRE ? ASPIRE[e.qui as keyof typeof ASPIRE] : 0;
     if (!rayon || e.x > COLONNES) continue;
     const i = p.grains.findIndex(
-      (g) => g.reste < GRAIN.dure - 2.5 && Math.hypot(g.x - e.x, g.y - e.rang - 0.5) < rayon,
+      (g) =>
+        g.reste < GRAIN.dure - 2.5 &&
+        // Sans `Math.hypot` : il arrondit autrement d'un navigateur à l'autre, et un défi se rejoue.
+        (g.x - e.x) * (g.x - e.x) + (g.y - e.rang - 0.5) * (g.y - e.rang - 0.5) < rayon * rayon,
     );
     if (i < 0) continue;
     p.evenements.push({ quoi: 'aspire', id: p.grains[i]!.id, par: e.id });
@@ -325,6 +349,7 @@ export function avancer(p: Partie, dt: number): void {
   p.evenements = [];
   if (p.fin) return;
   p.t += dt;
+  p.pas++;
   for (const q of p.niveau.equipe) p.recharge[q] = Math.max(0, (p.recharge[q] ?? 0) - dt);
 
   const { arrivees, vagues } = p.niveau;
@@ -400,8 +425,8 @@ export function avancer(p: Partie, dt: number): void {
 
 /** Un ennemi atteint la grange : la botte de son rang le renverse, une seule fois. */
 function entrer(p: Partie): void {
-  for (const e of p.intrus) {
-    if (e.x > (e.qui === 'boss' ? 0.6 : 0)) continue;
+  for (const e of [...p.intrus]) {
+    if (p.fin || e.x > (e.qui === 'boss' ? 0.6 : 0)) continue;
     // Le boss tient trois rangs : une seule botte à la fois.
     if (e.qui === 'boss' && BOSS.rangs.some((r) => p.bottes[r]!.x !== null)) continue;
     const rang = e.qui === 'boss' ? (BOSS.rangs.find((r) => !p.bottes[r]!.partie) ?? 2) : e.rang;
@@ -410,13 +435,30 @@ function entrer(p: Partie): void {
       b.partie = true;
       b.x = -0.4;
       p.evenements.push({ quoi: 'botte', rang });
+      if (p.niveau.defi && p.bottes.every((x) => x.partie)) {
+        p.fin = 'perdu';
+        p.rangPerdu = rang;
+      }
     } else if (b.x === null && e.x < -0.5) {
+      if (p.niveau.defi) {
+        emporter(p, e);
+        continue;
+      }
       p.fin = 'perdu';
       p.rangPerdu = rang;
     }
   }
 }
+/** En défi, celui qui entre repart avec une autre botte : on joue jusqu'à la dernière. */
+function emporter(p: Partie, e: Intrus): void {
+  p.intrus = p.intrus.filter((x) => x !== e);
+  const { rang } = perdreBotte(p);
+  p.evenements.push({ quoi: 'file', intrus: e, vole: rang < 0 ? null : rang });
+}
 function finir(p: Partie): void {
   if (!p.fin && p.prochaine === p.niveau.arrivees.length && p.intrus.length === 0) p.fin = 'gagne';
+  // Un jardin plein de murs pourrait tenir des heures.
+  if (!p.fin && p.niveau.defi && (p.t >= ATTAQUE.duree || p.gestes.length >= ATTAQUE.gestes))
+    p.fin = 'gagne';
   if (p.fin) p.evenements.push({ quoi: 'fin' });
 }

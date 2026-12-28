@@ -18,7 +18,7 @@ import { DEBUTANT, VIF, jouerSeul } from './robot';
 import { reserve, terrainDe } from './terrains';
 import type { Arrivee, Defenseur, Ennemi, Genre, Imprevu, Monde, Niveau, Surprise } from './types';
 
-const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
+export const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const a = (t: number, qui: Ennemi, rang: number): Arrivee => ({ t, qui, rang });
 
 /** Les cinq premiers niveaux, faits à la main : un nouveau cochon et un nouvel ennemi à la fois. */

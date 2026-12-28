@@ -1,6 +1,16 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
+import {
+  avancer,
+  commencer as garder,
+  foinGarde,
+  geste,
+  niveauDefi,
+  PAS,
+  VIF,
+  type Pose,
+} from '@foliii/guard/regles';
 import { demonter, eclairer } from '@foliii/machine/regles';
 import { choisirCoup, commencer, creerNiveau, jouer } from '@foliii/pop/regles';
 import {
@@ -338,6 +348,76 @@ it('sans la table des présences, la liste répond quand même', async () => {
   expect(await m.liste(m.zoe)).toMatchObject([{ pseudo: 'Tom', la: false }]);
 });
 
+/** Un robot défend le foin ; `sans` : personne ne défend. */
+function defendre(attaque: readonly Pose[], niveau = 1, sans = false) {
+  const p = garder(niveauDefi(niveau, attaque));
+  for (let i = 0; !p.fin; i++) {
+    avancer(p, PAS);
+    if (!sans && i % 48 === 0) geste(p, VIF);
+  }
+  return { gestes: p.gestes, foin: foinGarde(p) };
+}
+const ASSAUT: Pose[] = [
+  ['renard', 19],
+  ['carotte', 2],
+  ['geante', 33],
+];
+
+describe('Popcorn Guard : chacun envoie ses attaquants', () => {
+  it('va, revient avec l’attaque de l’ami, puis finit', async () => {
+    const m = await troisJoueurs();
+    const riposte: Pose[] = [['carotte', 18]];
+    expect((await m.envoyer(m.zoe, m.tom, { attaque: ASSAUT }, 1, 'guard')).statut).toBe(200);
+    expect((await m.voir(m.tom, m.zoe, 'guard')).trace).toEqual({
+      attaque: ASSAUT,
+      retour: false,
+    });
+    const { gestes, foin } = defendre(ASSAUT);
+    const reponse = { gestes, attaque: riposte };
+    const suite = await m.repondre(m.tom, m.zoe, 1, reponse, 'guard');
+    expect(suite.corps).toMatchObject({ etat: 'lui', moi: 0, lui: 0, fin: null, trace: null });
+    // Renvoyée une deuxième fois, elle ne change rien ; une autre n'est plus attendue.
+    expect((await m.repondre(m.tom, m.zoe, 1, reponse, 'guard')).statut).toBe(200);
+    const autre = { gestes, attaque: ASSAUT };
+    expect((await m.repondre(m.tom, m.zoe, 1, autre, 'guard')).statut).toBe(409);
+
+    const recu = await m.voir(m.zoe, m.tom, 'guard');
+    expect(recu).toMatchObject({ etat: 'moi', numero: 1, score: foin });
+    expect(recu.trace).toEqual({ attaque: riposte, retour: true });
+    // Le deuxième à défendre n'attaque plus.
+    const encore = { gestes: [], attaque: riposte };
+    expect((await m.repondre(m.zoe, m.tom, 1, encore, 'guard')).statut).toBe(400);
+    const fin = await m.repondre(m.zoe, m.tom, 1, { gestes: [] }, 'guard');
+    expect(fin.corps).toMatchObject({ etat: 'libre', fin: { numero: 1, moi: 4, lui: foin } });
+    expect(await m.voir(m.tom, m.zoe, 'guard')).toMatchObject({
+      etat: 'fini',
+      fin: { moi: foin, lui: 4 },
+    });
+  });
+
+  it('refuse une attaque trop chère, une défense inventée ou sans riposte', async () => {
+    const m = await troisJoueurs();
+    const cher = { attaque: [0, 1, 2, 3, 4, 5].map((c) => ['geante', c]) };
+    const double = {
+      attaque: [
+        ['pot', 3],
+        ['pot', 3],
+      ],
+    };
+    for (const faux of [cher, double, { attaque: [] }, { attaque: [['boss', 1]] }, null])
+      expect((await m.envoyer(m.zoe, m.tom, faux, 1, 'guard')).statut).toBe(400);
+    await m.envoyer(m.zoe, m.tom, { attaque: ASSAUT }, 1, 'guard');
+    const { gestes } = defendre(ASSAUT);
+    for (const faux of [
+      { gestes },
+      { gestes, attaque: cher.attaque },
+      { gestes: [[0, 1, 5, 0], ...gestes], attaque: ASSAUT },
+      { gestes: [[3, 0, 999, 0]], attaque: ASSAUT },
+    ])
+      expect((await m.repondre(m.tom, m.zoe, 1, faux, 'guard')).statut).toBe(400);
+  });
+});
+
 /**
  * Ce test casse quand un niveau ou une règle change : augmenter alors `version` dans juges.ts (les
  * défis en cours s'arrêtent sans perdant), puis mettre à jour les nombres.
@@ -358,12 +438,17 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
       JUGES.farm.version,
       empreinte([2, 9, 40].map((n) => [courir(n), JUGES.farm.juger(n, courir(n))?.score])),
     ],
+    guard: [
+      JUGES.guard.version,
+      empreinte([1, 2, 9].map((n) => [niveauDefi(n, ASSAUT), defendre(ASSAUT, n)])),
+    ],
     machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
     steam: [JUGES.steam.version, empreinte([2, 9, 40].map(creerSiege))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
   }).toEqual({
     farm: [1, 'dede8808fe82'],
+    guard: [1, 'a36e77853588'],
     machine: [1, 'fca3563a73b8'],
     pop: [1, '6d6f0057503f'],
     steam: [1, 'a584587871ee'],

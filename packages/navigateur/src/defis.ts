@@ -30,11 +30,17 @@ const T = TEXTES_DEFIS;
 const SANS_SCORE: Readonly<Partial<Record<JeuDefi, typeof T.casseTete>>> = {
   machine: T.casseTete,
 };
-type Phrases = Readonly<Record<keyof typeof T.siege, string>>;
+type Phrases = Readonly<Record<keyof typeof T.siege, string>> & {
+  /** Dans la liste, quand c'est à moi. */
+  readonly aToi?: string;
+  /** Ma réponse est partie, et c'est à l'autre de jouer. */
+  readonly suite?: string;
+};
 /** Les jeux qui disent certaines choses à leur façon. */
 const PHRASES: Readonly<Partial<Record<JeuDefi, Phrases>>> = {
   steam: T.siege,
   farm: T.course,
+  guard: T.attaque,
 };
 
 export interface BoutonDefi {
@@ -192,7 +198,7 @@ export class Defis<J extends JeuDefi> {
     const score = (a.score !== null && direScore(this.jeu, a.score)) || '';
     const phrase = {
       fini: T.repondu,
-      moi: this.autres?.aToi ?? remplir(T.aToi, { score }),
+      moi: this.autres?.aToi ?? (PHRASES[this.jeu]?.aToi || remplir(T.aToi, { score })),
       lui: remplir(T.reste, { n: a.jours }),
       libre: a.la ? T.la : T.libre,
     }[a.etat];
@@ -245,19 +251,22 @@ export class Defis<J extends JeuDefi> {
 
   /**
    * La partie est jouée : elle part chez l'ami, ou répond à son défi. `avant` : ce que le jeu
-   * fait une fois qu'elle est bien partie, avant la fenêtre qui le dit.
+   * fait une fois qu'elle est bien partie, avant la fenêtre qui le dit. `refuse` : le serveur n'en
+   * voudra jamais, la garder ne sert à rien.
    */
   finir(
     partie: PartieDefi<J>,
     resultat: EnvoiDefi<J> | ReponseDefi<J>,
     avant?: () => Promise<void>,
+    refuse?: () => void,
   ): void {
-    void this.envoyer(partie, resultat, avant);
+    void this.envoyer(partie, resultat, avant, refuse);
   }
   private async envoyer(
     partie: PartieDefi<J>,
     resultat: EnvoiDefi<J> | ReponseDefi<J>,
     avant?: () => Promise<void>,
+    refuse?: () => void,
   ): Promise<void> {
     const { ami, niveau, contre } = partie;
     this.hote.ouvrir(`<h2>${T.titre}</h2><p role="status">${T.attente}</p>`, [], () => undefined);
@@ -268,11 +277,12 @@ export class Defis<J extends JeuDefi> {
     const amis = this.lister();
     // Le jeu a changé d'écran pendant l'attente : on ne dérange plus.
     const parti = !ici?.isConnected;
-    if (d !== null && d !== 'conflit') await avant?.();
+    if (d === 'conflit') refuse?.();
+    else if (d !== null) await avant?.();
     if (parti) return;
     if (d === null)
       this.panne(
-        () => void this.envoyer(partie, resultat, avant),
+        () => void this.envoyer(partie, resultat, avant, refuse),
         this.autres?.panneEnvoi ?? T.panneEnvoi,
         () => this.hote.carte(),
       );
@@ -280,10 +290,10 @@ export class Defis<J extends JeuDefi> {
       const sien = !contre && (await amis)?.some((a) => a.id === ami.id && a.etat === 'moi');
       if (sien) this.dAbord(ami);
       else this.tropTard();
-    } else if (contre) this.resultat(d, true);
+    } else if (contre && d.fin?.numero === contre.numero) this.resultat(d, true);
     else
       this.hote.ouvrir(
-        `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2><p>${remplir(T.partiTexte, { pseudo: ami.pseudo })}</p>`,
+        `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2><p>${remplir((contre && this.t.suite) || T.partiTexte, { pseudo: ami.pseudo })}</p>`,
         [{ mot: T.ok, gros: true, fait: () => this.hote.carte() }],
         () => this.hote.carte(),
       );

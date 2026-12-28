@@ -1,4 +1,4 @@
-import type { Boule, Colis, Contenu, Defenseur, Ennemi, Monde, Renfort } from './types';
+import type { Attaquant, Boule, Colis, Contenu, Defenseur, Ennemi, Monde, Renfort } from './types';
 
 /** Tous les chiffres de Popcorn Guard. Distances en cases, durées en secondes. */
 export const RANGS = 5;
@@ -129,6 +129,20 @@ export const BOSS = {
   /** Il ne grossit plus après ce nombre de retours. */
   retours: 6,
 } as const;
+/**
+ * L'attaque d'un défi entre amis. Réglé avec les deux robots : avec 20 points, un bon joueur garde
+ * le plus souvent deux à quatre bottes sur cinq.
+ */
+export const ATTAQUE = {
+  points: 20,
+  prix: { carotte: 1, robot: 2, renard: 2, pot: 2, traineau: 3, geante: 4 },
+  /** La première colonne arrive à `debut`, chacune des suivantes `colonne` secondes plus tard. */
+  debut: 14,
+  colonne: 5.5,
+  /** Une défense s'arrête là, en secondes et en gestes : le foin encore là est gardé. */
+  duree: 600,
+  gestes: 1900,
+} as const satisfies { prix: Record<Attaquant, number> } & Record<string, unknown>;
 export const BOTTE = { vitesse: 6 } as const;
 
 /** Étoiles : autant de bottes de foin encore là. */

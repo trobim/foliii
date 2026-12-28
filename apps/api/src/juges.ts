@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from 'node:util';
 import { TYPES } from '@foliii/content';
 import { rejouerDefi } from '@foliii/game-core/piste';
+import { attaqueValable, rejouerDefense } from '@foliii/guard/regles';
 import { commencer, creerNiveau, jouer } from '@foliii/pop/regles';
 import { defaut, resout } from '@foliii/machine/regles';
 import { DEFIS, TRACE_TRICYCLE, type JeuDefi } from '@foliii/protocol';
@@ -17,10 +19,18 @@ interface Juge {
   /** null : ce résultat n'est pas possible sur ce niveau. */
   juger(niveau: number, resultat: unknown): Jugement | null;
   /**
-   * Quand répondre n'est pas refaire la même chose : ce que vaut la réponse à `trace`, pour lui et
-   * pour celui qui a lancé le défi.
+   * Quand répondre n'est pas refaire la même chose : ce que vaut la réponse à `trace`. `contre` : le
+   * score de celui qui a lancé le défi, si la réponse le décide. `suite` : ce n'est pas fini, l'autre
+   * doit jouer à son tour, contre ce score et avec cette trace.
    */
-  repondre?(trace: unknown, resultat: unknown): { score: number; contre: number } | null;
+  repondre?(trace: unknown, resultat: unknown, niveau: number): Reponse | null;
+  /** Cette réponse, renvoyée une deuxième fois, est celle qui a déjà mené à `trace`. */
+  dejaSuivi?(trace: unknown, resultat: unknown): boolean;
+}
+export interface Reponse {
+  score: number;
+  contre?: number;
+  suite?: unknown;
 }
 
 /** Le résultat d'un défi, relu avec les règles du jeu : un jeu de plus = un juge de plus. */
@@ -91,6 +101,30 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
       if (!trace || !TYPES.some((t) => t.id === trace.coureur.type)) return null;
       const score = rejouerDefi(niveau, trace.gestes);
       return score === null ? null : { score, trace };
+    },
+  },
+  guard: {
+    version: 1,
+    juger(_, resultat) {
+      const attaque = DEFIS.guard.envoi.safeParse(resultat).data?.attaque;
+      return attaque && attaqueValable(attaque)
+        ? { score: 0, trace: { attaque, retour: false } }
+        : null;
+    },
+    repondre(trace, resultat, niveau) {
+      const recu = DEFIS.guard.trace.safeParse(trace).data;
+      const reponse = DEFIS.guard.reponse.safeParse(resultat).data;
+      if (!recu || !reponse) return null;
+      const { attaque, gestes } = reponse;
+      // Le premier à défendre attaque à son tour ; le second, lui, termine le défi.
+      if (recu.retour ? attaque : !attaque || !attaqueValable(attaque)) return null;
+      const score = rejouerDefense(niveau, recu.attaque, gestes);
+      if (score === null) return null;
+      return attaque ? { score, suite: { attaque, retour: true } } : { score };
+    },
+    dejaSuivi(trace, resultat) {
+      const { attaque } = DEFIS.guard.reponse.safeParse(resultat).data ?? {};
+      return !!attaque && isDeepStrictEqual(trace, { attaque, retour: true });
     },
   },
 };

@@ -1,6 +1,6 @@
 import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
-import type { Colis, Genre, Monde, Renfort, Surprise, Terrain } from './regles';
+import type { Attaquant, Colis, Genre, Monde, Renfort, Surprise, Terrain } from './regles';
 
 export const NOMS: Readonly<Record<Colis, string>> = traduire({
   mais: 'Maïs',
@@ -216,13 +216,12 @@ export const RENFORTS: Readonly<Record<Renfort, Nouveaute>> = traduireListe({
 
 /** La fenêtre des nouveautés : à récrire à chaque mise à jour (voir docs/decisions/0011). */
 export const NEUF = traduire({
-  texte: 'Neuf nouveaux gardes, et chaque monde a les siens. Qui vas-tu trouver ?',
-  plusTard: 'Neuf nouveaux gardes arrivent, à partir du niveau 7. À toi de jouer !',
+  texte: 'Pose tes attaquants chez un ami. Il défend, puis il t’envoie les siens !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'patissier', titre: 'Au jardin' },
-  { image: 'ninja', titre: 'À minuit' },
-  { image: 'poupi', titre: 'Dans la neige' },
+  { image: 'renard', titre: 'Envoie-les' },
+  { image: 'geant', titre: 'Défends-toi' },
+  { image: 'botte', titre: 'Garde plus de foin' },
 ]);
 
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
@@ -297,4 +296,29 @@ export const MOTS = traduire({
   son: 'Son',
   musique: 'Musique',
   changer: 'Changer de jeu',
+});
+
+/** Ceux qu'on peut envoyer chez un ami. */
+export const NOMS_ATTAQUANTS: Readonly<Record<Attaquant, string>> = traduire({
+  carotte: 'Carotte zombie',
+  robot: 'Aspirateur robot',
+  renard: 'Renard',
+  pot: 'Carotte casquée',
+  traineau: 'Aspirateur-traîneau',
+  geante: 'Carotte géante',
+});
+/** Le défi entre amis. */
+export const ATTAQUES = traduire({
+  /** Avant de les poser. */
+  qui: (pseudo: string): string => t('Qui attaque {pseudo} ?', { pseudo }),
+  comment: 'Tu as 20 points. Ceux que tu poses à gauche arrivent en premier.',
+  points: (n: number): string => t('{n|point|points}', { n }),
+  prix: (nom: string, n: number): string => t('{nom}, {n} {n|point|points}', { nom, n }),
+  attaque: (pseudo: string): string => t('{pseudo} attaque', { pseudo }),
+  /** Le foin à battre. */
+  aBattre: (pseudo: string, n: number): string =>
+    t('{pseudo} a gardé {n} {n|botte|bottes} sur 5.', { pseudo, n }),
+  garde: (n: number): string => t('Tu as gardé {n} {n|botte|bottes} !', { n }),
+  aToi: (pseudo: string): string => t('À toi d’attaquer {pseudo}.', { pseudo }),
+  attaquer: 'Attaquer',
 });

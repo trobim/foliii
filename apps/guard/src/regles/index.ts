@@ -1,3 +1,4 @@
+export * from './defi';
 export { taper } from './epreuves';
 export { ouvrirCadeau, toucherDore } from './imprevus';
 export * from './niveau';

@@ -87,6 +87,34 @@ export const CourseFermeSchema = z.object({
 export type CourseFerme = z.infer<typeof CourseFermeSchema>;
 
 /**
+ * Guard : qui attaque, et la case où on l'a posé (cinq rangs de neuf). Puis la défense, geste par
+ * geste, que le serveur rejoue : le numéro du pas, le geste et ses deux nombres
+ * (`apps/guard/src/regles/defi.ts`).
+ */
+const EntierCourt = z.number().int().min(0).max(1_000_000);
+export const AttaqueGuardSchema = z
+  .array(
+    z.tuple([
+      z.enum(['carotte', 'robot', 'renard', 'pot', 'traineau', 'geante']),
+      z.number().int().min(0).max(44),
+    ]),
+  )
+  .min(1)
+  .max(20);
+export type AttaqueGuard = z.infer<typeof AttaqueGuardSchema>;
+export const GestesGuardSchema = z
+  .array(
+    z.tuple([
+      EntierCourt,
+      z.union([z.literal(0), z.literal(1), z.literal(2)]),
+      EntierCourt,
+      EntierCourt,
+    ]),
+  )
+  .max(2000);
+export type GestesGuard = z.infer<typeof GestesGuardSchema>;
+
+/**
  * `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. `reponse` : ce que l'ami renvoie,
  * si c'est autre chose qu'un `envoi`. Un jeu de plus = une ligne.
  */
@@ -97,6 +125,14 @@ export const DEFIS = {
   machine: { envoi: CasseTeteSchema, trace: CasseTeteSchema, reponse: CasseTeteSchema.nullable() },
   steam: { envoi: ReleveSteamSchema, trace: ReleveSteamSchema },
   farm: { envoi: CourseFermeSchema, trace: CourseFermeSchema },
+  /**
+   * En trois fois : j'attaque ; l'ami défend et m'attaque ; je défends (`retour`), et c'est fini.
+   */
+  guard: {
+    envoi: z.object({ attaque: AttaqueGuardSchema }),
+    trace: z.object({ attaque: AttaqueGuardSchema, retour: z.boolean() }),
+    reponse: z.object({ gestes: GestesGuardSchema, attaque: AttaqueGuardSchema.optional() }),
+  },
 } as const;
 export type JeuDefi = keyof typeof DEFIS;
 export const JEUX_DEFIS = Object.keys(DEFIS) as readonly JeuDefi[];

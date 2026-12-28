@@ -636,6 +636,112 @@ header :is(button, a) {
     outline: 7px solid #fff27a;
   }
 }
+
+/* ---------- Défis entre amis ---------- */
+#carte header .rond {
+  position: relative;
+}
+#barre [data-fait='envoyer'] {
+  display: none;
+  flex: none;
+  min-height: 56px;
+  padding: 0 22px;
+}
+/* On pose ses attaquants : les points à gauche, « Envoyer » à la place de la vitesse. */
+.attaque [data-fait='envoyer'] {
+  display: block !important;
+}
+.attaque :is([data-fait='vite'], #avancee) {
+  display: none;
+}
+.attaque #compteur span {
+  font-size: 1rem;
+}
+.attaque #compteur {
+  flex: none;
+  padding-left: 14px;
+}
+#jeu .contre {
+  flex: none;
+  align-self: flex-start;
+  height: 42px;
+  margin-top: 7px;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+#jeu .contre span {
+  height: 100%;
+}
+#jeu .contre .lui:only-child {
+  padding: 1px 12px 1px 3px;
+}
+.defi #barre {
+  --reste-barre: 420px;
+}
+/* Un long pseudo se coupe, jamais les boutons d'à côté. */
+.contre .qui {
+  display: block;
+  max-width: 124px;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 900px) {
+  .contre .qui {
+    max-width: 150px;
+  }
+}
+/* Trop étroit pour tout mettre sur une ligne : le score se pose sur le toit de la grange. */
+@media (max-width: 800px) and (orientation: landscape) {
+  .defi #barre {
+    --reste-barre: 250px;
+  }
+  .attaque #barre {
+    --reste-barre: 345px;
+  }
+  .attaque [data-fait='envoyer'] {
+    padding: 0 16px;
+    font-size: 1.05rem;
+  }
+  #jeu .contre {
+    position: absolute;
+    top: 58px;
+    left: 0;
+    height: 30px;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  #jeu .contre img {
+    width: 20px;
+    height: 20px;
+  }
+  /* Qui attaque : la fenêtre d'avant et la pause le disent déjà. */
+  #jeu .contre:has(.qui) {
+    display: none;
+  }
+}
+@media (max-width: 660px) and (orientation: landscape) {
+  .attaque #barre {
+    --reste-barre: 262px;
+  }
+  .attaque #compteur {
+    padding: 3px 12px;
+  }
+  .attaque #compteur span {
+    display: none;
+  }
+}
+/* Le foin gardé, compté en bottes. */
+.contre:has(b) b::after,
+.defi-fin strong::after {
+  display: inline-block;
+  width: 1.1em;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.12em;
+  content: '';
+  background: url('./images/botte.webp') center / contain no-repeat;
+}
 /* Le petit train, et la file du bowling : chacun à sa place, le reste avance quand un part. */
 #cartes.file {
   position: relative;

@@ -103,3 +103,7 @@ Demandé par Fabio pour tous les jeux (25 décembre 2026).
 - **Champions Foliii** : deux points par niveau gagné, comme Popcorn Pop (à vérifier avec de vrais joueurs).
 - **Cadeau du jour** : 2 à 10 popcorns de plus au départ du prochain niveau (il commence avec 10), jamais au niveau 1, qui montre les gestes.
 - L'accès au compte (`packages/navigateur/src/compte.ts`) est partagé avec Popcorn Pop.
+
+## Défis entre amis
+
+On envoie ses attaquants chez un ami, il défend, puis il envoie les siens : voir `0020-defis-entre-amis.md`.
