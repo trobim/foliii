@@ -1,5 +1,8 @@
+import { TEXTES_DEFIS } from '@foliii/content/defis';
+import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
 import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
 import {
+  adresseAvatar,
   type Bouton,
   Fenetre,
   garderAJour,
@@ -7,9 +10,11 @@ import {
   Nouveautes,
   pageNouveautes,
 } from '@foliii/navigateur';
+import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { totalEtoiles } from '@foliii/protocol';
-import { t } from '@foliii/langues';
+import { remplir, t } from '@foliii/langues';
+import { BarreAttaque, garderDefense, lireDefense, oublierDefense, type Defense } from './attaque';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
 import { Compte } from './compte';
@@ -19,22 +24,27 @@ import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
-  RENFORTS_DES,
   aPopcorn,
   creerNiveau,
+  foinGarde,
+  niveauDefi,
+  pointsRestants,
   mondeDe,
   etoilesDe,
   popcornEnPlus,
   estRenfort,
   renfortsDe,
+  type Attaquant,
   type Defenseur,
   type Niveau,
   type Partie,
+  type Pose,
 } from './regles';
 import { stockage } from '@foliii/navigateur/stockage';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import { Sons } from './sons';
 import {
+  ATTAQUES,
   EPREUVES,
   IMAGES_NEUF,
   MOTS,
@@ -53,6 +63,8 @@ import { mesuresEtoiles } from '@foliii/protocol';
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
 const adresseEssai = new URLSearchParams(location.search);
+/** Une notification mène droit aux défis. */
+const versDefis = (): boolean => location.hash === ANCRES_NOTIFICATIONS.defis;
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 
 const sons = new Sons();
@@ -77,6 +89,9 @@ const compte = new Compte(stockage, (...a) => fetch(...a));
 const carnet = new CarnetParties(stockage, (...a) => fetch(...a), 'guard');
 const nouveautes = new Nouveautes(stockage, 'guard', nouveauDe('guard'));
 let niveau: Niveau | null = null;
+/** Le défi en cours, et ma défense quand il me reste à attaquer. */
+let defi: PartieDefi<'guard'> | null = null;
+let defense: Defense | null = null;
 
 if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
@@ -174,7 +189,7 @@ function peindreBarre(p: Partie, choix: Defenseur | null, wagon: number | null):
   const part = Math.min(1, (p.prochaine + Math.min(p.battus, total)) / (2 * total));
   const large = `${Math.round(part * 100)}%`;
   if (jauge.style.width !== large) jauge.style.width = large;
-  if (p.niveau.numero === 1) guider(p, choix);
+  if (p.niveau.numero === 1 && !defi) guider(p, choix);
 }
 
 let dernierGuide = '';
@@ -222,6 +237,12 @@ function dire(texte: string, duree = 2400): void {
     }, duree);
 }
 
+const barreAttaque = new BarreAttaque(
+  $('#compteur'),
+  cartes,
+  $<HTMLButtonElement>('[data-fait=envoyer]'),
+  image,
+);
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   marges() {
     const h = $('#jeu').clientHeight;
@@ -230,7 +251,16 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     const enBas = c.top > h / 2;
     return [place($(enBas ? '#compteur' : '#barre')).bottom + 6, enBas ? h - c.top + 6 : 4];
   },
-  etat: peindreBarre,
+  etat(p, choix, wagon) {
+    if (scene.attaque) {
+      const vide = scene.attaque.length === 0;
+      barreAttaque.peindre(pointsRestants(scene.attaque), scene.attaquant, vide);
+      // La question ne cache pas ceux qu'on pose.
+      if (!vide) $('#annonce').classList.remove('visible');
+    } else peindreBarre(p, choix, wagon);
+    if (defi?.contre?.trace.retour)
+      defis.compter($('#contre'), defi, foinGarde(p), defi.contre.score);
+  },
   annonce(quoi) {
     dire(MOTS[quoi]);
   },
@@ -242,20 +272,23 @@ const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
 calme.addEventListener('change', reglerCalme);
 
+const CARTES = '[data-carte], [data-wagon], [data-attaquant]';
 cartes.addEventListener('pointerdown', (e) => {
-  const c = (e.target as Element).closest<HTMLElement>('[data-carte], [data-wagon]');
+  const c = (e.target as Element).closest<HTMLElement>(CARTES);
   if (!c) return;
   sons.reveiller();
   // Le doigt peut continuer jusqu'au jardin : la carte se glisse aussi.
   c.releasePointerCapture?.(e.pointerId);
-  if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon), e);
+  if (c.dataset.attaquant) scene.choisirAttaquant(c.dataset.attaquant as Attaquant, e);
+  else if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon), e);
   else scene.prendre(c.dataset.carte as Defenseur, e);
 });
 // Au clavier, un clic arrive sans doigt.
 cartes.addEventListener('click', (e) => {
-  const c = (e.target as Element).closest<HTMLElement>('[data-carte], [data-wagon]');
+  const c = (e.target as Element).closest<HTMLElement>(CARTES);
   if (c && e.detail === 0) {
-    if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon));
+    if (c.dataset.attaquant) scene.choisirAttaquant(c.dataset.attaquant as Attaquant);
+    else if (c.dataset.wagon) scene.prendreWagon(Number(c.dataset.wagon));
     else scene.choisir(c.dataset.carte as Defenseur);
     $('#toile').focus();
   }
@@ -272,6 +305,8 @@ function voirCarte(): void {
   fenetre.fermer();
   scene.fermer();
   niveau = null;
+  defi = null;
+  defense = null;
   montrer('carte');
   peindreCarte();
   terrain(mondeDe(compte.progression.niveau));
@@ -292,32 +327,26 @@ function feter(parDessus = false): void {
 }
 /** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
 function direLesNouveautes(): void {
-  const { niveau: ou } = compte.progression;
-  if (fenetre.ouverte || !nouveautes.aMontrer(ou > 1)) return;
-  // Tout droit chez le dernier arrivé parmi ceux qu'il peut déjà croiser.
-  const arrivee = Math.max(0, ...Object.values(RENFORTS_DES).filter((n) => n <= ou));
-  const pret = arrivee > 0;
-  const vu = (): void => {
-    nouveautes.noter();
-    fenetre.fermer();
-  };
-  const essayer = (): void => {
-    vu();
-    lancer(arrivee);
-  };
+  // La liste des défis va s'ouvrir par-dessus : les nouveautés attendent la prochaine fois.
+  if (versDefis() || fenetre.ouverte) return;
+  if (!nouveautes.aMontrer(compte.progression.niveau > 1)) return;
+  nouveautes.noter();
   fenetre.ouvrir(
     pageNouveautes(
       TEXTES_NOUVEAUTES.titre,
       IMAGES_NEUF.map((n) => ({ image: image(n.image), titre: n.titre })),
-      pret ? NEUF.texte : NEUF.plusTard,
+      NEUF.texte,
     ),
     [
-      pret
-        ? { mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: essayer }
-        : { mot: MOTS.ok, gros: true, fait: vu },
+      {
+        mot: TEXTES_NOUVEAUTES.essayer,
+        icone: 'jouer',
+        gros: true,
+        fait: () => defis.voir(null, fenetre.fermer),
+      },
     ],
-    vu,
-    { croix: pret },
+    fenetre.fermer,
+    { croix: true },
   );
 }
 function peindreCarte(): void {
@@ -365,28 +394,12 @@ function jamaisVu(quoi: string): boolean {
 function lancer(numero: number): void {
   if (temps.fini(voirCarte)) return;
   sons.reveiller();
+  defi = null;
   niveau = creerNiveau(numero);
-  ecrit = '';
-  dernierGuide = '';
-  ramasse = false;
-  $('#compteur').innerHTML = `${image('seau')}<b>0</b>`;
-  const { genre } = niveau;
-  $('#jeu').classList.toggle('sans-popcorn', !aPopcorn(niveau));
-  cartes.className = { quilles: 'file boules', train: 'file train' }[genre as string] ?? '';
-  const debut = genre === 'train' ? image('loco', 'loco') : '';
-  $('#barre').style.setProperty('--n', String(Math.max(6, niveau.equipe.length)));
-  cartes.innerHTML = `${debut}${niveau.equipe
-    .map(
-      (q) => `<button type="button" class="carte${estRenfort(q) ? ' ici' : ''}" data-carte="${q}"
-        aria-label="${NOMS[q]}, ${GARDES[q].prix} popcorns">${image(q)}<b>${GARDES[q].prix}</b></button>`,
-    )
-    .join('')}`;
-  $('#avancee').classList.toggle(
-    'chef',
-    niveau.arrivees.some((a) => a.qui === 'boss'),
-  );
+  preparerBarre(niveau);
   montrer('jeu');
   dire('');
+  const { genre } = niveau;
   // Le premier niveau montre les gestes : le cadeau attend le suivant.
   // Là où le popcorn n'achète rien, il attend aussi.
   const cadeau =
@@ -407,6 +420,31 @@ function lancer(numero: number): void {
     },
   );
 }
+/** Le compteur et les cartes de ce niveau. */
+function preparerBarre(niveau: Niveau): void {
+  ecrit = '';
+  dernierGuide = '';
+  ramasse = false;
+  $('#jeu').classList.toggle('defi', !!defi);
+  $('#jeu').classList.remove('attaque');
+  $('#contre').hidden = true;
+  $('#compteur').innerHTML = `${image('seau')}<b>0</b>`;
+  const { genre } = niveau;
+  $('#jeu').classList.toggle('sans-popcorn', !aPopcorn(niveau));
+  cartes.className = { quilles: 'file boules', train: 'file train' }[genre as string] ?? '';
+  const debut = genre === 'train' ? image('loco', 'loco') : '';
+  $('#barre').style.setProperty('--n', String(Math.max(6, niveau.equipe.length)));
+  cartes.innerHTML = `${debut}${niveau.equipe
+    .map(
+      (q) => `<button type="button" class="carte${estRenfort(q) ? ' ici' : ''}" data-carte="${q}"
+        aria-label="${NOMS[q]}, ${GARDES[q].prix} popcorns">${image(q)}<b>${GARDES[q].prix}</b></button>`,
+    )
+    .join('')}`;
+  $('#avancee').classList.toggle(
+    'chef',
+    niveau.arrivees.some((a) => a.qui === 'boss'),
+  );
+}
 function expliquer(reste: Nouveaute[], apres: () => void): void {
   const n = reste.shift();
   if (!n) {
@@ -421,7 +459,115 @@ function expliquer(reste: Nouveaute[], apres: () => void): void {
   );
 }
 
+// --- Défis entre amis -----------------------------------------------------------------------------
+
+const defis = new Defis('guard', stockage, (...a) => fetch(...a), {
+  fenetre: fenetre.dialog,
+  // Une fenêtre qui a quelque part où revenir a aussi la flèche.
+  ouvrir: (html, boutons, quitter, croix = false) =>
+    fenetre.ouvrir(html, boutons, quitter, { croix, retour: croix && !!quitter }),
+  jouer: lancerDefi,
+  // Tout se passe au jardin : le numéro ne change que la lumière et le popcorn qui tombe.
+  niveau: () => 1,
+  carte: voirCarte,
+  attendent(n) {
+    const p = $('#defis-neufs');
+    p.hidden = n === 0;
+    p.textContent = String(n);
+    p.setAttribute('aria-label', remplir(TEXTES_DEFIS.nouveaux, { n }));
+  },
+});
+/** J'attaque ; ou je défends d'abord mon foin contre ceux que l'ami m'a envoyés. */
+function lancerDefi(d: PartieDefi<'guard'>): void {
+  if (temps.fini(voirCarte)) return;
+  sons.reveiller();
+  defi = d;
+  const { ami, contre } = d;
+  defense = contre && !contre.trace.retour ? lireDefense(stockage, ami.id, contre.numero) : null;
+  if (!contre || defense) attaquer(d);
+  else defendre(d, contre.trace);
+}
+function attaquer(d: PartieDefi<'guard'>): void {
+  niveau = niveauDefi(d.niveau, []);
+  $('#jeu').classList.add('defi', 'attaque');
+  $('#contre').hidden = true;
+  barreAttaque.ouvrir();
+  $('#barre').style.setProperty('--n', '6');
+  montrer('jeu');
+  dire('');
+  scene.ouvrirAttaque(d.niveau);
+  const titre = ATTAQUES.qui(d.ami.pseudo);
+  expliquer(jamaisVu('attaque') ? [{ image: 'renard', titre, texte: ATTAQUES.comment }] : [], () =>
+    dire(titre),
+  );
+}
+function defendre(
+  d: PartieDefi<'guard'>,
+  { attaque, retour }: { attaque: Pose[]; retour: boolean },
+) {
+  niveau = niveauDefi(d.niveau, attaque);
+  preparerBarre(niveau);
+  $('#avancee').classList.remove('chef');
+  if (!retour) {
+    const phrase = ATTAQUES.attaque(d.ami.pseudo);
+    const e = $('#contre');
+    e.innerHTML = `<span class="lui"><img class="defi-avatar" src="${adresseAvatar(d.ami.avatar)}" alt="" /><i class="qui">${phrase}</i></span>`;
+    e.setAttribute('aria-label', phrase);
+    e.hidden = false;
+  }
+  montrer('jeu');
+  dire('');
+  scene.ouvrir(niveau, 0);
+  expliquer([butDefi(d)], () => undefined);
+}
+/** Ce qu'il faut faire, avant de jouer et en pause. */
+function butDefi({ ami, contre }: PartieDefi<'guard'>): Nouveaute {
+  const { pseudo } = ami;
+  const { attaque } = TEXTES_DEFIS;
+  if (!contre || defense)
+    return { image: 'renard', titre: ATTAQUES.qui(pseudo), texte: ATTAQUES.comment };
+  return contre.trace.retour
+    ? {
+        image: 'botte',
+        titre: remplir(attaque.but, { pseudo }),
+        texte: ATTAQUES.aBattre(pseudo, contre.score),
+      }
+    : { image: 'botte', titre: attaque.premier, texte: remplir(attaque.premierTexte, { pseudo }) };
+}
+/** Mes attaquants partent, avec ma défense si c'est à lui que je réponds. */
+function envoyerAttaque(): void {
+  const attaque = scene.attaque;
+  if (!defi || !attaque?.length) return;
+  if (defense)
+    defis.finir(defi, { gestes: defense.gestes, attaque }, async () => oublierDefense(stockage));
+  else defis.finir(defi, { attaque });
+}
+function finDefense(d: PartieDefi<'guard'>, p: Partie): void {
+  const contre = d.contre!;
+  if (contre.trace.retour) {
+    defis.finir(d, { gestes: p.gestes });
+    return;
+  }
+  defense = garderDefense(stockage, d.ami.id, contre.numero, p);
+  const suite = (): void => attaquer(d);
+  fenetre.ouvrir(
+    `${image(defense.foin ? 'popcorn-joie' : 'popcorn-assis', 'vedette')}<h2>${ATTAQUES.garde(defense.foin)}</h2><p>${ATTAQUES.aToi(d.ami.pseudo)}</p>`,
+    [{ mot: ATTAQUES.attaquer, gros: true, fait: suite }],
+    suite,
+  );
+}
+function suivreAncre(): void {
+  if (!versDefis() || niveau || essai) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  defis.voir();
+}
+window.addEventListener('hashchange', suivreAncre);
+
 function fini(p: Partie): void {
+  if (defi) {
+    finDefense(defi, p);
+    return;
+  }
   const { numero, genre } = p.niveau;
   const pasteque = genre === 'pasteque';
   if (!essai) {
@@ -435,6 +581,14 @@ function fini(p: Partie): void {
     icone: 'recommencer',
     fait: () => lancer(numero),
   };
+  const versAmis: Bouton = {
+    mot: TEXTES_DEFIS.titre,
+    icone: 'joueurs',
+    fait: () => {
+      voirCarte();
+      defis.voir();
+    },
+  };
   const versCarte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
   if (p.fin === 'gagne') {
     const n = etoilesDe(p);
@@ -447,7 +601,12 @@ function fini(p: Partie): void {
          .map((k) => image('grain', k > n ? 'vide' : ''))
          .join('')}</div>
        <p>${(pasteque ? MOTS.pasteque : MOTS.bottes)(p.bottes.filter((b) => !b.partie).length)}</p>`,
-      [{ mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) }, rejouer, versCarte],
+      [
+        { mot: MOTS.suivant, gros: true, fait: () => lancer(numero + 1) },
+        rejouer,
+        versCarte,
+        versAmis,
+      ],
       voirCarte,
     );
     feter(true);
@@ -469,6 +628,18 @@ const surpriseDe = ({ surprise, terrain }: Niveau): string =>
 
 /** Pause : ce qu'il faut faire, puis reprendre, rejouer ou retourner à la carte. */
 function pause(n: Niveau): void {
+  if (defi) {
+    const { image: dessin, titre, texte } = butDefi(defi);
+    fenetre.ouvrir(
+      `<h2>${remplir(TEXTES_DEFIS.contre, { pseudo: defi.ami.pseudo })}</h2>${fenetre.rappel({ image: image(dessin), but: titre, texte })}${fenetre.reglages()}`,
+      [
+        fenetre.reprendre,
+        { mot: TEXTES_DEFIS.arreter, icone: 'carte', fait: voirCarte },
+        fenetre.changer,
+      ],
+    );
+    return;
+  }
   const but: Nouveaute =
     n.genre === 'garde'
       ? n.terrain
@@ -487,6 +658,7 @@ function pause(n: Niveau): void {
 /** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
 function menu(): void {
   fenetre.menu([
+    { mot: TEXTES_DEFIS.titre, icone: 'joueurs', fait: () => defis.voir(null, menu) },
     {
       mot: MOTS.classement,
       icone: 'copains',
@@ -506,6 +678,7 @@ document.addEventListener('click', (e) => {
   if (fait === 'jouer') lancer(compte.progression.niveau);
   else if (fait === 'classement') voirClassement();
   else if (fait === 'carte') voirCarte();
+  else if (fait === 'envoyer') envoyerAttaque();
   else if (fait === 'vite') {
     scene.vitesse = scene.vitesse === 1 ? 2 : 1;
     b.setAttribute('aria-pressed', String(scene.vitesse === 2));
@@ -551,6 +724,8 @@ void compte.synchroniser();
 
 if (essai) lancer(essai);
 else voirCarte();
+if (!essai) defis.veiller();
+suivreAncre();
 
 // Les essais automatiques lisent l'état du jardin au lieu de deviner les images.
-if (essai) Object.assign(window, { popcornGuard: scene });
+if (location.search) Object.assign(window, { popcornGuard: scene });

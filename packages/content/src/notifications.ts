@@ -78,6 +78,7 @@ export const MESSAGES_NOTIFICATIONS = traduire({
     titre: '{pseudo} te défie !',
     texte: '{jeu} : un casse-tête rien que pour toi.',
   },
+  defiAttaque: { titre: '{pseudo} te défie !', texte: '{jeu} : ses attaquants arrivent.' },
   defiJoue: { titre: '{pseudo} a joué ton défi', texte: 'Viens voir qui gagne !' },
   tir: { titre: '{pseudo} a tiré', texte: 'À toi de jouer !' },
   /** À l'admin : quelqu'un a créé son compte avec son invitation. */

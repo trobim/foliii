@@ -85,6 +85,16 @@ export const TEXTES_DEFIS = traduire({
     /** Entre les deux avatars. */
     contre: 'contre',
   },
+  /** Popcorn Guard : chacun envoie ses attaquants à l'autre. */
+  attaque: {
+    aToi: 'Ses attaquants arrivent !',
+    but: 'Garde plus de foin que {pseudo}',
+    premier: 'Garde ton foin',
+    premierTexte: 'Voilà les attaquants de {pseudo}. Chaque botte gardée compte.',
+    gagne: 'Ton foin est bien gardé !',
+    perdu: '{pseudo} a gardé plus de foin !',
+    suite: 'Au tour de {pseudo} de défendre. Il lui reste trois jours.',
+  },
   /** Un score, avec son unité. */
   unites: {
     tricycle: '{n} {n|servi|servis}',

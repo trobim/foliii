@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./regles": "./src/regles/index.ts"
+  },
   "scripts": {
     "dev": "vite --port 5176",
     "build": "vite build",

@@ -330,7 +330,6 @@
   "{jeu}, niveau {n}.": "{jeu}, seviye {n}.",
   "Ton cadeau du jour t’attend": "Günün hediyesi seni bekliyor",
   "Ouvre-le sur la page des jeux.": "Oyunlar sayfasında aç.",
-  "Neuf nouveaux gardes à découvrir.": "Keşfedilecek dokuz yeni muhafız.",
   "{pseudo} te défie !": "{pseudo} sana meydan okuyor!",
   "Un duel de canons t’attend.": "Bir top düellosu seni bekliyor.",
   "{pseudo} a tiré": "{pseudo} atış yaptı",
@@ -628,5 +627,14 @@
   "{pseudo} arrive en premier !": "{pseudo} birinci geldi!",
   "Qui court contre {pseudo} ?": "{pseudo} ile kim yarışacak?",
   "Qui court ?": "Kim koşacak?",
-  "contre": "ve"
+  "contre": "ve",
+  "Envoie tes attaquants chez un ami !": "Saldırganlarını bir arkadaşına gönder!",
+  "Ses attaquants arrivent !": "Saldırganları geliyor!",
+  "Garde plus de foin que {pseudo}": "{pseudo} adlı arkadaşından daha çok saman koru",
+  "Garde ton foin": "Samanını koru",
+  "Voilà les attaquants de {pseudo}. Chaque botte gardée compte.": "{pseudo} saldırganlarını gönderdi. Koruduğun her balya sayılır.",
+  "Ton foin est bien gardé !": "Samanın güvende!",
+  "{pseudo} a gardé plus de foin !": "{pseudo} daha çok saman korudu!",
+  "Au tour de {pseudo} de défendre. Il lui reste trois jours.": "Savunma sırası {pseudo} adlı arkadaşında. Üç günü var.",
+  "{jeu} : ses attaquants arrivent.": "{jeu}: saldırganları geliyor."
 }

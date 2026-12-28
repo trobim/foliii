@@ -228,11 +228,16 @@ async function modifier(
   return erreur(c, 'interne', 503);
 }
 
+/** Les jeux qui annoncent leur défi à leur façon. */
+const ANNONCES: Readonly<Partial<Record<JeuDefi, 'defiCasseTete' | 'defiAttaque'>>> = {
+  machine: 'defiCasseTete',
+  guard: 'defiAttaque',
+};
 /** Prévient l'ami, sauf s'il est dans le jeu : il le voit déjà. */
 async function dire(
   c: Context<Env>,
   { jeu, ami, moi }: { jeu: JeuDefi; ami: Ami; moi: string },
-  message: 'defiJeu' | 'defiCasseTete' | 'defiJoue',
+  message: 'defiJeu' | 'defiCasseTete' | 'defiAttaque' | 'defiJoue',
 ): Promise<void> {
   const deps = c.get('deps');
   if ((await presents(deps, jeu, [ami.id], deps.maintenant())).has(ami.id)) return;
@@ -288,11 +293,14 @@ defis.post('/:jeu/:ami', async (c) => {
         revision: l?.revision ?? 0,
       };
     },
-    () => dire(c, lu, jeu === 'machine' ? 'defiCasseTete' : 'defiJeu'),
+    () => dire(c, lu, ANNONCES[jeu] ?? 'defiJeu'),
   );
 });
 
-/** J'ai joué son défi : on compare, et le gagnant prend un point. */
+/**
+ * J'ai joué son défi : on compare, et le gagnant prend un point. Dans certains jeux, c'est d'abord à
+ * l'autre de jouer (`suite`).
+ */
 defis.post('/:jeu/:ami/reponse', async (c) => {
   const envoi = RepondreDefiSchema.safeParse(await lireJson(c)).data;
   if (!envoi) return erreur(c, 'partieInvalide', 400);
@@ -309,19 +317,33 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
   const jugement = !aMoi
     ? undefined
     : juge.repondre
-      ? juge.repondre(avant.trace, resultat)
+      ? juge.repondre(avant.trace, resultat, niveau)
       : juge.juger(niveau, resultat);
   if (jugement === null) return erreur(c, 'partieInvalide', 400);
+  const suite = jugement && 'suite' in jugement ? jugement.suite : undefined;
   return modifier(
     c,
     lu,
     (l, vue, t) => {
-      // La réponse s'était perdue en route : ce défi est déjà compté.
+      // La réponse s'était perdue en route : ce défi est déjà compté, ou déjà chez l'autre.
       if (vue.fin?.numero === numero) return 'pareil';
+      if (l?.numero === numero && l.tour === ami.id && juge.dejaSuivi?.(l.trace, resultat))
+        return 'pareil';
       const { enCours } = lireDonnees(l);
       const { etat } = ligneDe(jeu, l && { ...l, aVoir: null }, moi, ami, false, t);
       if (!l || !enCours || !jugement || etat !== 'moi' || l.numero !== numero) return 'conflit';
-      const contre = 'contre' in jugement ? jugement.contre : enCours.score;
+      if (suite !== undefined)
+        return {
+          ...l,
+          donnees: {
+            enCours: { niveau: enCours.niveau, score: jugement.score },
+            fin: lireDonnees(l).fin,
+          } satisfies DefiRange,
+          trace: suite,
+          tour: ami.id,
+          changeLe: t,
+        };
+      const contre = ('contre' in jugement ? jugement.contre : undefined) ?? enCours.score;
       const [a, b] = l.a === moi ? [jugement.score, contre] : [contre, jugement.score];
       return {
         ...l,
@@ -337,7 +359,7 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
         changeLe: t,
       };
     },
-    () => dire(c, lu, 'defiJoue'),
+    () => dire(c, lu, suite === undefined ? 'defiJoue' : (ANNONCES[jeu] ?? 'defiJeu')),
   );
 });
 

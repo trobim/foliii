@@ -38,7 +38,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Guard',
     adresse: '/guard/',
     ouvert: true,
-    nouveau: 'gardes-des-mondes',
+    nouveau: 'defis',
   },
   {
     id: 'tricycle',
@@ -76,7 +76,7 @@ export const JEUX: readonly Jeu[] = [
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
   farm: 'Fais la course contre les cochons d’Inde de tes amis !',
-  guard: 'Neuf nouveaux gardes à découvrir.',
+  guard: 'Envoie tes attaquants chez un ami !',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',
   machine: 'Invente un casse-tête pour un ami !',

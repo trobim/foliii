@@ -14,6 +14,14 @@ export type Renfort =
 /** Ceux qui veulent le foin. */
 export type Ennemi =
   'carotte' | 'robot' | 'renard' | 'pot' | 'traineau' | 'geante' | 'carottine' | 'boss' | 'taupe';
+/** Ceux qu'on peut envoyer chez un ami, et la case où on les pose (`rang * COLONNES + colonne`). */
+export type Attaquant = 'carotte' | 'robot' | 'renard' | 'pot' | 'traineau' | 'geante';
+export type Pose = [qui: Attaquant, place: number];
+/**
+ * Un geste d'une défense : le numéro du pas, puis `0, popcorn ramassé, 0`, `1, place du garde dans
+ * l'équipe, case` ou `2, garde rappelé, 0`.
+ */
+export type Geste = [pas: number, quoi: 0 | 1 | 2, a: number, b: number];
 /** Les sortes de niveau : garder la grange, ou une épreuve qui se joue tout autrement. */
 export type Genre = 'garde' | 'quilles' | 'train' | 'pasteque' | 'cache';
 /** Ce qui roule : une botte rebondit, Grosse Touffe traverse tout, le gros grain éclate. */
@@ -50,6 +58,8 @@ export interface Arrivee {
 }
 export interface Niveau {
   readonly numero: number;
+  /** Un défi : les gestes se notent, et on joue jusqu'à la dernière botte de foin. */
+  readonly defi?: true;
   readonly genre: Genre;
   readonly surprise: Surprise;
   readonly ambiance: Ambiance;
@@ -208,6 +218,10 @@ export type Evenement =
 export interface Partie {
   readonly niveau: Niveau;
   t: number;
+  /** Combien de fois elle a avancé. */
+  pas: number;
+  /** Pendant un défi, tout ce que le joueur a fait. */
+  gestes: Geste[];
   popcorn: number;
   /** Secondes avant de pouvoir reposer chaque sorte. */
   recharge: Partial<Record<Defenseur, number>>;

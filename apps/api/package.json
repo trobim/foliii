@@ -16,6 +16,7 @@
     "@foliii/content": "workspace:*",
     "@foliii/game-core": "workspace:*",
     "@foliii/langues": "workspace:*",
+    "@foliii/guard": "workspace:*",
     "@foliii/machine": "workspace:*",
     "@foliii/pop": "workspace:*",
     "@foliii/protocol": "workspace:*",

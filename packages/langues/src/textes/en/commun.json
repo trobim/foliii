@@ -330,7 +330,6 @@
   "{jeu}, niveau {n}.": "{jeu}, level {n}.",
   "Ton cadeau du jour t’attend": "Your daily gift is waiting",
   "Ouvre-le sur la page des jeux.": "Open it on the games page.",
-  "Neuf nouveaux gardes à découvrir.": "Nine new guards to discover.",
   "{pseudo} te défie !": "{pseudo} challenges you!",
   "Un duel de canons t’attend.": "A cannon duel is waiting for you.",
   "{pseudo} a tiré": "{pseudo} took a shot",
@@ -628,5 +627,14 @@
   "{pseudo} arrive en premier !": "{pseudo} came in first!",
   "Qui court contre {pseudo} ?": "Who runs against {pseudo}?",
   "Qui court ?": "Who runs?",
-  "contre": "vs"
+  "contre": "vs",
+  "Envoie tes attaquants chez un ami !": "Send your attackers to a friend!",
+  "Ses attaquants arrivent !": "The attackers are coming!",
+  "Garde plus de foin que {pseudo}": "Keep more hay than {pseudo}",
+  "Garde ton foin": "Guard your hay",
+  "Voilà les attaquants de {pseudo}. Chaque botte gardée compte.": "Here come {pseudo}’s attackers. Every bale you keep counts.",
+  "Ton foin est bien gardé !": "Your hay is safe!",
+  "{pseudo} a gardé plus de foin !": "{pseudo} kept more hay!",
+  "Au tour de {pseudo} de défendre. Il lui reste trois jours.": "{pseudo}’s turn to defend, within three days.",
+  "{jeu} : ses attaquants arrivent.": "{jeu}: the attackers are coming."
 }

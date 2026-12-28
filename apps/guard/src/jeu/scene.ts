@@ -29,6 +29,13 @@ import {
   voisins,
   toucherDore,
   CURIEUX,
+  montrerAttaque,
+  peutAttaquer,
+  pointsRestants,
+  ATTAQUANTS,
+  ATTAQUE,
+  type Attaquant,
+  type Pose,
   type Botte,
   type Boule,
   type Defenseur,
@@ -154,6 +161,9 @@ export class Scene {
   choix: Defenseur | null = null;
   /** Le colis choisi, dans le train ou la file du bowling. */
   wagon: number | null = null;
+  /** Un défi : ceux qu'on envoie chez l'ami. Rien ne bouge tant qu'on les pose ; null : on joue. */
+  attaque: Pose[] | null = null;
+  attaquant: Attaquant | null = null;
   d: Disposition;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly fond = document.createElement('canvas');
@@ -196,7 +206,17 @@ export class Scene {
   }
 
   ouvrir(niveau: Niveau, enPlus: number): void {
-    this.partie = commencer(niveau, enPlus);
+    this.attaque = null;
+    this.commencer(commencer(niveau, enPlus));
+  }
+  /** Le jardin de l'ami, vide : on y pose ses attaquants. */
+  ouvrirAttaque(numero: number): void {
+    this.attaque = [];
+    this.attaquant = null;
+    this.commencer(montrerAttaque(numero, []));
+  }
+  private commencer(p: Partie): void {
+    this.partie = p;
     this.vues.clear();
     this.effets = [];
     this.choix = null;
@@ -209,6 +229,7 @@ export class Scene {
     this.mesurer();
   }
   fermer(): void {
+    this.attaque = null;
     this.partie = null;
   }
 
@@ -399,6 +420,38 @@ export class Scene {
     this.doigt = this.position(e);
     this.porte = true;
   }
+  /** Choisit un attaquant ; il reste choisi, pour en poser plusieurs à la suite. */
+  choisirAttaquant(qui: Attaquant, e?: PointerEvent): void {
+    if (!this.attaque) return;
+    this.reposer = this.attaquant === qui;
+    if (pointsRestants(this.attaque) < ATTAQUE.prix[qui]) {
+      this.sons.refus();
+      this.attaquant = null;
+      return;
+    }
+    this.attaquant = this.reposer && !e ? null : qui;
+    if (!e) return;
+    this.doigt = this.position(e);
+    this.porte = true;
+  }
+  /** Pose l'attaquant choisi ; toucher quelqu'un le reprend. */
+  private poserAttaquant(rang: number, col: number, reprendre = true): void {
+    const pose = this.attaque!;
+    const place = rang * COLONNES + col;
+    const [x, y] = versEcran(this.d, col + 0.5, rang + 0.95);
+    if (reprendre && pose.some(([, c]) => c === place))
+      this.attaque = pose.filter(([, c]) => c !== place);
+    else if (this.attaquant && peutAttaquer(pose, this.attaquant, place)) {
+      this.attaque = [...pose, [this.attaquant, place]];
+      if (pointsRestants(this.attaque) < ATTAQUE.prix[this.attaquant]) this.attaquant = null;
+    } else {
+      if (this.attaquant) this.sons.refus();
+      return;
+    }
+    this.sons.pose();
+    this.nuage(x, y, 0.6);
+    this.partie = montrerAttaque(this.partie!.niveau.numero, this.attaque);
+  }
   /** Un wagon ou une boule de la file : on le touche, ou on le glisse. */
   prendreWagon(id: number, e?: PointerEvent): void {
     const p = this.partie;
@@ -524,6 +577,11 @@ export class Scene {
     this.doigt = this.position(e);
     this.curseur = null;
     const ici = this.doigt;
+    if (this.attaque) {
+      const c = caseSous(this.d, ...ici);
+      if (c) this.poserAttaquant(c.rang, c.col);
+      return;
+    }
     if (this.ouvert !== null) {
       const g = p.gardes.find((x) => x.id === this.ouvert);
       this.ouvert = null;
@@ -561,6 +619,12 @@ export class Scene {
     const p = this.partie;
     const portait = this.porte;
     this.porte = false;
+    if (p && !this.gele && this.attaquant && portait) {
+      const surCarte = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-attaquant]');
+      if (surCarte && this.reposer) this.attaquant = null;
+      const c = surCarte ? null : caseSous(this.d, ...this.position(e));
+      if (c) this.poserAttaquant(c.rang, c.col, false);
+    }
     if (p && !this.gele && this.choix && portait) {
       const ici = this.position(e);
       const dessus = document.elementFromPoint(e.clientX, e.clientY);
@@ -606,6 +670,12 @@ export class Scene {
         rang: Math.max(0, Math.min(RANGS - 1, c.rang + f[0])),
         col: Math.max(0, Math.min(COLONNES - 1, c.col + f[1])),
       };
+    } else if (this.attaque) {
+      const qui = ATTAQUANTS[Number(e.key) - 1];
+      if (qui) this.choisirAttaquant(qui);
+      else if (e.key === 'Enter') this.poserAttaquant(c.rang, c.col);
+      else return;
+      this.curseur = c;
     } else if (/^[1-9]$/.test(e.key)) {
       const qui = p.niveau.equipe[Number(e.key) - 1];
       const w = p.wagons[Number(e.key) - 1];
@@ -640,7 +710,7 @@ export class Scene {
       if (p.fin) {
         this.fini += dt;
         if (this.fini > 1.6 && this.fini - dt <= 1.6) this.ecoute.fini(p);
-      } else {
+      } else if (!this.attaque) {
         this.reste += dt * this.vitesse;
         while (this.reste >= PAS && !p.fin) {
           this.reste -= PAS;
@@ -1163,6 +1233,7 @@ export class Scene {
   private viser(p: Partie): void {
     const { ctx: c, d } = this;
     const la = this.curseur ?? (this.doigt && caseSous(d, ...this.doigt));
+    if (this.attaque) return this.viserAttaque(this.attaque, la);
     const w = p.wagons.find((x) => x.id === this.wagon) ?? this.prochaineBoule();
     if (w && roule(w)) {
       if (!la) return;
@@ -1202,6 +1273,32 @@ export class Scene {
       this.dessin(c, qui, x, y, d.cote * HAUTEUR[qui] * taille(la.rang), 0, sens);
       c.globalAlpha = 1;
     }
+  }
+
+  /** Les cases où l'attaquant choisi peut aller, et lui sous le doigt. */
+  private viserAttaque(pose: readonly Pose[], la: { rang: number; col: number } | null): void {
+    const { ctx: c, d, attaquant: qui } = this;
+    const bon = (rang: number, col: number): boolean =>
+      !!qui && peutAttaquer(pose, qui, rang * COLONNES + col);
+    for (let r = 0; r < RANGS; r++)
+      for (let k = 0; k < COLONNES; k++)
+        if (bon(r, k)) {
+          this.tracer(c, k, r);
+          c.fillStyle = 'rgba(255, 255, 220, 0.16)';
+          c.fill();
+        }
+    if (!la || (!qui && !this.curseur)) return;
+    this.tracer(c, la.col, la.rang);
+    c.fillStyle = 'rgba(255, 255, 230, 0.5)';
+    c.fill();
+    c.strokeStyle = '#fffdf0';
+    c.lineWidth = 3;
+    c.stroke();
+    if (!qui || !bon(la.rang, la.col)) return;
+    const [x, y] = versEcran(d, la.col + 0.5, la.rang + 0.9);
+    c.globalAlpha = 0.6;
+    this.dessin(c, qui, x, y, d.cote * HAUTEUR[qui] * taille(la.rang));
+    c.globalAlpha = 1;
   }
 
   private dessinerBotte(b: Botte, r: number): void {

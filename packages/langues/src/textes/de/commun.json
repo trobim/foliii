@@ -330,7 +330,6 @@
   "{jeu}, niveau {n}.": "{jeu}, Level {n}.",
   "Ton cadeau du jour t’attend": "Dein Tagesgeschenk wartet",
   "Ouvre-le sur la page des jeux.": "Öffne es auf der Spieleseite.",
-  "Neuf nouveaux gardes à découvrir.": "Neun neue Wächter zu entdecken.",
   "{pseudo} te défie !": "{pseudo} fordert dich heraus!",
   "Un duel de canons t’attend.": "Ein Kanonenduell wartet auf dich.",
   "{pseudo} a tiré": "{pseudo} hat geschossen",
@@ -628,5 +627,14 @@
   "{pseudo} arrive en premier !": "{pseudo} ist zuerst im Ziel!",
   "Qui court contre {pseudo} ?": "Wer läuft gegen {pseudo}?",
   "Qui court ?": "Wer läuft?",
-  "contre": "gegen"
+  "contre": "gegen",
+  "Envoie tes attaquants chez un ami !": "Schick einem Freund deine Angreifer!",
+  "Ses attaquants arrivent !": "Die Angreifer kommen!",
+  "Garde plus de foin que {pseudo}": "Behalte mehr Heu als {pseudo}",
+  "Garde ton foin": "Bewache dein Heu",
+  "Voilà les attaquants de {pseudo}. Chaque botte gardée compte.": "Hier kommen die Angreifer von {pseudo}. Jeder gerettete Ballen zählt.",
+  "Ton foin est bien gardé !": "Dein Heu ist sicher!",
+  "{pseudo} a gardé plus de foin !": "{pseudo} hat mehr Heu behalten!",
+  "Au tour de {pseudo} de défendre. Il lui reste trois jours.": "Jetzt verteidigt {pseudo}, innerhalb von drei Tagen.",
+  "{jeu} : ses attaquants arrivent.": "{jeu}: Die Angreifer kommen."
 }
