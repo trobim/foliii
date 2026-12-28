@@ -29,9 +29,9 @@ describe('Réserve et revente : classement des objets déplaçables', () => {
       ).toHaveLength(1);
       const achat = ACHATS.find((a) => a.id === o.achat)!;
       expect(achat.prix, o.id).toBeGreaterThan(0);
-      // Rien ne demande cet achat d'abord : le revendre ne casse aucune chaîne.
+      // Seules ses améliorations le demandent, et elles se vendent avec lui.
       expect(
-        ACHATS.some((a) => a.requiert === o.achat),
+        ACHATS.some((a) => a.requiert === o.achat && a.ou !== 'amelioration'),
         o.id,
       ).toBe(false);
       // Il ne donne ni places, ni extension, ni garde-manger : seulement du confort ou un besoin.

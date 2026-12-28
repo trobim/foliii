@@ -647,7 +647,8 @@ describe('XP et niveaux', () => {
       };
     };
     expect(passe(13)).toEqual({
-      texte: 'Niveau 13 ! Cadeau de Piquou : +300 pièces ! Et 2 champignons exotiques !',
+      texte:
+        'Niveau 13 ! Tu débloques : Kiosque gourmand Cadeau de Piquou : +300 pièces ! Et 2 champignons exotiques !',
       pieces: 300,
       champignons: 2,
     });

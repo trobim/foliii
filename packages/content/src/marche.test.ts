@@ -4,6 +4,7 @@ import {
   CABANE_NIVEAUX,
   CONFORT,
   AGRANDISSEMENTS_GARDE_MANGER,
+  AMELIORATIONS,
   CONSTRUCTIONS,
   ENVIES,
   GARDE_MANGER,
@@ -293,7 +294,12 @@ describe('petits pots et garde-manger (19 décembre 2026)', () => {
 
   it('garde-manger : 40 places, puis 80 (100 pièces, niv 3), puis 120 (250, niv 6, après le 1er)', () => {
     expect(GARDE_MANGER.placesDepart).toBe(40);
-    expect(AGRANDISSEMENTS_GARDE_MANGER).toEqual(['gardeManger2', 'gardeManger3']);
+    expect(AGRANDISSEMENTS_GARDE_MANGER).toEqual([
+      'gardeManger2',
+      'gardeManger3',
+      'gardeManger4',
+      'gardeManger5',
+    ]);
     expect(a('gardeManger2')).toMatchObject({
       nom: 'Grand garde-manger',
       prix: 100,
@@ -313,6 +319,33 @@ describe('petits pots et garde-manger (19 décembre 2026)', () => {
     expect(ACHATS.filter((x) => x.ou === 'gardeManger').map((x) => x.id)).toEqual([
       ...AGRANDISSEMENTS_GARDE_MANGER,
     ]);
+  });
+
+  it('améliorations : chacune suit la précédente, coûte plus cher et donne un plus gros bonus', () => {
+    for (const [objet, suite] of Object.entries(AMELIORATIONS)) {
+      let avant = a(objet);
+      let bonus = 0;
+      for (const id of suite) {
+        const x = a(id);
+        expect(x.ou, id).toBe('amelioration');
+        expect(x.requiert, id).toBe(avant.id);
+        expect(x.niveau, id).toBeGreaterThan(avant.niveau);
+        expect(x.prix, id).toBeGreaterThan(avant.prix);
+        expect(NIVEAUX.find((n) => n.niveau === x.niveau)!.debloque, id).toBe(id);
+        const b =
+          x.effet.genre === 'pousseRapide'
+            ? x.effet.pourcent
+            : x.effet.genre === 'croissanceRapide'
+              ? REPRODUCTION.adulteMinutes - x.effet.minutes
+              : 0;
+        expect(b, id).toBeGreaterThan(bonus);
+        expect(b, id).toBeLessThan(100);
+        avant = x;
+        bonus = b;
+      }
+    }
+    expect(a('gardeManger4').effet).toMatchObject({ places: 200, granulesParJour: 10 });
+    expect(a('gardeManger5').effet).toMatchObject({ places: 300, granulesParJour: 20 });
   });
 
   it('chaque agrandissement range plus que le précédent', () => {

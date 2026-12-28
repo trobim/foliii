@@ -184,6 +184,8 @@ export type Joueur = { [K in keyof typeof JOUEUR_DEFAUT]: number };
 const PAS = 0.25;
 
 interface Cochon extends CochonBase {
+  /** Grand à cette heure (min). */
+  adulteLe: number;
   garde: boolean;
   tresContent: boolean;
 }
@@ -216,7 +218,7 @@ function remplit(c: Cochon, v: Villageois, t: number): boolean {
     case 'type':
       return c.type === v.type;
     case 'bebe':
-      return t - c.neLe < R.adulteMinutes;
+      return t < c.adulteLe;
     case 'tresContent':
       return c.tresContent;
     case 'rarete':
@@ -275,6 +277,7 @@ export function partie(
     type: id,
     sexe: HEROS.find((x) => x.id === id)!.sexe,
     neLe: -1e9,
+    adulteLe: -1e9,
     pauseJusque: 0,
     garde: false,
     tresContent: false,
@@ -396,6 +399,12 @@ export function partie(
       (m, a) => (a.effet.genre === 'gardeManger' ? Math.max(m, a.effet.places) : m),
       GARDE_MANGER.placesDepart as number,
     );
+  /** Le dernier bonus acheté de la mangeoire (minutes) ou de l'abreuvoir (%), sinon `sans`. */
+  const amelioration = (genre: 'croissanceRapide' | 'pousseRapide', sans: number) =>
+    ACHATS.reduce((m, a) => {
+      if (a.effet.genre !== genre || !achetes.has(a.id)) return m;
+      return a.effet.genre === 'croissanceRapide' ? a.effet.minutes : a.effet.pourcent;
+    }, sans);
   const sac = GARDE_MANGER.sacGranules;
   const acheteSac = (t: number) => {
     if (pieces < sac.prix || totalStock() + sac.quantite > places()) return false;
@@ -460,6 +469,7 @@ export function partie(
           type,
           sexe: h() < 0.5 ? 'male' : 'femelle',
           neLe: t,
+          adulteLe: t + amelioration('croissanceRapide', R.adulteMinutes),
           pauseJusque: 0,
           garde,
           tresContent: h() < JOUEUR.tresContent,
@@ -479,7 +489,7 @@ export function partie(
     if (!enCours) {
       if (bonusNid === undefined && t >= nidPrepareA) bonusNid = h() < JOUEUR.reussiteMiniDefi;
       if (bonusNid !== undefined && cochons.length < capacite()) {
-        const dispo = cochons.filter((c) => t - c.neLe >= R.adulteMinutes && t >= c.pauseJusque);
+        const dispo = cochons.filter((c) => t >= c.adulteLe && t >= c.pauseJusque);
         const duos: [Cochon, Cochon][] = [];
         for (const m of dispo.filter((c) => c.sexe === 'male'))
           for (const f of dispo.filter((c) => c.sexe === 'femelle'))
@@ -586,7 +596,7 @@ export function partie(
         if (!choix) break;
         depense(choix.prixGraine, t, res.grainesParHeure);
         gagneXp('plantation', t);
-        pots[i] = { legume: choix.id, pretA: t + choix.pousseMinutes };
+        pots[i] = { legume: choix.id, pretA: t + choix.pousseMinutes * (1 - amelioration('pousseRapide', 0) / 100) };
       }
       if ((stock.granules ?? 0) < JOUEUR.granulesSeuil) acheteSac(t);
     }

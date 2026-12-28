@@ -281,6 +281,8 @@ function cochonV2(c: unknown): Cochon | null {
     if (!estPaire(c.parents)) return null;
     cochon.parents = [c.parents[0], c.parents[1]];
   }
+  // Bébé grand plus tôt (mangeoire améliorée) ; illisible : l'âge habituel.
+  if (estInstant(c.adulteLe) && c.adulteLe >= c.neLe) cochon.adulteLe = c.adulteLe;
   if (c.pauseJusquA !== undefined) {
     if (!estInstant(c.pauseJusquA)) return null;
     cochon.pauseJusquA = c.pauseJusquA;
@@ -587,6 +589,7 @@ function lireV6(x: Objet): Ferme | null {
   }
   // Serre à champignons (facultative) : abîmée ou absente, la pousse recommence (`tenirSerre`).
   if (estObjet(x.serre) && estInstant(x.serre.depuis)) base.serre = { depuis: x.serre.depuis };
+  if (estJour(x.granulesOffertsLe)) base.granulesOffertsLe = x.granulesOffertsLe;
   const course = lireCourse(x.course);
   const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);

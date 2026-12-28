@@ -27,6 +27,7 @@ import {
 } from '@foliii/content';
 import { enPhrase, t } from '@foliii/langues';
 import { HEURE, MINUTE, borne, modifierCochon, trouverCochon } from './etat';
+import { pousseEnMoins } from './ameliorations';
 import { casesCultures } from './extensions';
 import { satisfaireEnvie } from './envies';
 import { ajouterStock, conseilStockVide, lireStock, placesLibres, stockDe } from './gardeManger';
@@ -122,13 +123,14 @@ function etatSemis(s: Semis | null | undefined, t: number): EtatParcelle {
   const l = s ? legumeDe(s.legume) : undefined;
   if (!s || !l) return { etat: 'vide' };
   const duree = l.pousseMinutes * MINUTE;
-  const progression = part(s.planteLe, duree, t);
+  const pretLe = s.pretLe ?? s.planteLe + duree;
+  const progression = part(s.planteLe, Math.max(1, pretLe - s.planteLe), t);
   return {
     etat: 'plante',
     legume: l.id,
     etape: etapePotager(progression),
     progression,
-    pretLe: s.planteLe + duree,
+    pretLe,
   };
 }
 
@@ -281,6 +283,11 @@ function manque(ferme: Ferme, prix: number, cle: 'potager.pasAssez' | 'verger.pa
     : ({ ok: false, ferme, message: message(cle, { n: prix - ferme.pieces }) } as Resultat);
 }
 
+/** Combien de temps (ms) pousse ce légume s'il est planté maintenant (l'abreuvoir amélioré aide). */
+export function dureePousse(ferme: Ferme, legume: LegumeId): number {
+  return (legumeDe(legume)!.pousseMinutes * MINUTE * (100 - pousseEnMoins(ferme))) / 100;
+}
+
 /** Met une graine payée en terre (parcelle ou pot) : `ecrire` range le semis dans la ferme. */
 function semer(
   ferme: Ferme,
@@ -293,15 +300,20 @@ function semer(
   if (dejaPlante) return { ok: false, ferme, message: message('potager.dejaPlante') };
   const refus = manque(ferme, l.prixGraine, 'potager.pasAssez');
   if (refus) return refus;
+  const duree = dureePousse(ferme, l.id);
   return {
     ok: true,
     ferme: ecrire(
       { ...ferme, pieces: ferme.pieces - l.prixGraine, xp: ferme.xp + XP.plantation },
-      { legume: l.id, planteLe: t },
+      {
+        legume: l.id,
+        planteLe: t,
+        ...(duree < l.pousseMinutes * MINUTE ? { pretLe: t + duree } : {}),
+      },
     ),
     message: message('potager.plante', {
       type: enPhrase(l.nom),
-      duree: dureeCulture(l.pousseMinutes * MINUTE),
+      duree: dureeCulture(duree),
     }),
   };
 }
@@ -491,7 +503,14 @@ function semisLu(x: unknown, majLe: number): Semis | null {
   if (!estObjet(x) || !estInstant(x.planteLe)) return null;
   const l = legumeDe(x.legume);
   // `+ 0` change −0 en 0 (JSON l'écrit 0) : une ferme relue reste identique.
-  return l ? { legume: l.id, planteLe: Math.min(x.planteLe, majLe) + 0 } : null;
+  if (!l) return null;
+  const s: Semis = { legume: l.id, planteLe: Math.min(x.planteLe, majLe) + 0 };
+  // Prêt plus tôt (abreuvoir amélioré) : jamais avant la plantation ni après la durée habituelle.
+  if (estInstant(x.pretLe) && x.pretLe >= s.planteLe) {
+    const normal = s.planteLe + l.pousseMinutes * MINUTE;
+    if (x.pretLe < normal) s.pretLe = x.pretLe;
+  }
+  return s;
 }
 
 /**

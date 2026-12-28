@@ -5,7 +5,7 @@
  *
  * Modèle :
  * - un objet revendable est un achat à lui seul (même id) : un acheté = un exemplaire ;
- * - vendre retire l'achat de `ferme.achats` (et de la réserve) et rend `prixRevente` : on peut
+ * - vendre retire l'achat (et ses améliorations) de `ferme.achats` et de la réserve, et rend `prixRevente` : on peut
  *   le racheter ;
  * - ranger ajoute l'objet à `ferme.reserve` : il n'est plus dans la ferme (`objetsPresents`) et
  *   n'a plus d'effet (`achatsInstalles`), mais l'achat reste fait (pas de rachat) ;
@@ -22,6 +22,7 @@ import {
   type ObjetId,
   type Rotation,
 } from '@foliii/content';
+import { ameliorationsDe } from './ameliorations';
 import { ecarterPlantes, objetsPresents, poserObjetsRevenus, verifierPose } from './placement';
 import type { CaseFerme, Ferme, Message } from './types';
 
@@ -45,14 +46,19 @@ export const estEnReserve = (ferme: Ferme, objet: ObjetId): boolean =>
   reserveDe(ferme).includes(objet);
 
 /**
- * Pièces rendues à la vente de cet objet : REVENTE.part de son prix d'achat, arrondi ; `null` s'il
+ * Pièces rendues à la vente de cet objet : REVENTE.part de tout ce qu'il a coûté (améliorations
+ * comprises), arrondi ; `null` s'il
  * ne se vend pas (GESTES_OBJETS).
  */
-export function prixRevente(objet: ObjetId): number | null {
+export function prixRevente(ferme: Ferme, objet: ObjetId): number | null {
   if (GESTES_OBJETS[objet] !== 'revendable') return null;
   const o = OBJETS_DEPLACABLES.find((x) => x.id === objet);
   const achat = ACHATS.find((a) => a.id === o?.achat);
-  return achat ? Math.round(achat.prix * REVENTE.part) : null;
+  if (!achat) return null;
+  const paye = ACHATS.filter(
+    (a) => ameliorationsDe(objet).includes(a.id) && ferme.achats.includes(a.id),
+  ).reduce((n, a) => n + a.prix, achat.prix);
+  return Math.round(paye * REVENTE.part);
 }
 
 /** L'objet est-il à nous (posé ou rangé) ? Un objet acheté doit avoir son achat. */
@@ -76,7 +82,7 @@ export function gestesObjet(
   const range = estEnReserve(ferme, objet);
   return {
     bouger: pose,
-    vendre: pose || range ? prixRevente(objet) : null,
+    vendre: pose || range ? prixRevente(ferme, objet) : null,
     ranger: pose && GESTES_OBJETS[objet] !== 'bouger',
     sortir: range,
   };
@@ -88,14 +94,14 @@ export function gestesObjet(
  * `pasVendable`, `absent` (pas à nous), `pasDePlace` (ce qu'il remplaçait ne peut pas revenir).
  */
 export function vendreObjet(ferme: Ferme, objet: ObjetId): Resultat {
-  const prix = prixRevente(objet);
+  const prix = prixRevente(ferme, objet);
   if (prix === null) return refus(ferme, 'pasVendable');
   const achat = objet as AchatId;
   if (!ferme.achats.includes(achat) || !possede(ferme, objet)) return refus(ferme, 'absent');
   const apres: Ferme = {
     ...ferme,
     pieces: ferme.pieces + prix,
-    achats: ferme.achats.filter((a) => a !== achat),
+    achats: ferme.achats.filter((a) => a !== achat && !ameliorationsDe(objet).includes(a)),
     reserve: reserveDe(ferme).filter((id) => id !== objet),
   };
   const g = poserObjetsRevenus(ferme, apres);
