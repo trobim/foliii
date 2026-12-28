@@ -251,19 +251,22 @@ export class Defis<J extends JeuDefi> {
 
   /**
    * La partie est jouée : elle part chez l'ami, ou répond à son défi. `avant` : ce que le jeu
-   * fait une fois qu'elle est bien partie, avant la fenêtre qui le dit.
+   * fait une fois qu'elle est bien partie, avant la fenêtre qui le dit. `refuse` : le serveur n'en
+   * voudra jamais, la garder ne sert à rien.
    */
   finir(
     partie: PartieDefi<J>,
     resultat: EnvoiDefi<J> | ReponseDefi<J>,
     avant?: () => Promise<void>,
+    refuse?: () => void,
   ): void {
-    void this.envoyer(partie, resultat, avant);
+    void this.envoyer(partie, resultat, avant, refuse);
   }
   private async envoyer(
     partie: PartieDefi<J>,
     resultat: EnvoiDefi<J> | ReponseDefi<J>,
     avant?: () => Promise<void>,
+    refuse?: () => void,
   ): Promise<void> {
     const { ami, niveau, contre } = partie;
     this.hote.ouvrir(`<h2>${T.titre}</h2><p role="status">${T.attente}</p>`, [], () => undefined);
@@ -274,11 +277,12 @@ export class Defis<J extends JeuDefi> {
     const amis = this.lister();
     // Le jeu a changé d'écran pendant l'attente : on ne dérange plus.
     const parti = !ici?.isConnected;
-    if (d !== null && d !== 'conflit') await avant?.();
+    if (d === 'conflit') refuse?.();
+    else if (d !== null) await avant?.();
     if (parti) return;
     if (d === null)
       this.panne(
-        () => void this.envoyer(partie, resultat, avant),
+        () => void this.envoyer(partie, resultat, avant, refuse),
         this.autres?.panneEnvoi ?? T.panneEnvoi,
         () => this.hote.carte(),
       );

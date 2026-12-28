@@ -1,5 +1,5 @@
 import type { NomImage } from './images';
-import { ATTAQUANTS, ATTAQUE, foinGarde, type Attaquant, type Partie } from './regles';
+import { ATTAQUANTS, ATTAQUE, type Attaquant, type Partie } from './regles';
 import { ATTAQUES, NOMS_ATTAQUANTS } from './textes';
 
 /** La barre du haut quand on pose ses attaquants : les points qui restent, les cartes, « Envoyer ». */
@@ -39,6 +39,8 @@ export class BarreAttaque {
 
 /** Une défense finie, dont la réponse n'est pas encore partie : on ne la rejoue pas. */
 export interface Defense {
+  /** Qui a défendu : une tablette se partage entre frères et sœurs. */
+  joueur: string | null;
   ami: string;
   numero: number;
   gestes: Partie['gestes'];
@@ -47,8 +49,7 @@ export interface Defense {
 const CLE = 'popcorn-guard.defense';
 type Memoire = Pick<Storage, 'getItem' | 'setItem'>;
 
-export function garderDefense(memoire: Memoire, ami: string, numero: number, p: Partie): Defense {
-  const defense = { ami, numero, gestes: p.gestes, foin: foinGarde(p) };
+export function garderDefense(memoire: Memoire, defense: Defense): Defense {
   try {
     memoire.setItem(CLE, JSON.stringify(defense));
   } catch {
@@ -56,11 +57,17 @@ export function garderDefense(memoire: Memoire, ami: string, numero: number, p: 
   }
   return defense;
 }
-/** Celle de ce défi, si elle attend encore. */
-export function lireDefense(memoire: Memoire, ami: string, numero: number): Defense | null {
+/** La mienne contre ce défi, si elle attend encore. */
+export function lireDefense(
+  memoire: Memoire,
+  joueur: string | null,
+  ami: string,
+  numero: number,
+): Defense | null {
   try {
     const d = JSON.parse(memoire.getItem(CLE) || 'null') as Defense | null;
-    return d?.ami === ami && d.numero === numero && Array.isArray(d.gestes) ? d : null;
+    const mienne = d?.joueur === joueur && d.ami === ami && d.numero === numero;
+    return mienne && Array.isArray(d.gestes) ? d : null;
   } catch {
     return null;
   }

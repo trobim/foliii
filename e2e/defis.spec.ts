@@ -37,6 +37,7 @@ async function imiter(
     moi?: number;
     lui?: number;
     suite?: boolean;
+    refus?: boolean;
   },
 ) {
   const recu: { chemin: string; corps: Record<string, unknown> }[] = [];
@@ -53,6 +54,7 @@ async function imiter(
     if (route.request().method() === 'GET')
       return route.fulfill({ json: { ...mila, numero: 4, trace: defi.trace, fin: null } });
     recu.push({ chemin, corps: route.request().postDataJSON() as Record<string, unknown> });
+    if (defi.refus) return route.fulfill({ status: 400, json: { erreur: 'partieInvalide' } });
     // La réponse ne finit pas toujours le défi : dans Guard, c'est d'abord à Mila de défendre.
     if (defi.suite)
       return route.fulfill({
@@ -534,4 +536,31 @@ test('Défis : dans Popcorn Guard, la dernière défense dit qui gagne', async (
   expect(recu).toMatchObject([{ corps: { numero: 4, resultat: { gestes: [] } } }]);
   await bouton(page, 'Revanche').click();
   await expect(bouton(page, 'Envoyer')).toBeVisible();
+});
+
+test('Défis : dans Popcorn Guard, une défense refusée se rejoue', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  // Celle d'une ancienne version du jeu, restée sur l'appareil.
+  await page.addInitScript((ami) => {
+    if (sessionStorage.getItem('pret')) return;
+    sessionStorage.setItem('pret', '1');
+    const joueur = '11111111-1111-4111-8111-111111111111';
+    const defense = { joueur, ami, numero: 4, gestes: [], foin: 5 };
+    localStorage.setItem('popcorn-guard.defense', JSON.stringify(defense));
+  }, id(1));
+  const trace = { attaque: [['carotte', 9]], retour: false };
+  await imiter(page, 'guard', { niveau: 2, score: 0, trace, refus: true });
+  // Après un bowling, où le popcorn ne se compte pas, les points se voient quand même.
+  await page.goto('/guard/?essai#defis');
+  await page.evaluate(() => document.querySelector('#jeu')!.classList.add('sans-popcorn'));
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'OK').click();
+  await expect(page.locator('#compteur')).toBeVisible();
+  await envoyerUn(page, 'Renard, 2 points', 1, 1);
+  await bouton(page, 'Envoyer').click();
+  await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible();
+  await page.goto('/guard/?essai=2#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByRole('heading', { name: 'Garde ton foin' })).toBeVisible();
 });

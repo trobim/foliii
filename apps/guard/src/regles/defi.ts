@@ -76,9 +76,9 @@ export function rejouerDefense(
 ): number | null {
   const p = commencer(niveauDefi(numero, pose));
   let g = 0;
-  while (!p.fin && p.pas < ATTAQUE.duree / PAS) {
+  while (!p.fin) {
     for (; gestes[g]?.[0] === p.pas; g++) if (!refaire(p, gestes[g]!)) return null;
     avancer(p, PAS);
   }
-  return p.fin && g === gestes.length ? foinGarde(p) : null;
+  return g === gestes.length ? foinGarde(p) : null;
 }

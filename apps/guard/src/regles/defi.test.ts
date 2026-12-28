@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ATTAQUANTS,
+  ATTAQUE,
   attaqueValable,
   avancer,
   commencer,
@@ -113,6 +114,14 @@ describe('la défense', () => {
     expect(rejouerDefense(1, deux(2), [])).toBe(3);
     expect(rejouerDefense(1, deux(1, 4), [])).toBe(1);
     expect(rejouerDefense(1, deux(0, 1, 2, 3), [])).toBe(0);
+  });
+
+  it('s’arrête au bout d’un moment, avec le foin encore là', () => {
+    // Quelqu'un manque toujours, comme derrière un mur sans fin.
+    const arrivees = [{ t: 9999, qui: 'carotte', rang: 0 }] as const;
+    const p = commencer({ ...niveauDefi(1, []), arrivees });
+    while (!p.fin) avancer(p, PAS);
+    expect([p.fin, Math.round(p.t), foinGarde(p)]).toEqual(['gagne', ATTAQUE.duree, 5]);
   });
 
   it('un niveau du jeu, lui, ne note rien', () => {

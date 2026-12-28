@@ -483,13 +483,17 @@ function lancerDefi(d: PartieDefi<'guard'>): void {
   sons.reveiller();
   defi = d;
   const { ami, contre } = d;
-  defense = contre && !contre.trace.retour ? lireDefense(stockage, ami.id, contre.numero) : null;
+  defense =
+    contre && !contre.trace.retour
+      ? lireDefense(stockage, compte.joueurId, ami.id, contre.numero)
+      : null;
   if (!contre || defense) attaquer(d);
   else defendre(d, contre.trace);
 }
 function attaquer(d: PartieDefi<'guard'>): void {
   niveau = niveauDefi(d.niveau, []);
   $('#jeu').classList.add('defi', 'attaque');
+  $('#jeu').classList.remove('sans-popcorn');
   $('#contre').hidden = true;
   barreAttaque.ouvrir();
   $('#barre').style.setProperty('--n', '6');
@@ -538,8 +542,9 @@ function butDefi({ ami, contre }: PartieDefi<'guard'>): Nouveaute {
 function envoyerAttaque(): void {
   const attaque = scene.attaque;
   if (!defi || !attaque?.length) return;
+  const oublier = (): void => oublierDefense(stockage);
   if (defense)
-    defis.finir(defi, { gestes: defense.gestes, attaque }, async () => oublierDefense(stockage));
+    defis.finir(defi, { gestes: defense.gestes, attaque }, async () => oublier(), oublier);
   else defis.finir(defi, { attaque });
 }
 function finDefense(d: PartieDefi<'guard'>, p: Partie): void {
@@ -548,7 +553,13 @@ function finDefense(d: PartieDefi<'guard'>, p: Partie): void {
     defis.finir(d, { gestes: p.gestes });
     return;
   }
-  defense = garderDefense(stockage, d.ami.id, contre.numero, p);
+  defense = garderDefense(stockage, {
+    joueur: compte.joueurId,
+    ami: d.ami.id,
+    numero: contre.numero,
+    gestes: p.gestes,
+    foin: foinGarde(p),
+  });
   const suite = (): void => attaquer(d);
   fenetre.ouvrir(
     `${image(defense.foin ? 'popcorn-joie' : 'popcorn-assis', 'vedette')}<h2>${ATTAQUES.garde(defense.foin)}</h2><p>${ATTAQUES.aToi(d.ami.pseudo)}</p>`,
@@ -728,4 +739,5 @@ if (!essai) defis.veiller();
 suivreAncre();
 
 // Les essais automatiques lisent l'état du jardin au lieu de deviner les images.
-if (location.search) Object.assign(window, { popcornGuard: scene });
+if (['essai', 'niveau', 'robot'].some((q) => adresseEssai.has(q)))
+  Object.assign(window, { popcornGuard: scene });

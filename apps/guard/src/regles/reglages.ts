@@ -139,8 +139,9 @@ export const ATTAQUE = {
   /** La première colonne arrive à `debut`, chacune des suivantes `colonne` secondes plus tard. */
   debut: 14,
   colonne: 5.5,
-  /** Une défense ne dure jamais plus longtemps, en secondes. */
+  /** Une défense s'arrête là, en secondes et en gestes : le foin encore là est gardé. */
   duree: 600,
+  gestes: 1900,
 } as const satisfies { prix: Record<Attaquant, number> } & Record<string, unknown>;
 export const BOTTE = { vitesse: 6 } as const;
 

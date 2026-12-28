@@ -13,6 +13,7 @@ import { croquer, fournir, fournirAvecLeTemps, jouerCache, roulerBoules, sortir 
 import { graine } from './hasard';
 import { passerImprevus, souffler } from './imprevus';
 import {
+  ATTAQUE,
   ASPIRE,
   BOND,
   BOSS,
@@ -456,5 +457,8 @@ function emporter(p: Partie, e: Intrus): void {
 }
 function finir(p: Partie): void {
   if (!p.fin && p.prochaine === p.niveau.arrivees.length && p.intrus.length === 0) p.fin = 'gagne';
+  // Un jardin plein de murs pourrait tenir des heures.
+  if (!p.fin && p.niveau.defi && (p.t >= ATTAQUE.duree || p.gestes.length >= ATTAQUE.gestes))
+    p.fin = 'gagne';
   if (p.fin) p.evenements.push({ quoi: 'fin' });
 }
