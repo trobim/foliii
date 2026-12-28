@@ -1237,5 +1237,9 @@
   "{a} et {b}": "{a} and {b}",
   "Reposer": "Put back",
   "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "100 friends already! Remove one to add another.",
-  "Pas encore de copains. Touche « Ajouter » !": "No friends yet. Tap “Add”!"
+  "Pas encore de copains. Touche « Ajouter » !": "No friends yet. Tap “Add”!",
+  "Choisis ton coureur": "Pick your runner",
+  "Cours contre un ami": "Race a friend",
+  "Gagne la course": "Win the race",
+  "Ton ami court à côté de toi, comme il a couru. Passe par l’arche de départ !": "Your friend runs beside you, just as they ran. Tap the starting arch!"
 }

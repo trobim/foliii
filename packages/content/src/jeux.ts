@@ -24,7 +24,7 @@ export interface Jeu {
 }
 
 export const JEUX: readonly Jeu[] = [
-  { id: 'farm', nom: 'Popcorn Farm', adresse: '/farm/', ouvert: true },
+  { id: 'farm', nom: 'Popcorn Farm', adresse: '/farm/', ouvert: true, nouveau: 'defis' },
   {
     id: 'metal',
     nom: 'Popcorn Metal',
@@ -59,7 +59,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Steam',
     adresse: '/steam/',
     ouvert: true,
-    nouveau: 'vue-large',
+    nouveau: 'defis',
   },
   {
     id: 'cannon',
@@ -75,10 +75,12 @@ export const JEUX: readonly Jeu[] = [
  * minutes au plus après la mise en ligne). Sans phrase : « Viens voir ! ». À changer avec `nouveau`.
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
+  farm: 'Fais la course contre les cochons d’Inde de tes amis !',
   guard: 'Neuf nouveaux gardes à découvrir.',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',
   machine: 'Invente un casse-tête pour un ami !',
+  steam: 'Tiens plus longtemps que tes amis !',
   cannon: 'En duel, tu joues avec ton propre château !',
 });
 

@@ -17,7 +17,8 @@ const DELAI_MS = 8000;
 export type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
 export type Reponse = { statut: number; json: unknown } | null;
 
-function lireCompte(stockage: Stockage) {
+/** Le compte gardé sur cet appareil, `null` sans session. */
+export function lireCompte(stockage: Stockage) {
   try {
     const brut = JSON.parse(stockage.getItem(CLE_COMPTE) ?? 'null') as Record<string, unknown>;
     const session = SessionSchema.safeParse(brut?.session);
@@ -35,8 +36,14 @@ export function avatarDuJoueur(stockage: Stockage): Avatar | null {
   return compte && avatarDe(compte.joueur);
 }
 
+/** De quoi appeler l'API pour un joueur ; la ferme a la sienne (apps/web/src/ui/api.ts). */
+export interface Serveur {
+  readonly joueurId: string | null;
+  appel(methode: string, quoi: string, corps?: unknown): Promise<Reponse>;
+}
+
 /** L'API, pour un seul joueur : s'il change en route, plus rien ne part. null : injoignable. */
-export class ServeurJoueur {
+export class ServeurJoueur implements Serveur {
   readonly joueurId: string | null;
 
   constructor(

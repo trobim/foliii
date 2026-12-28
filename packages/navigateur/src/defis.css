@@ -12,6 +12,7 @@
 }
 .defis ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 0;
   margin: 0;
@@ -104,6 +105,21 @@
   opacity: 0.75;
 }
 
+/* Très petit téléphone : le bouton ne se coupe jamais. */
+@media (max-width: 359px) {
+  .defis li {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .defi-tete img {
+    width: 32px;
+    height: 32px;
+  }
+  .defis li button {
+    padding-inline: 8px;
+  }
+}
+
 /* Le résultat, pareil pour les deux : le gagnant a un anneau doré. */
 .defi-fin {
   display: flex;
@@ -189,7 +205,7 @@
     max-height: calc(100dvh - 120px);
   }
   .defis ul {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .defi-fin img,
   .defi-parti img {

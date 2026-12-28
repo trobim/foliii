@@ -9,8 +9,11 @@ import {
   DefiSchema,
   ListeDefisSchema,
   type CoupsPop,
+  type CourseFerme,
   type TraceTricycle,
 } from '@foliii/protocol';
+import { commandesRobot, CourseDefi, PAS_DEFI, REGLAGE_DEFI } from '@foliii/game-core/piste';
+import { creerSiege } from '@foliii/steam/regles';
 import { conclure, creerNiveau as route, jouer as rouler, tracer } from '@foliii/tricycle/regles';
 import { appeler, mondeDeTest } from './faux.ts';
 import { JUGES } from './juges.ts';
@@ -120,7 +123,7 @@ describe('un défi', () => {
     expect((await m.envoyer(m.max, m.zoe, trajet(2))).statut).toBe(403);
     expect((await m.demander(m.max, 'GET', `/tricycle/${m.zoe.id}`)).statut).toBe(403);
     expect((await m.envoyer(m.zoe, m.zoe, trajet(2))).statut).toBe(403);
-    expect((await m.demander(m.zoe, 'GET', '/farm')).statut).toBe(404);
+    expect((await m.demander(m.zoe, 'GET', '/metal')).statut).toBe(404);
   });
 
   it('ne se compte qu’une fois quand la réponse du serveur s’est perdue', async () => {
@@ -212,6 +215,68 @@ describe('un casse-tête de Popcorn Machine', () => {
   });
 });
 
+it('dans Popcorn Steam, celui qui tient le plus longtemps gagne', async () => {
+  const m = await troisJoueurs();
+  const releve = (secondes: number) => [...Array<number>(secondes).fill(20), 0];
+  expect((await m.envoyer(m.zoe, m.tom, releve(3), 4, 'steam')).statut).toBe(400);
+  expect((await m.envoyer(m.zoe, m.tom, releve(141), 4, 'steam')).statut).toBe(200);
+  const recu = await m.voir(m.tom, m.zoe, 'steam');
+  expect(recu).toMatchObject({ niveau: 4, score: 141 });
+  const { corps } = await m.repondre(m.tom, m.zoe, 1, releve(201), 'steam');
+  expect(corps).toMatchObject({ moi: 1, lui: 0, fin: { moi: 201, lui: 141 } });
+});
+
+/** Une course de la ferme, par un robot. */
+function courir(niveau: number, robot = true): CourseFerme {
+  const c = new CourseDefi(niveau, null);
+  while (c.vue.place === null)
+    c.avancer(PAS_DEFI, robot ? commandesRobot(c.vue, 'parfait', REGLAGE_DEFI) : {});
+  return {
+    coureur: { type: 'popcorn', graine: 'bebe-3' },
+    gestes: c.gestes.map(([a, b]) => [a, b]),
+  };
+}
+
+it('dans Popcorn Farm, le plus rapide gagne : le serveur rejoue la course', async () => {
+  const m = await troisJoueurs();
+  const lente = courir(9, false);
+  const rapide = courir(9);
+  expect((await m.envoyer(m.zoe, m.tom, lente, 9, 'farm')).statut).toBe(200);
+  const recu = await m.voir(m.tom, m.zoe, 'farm');
+  expect(recu).toMatchObject({ niveau: 9, trace: lente });
+  const { corps } = await m.repondre(m.tom, m.zoe, 1, rapide, 'farm');
+  const { fin } = DefiSchema.parse(corps);
+  expect(corps).toMatchObject({ moi: 1, lui: 0 });
+  expect(fin!.moi).toBeLessThan(fin!.lui);
+
+  // Plus lent, il perd ; à égalité, personne ne marque.
+  expect((await m.envoyer(m.zoe, m.tom, rapide, 9, 'farm')).statut).toBe(200);
+  expect((await m.repondre(m.tom, m.zoe, 2, lente, 'farm')).corps).toMatchObject({
+    moi: 1,
+    lui: 1,
+  });
+  expect((await m.envoyer(m.zoe, m.tom, lente, 9, 'farm')).statut).toBe(200);
+  expect((await m.repondre(m.tom, m.zoe, 3, lente, 'farm')).corps).toMatchObject({
+    moi: 1,
+    lui: 1,
+  });
+});
+
+it('dans Popcorn Farm, une course fausse est refusée', async () => {
+  const m = await troisJoueurs();
+  const { coureur, gestes } = courir(9);
+  for (const faux of [
+    { gestes },
+    { coureur, gestes: [...gestes].reverse() },
+    { coureur, gestes: [...gestes, [7000, 5]] },
+    // Deux couloirs d'un coup.
+    { coureur, gestes: [[1, 3], ...gestes] },
+    { coureur: { ...coureur, type: 'renard' }, gestes },
+    { coureur: { ...coureur, graine: '<b>Coucou</b>' }, gestes },
+  ])
+    expect((await m.envoyer(m.zoe, m.tom, faux, 9, 'farm')).statut).toBe(400);
+});
+
 describe('un résultat impossible est refusé', () => {
   it('dans Popcorn Tricycle', async () => {
     const m = await troisJoueurs();
@@ -289,12 +354,19 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
   const invente = ['>..\\.v', '^.R.B.', '#..p.r', '<b.j./', 'v.....', '......', '......', '......'];
   const { plateau, pieces } = demonter(invente);
   expect({
+    farm: [
+      JUGES.farm.version,
+      empreinte([2, 9, 40].map((n) => [courir(n), JUGES.farm.juger(n, courir(n))?.score])),
+    ],
     machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
+    steam: [JUGES.steam.version, empreinte([2, 9, 40].map(creerSiege))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
   }).toEqual({
+    farm: [1, 'dede8808fe82'],
     machine: [1, 'fca3563a73b8'],
     pop: [1, '6d6f0057503f'],
+    steam: [1, 'a584587871ee'],
     tricycle: [1, '231daf1ff925'],
   });
 });

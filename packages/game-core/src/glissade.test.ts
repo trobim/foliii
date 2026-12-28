@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE, GLISSADE } from '@foliii/content';
-import { avancerCourse, demarrerCourse, genererPiste, jouerCourse } from './logique';
+import { avancerCourse, demarrerCourse, genererPiste, jouerCourse } from './piste';
 
 const GRAINES = Array.from({ length: 60 }, (_, k) => k * 7919 + 13);
 

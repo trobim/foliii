@@ -6,9 +6,11 @@ import {
   GLISSADE,
   TEXTES_AVENTURE,
   TEXTES_COURSE as TC,
+  TEXTES_DEFIS,
   type ReglageCourse,
   type TypeId,
 } from '@foliii/content';
+import { remplir } from '@foliii/langues';
 import { CochonModele } from '../../scene/CochonModele';
 import { GEO, OmbreDouce, boite, mat, matPelage } from '../../scene/partage';
 import { PALETTES, type Palette } from '../../scene/palettes';
@@ -17,9 +19,11 @@ import {
   demarrerCourse,
   hauteurSaut,
   positionActuelle,
-  type Commandes,
+  type Coureur,
   type EtatCourse,
-} from './logique';
+  type Joueur,
+} from '@foliii/game-core/piste';
+import { DemoGestes, useGestesCourse } from './gestes';
 import { Glacon, PisteGlace, TasDeNeige, TouffeDeFoin, Tremplin } from './DecorGlissade';
 import './course.css';
 
@@ -58,6 +62,8 @@ export interface PropsCourse {
   /** Retour à la ferme. */
   onFermer: () => void;
   mouvementReduit?: boolean | undefined;
+  /** « Défier un ami » sur la carte de départ, et combien de défis attendent le joueur. */
+  defis?: { attendent: number; ouvrir: () => void } | undefined;
 }
 
 type Phase = 'accueil' | 'demo' | 'course' | 'fin';
@@ -75,6 +81,7 @@ export function Course({
   onArrivee,
   onFermer,
   mouvementReduit = false,
+  defis,
 }: PropsCourse): JSX.Element {
   const glissade = variante === 'glissade';
   const r: ReglageCourse = glissade ? GLISSADE : COURSE;
@@ -84,7 +91,7 @@ export function Course({
   const [manche, setManche] = useState(0);
   const graineManche = (graine + manche * 7919) | 0;
   const etat = useRef<EtatCourse>(demarrerCourse(graineManche, r));
-  const commandes = useRef<Commandes>({});
+  const { prendre, gestes } = useGestesCourse(phase === 'course', r.glisseMin);
   const depart = { position: coureurs.length, progres: coureurs.map(() => 0), heurt: false };
   const [hud, setHud] = useState(depart);
   const [fin, setFin] = useState<{
@@ -96,7 +103,6 @@ export function Course({
   } | null>(null);
   /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
   const arrivee = useRef(false);
-  const appui = useRef<{ id: number; x: number; y: number; glisse: boolean } | null>(null);
 
   /** Lance la manche `m` (0 : la première) : nouvelle piste, démonstration, puis départ. */
   const lancer = (m: number) => {
@@ -128,8 +134,7 @@ export function Course({
   const pas = useCallback(
     (dt: number) => {
       if (phase !== 'course') return;
-      const e = avancerImage(etat.current, dt, commandes.current, r);
-      commandes.current = {};
+      const e = avancerImage(etat.current, dt, prendre(), r);
       etat.current = e;
       if (e.place !== null && !arrivee.current) {
         arrivee.current = true;
@@ -138,7 +143,7 @@ export function Course({
         setPhase('fin');
       }
     },
-    [phase, onArrivee, r],
+    [phase, onArrivee, r, prendre],
   );
 
   // Barre du haut : 8 fois par seconde suffit (pas un rendu React par image).
@@ -155,54 +160,12 @@ export function Course({
     return () => window.clearInterval(id);
   }, [phase, r]);
 
-  // Clavier (ordinateur) : flèches pour changer de couloir, espace ou flèche du haut pour sauter.
-  useEffect(() => {
-    if (phase !== 'course') return;
-    const touche = (ev: KeyboardEvent) => {
-      if (ev.key === 'ArrowLeft') commandes.current = { ...commandes.current, couloir: -1 };
-      else if (ev.key === 'ArrowRight') commandes.current = { ...commandes.current, couloir: 1 };
-      else if (ev.key === ' ' || ev.key === 'ArrowUp') {
-        commandes.current = { ...commandes.current, sauter: true };
-      } else return;
-      ev.preventDefault();
-    };
-    window.addEventListener('keydown', touche);
-    return () => window.removeEventListener('keydown', touche);
-  }, [phase]);
-
-  // Toucher = sauter tout de suite (le timing compte) ; glisser ensuite change de couloir et
-  // annule le petit saut à peine parti (un geste = une action).
-  const bas = (ev: React.PointerEvent) => {
-    if (phase !== 'course') return;
-    appui.current = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, glisse: false };
-    commandes.current = { ...commandes.current, sauter: true, annulerSaut: false };
-  };
-  const bouge = (ev: React.PointerEvent) => {
-    const a = appui.current;
-    if (!a || a.glisse || a.id !== ev.pointerId) return;
-    const dx = ev.clientX - a.x;
-    if (Math.abs(dx) >= r.glisseMin * window.innerWidth) {
-      a.glisse = true;
-      commandes.current = {
-        ...commandes.current,
-        couloir: dx < 0 ? -1 : 1,
-        annulerSaut: true,
-      };
-    }
-  };
-  const haut = (ev: React.PointerEvent) => {
-    if (appui.current?.id === ev.pointerId) appui.current = null;
-  };
-
   const textePlace = (p: number | null) => (p === null ? TC.jamais : (TC.places[p - 1] ?? ''));
 
   return (
     <div
       className={`course phase-${phase}${glissade ? ' glissade' : ''}`}
-      onPointerDown={bas}
-      onPointerMove={bouge}
-      onPointerUp={haut}
-      onPointerCancel={haut}
+      {...gestes}
       role="application"
       aria-label={T.aideGestes}
       data-phase={phase}
@@ -258,18 +221,7 @@ export function Course({
         </button>
       )}
 
-      {phase === 'demo' && (
-        <div className="course-demo" aria-live="polite">
-          <div className="course-geste glisse">
-            <DessinDoigt />
-            <span>{T.demoGlisse}</span>
-          </div>
-          <div className="course-geste saute">
-            <DessinDoigt />
-            <span>{T.demoSaute}</span>
-          </div>
-        </div>
-      )}
+      {phase === 'demo' && <DemoGestes glisse={T.demoGlisse} saute={T.demoSaute} />}
 
       {phase === 'accueil' && glissade && (
         <div className="course-carte" role="dialog" aria-label={TG.nom}>
@@ -342,6 +294,19 @@ export function Course({
                   .replace('{max}', String(COURSE.coursesPayeesParJour))
               : TC.plusDePrix}
           </p>
+          {defis && (
+            <button type="button" className="course-bouton course-defier" onClick={defis.ouvrir}>
+              {TEXTES_DEFIS.defier}
+              {defis.attendent > 0 && (
+                <span
+                  className="pastille-defis"
+                  aria-label={remplir(TEXTES_DEFIS.nouveaux, { n: defis.attendent })}
+                >
+                  {defis.attendent}
+                </span>
+              )}
+            </button>
+          )}
           <button type="button" className="course-bouton" onClick={onFermer}>
             {TC.ferme}
           </button>
@@ -383,39 +348,14 @@ function texteHeurts(n: number): string {
   return n === 1 ? TC.uneBotte : TC.bottes.replace('{n}', String(n));
 }
 
-/** Un doigt qui montre le geste (dessin maison, pas d'émoji système). */
-function DessinDoigt(): JSX.Element {
-  return (
-    <svg className="course-main" viewBox="0 0 40 48" aria-hidden="true">
-      <rect
-        x="14"
-        y="2"
-        width="12"
-        height="26"
-        rx="6"
-        fill="#f7dcc8"
-        stroke="#c98f6e"
-        strokeWidth="2"
-      />
-      <rect
-        x="6"
-        y="20"
-        width="28"
-        height="24"
-        rx="11"
-        fill="#f7dcc8"
-        stroke="#c98f6e"
-        strokeWidth="2"
-      />
-      <rect x="15.5" y="20" width="9" height="6" fill="#f7dcc8" />
-      <ellipse cx="20" cy="8" rx="3.2" ry="2.4" fill="#fff" opacity="0.7" />
-    </svg>
-  );
-}
-
 /* ------------------------------------------------------------------ Scène 3D */
 
-function SceneCourse({
+/** L'ami d'un défi saute et culbute pour de vrai ; un rival, tout seul. */
+const enVrai = (q: Coureur): q is Joueur => 'saut' in q;
+/** À deux dans le même couloir : chacun se pousse de cette distance, côte à côte. */
+const SERRE = 0.46;
+
+export function SceneCourse({
   etat,
   pas,
   palette,
@@ -431,7 +371,7 @@ function SceneCourse({
   mouvementReduit: boolean;
   graine: number;
   r: ReglageCourse;
-  coureursDe: typeof COUREURS;
+  coureursDe: readonly { id: string; type: TypeId; nom: string }[];
   glissade: boolean;
 }): JSX.Element {
   const camera = useThree((s) => s.camera);
@@ -444,6 +384,8 @@ function SceneCourse({
   const brins = useRef<Group>(null);
   /** Hauteur montrée de Popcorn : un saut annulé redescend vite, sans à-coup. */
   const hauteurVue = useRef(0);
+  /** Défi : de quel côté est l'ami, et de combien on se pousse. */
+  const cote = useRef<{ sens: number; ecart: number | null }>({ sens: 1, ecart: null });
   const c = palette.course;
   // La piste change à chaque manche : on redessine la scène arrêtée.
   useEffect(() => invalider(), [graine, invalider]);
@@ -463,22 +405,38 @@ function SceneCourse({
     camera.position.set(cx, 3.6 + secousse, j.z - 5.2);
     camera.lookAt(cx, 0, j.z + 5);
     const tous = [j, ...e.rivaux];
+    const ami = e.rivaux.find(enVrai);
+    if (ami) {
+      const dx = xScene(ami.x) - xScene(j.x);
+      if (Math.abs(dx) > 0.02) cote.current.sens = Math.sign(dx);
+      const pres = Math.max(0, 1 - Math.abs(ami.z - j.z) / 1.8);
+      const vise = SERRE * pres * Math.max(0, 1 - Math.abs(dx) / LARGEUR_COULOIR);
+      const but = vise * cote.current.sens;
+      // Déjà côte à côte sur la première image, puis en douceur.
+      const avant = cote.current.ecart ?? but;
+      cote.current.ecart = avant + (but - avant) * Math.min(1, dt * 10);
+    }
     tous.forEach((q, k) => {
       const g = coureurs.current[k];
       const b = corps.current[k];
       if (!g || !b) return;
-      const culbute = k === 0 ? choc : null;
+      const chute = enVrai(q) && q.trebuche > 0 ? r.trebuche.duree - q.trebuche : null;
+      const culbute = k === 0 ? choc : chute;
       const course = e.place === null && q.arrive === null && q.z > 0 && culbute === null ? 1 : 0;
       const bond = mouvementReduit
         ? 0
         : Math.abs(Math.sin(t * 11 + k)) * (glissade ? 0.02 : 0.12) * course;
       // Les rivaux sautent tout seuls par-dessus le foin de leur couloir.
-      let saut = sautRival(e, Math.round(q.x), q.z) * (mouvementReduit ? 0.5 : 1);
+      let saut = enVrai(q)
+        ? hauteurSaut(q, r)
+        : sautRival(e, Math.round(q.x), q.z) * (mouvementReduit ? 0.5 : 1);
       if (k === 0) {
         hauteurVue.current = Math.max(hauteurSaut(j, r), hauteurVue.current - dt * 6);
         saut = hauteurVue.current;
       }
-      g.position.set(xScene(q.x), 0, q.z);
+      const ecart = ami ? (cote.current.ecart ?? 0) : 0;
+      const pousse = k === 0 ? -ecart : ecart;
+      g.position.set(xScene(q.x) + pousse, 0, q.z);
       poserCorps(b, bond + saut, culbute, mouvementReduit);
     });
     for (const [id, f] of fleurs.current) f.visible = !e.ramasses.has(id);
@@ -633,7 +591,8 @@ function SceneCourse({
 
       {coureursDe.map((q, k) => (
         <group
-          key={q.id}
+          key={k}
+          name={`coureur:${k}`}
           ref={(g) => {
             coureurs.current[k] = g;
           }}

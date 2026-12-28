@@ -56,6 +56,36 @@ export const CasseTeteSchema = z
   .length(PLATEAU_MACHINE.hauteur);
 export type CasseTete = z.infer<typeof CasseTeteSchema>;
 
+/** Steam : le popcorn qui reste dans l'usine à chaque seconde, puis à la fin. Le score : les secondes. */
+export const ReleveSteamSchema = z.array(z.number().int().min(0).max(20)).min(1).max(721);
+export type ReleveSteam = z.infer<typeof ReleveSteamSchema>;
+
+/**
+ * Farm : qui a couru (sa race et sa graine de robe), et ses gestes `[pas, geste]`, que le serveur
+ * rejoue (`packages/game-core/src/piste.ts`). Le nom du cochon d'Inde ne part pas : il est libre.
+ */
+export const COURSE_GESTES_MAX = 3000;
+export const CourseFermeSchema = z.object({
+  coureur: z.object({
+    type: z.string().regex(/^[a-z]{2,20}$/),
+    graine: z.string().regex(/^[\w:-]{1,64}$/),
+  }),
+  gestes: z
+    .array(
+      z.tuple([
+        z.number().int().min(0).max(7200),
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(14)
+          .refine((g) => (g & 3) !== 3),
+      ]),
+    )
+    .max(COURSE_GESTES_MAX),
+});
+export type CourseFerme = z.infer<typeof CourseFermeSchema>;
+
 /**
  * `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. `reponse` : ce que l'ami renvoie,
  * si c'est autre chose qu'un `envoi`. Un jeu de plus = une ligne.
@@ -65,9 +95,16 @@ export const DEFIS = {
   pop: { envoi: CoupsPopSchema, trace: TracePopSchema },
   /** La réponse : le même plateau, résolu ; null, il a demandé la solution. */
   machine: { envoi: CasseTeteSchema, trace: CasseTeteSchema, reponse: CasseTeteSchema.nullable() },
+  steam: { envoi: ReleveSteamSchema, trace: ReleveSteamSchema },
+  farm: { envoi: CourseFermeSchema, trace: CourseFermeSchema },
 } as const;
 export type JeuDefi = keyof typeof DEFIS;
 export const JEUX_DEFIS = Object.keys(DEFIS) as readonly JeuDefi[];
+/** Les jeux où le plus petit score gagne : un temps de course. */
+const LE_PLUS_PETIT: ReadonlySet<JeuDefi> = new Set(['farm']);
+/** Ce score bat-il l'autre ? */
+export const batDefi = (jeu: JeuDefi, score: number, autre: number): boolean =>
+  LE_PLUS_PETIT.has(jeu) ? score < autre : score > autre;
 export type EnvoiDefi<J extends JeuDefi> = z.infer<(typeof DEFIS)[J]['envoi']>;
 export type ReponseDefi<J extends JeuDefi> = (typeof DEFIS)[J] extends { reponse: infer R }
   ? z.infer<R>

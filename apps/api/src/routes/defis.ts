@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { ANCRES_NOTIFICATIONS, JEUX } from '@foliii/content';
 import {
   AmiDefiSchema,
+  batDefi,
   DEFI_JOURS,
   DEFI_MAX_OCTETS,
   DEFIS_POULS_MS,
@@ -324,8 +325,8 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
       const [a, b] = l.a === moi ? [jugement.score, contre] : [contre, jugement.score];
       return {
         ...l,
-        victoiresA: l.victoiresA + (a > b ? 1 : 0),
-        victoiresB: l.victoiresB + (b > a ? 1 : 0),
+        victoiresA: l.victoiresA + (batDefi(jeu, a, b) ? 1 : 0),
+        victoiresB: l.victoiresB + (batDefi(jeu, b, a) ? 1 : 0),
         donnees: {
           enCours: null,
           fin: { numero, niveau: enCours.niveau, a, b },

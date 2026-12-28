@@ -1,4 +1,4 @@
-import { remplir, traduire } from '@foliii/langues';
+import { LOCALES, langue, nombre, remplir, traduire } from '@foliii/langues';
 
 /**
  * Les défis entre amis : ce que tous les jeux et la page des jeux disent pareil. Les modèles se
@@ -64,6 +64,27 @@ export const TEXTES_DEFIS = traduire({
     amiPerdu: '{pseudo} n’a pas trouvé !',
     revanche: 'En faire un',
   },
+  /** Popcorn Steam : qui tient le plus longtemps. */
+  siege: {
+    but: 'Tiens plus longtemps que {pseudo}',
+    premier: 'Tiens le plus longtemps possible',
+    premierTexte: '{pseudo} aura la même route et les mêmes légumes.',
+    gagne: 'Tu as tenu plus longtemps !',
+    perdu: '{pseudo} a tenu plus longtemps !',
+  },
+  /** Popcorn Farm : la course de cochons d'Inde. */
+  course: {
+    but: 'Cours plus vite que {pseudo}',
+    premier: 'Fais ton meilleur temps',
+    premierTexte: '{pseudo} courra sur la même piste.',
+    gagne: 'Tu arrives en premier !',
+    perdu: '{pseudo} arrive en premier !',
+    /** Choisir son coureur, avant de partir. */
+    quiContre: 'Qui court contre {pseudo} ?',
+    quiPour: 'Qui court ?',
+    /** Entre les deux avatars. */
+    contre: 'contre',
+  },
   /** Un score, avec son unité. */
   unites: {
     tricycle: '{n} {n|servi|servis}',
@@ -71,9 +92,20 @@ export const TEXTES_DEFIS = traduire({
   },
 });
 
-/** « 12 servis », « 4 250 points » ; null pour un jeu sans score. `n` est déjà mis en forme. */
-export function direScore(jeu: string, n: string): string | null {
+/** Un score tel qu'il se lit : « 4 250 », « 2:21 » pour un temps tenu, compté en secondes. */
+export const direNombre = (jeu: string, n: number): string => {
+  if (jeu === 'steam')
+    return `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+  // Une course de la ferme, comptée en centièmes : « 29,66 s ».
+  if (jeu === 'farm')
+    return `${(n / 100).toLocaleString(LOCALES[langue()], { minimumFractionDigits: 2 })} s`;
+  return nombre(n);
+};
+
+/** « 12 servis », « 4 250 points », « 2:21 » ; null pour un jeu sans score. */
+export function direScore(jeu: string, n: number): string | null {
+  if (jeu === 'steam' || jeu === 'farm') return direNombre(jeu, n);
   const unites: Readonly<Record<string, string>> = TEXTES_DEFIS.unites;
   const modele = Object.hasOwn(unites, jeu) ? unites[jeu] : undefined;
-  return modele ? remplir(modele, { n }) : null;
+  return modele ? remplir(modele, { n: direNombre(jeu, n) }) : null;
 }

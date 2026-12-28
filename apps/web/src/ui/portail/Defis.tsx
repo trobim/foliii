@@ -1,5 +1,4 @@
 import { ANCRES_NOTIFICATIONS, direScore, TEXTES_DEFIS, type Jeu } from '@foliii/content';
-import { nombre } from '@foliii/langues';
 import { adresseAvatar } from '@foliii/navigateur';
 import type { AttenteDefi } from '@foliii/protocol';
 import { remplir } from '../textes';
@@ -14,8 +13,7 @@ export const versDefis = (jeu: Jeu): string =>
 export function BanniereDefi({ defi, jeu }: { defi: AttenteDefi; jeu: Jeu }) {
   const titre =
     defi.etat === 'fini' ? T.banniereFini : jeu.id === 'cannon' ? T.banniereDuel : T.banniere;
-  const score =
-    defi.score !== null && defi.etat === 'moi' ? direScore(jeu.id, nombre(defi.score)) : null;
+  const score = defi.score !== null && defi.etat === 'moi' ? direScore(jeu.id, defi.score) : null;
   return (
     <a className="defi-banniere" href={versDefis(jeu)} data-testid="defi-banniere">
       <img src={adresseAvatar(defi.avatar)} alt="" />

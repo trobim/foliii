@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { devices } from '@playwright/test';
+import { sansPeindre } from '../images';
 import { choisirCoup, commencer, creerNiveau, jouer } from '../../apps/pop/src/regles';
 
 /**
@@ -369,6 +370,53 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await b.page.getByRole('button', { name: `Voir : ${A.pseudo}`, exact: true }).click();
   await expect(b.page.getByRole('heading', { name: `${A.pseudo} n’a pas trouvé !` })).toBeVisible();
   await capture(b.page, '17-B-casse-tete-resultat-tablette');
+
+  // Dans Popcorn Steam, B a tenu 1:15 ; A tient plus longtemps, ou pas : les deux voient le même résultat.
+  await json(
+    await request.post(`/api/defis/steam/${compteA.joueur.id}`, {
+      data: { niveau: 2, resultat: [...Array<number>(75).fill(20), 0] },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  await a.page.goto('/steam/#defis');
+  await a.page.getByRole('button', { name: `Jouer : ${B.pseudo}`, exact: true }).click();
+  const tiens = a.page.getByRole('heading', { name: `Tiens plus longtemps que ${B.pseudo}` });
+  while (!(await tiens.isVisible())) await ok.click();
+  await ok.click();
+  await expect(a.page.locator('#contre .lui b')).toHaveText('1:15');
+  await capture(a.page, '18-A-siege');
+  // Sans rien construire, l'usine tombe en une à deux minutes ; un bonus se choisit à la première.
+  const bonus = a.page.locator('#fenetre.bonus .choix').first();
+  const resultat = a.page.getByText('entre vous');
+  await expect(bonus.or(resultat)).toBeVisible({ timeout: 90_000 });
+  if (await bonus.isVisible()) await bonus.click();
+  await expect(resultat).toBeVisible({ timeout: 90_000 });
+  await capture(a.page, '19-A-siege-resultat');
+  await b.page.goto('/steam/#defis');
+  await b.page.getByRole('button', { name: `Voir : ${A.pseudo}`, exact: true }).click();
+  await expect(b.page.getByText('entre vous')).toBeVisible();
+  await capture(b.page, '20-B-siege-resultat-tablette');
+
+  // Dans Popcorn Farm, B a couru sans un geste ; A court à côté de lui, sans un geste non plus.
+  await json(
+    await request.post(`/api/defis/farm/${compteA.joueur.id}`, {
+      data: {
+        niveau: 3,
+        resultat: { coureur: { type: 'chocolat', graine: 'chocolat' }, gestes: [] },
+      },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  await a.page.goto('/farm/#defis');
+  await a.page.getByRole('button', { name: `Jouer : ${B.pseudo}`, exact: true }).click();
+  await expect(a.page.getByText(`Qui court contre ${B.pseudo} ?`)).toBeVisible();
+  await capture(a.page, '21-A-course-choix');
+  await a.page.getByRole('button', { name: 'Courir', exact: true }).click();
+  await expect(a.page.locator('.course-nom')).toHaveText(B.pseudo);
+  await sansPeindre(a.page, () =>
+    expect(a.page.getByRole('heading', { name: 'Égalité !' })).toBeVisible({ timeout: 120_000 }),
+  );
+  await capture(a.page, '22-A-course-resultat');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);

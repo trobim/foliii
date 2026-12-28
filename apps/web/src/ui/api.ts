@@ -219,11 +219,12 @@ export function creerApi(options: OptionsApi) {
     return { ok: false, erreur: r.statut === 401 ? 'nonConnecte' : 'interne' };
   }
 
-  async function appel<T>(r: Requete, schema: Schema<T>): Promise<Reponse<T>> {
+  /** La réponse telle quelle, avec la session du joueur ; un code d'erreur s'il n'y en a pas. */
+  async function demander(r: Requete): Promise<Brute | CodeErreur> {
     const session = r.auth ? options.lireSession() : null;
-    if (r.auth && !session) return { ok: false, erreur: 'nonConnecte' };
+    if (r.auth && !session) return 'nonConnecte';
     const premiere = await brute(r, session);
-    if (!(r.auth && session && premiere.statut === 401)) return lire(premiere, schema);
+    if (!(r.auth && session && premiere.statut === 401)) return premiere;
     // Jeton expiré : un seul rafraîchissement, puis la requête est rejouée une fois.
     rafraichissement ??= rafraichir(session).finally(() => {
       rafraichissement = null;
@@ -232,13 +233,14 @@ export function creerApi(options: OptionsApi) {
     try {
       nouvelle = await rafraichissement;
     } catch (e) {
-      return {
-        ok: false,
-        erreur: e instanceof Error && e.message === 'reseau' ? 'reseau' : 'interne',
-      };
+      return e instanceof Error && e.message === 'reseau' ? 'reseau' : 'interne';
     }
-    if (!nouvelle) return { ok: false, erreur: 'nonConnecte' };
-    return lire(await brute(r, nouvelle), schema);
+    return nouvelle ? brute(r, nouvelle) : 'nonConnecte';
+  }
+
+  async function appel<T>(r: Requete, schema: Schema<T>): Promise<Reponse<T>> {
+    const b = await demander(r);
+    return typeof b === 'string' ? { ok: false, erreur: b } : lire(b, schema);
   }
 
   return {
@@ -446,6 +448,22 @@ export function creerApi(options: OptionsApi) {
     /** Ceux de l'album que mes sauvegardes font gagner. */
     autocollants: (): Promise<Reponse<Autocollants>> =>
       appel({ methode: 'GET', chemin: '/autocollants', auth: true }, AutocollantsSchema),
+    /** Pour `Defis` (packages/navigateur), qui relit lui-même les réponses ; null : pas de réseau. */
+    appelerDefis: async (
+      methode: string,
+      quoi: string,
+      corps?: unknown,
+    ): Promise<{ statut: number; json: unknown } | null> => {
+      const b = await demander({
+        methode: methode as Requete['methode'],
+        chemin: `/defis/${quoi}`,
+        corps,
+        auth: true,
+        // La page peut se fermer juste après l'arrivée.
+        keepalive: true,
+      });
+      return typeof b === 'string' || b.statut === 0 ? null : b;
+    },
     /** Les défis des amis qui attendent, dans tous les jeux. */
     defis: (): Promise<Reponse<{ defis: AttenteDefi[] }>> =>
       appel({ methode: 'GET', chemin: '/defis', auth: true }, AttenteDefisSchema),

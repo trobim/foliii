@@ -35,10 +35,14 @@ export interface Vague {
   readonly ecart: number;
   /** Secondes de calme avant. */
   readonly pause?: number;
+  /** Fois leur vie ordinaire. */
+  readonly solide?: number;
 }
 export interface Niveau {
   readonly numero: number;
   readonly vagues: readonly Vague[];
+  /** Un défi : ils arrivent de plus en plus forts, jusqu'à la chute de l'usine. */
+  readonly siege?: true;
 }
 
 export interface Zombie {
@@ -161,6 +165,7 @@ export interface Partie {
     readonly id: number;
     readonly genre: GenreZombie;
     readonly geant: boolean;
+    readonly solide: number;
     readonly voie: number;
     readonly route: Route;
     readonly quand: number;

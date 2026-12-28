@@ -1237,5 +1237,9 @@
   "{a} et {b}": "{a} und {b}",
   "Reposer": "Aufstellen",
   "Déjà 100 amis ! Retire-en un pour en ajouter un autre.": "Schon 100 Freunde! Entferne einen, um einen anderen hinzuzufügen.",
-  "Pas encore de copains. Touche « Ajouter » !": "Noch keine Freunde. Tippe auf „Hinzufügen“!"
+  "Pas encore de copains. Touche « Ajouter » !": "Noch keine Freunde. Tippe auf „Hinzufügen“!",
+  "Choisis ton coureur": "Wähl deinen Läufer",
+  "Cours contre un ami": "Lauf gegen einen Freund",
+  "Gagne la course": "Gewinn das Rennen",
+  "Ton ami court à côté de toi, comme il a couru. Passe par l’arche de départ !": "Dein Freund läuft neben dir, genau wie bei seinem Lauf. Tipp auf den Startbogen!"
 }

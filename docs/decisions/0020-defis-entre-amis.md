@@ -1,6 +1,6 @@
 # 0020 : les défis entre amis
 
-Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemin dans tous les jeux, et **un défi fait pour chaque jeu**. Popcorn Tricycle et Popcorn Pop d'abord, puis Popcorn Machine ; Steam, Farm, Guard et Metal suivront un par un. Popcorn Cannon garde ses duels (0017).
+Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemin dans tous les jeux, et **un défi fait pour chaque jeu**. Popcorn Tricycle et Popcorn Pop d'abord, puis Popcorn Machine, Popcorn Steam et Popcorn Farm ; Guard et Metal suivront un par un. Popcorn Cannon garde ses duels (0017).
 
 ## Ce que vit le joueur
 
@@ -18,6 +18,22 @@ Choisi par Fabio sur planche (27 décembre 2026) : de la lumière seulement, rie
 3. L'ami le reçoit, ses objets revenus dans le tiroir. **Il trouve : le point est pour lui.** N'importe quelle solution compte. **Il demande la solution** (l'ampoule, après une question) : il la voit, et le point va à l'inventeur.
 4. « En faire un » : à son tour d'inventer.
 
+### Popcorn Steam : qui tient le plus longtemps
+
+Choisi par Fabio sur planche (28 décembre 2026). Un niveau gagné ne se compare pas : on joue autre chose.
+
+1. Même route (celle du niveau du défi), même colonne, qui ne finit jamais : plus de zombies à chaque vague, plus solides à chaque demi-minute (`SIEGE`), un bonus par minute. L'usine finit toujours par tomber, au bout de quatre minutes environ.
+2. Les deux temps se lisent en haut, entre la poche et la pause. Dépasser l'ami se dit en bas de l'écran, et on continue pour creuser l'écart.
+3. Le plus long temps gagne ; la revanche prend la route suivante.
+
+### Popcorn Farm : la course de cochons d'Inde
+
+Choisi par Fabio sur planche (28 décembre 2026).
+
+1. Depuis l'arche de départ, « Défier un ami ». On choisit son coureur parmi les cochons d'Inde de sa ferme : tous courent à la même vitesse.
+2. L'ami court à côté, avec le sien, son nom au-dessus : il refait exactement sa course. Personne d'autre sur la piste. En haut, les deux têtes avancent vers l'arrivée.
+3. **Le plus petit temps gagne** (`batDefi`) ; la revanche se court sur la piste suivante. Une course de défi ne rapporte ni pièces ni prix du jour.
+
 ## Les règles
 
 - Entre amis seulement, sans message à écrire.
@@ -32,6 +48,9 @@ Choisi par Fabio sur planche (27 décembre 2026) : de la lumière seulement, rie
 - **Un seul service** (`/api/defis/<jeu>`, table `defis`) : une ligne par jeu et par paire d'amis, écrite avec une révision pour que deux joueurs au même instant ne s'effacent pas. Rejouer la même demande ne compte pas deux fois.
 - **Le serveur relit chaque résultat** (`apps/api/src/juges.ts`). Pop : le jeu envoie ses échanges, le serveur rejoue la partie et compte les points lui-même. Tricycle : le trajet doit être possible (pas plus vite que le turbo, et on ne sert que des clients croisés) ; il n'est pas rejoué, car il dépend du rythme de l'écran.
 - Machine : un casse-tête est une grille de lettres (`apps/machine/src/regles/atelier.ts`), solution comprise. Le serveur vérifie qu'il a une solution, puis que la réponse éclaire tout sans déplacer ce qui est fixé. L'ami reçoit la solution avec le casse-tête, pour la montrer dès qu'il la demande : un curieux qui sait lire les échanges du navigateur la trouverait, il n'y gagnerait qu'un point entre amis.
+- Steam : le jeu envoie le popcorn qui reste à chaque seconde. La partie n'est pas rejouée (les calculs diffèrent un peu d'un navigateur à l'autre, et tout change ensuite) : `lireSiege` vérifie que rien n'est mangé avant que des zombies aient pu arriver, et que l'usine tombe bien à la fin.
+- Farm : la course avance par pas fixes d'un soixantième de seconde (`packages/game-core/src/piste.ts`, `CourseDefi`). Le jeu envoie le coureur (sa race et sa graine de robe, jamais son nom, qui est libre) et ses gestes, chacun avec le numéro de son pas. Le serveur rejoue la course et mesure le temps lui-même ; le téléphone de l'ami rejoue les mêmes gestes à côté de lui.
+- La ferme est en React et a son propre client d'API : elle le prête à `Defis` (son dernier paramètre), pour qu'une session ne se rafraîchisse qu'à un seul endroit (`apps/web/src/ui/DefisFerme.tsx`).
 - Changer les règles ou les niveaux d'un jeu : augmenter sa `version` dans `juges.ts`, ce qui arrête les défis en cours sans perdant. Un test le rappelle.
 - Relire coûte du calcul : douze envois par minute et par joueur au plus.
 - **Le point vert** : tant qu'un jeu est à l'écran, il redemande la liste toutes les 30 secondes, et le serveur note qu'il est là (`defis_presents`, seule la dernière fois existe). On ne prévient pas par notification un ami déjà dans le jeu.
@@ -39,6 +58,6 @@ Choisi par Fabio sur planche (27 décembre 2026) : de la lumière seulement, rie
 ## Un jeu de plus
 
 1. Une ligne dans `DEFIS` (`packages/protocol/src/defis.ts`) : ce que le jeu envoie, ce que l'ami en voit.
-2. Un juge dans `apps/api/src/juges.ts`, et l'unité de son score dans `packages/content/src/defis.ts`. Si répondre n'est pas refaire la même chose, le juge a aussi un `repondre`, et le jeu ses propres phrases (`casseTete`).
+2. Un juge dans `apps/api/src/juges.ts`, et l'unité de son score dans `packages/content/src/defis.ts`. Si répondre n'est pas refaire la même chose, le juge a aussi un `repondre`, et le jeu ses propres phrases (`casseTete`). Des mots à lui pour le but et le résultat : `siege`, dans le même fichier.
 3. Dans son `main.ts`, un `Defis` et une fonction `lancerDefi` ; `defis.finir` à la fin. Importer `@foliii/navigateur/defis.css` avant son style.
 4. Pas de migration.

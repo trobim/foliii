@@ -184,3 +184,11 @@ export const TEXTES_COURSE = traduire({
   /** Message de Piquou quand la course a rapporté. */
   piquouGain: 'Bravo pour la course ! +{n} pièces.',
 });
+
+/** « Du nouveau ! » à la ferme (images dans apps/web/public/defis). */
+export const NOUVEAUTE_FERME = traduire({
+  coureur: 'Choisis ton coureur',
+  duo: 'Cours contre un ami',
+  arrivee: 'Gagne la course',
+  texte: 'Ton ami court à côté de toi, comme il a couru. Passe par l’arche de départ !',
+});
