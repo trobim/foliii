@@ -4,7 +4,6 @@ import {
   ANGLE_MIN,
   AXE,
   BLOC,
-  BORD,
   COLONNE_CHAUDE,
   EAU,
   FORCE_MIN,
@@ -35,6 +34,7 @@ import {
   viser,
   type Bloc,
   type Camp,
+  type DepartDuel,
   type Heros,
   type Niveau,
   type Obus,
@@ -85,7 +85,6 @@ export interface Retour {
       | 'gele'
       | 'geleMoi'
       | 'touche'
-      | 'repare'
       | 'bouclier'
       | 'bouclierEux',
   ): void;
@@ -93,7 +92,7 @@ export interface Retour {
   tire(): void;
   /** Le tir du joueur, complet, à envoyer à son ami. */
   tirDuel(t: TirDuel): void;
-  /** La vue a changé de taille : les noms suivent leur base. */
+  /** La vue a changé de taille. */
   cadre(): void;
   /** La cloche sonne : le résultat est connu, la fête commence. */
   sonne(p: Partie): void;
@@ -113,10 +112,8 @@ interface Plante {
 }
 
 /** Un duel vu par un des deux joueurs. */
-export interface DuelVu {
-  graine: number;
+export interface DuelVu extends DepartDuel {
   camp: Camp;
-  equipes: readonly [readonly Heros[], readonly Heros[]];
   tirs: readonly TirDuel[];
   styles?: readonly [Style, Style] | undefined;
 }
@@ -228,13 +225,6 @@ export class Scene {
     this.retour.cadre();
     if (this.partie) this.dessiner();
   }
-  /** Le milieu de chaque base et le dessus de sa tour, en parts de l'écran ; la mienne d'abord. */
-  tours(): { x: [number, number]; y: number } {
-    const { colonnes, hauteur } = this.partie!.niveau.bases[0];
-    const x = (BORD + (colonnes * BLOC) / 2 - this.ox) / this.vl;
-    return { x: [x, 1 - x], y: (SOL - (hauteur + 4.2) * BLOC - this.oy) / this.vh };
-  }
-
   /** Un point du champ de bataille, en pixels de la page. */
   lieuEcran(x: number, y: number): { x: number; y: number } {
     const r = this.toile.getBoundingClientRect();
@@ -253,7 +243,7 @@ export class Scene {
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
    */
   ouvrirDuel(d: DuelVu): number {
-    const p = creerPartie(niveauDuel(d.graine), [[...d.equipes[0]], [...d.equipes[1]]]);
+    const p = creerPartie(niveauDuel(d), [[...d.equipes[0]], [...d.equipes[1]]]);
     // Qui a fait chaque tir : un canon coincé passe son tour, on ne peut pas juste compter.
     let vus = 0;
     const essai = creerPartie(p.niveau, p.equipes);
@@ -695,8 +685,6 @@ export class Scene {
       case 'repare':
         grains.eclats(f.x, f.y, ['#fff7c2', '#8fe06a'], 8, 40);
         sons.repare();
-        // L'équipe de réparation passe à chaque tour : inutile de le redire.
-        if (!p.atouts[f.camp].reparation) this.retour.dire('repare');
         break;
       case 'bouclier':
         this.choc[f.camp] = 1;
@@ -729,6 +717,8 @@ export class Scene {
         // Le canon suivant du même camp.
         if (f.camp === this.moi) this.reprendreVisee(p);
         this.retour.etat(p, this.sorte);
+        // À chaque tir, même deux fois de suite (demande de Fabio).
+        if (this.aMoi(p)) this.retour.dire('atoi');
         break;
       case 'tour':
         if (f.camp === this.moi) this.reprendreVisee(p);

@@ -1,6 +1,7 @@
 import { creerFerme } from '../packages/game-core/src/index';
 import { appeler, mondeDeTest } from '../apps/api/src/faux';
 import {
+  AMELIORATIONS_VIDES,
   Hasard,
   VERSION_DUEL,
   jouerTir,
@@ -228,8 +229,9 @@ async function deuxAmis(browser: Browser) {
   return { ...m, zoe, tom };
 }
 const annonce = (page: Page) => page.locator('#annonce.visible');
-/** À la place des obus : ce que fait l'autre. */
-const aLui = (page: Page) => page.locator('#a-lui');
+/** Dans son coin, la pastille dit qui joue ; le cadre et la lumière aussi. */
+const aLui = (page: Page) => page.locator('[data-joue="lui"] #qui');
+const aMoi = (page: Page) => page.locator('[data-joue="moi"] #qui');
 /** Tire en arrière d'autant de pixels, puis lâche. */
 async function tirer(page: Page, dx: number, dy: number): Promise<void> {
   await page.mouse.move(300, 120);
@@ -245,7 +247,7 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   await bouton(zoe.page, 'Duels').click();
   await expect(zoe.page.locator('#amis li')).toHaveText([/TomPas là.*0 : 0.*Défier/]);
   await bouton(zoe.page, 'Défier').click();
-  await expect(zoe.page.locator('#nom-lui')).toHaveText('Tom');
+  await expect(aMoi(zoe.page)).toHaveText('À toi !');
   await tirer(zoe.page, 80, 60);
   await expect(aLui(zoe.page)).toHaveText('Tom jouera plus tard', { timeout: 20_000 });
   // Elle ne l'attend pas devant l'écran.
@@ -260,14 +262,11 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   await tom.page.screenshot({ path: 'test-results/cannon-duels.png' });
   await bouton(tom.page, 'Jouer').click();
   await expect(tom.page.getByText('Pendant ton absence…')).toBeVisible();
-  await expect(tom.page.locator('#nom-moi')).toHaveText('Toi');
   await tom.page.screenshot({ path: 'test-results/cannon-duel-absence.png' });
   // Il regarde d'abord le tir de Zoe : la lumière est sur elle, et les obus attendent.
   await expect(aLui(tom.page)).toHaveText('Zoe vise…');
   await expect(tom.page.locator('#obus')).toBeHidden();
-  // La banderole ne reste qu'un instant ; son texte, lui, reste écrit.
-  await expect(tom.page.locator('#a-moi')).toHaveText('À toi !', { timeout: 20_000 });
-  await expect(tom.page.locator('#nom-moi')).toHaveText('À toi !');
+  await expect(aMoi(tom.page)).toHaveText('À toi !', { timeout: 20_000 });
   await expect(tom.page.locator('#jeu')).toHaveAttribute('data-joue', 'moi');
   await expect(aLui(tom.page)).toBeHidden();
   await expect(tom.page.locator('#obus')).toBeVisible();
@@ -332,6 +331,62 @@ test('Popcorn Cannon : un duel en direct, de l’invitation au départ', async (
   await zoe.page.screenshot({ path: 'test-results/cannon-direct-parti.png' });
 });
 
+test('Popcorn Cannon : en duel, chacun amène son château', async ({ browser }) => {
+  test.slow();
+  const { zoe, tom, depot } = await deuxAmis(browser);
+  // Zoe a trois canons, une cave et de l'or ; Tom débute.
+  depot.jeux.set(`cannon|${zoe.id}`, {
+    ...{ revision: 1, gagnes: 30, points: 90, semaine: 0, lundi: null },
+    progression: {
+      ...{ version: 1, etoiles: Array<number>(30).fill(3), gagnees: 90_000, cadeau: 0 },
+      equipe: ['popcorn', 'mimou'],
+      ameliorations: {
+        ...{ murs: 7, taille: 7, canon: 5, munitions: 3, bouclier: 2, cave: 2 },
+        ...{ canons: 2, ventilateur: 1, boulet: 4 },
+      },
+      style: { drapeau: 1, toit: 2, murs: 0, canon: 1 },
+    },
+  });
+  await zoe.page.addInitScript(() => {
+    const compte = { tenus: 0 };
+    Object.assign(window, { eveil: compte });
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: {
+        request: () => {
+          compte.tenus++;
+          const release = () => Promise.resolve(void compte.tenus--);
+          return Promise.resolve({ released: false, release });
+        },
+      },
+    });
+  });
+  await tom.page.goto('/cannon/');
+  await expect(bouton(tom.page, 'Niveau 1')).toBeVisible();
+  await zoe.page.goto('/cannon/#duels');
+  await bouton(zoe.page, 'En direct').click();
+  await bouton(tom.page, 'Rejoindre').click();
+  await expect(annonce(zoe.page)).toHaveText('Tom reçoit du renfort !', { timeout: 15_000 });
+  await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-zoe.png' });
+  await expect(annonce(tom.page)).toHaveText('Ton château est renforcé !');
+  await tom.page.screenshot({ path: 'test-results/cannon-chateaux-tom.png' });
+  // Trois canons, trois tirs : « À toi ! » passe à chaque fois.
+  for (const suite of [true, true, false]) {
+    await tirer(zoe.page, 80, 60);
+    await expect(aMoi(zoe.page)).toHaveCount(0);
+    if (!suite) break;
+    await expect(aMoi(zoe.page)).toHaveText('À toi !', { timeout: 20_000 });
+    await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-encore.png' });
+  }
+  await expect(aLui(zoe.page)).toHaveText('Tom vise…', { timeout: 20_000 });
+  await expect(aMoi(tom.page)).toHaveText('À toi !', { timeout: 20_000 });
+  await tom.page.screenshot({ path: 'test-results/cannon-chateaux-atom.png' });
+  await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-attend.png' });
+  // Elle attend sans toucher l'écran : il reste allumé.
+  expect(
+    await zoe.page.evaluate(() => (window as unknown as { eveil: { tenus: number } }).eveil.tenus),
+  ).toBe(1);
+});
+
 test('Popcorn Cannon : « plus tard », et l’ami commence sans attendre', async ({ browser }) => {
   const { zoe, tom } = await deuxAmis(browser);
   await tom.page.goto('/cannon/#duels');
@@ -344,10 +399,12 @@ test('Popcorn Cannon : « plus tard », et l’ami commence sans attendre', asyn
   await tom.page.waitForTimeout(5000);
   await expect(tom.page.locator('#fenetre')).toBeHidden();
   await bouton(zoe.page, 'Commencer sans attendre').click();
-  await expect(zoe.page.locator('#nom-lui')).toHaveText('Tom');
+  await expect(aMoi(zoe.page)).toHaveText('À toi !');
   await expect(zoe.page.locator('#chrono')).toBeHidden();
 });
 
+/** Deux châteaux tout neufs. */
+const ameliorations = [AMELIORATIONS_VIDES, AMELIORATIONS_VIDES] as const;
 /** Un duel à un tir de la fin, et les touches qui font sonner la cloche. */
 function duelPresqueFini() {
   const equipes: [Heros[], Heros[]] = [
@@ -357,7 +414,7 @@ function duelPresqueFini() {
   const pres = [0, -1, 1, -2, 2];
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel(graine, equipes, [])!;
+    const p = rejouerDuel({ graine, equipes, ameliorations }, [])!;
     const tirs: TirDuel[] = [];
     while (p.phase !== 'fini' && tirs.length < 30) {
       const tour = p.tour;
@@ -370,7 +427,7 @@ function duelPresqueFini() {
             const fort = Math.round((v.force - 0.7) / 0.02) + j;
             const rond = (x: number) => Math.round(x * 1e4) / 1e4;
             const [angle, force] = [rond(0.8 + haut * 0.02), rond(0.7 + fort * 0.02)];
-            const q = rejouerDuel(graine, equipes, tirs)!;
+            const q = rejouerDuel({ graine, equipes, ameliorations }, tirs)!;
             if (force <= 1 && jouerTir(q, { sorte: v.sorte, angle, force }) && q.gagnant === 0)
               return { graine, equipes, tirs, sorte: v.sorte, haut, fort };
           }
@@ -385,7 +442,7 @@ async function finEnDirect(browser: Browser) {
   const [a, b] = [zoe.id, tom.id].sort() as [string, string];
   await depot.ecrireDuelCannon({
     ...{ a, b, victoiresA: 0, victoiresB: 0, numero: 1, version: VERSION_DUEL },
-    donnees: { graine, equipes, tirs, premier: zoe.id },
+    donnees: { graine, equipes, ameliorations, tirs, premier: zoe.id },
     ...{ tour: zoe.id, aVoir: null, dernier: 'rate', changeLe: horloge() },
     ...{ presentA: 0, presentB: 0, revision: 0 },
   });
@@ -458,13 +515,13 @@ function duelPerdu() {
   ];
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel(graine, equipes, [])!;
+    const p = rejouerDuel({ graine, equipes, ameliorations }, [])!;
     const tirs: TirDuel[] = [];
     while (p.phase !== 'fini' && tirs.length < 30) {
       const tour = p.tour;
       tirs.push(viser(p, tour, tour ? 0.3 : 2, h));
       jouerTir(p, tirs.at(-1)!);
-      if (p.gagnant === 1 && tour === 1) return { graine, equipes, tirs, camp: 0 };
+      if (p.gagnant === 1 && tour === 1) return { graine, equipes, ameliorations, tirs, camp: 0 };
     }
   }
 }
@@ -527,6 +584,6 @@ test('Popcorn Cannon : du nouveau, la liste des duels, et la cloche qui sonne', 
   await expect(page.locator('.score-duel')).toHaveText('1 : 3');
   await page.screenshot({ path: 'test-results/cannon-duel-fin.png', animations: 'disabled' });
   await bouton(page, 'Revanche').click();
-  await expect(page.locator('#a-moi.visible')).toHaveText('À toi de commencer !');
+  await expect(aMoi(page)).toHaveText('À toi !');
   expect(demandes).toEqual(['GET', 'POST vu', 'POST vu', 'POST']);
 });

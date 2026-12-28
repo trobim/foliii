@@ -5,6 +5,7 @@ import {
   BLOC,
   BORD,
   CHUTE,
+  DUEL_LONG,
   FEU,
   FORCE_MIN,
   GLACE_TOUS_LES,
@@ -20,6 +21,7 @@ import {
   PV,
   REPARE_TOUS_LES,
   SOL,
+  TIRS_DUEL_MAX,
 } from './reglages';
 import { creerRelief, milieuDe } from './relief';
 import type {
@@ -173,6 +175,10 @@ export function guider(p: Partie, x: number, y: number): boolean {
   return true;
 }
 
+function sonner(p: Partie, b: Bloc): void {
+  p.gagnant = autre(b.camp);
+  p.faits.push({ quoi: 'cloche', camp: b.camp, x: b.x + BLOC / 2, y: b.y + BLOC / 2 });
+}
 function casser(p: Partie, b: Bloc, force: number): void {
   b.pv -= force;
   if (b.pv > 0) {
@@ -181,10 +187,7 @@ function casser(p: Partie, b: Bloc, force: number): void {
   }
   p.blocs = p.blocs.filter((x) => x !== b);
   p.faits.push({ quoi: 'casse', bloc: b });
-  if (b.matiere === 'cloche' && p.gagnant === null) {
-    p.gagnant = autre(b.camp);
-    p.faits.push({ quoi: 'cloche', camp: b.camp, x: b.x + BLOC / 2, y: b.y + BLOC / 2 });
-  }
+  if (b.matiere === 'cloche' && p.gagnant === null) sonner(p, b);
 }
 function bloquer(p: Partie, c: Canon, gele: boolean): void {
   if (c.bloque || c.abri || p.gagnant !== null) return;
@@ -192,6 +195,10 @@ function bloquer(p: Partie, c: Canon, gele: boolean): void {
   c.gele = gele;
   p.faits.push({ quoi: gele ? 'gele' : 'bloque', camp: c.camp, x: c.x, y: c.y });
 }
+
+/** Les tours joués par ce camp après le temps normal d'un duel. */
+const toursEnTrop = (p: Partie, camp: Camp): number =>
+  p.niveau.duel ? Math.max(0, p.tours[camp] - DUEL_LONG.tours) : 0;
 
 /** `petit` : la citrouille entraînée éclate un peu à chaque rebond. */
 function exploser(p: Partie, o: Obus, petit = false): void {
@@ -207,6 +214,7 @@ function exploser(p: Partie, o: Obus, petit = false): void {
   const degats =
     (1 + (puissance - large) * 0.15 + niveau * 0.08) *
     (effet('boulet') ? 2 : 1) *
+    (1 + toursEnTrop(p, o.camp) * DUEL_LONG.plus) *
     (petit ? 0.5 : 1);
   p.faits.push({ quoi: 'boum', x: o.x, y: o.y, r, feu: o.feu, glace: o.glace });
   p.relief.creuser(o.x, o.y, r * MONDES[p.niveau.monde].creuse);
@@ -351,7 +359,16 @@ function reveiller(p: Partie, camp: Camp, lesquels?: readonly number[]): number[
   });
 }
 
+/** La part des blocs de ce camp encore debout. */
+const debout = (p: Partie, camp: Camp): number =>
+  p.blocs.filter((b) => b.camp === camp).length / p.depart[camp];
+
 function passerLaMain(p: Partie): void {
+  if (p.gagnant === null && p.niveau.duel && p.tirs[0] + p.tirs[1] >= TIRS_DUEL_MAX) {
+    const perdant: Camp = debout(p, 0) > debout(p, 1) ? 1 : 0;
+    const cloche = p.blocs.find((b) => b.camp === perdant && b.matiere === 'cloche');
+    if (cloche) sonner(p, cloche);
+  }
   if (p.gagnant !== null) {
     p.phase = 'fini';
     return;
@@ -377,9 +394,10 @@ function passerLaMain(p: Partie): void {
   const { heros, reparation } = p.atouts[p.tour];
   const tours = p.tours[p.tour];
   const soin = reparationDe(heros.chocolat ?? 0);
-  const chocolat = p.equipes[p.tour].includes('chocolat') && tours > 0 && tours % soin.tous === 0;
-  for (let i = tours > 0 ? reparation : 0; i > 0; i--) reparer(p, p.tour);
-  for (let i = chocolat ? soin.blocs : 0; i > 0; i--) reparer(p, p.tour);
+  const chocolat = p.equipes[p.tour].includes('chocolat') && tours % soin.tous === 0;
+  const repare = tours > 0 && toursEnTrop(p, p.tour) === 0;
+  for (let i = repare ? reparation : 0; i > 0; i--) reparer(p, p.tour);
+  for (let i = repare && chocolat ? soin.blocs : 0; i > 0; i--) reparer(p, p.tour);
   soufflerVent(p);
   p.phase = 'vise';
   p.faits.push({ quoi: 'tour', camp: p.tour });
@@ -439,7 +457,7 @@ export function avancer(p: Partie, dt = PAS): void {
 /** De une à trois étoiles, selon ce qui tient encore debout. */
 export function etoilesDe(p: Partie): number {
   if (p.gagnant !== 0) return 0;
-  const reste = p.blocs.filter((b) => b.camp === 0).length / p.depart[0];
+  const reste = debout(p, 0);
   return reste >= 0.75 ? 3 : reste >= 0.45 ? 2 : 1;
 }
 export const dansLeChamp = (x: number): boolean => x >= 0 && x <= LARGEUR;

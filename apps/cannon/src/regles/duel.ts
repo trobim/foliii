@@ -1,28 +1,39 @@
+import { atoutsDe, baseDe } from './atouts';
 import { Hasard } from './hasard';
 import { creerPartie, avancer, guider, tirer } from './partie';
 import { ANGLE_MAX, ANGLE_MIN, OBSTACLES, PAS, SORTES, TOUR_DU_MONDE } from './reglages';
-import type { Fait, Heros, Munitions, Niveau, Partie, PlanBase, Visee } from './types';
+import type { Fait, Heros, Munitions, Niveau, Partie, Visee } from './types';
+import type { Ameliorations } from './progression';
 
 /**
- * Un duel ne garde que sa graine, les deux équipes et la liste des tirs : chaque appareil, et le
+ * Un duel ne garde que sa graine, les deux équipes, leurs achats et la liste des tirs : chaque appareil, et le
  * serveur, les rejouent et arrivent au même point. À augmenter dès qu'une règle change le résultat
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
-export const VERSION_DUEL = 2;
-/** Personne ne gagne : le duel s'arrête. */
-export const TIRS_DUEL_MAX = 100;
+export const VERSION_DUEL = 3;
 
 /** Un tir, et le toucher qui guide le piment, compté en soixantièmes de seconde après le tir. */
 export interface TirDuel extends Visee {
   touche?: { pas: number; x: number; y: number } | undefined;
 }
 
-const BASE: PlanBase = { colonnes: 6, hauteur: 4, murs: 0.8 };
-const MUNITIONS: Munitions = Object.fromEntries(
-  SORTES.filter((s) => s !== 'boulet').map((s) => [s, s === 'guide' ? 1 : 2]),
-);
+/** De quoi commencer un duel : le terrain, et ce que chacun amène. */
+export interface DepartDuel {
+  graine: number;
+  equipes: readonly [readonly Heros[], readonly Heros[]];
+  /** Tout ce que chacun a acheté, tel que c'était quand le duel a commencé. */
+  ameliorations: readonly [Ameliorations, Ameliorations];
+}
 
-export function niveauDuel(graine: number): Niveau {
+const munitionsDe = (a: Ameliorations): Munitions =>
+  Object.fromEntries(
+    SORTES.filter((s) => s !== 'boulet').map((s) => [s, s === 'guide' ? 1 : 2 + a.munitions]),
+  );
+
+export function niveauDuel({
+  graine,
+  ameliorations: [a, b],
+}: Pick<DepartDuel, 'graine' | 'ameliorations'>): Niveau {
   const h = new Hasard(graine);
   return {
     numero: 0,
@@ -31,8 +42,9 @@ export function niveauDuel(graine: number): Niveau {
     obstacle: h.parmi(OBSTACLES),
     taille: 0.85 + h.tirer() * 0.25,
     ventMax: 14,
-    bases: [BASE, BASE],
-    munitions: [MUNITIONS, MUNITIONS],
+    bases: [baseDe(a), baseDe(b)],
+    atouts: [atoutsDe(a), atoutsDe(b)],
+    munitions: [munitionsDe(a), munitionsDe(b)],
     erreur: 1,
     chef: false,
     duel: true,
@@ -59,12 +71,21 @@ export function jouerTir(p: Partie, t: TirDuel, faits?: Fait[]): boolean {
   return guide;
 }
 
-/** Le duel après ces tirs ; null si l'un d'eux n'est pas permis. */
+/**
+ * Le duel après ces tirs ; null si l'un d'eux n'est pas permis. `faits` reçoit ce que le tour
+ * en cours a déjà fait : à plusieurs canons, il compte plusieurs tirs.
+ */
 export function rejouerDuel(
-  graine: number,
-  equipes: readonly [readonly Heros[], readonly Heros[]],
+  d: DepartDuel,
   tirs: readonly TirDuel[],
+  faits: Fait[] = [],
 ): Partie | null {
-  const p = creerPartie(niveauDuel(graine), [[...equipes[0]], [...equipes[1]]]);
-  return tirs.every((t) => jouerTir(p, t)) ? p : null;
+  const p = creerPartie(niveauDuel(d), [[...d.equipes[0]], [...d.equipes[1]]]);
+  let tour = p.tour;
+  for (const t of tirs) {
+    if (!jouerTir(p, t, faits)) return null;
+    if (p.tour !== tour) faits.length = 0;
+    ({ tour } = p);
+  }
+  return p;
 }

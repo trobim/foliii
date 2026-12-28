@@ -150,20 +150,27 @@
       </p>
       <!-- Du côté de celui qui ne joue pas, il fait sombre. -->
       <div id="ombre" aria-hidden="true"></div>
+      <!-- Le cadre doré : à moi de jouer. Violet : à l'autre. -->
+      <div id="cadre" aria-hidden="true"></div>
       <header>
-        <p id="vent" class="pastille" role="img" aria-label="Vent">
-          <img src="./src/images/canons/manche.webp" alt="" /><span><i></i><i></i><i></i></span>
-        </p>
+        <!-- Tout ce que le jeu dit, au même endroit : derrière mes canons, jamais devant un tir. -->
+        <div id="coin">
+          <div id="tour" hidden>
+            <span class="tete"><img alt="" /></span>
+            <p id="chrono" role="timer" hidden><b></b></p>
+            <div>
+              <p id="qui" role="status"></p>
+              <p id="annonce" role="status"></p>
+            </div>
+          </div>
+          <p id="vent" class="pastille" role="img" aria-label="Vent">
+            <img src="./src/images/canons/manche.webp" alt="" /><span><i></i><i></i><i></i></span>
+          </p>
+        </div>
         <button class="rond" type="button" data-fait="pause" aria-label="Pause">
           <span class="pause" aria-hidden="true"></span>
         </button>
       </header>
-      <p class="nom" id="nom-moi" hidden></p>
-      <p class="nom" id="nom-lui" hidden></p>
-      <p id="chrono" role="timer" hidden><b></b></p>
-      <p id="annonce" role="status"></p>
-      <p id="a-moi" role="status"><img alt="" /><b></b></p>
-      <p id="a-lui" role="status" hidden><img alt="" /><b></b></p>
       <div id="obus" role="group" aria-label="Obus"></div>
     </main>
 
