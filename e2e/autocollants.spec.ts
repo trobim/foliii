@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { nouveauDe, type JeuId } from '../packages/content/src/jeux';
 import { rangerAutocollants } from './autocollants';
 import { fermeConnue } from './ferme';
 
@@ -15,6 +16,13 @@ async function connecter(page: Page, gagnes: () => string[]) {
   await page.route('**/api/**', (r) => r.abort());
   await page.route('**/api/autocollants', (r) => r.fulfill({ json: { gagnes: gagnes() } }));
 }
+
+/** « Du nouveau ! » est déjà lu, quelle que soit la dernière mise à jour du jeu. */
+const nouveautesVues = (page: Page, jeu: JeuId) =>
+  page.addInitScript(
+    ([jeu, vu]) => localStorage.setItem(`foliii.nouveautes-vues.v1.${jeu}`, vu!),
+    [jeu, nouveauDe(jeu)],
+  );
 
 test('L’album : ce qui est gagné, les silhouettes, puis la couronne @fumee', async ({ page }) => {
   const erreurs: string[] = [];
@@ -51,8 +59,8 @@ test('L’album : gagné dans un jeu, il y est même sans réseau', async ({ pag
   await connecter(page, () => []);
   await page.addInitScript((id) => {
     localStorage.setItem(`popcorn-machine.finis.${id}`, '3');
-    localStorage.setItem('foliii.nouveautes-vues.v1.machine', 'casse-tete');
   }, ID);
+  await nouveautesVues(page, 'machine');
   await page.route('**/api/autocollants', (r) => r.abort());
   await page.goto('/machine/');
   await rangerAutocollants(page, 'machine-1');
@@ -72,8 +80,8 @@ test('Nouvel autocollant : tourner le téléphone le cache, puis il repasse deva
   await page.addInitScript((id) => {
     const p = { version: 1, niveau: 6, etoiles: [1, 1, 1, 1, 1], echecs: 0 };
     localStorage.setItem(`popcorn-guard.progression.${id}`, JSON.stringify(p));
-    localStorage.setItem('foliii.nouveautes-vues.v1.guard', 'gardes-des-mondes');
   }, ID);
+  await nouveautesVues(page, 'guard');
   await page.setViewportSize({ width: 860, height: 400 });
   await page.goto('/guard/');
   const fenetre = page.locator('#nouvel-autocollant');
