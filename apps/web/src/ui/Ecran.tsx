@@ -1646,7 +1646,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /** « Essayer » de « Du nouveau ! » : la carte d'un objet qui s'améliore, sinon le garde-manger. */
   const essayerAmeliorations = () => {
-    const objet = AMELIORABLES.find((o) => presents.includes(o));
+    const objet = AMELIORABLES.find((o) => objetsPresents(ferme).includes(o));
     if (objet) setAmelioration(objet);
     else setGardeMangerOuvert(true);
   };

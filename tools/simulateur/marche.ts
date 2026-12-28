@@ -596,7 +596,10 @@ export function partie(
         if (!choix) break;
         depense(choix.prixGraine, t, res.grainesParHeure);
         gagneXp('plantation', t);
-        pots[i] = { legume: choix.id, pretA: t + choix.pousseMinutes * (1 - amelioration('pousseRapide', 0) / 100) };
+        pots[i] = {
+          legume: choix.id,
+          pretA: t + choix.pousseMinutes * (1 - amelioration('pousseRapide', 0) / 100),
+        };
       }
       if ((stock.granules ?? 0) < JOUEUR.granulesSeuil) acheteSac(t);
     }

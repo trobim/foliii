@@ -2,9 +2,7 @@ import { useId, useRef, useState } from 'react';
 import {
   ACHATS,
   CONFORT,
-  CONSTRUCTIONS,
   EXTENSIONS_ACHETABLES,
-  NOURRITURES,
   TEXTES_MARCHE,
   TEXTES_RESERVE,
   type Achat,
@@ -20,7 +18,6 @@ import { achatDAllure, estAmeliorable } from './allures';
 import { avantagesDe, DESSIN_ACHAT, ligneEtatAchat, vignetteAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
 import { useFenetre } from './useFenetre';
-import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 
 const L = TEXTES_MARCHE.libelles;
 
