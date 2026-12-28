@@ -273,7 +273,16 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   });
   await page.reload();
   await bouton(page, 'CONTINUER').click();
+  // « Du nouveau ! » une seule fois ; l'autocollant gagné attend la visite suivante de la carte.
+  const neuf = page.getByRole('heading', { name: 'Du nouveau !' });
+  await expect(neuf).toBeVisible();
+  await page.screenshot({ path: 'test-results/metal-nouveau.png' });
+  await page.locator('#fenetre').getByRole('button', { name: 'Fermer' }).click();
+  await expect(neuf).toHaveCount(0);
+  await page.reload();
+  await bouton(page, 'CONTINUER').click();
   await rangerAutocollants(page, 'metal-1');
+  await expect(neuf).toHaveCount(0);
   await expect(bouton(page, /SERRE/)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#lieu')).toContainText('Brocolosse');
   await expect(bouton(page, /GROTTE/)).toBeDisabled();

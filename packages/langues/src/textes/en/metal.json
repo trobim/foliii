@@ -306,5 +306,15 @@
   "LE COBRA-HARICOT !": "THE BEAN COBRA!",
   "LE SCARABEE D’OR !": "THE GOLDEN SCARAB!",
   "PHARAON-BUTTERNUT !": "BUTTERNUT PHARAOH!",
-  "{n} points": "{n} {n|point|points}"
+  "{n} points": "{n} {n|point|points}",
+  "DÉFIS": "CHALLENGES",
+  "STOP": "STOP",
+  "DÉFIER": "CHALLENGE",
+  "Vie qui reste": "Life left",
+  "Vitesse": "Speed",
+  "Bats le boss : la vie qui te reste et ta vitesse rapportent des points.": "Beat the boss: the life you have left and your speed give points.",
+  "Son héros à côté": "A friend’s hero beside you",
+  "Une seule vie": "Only one life",
+  "Le meilleur score": "Best score wins",
+  "Défie un ami : il joue le même niveau, avec la même arme.": "Challenge a friend: same level, same weapon."
 }

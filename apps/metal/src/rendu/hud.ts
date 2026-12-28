@@ -7,11 +7,13 @@ import {
   ECROUS,
   HAUTEUR_VUE,
   HEROS,
+  MONTURE,
   RAGE,
   trouverBoss,
   type TypeEnnemi,
   type Fusil,
 } from '../regles';
+import { MAUVE_CLAIR, type AmiVu } from './ami';
 import { dessinerFusil } from './fusils';
 import type { NomSprite, Planches } from './sprites';
 import { morceau, poser, silhouette, taille } from './sprites';
@@ -252,9 +254,23 @@ export class Hud {
       }
   }
 
-  private score(score: number, droite: number): void {
+  private score(score: number, droite: number, couleur = '#ffe9b8'): void {
     this.cadre(droite - 64, 14, 64, 20);
-    this.texte(String(score).padStart(6, '0'), droite - 7, 28, '#ffe9b8', 'right');
+    this.texte(String(score).padStart(6, '0'), droite - 7, 28, couleur, 'right');
+  }
+
+  /** Son score, à gauche du mien, et son nom au-dessus de lui (ou de sa guitare, s'il est tombé). */
+  ami({ heros, pseudo, vue }: AmiVu, l: number, cam: number): void {
+    const droite = l - 72 - 70;
+    this.score(vue.score, droite, MAUVE_CLAIR);
+    const portrait = `${heros}-portrait` as const;
+    const e = 26 / taille(portrait).h;
+    poser(this.ctx, this.p, portrait, droite - 78, 37, { echelleX: e, echelleY: e });
+    if (vue.fini === 'arrive') return;
+    const x = Math.round(vue.x) - cam;
+    if (x < -20 || x > l + 20) return;
+    const haut = vue.fini ? 134 : vue.selle ? 74 + MONTURE.selle : 74;
+    this.texte(pseudo, x, Math.max(76, Math.round(vue.y) - haut), MAUVE_CLAIR, 'center');
   }
 
   /** L'arme : son cran, et la jauge d'écrous, qui se vide toute seule. */

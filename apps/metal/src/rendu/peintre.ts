@@ -111,6 +111,7 @@ import {
   dessinerSouffle,
   dessinerVide,
 } from './nuages';
+import { DessinAmi, type AmiVu } from './ami';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import { assombrir, dessinerMorsure, dessinerTirBoss, dessinerToupie } from './bossEnPlus';
@@ -151,6 +152,9 @@ export class Peintre {
   private readonly brume = nappe();
   private readonly hud: Hud;
   private readonly particules = new Particules();
+  private readonly dessinAmi: DessinAmi;
+  /** Pendant un défi, l'ami qui a joué ce niveau avant nous. */
+  ami: AmiVu | null = null;
   private vignette: HTMLCanvasElement | null = null;
   private secousse = 0;
   private flash = 0;
@@ -164,6 +168,7 @@ export class Peintre {
     this.ctx = toile.getContext('2d', { alpha: false })!;
     this.lueur = degrade(64, 64, 0, 32, 'rgba(255, 170, 60, 0.5)', 'rgba(255, 120, 20, 0)');
     this.spectre = degrade(64, 64, 0, 32, 'rgba(70, 220, 200, 0.4)', 'rgba(30, 160, 170, 0)');
+    this.dessinAmi = new DessinAmi(p);
     this.hud = new Hud(this.ctx, p, (x, y, r) => this.eclairer(x, y, r));
   }
 
@@ -333,6 +338,7 @@ export class Peintre {
       ctx.fillRect(0, 0, l, HAUTEUR_VUE);
     }
     if (avecHud) this.hud.dessiner(m, l, this.calme);
+    if (avecHud && this.ami) this.hud.ami(this.ami, l, cam);
   }
 
   /** Chaque partie du niveau a sa lumière ; on passe de l'une à l'autre en marchant. */
@@ -1100,6 +1106,7 @@ export class Peintre {
       }
       this.rayon(e, cam);
     }
+    if (this.ami) this.dessinAmi.dessiner(ctx, this.ami, m.niveau, m.t);
     this.heros(m);
     if (m.niveau.monture) dessinerMonture(ctx, p, m.niveau.monture, m.joueur, m.t);
     if (m.niveau.vol) dessinerAvion(ctx, p, m.niveau.vol, m.joueur, m.t);

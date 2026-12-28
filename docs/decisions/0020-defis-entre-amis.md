@@ -1,6 +1,6 @@
 # 0020 : les défis entre amis
 
-Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemin dans tous les jeux, et **un défi fait pour chaque jeu**. Popcorn Tricycle et Popcorn Pop d'abord, puis Popcorn Machine, Popcorn Steam, Popcorn Farm et Popcorn Guard ; Metal suivra. Popcorn Cannon garde ses duels (0017).
+Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemin dans tous les jeux, et **un défi fait pour chaque jeu**. Popcorn Tricycle et Popcorn Pop d'abord, puis Popcorn Machine, Popcorn Steam, Popcorn Farm, Popcorn Guard et Popcorn Metal. Popcorn Cannon garde ses duels (0017).
 
 ## Ce que vit le joueur
 
@@ -44,6 +44,15 @@ Choisi par Fabio sur planche (28 décembre 2026). Un défi en trois fois.
 
 Pendant un défi, un attaquant qui entre par un rang déjà vidé emporte la botte d'un autre rang, et la partie va jusqu'à la dernière botte : sans cela, tout envoyer sur un seul rang ne coûterait qu'une botte. Toujours au jardin ; seule la lumière change avec la revanche.
 
+### Popcorn Metal : deux héros sur la même scène
+
+Choisi par Fabio sur planche (28 décembre 2026).
+
+1. Le héros de l'ami joue à côté, transparent, comme il a joué. Même niveau, même chance, même arme de départ (comme si tous les niveaux d'avant étaient finis), toujours en moyen. Chacun prend le héros de sa partie.
+2. **Une seule vie chacun**, sans point de reprise. Là où l'ami est tombé, sa guitare reste plantée.
+3. **Finir le niveau rapporte un bonus** : jusqu'à 2 000 points pour la vie qui reste, et 10 points par seconde gagnée sur cinq minutes (`DEFI_AMI`, dans `reglages.ts`). Mesuré avec le robot : sans cela, tous ceux qui finissent un niveau ont presque le même score.
+4. Le meilleur score gagne. Un niveau gagné dans une partie se rejoue avec une seule vie avant de partir.
+
 ## Les règles
 
 - Entre amis seulement, sans message à écrire.
@@ -61,6 +70,7 @@ Pendant un défi, un attaquant qui entre par un rang déjà vidé emporte la bot
 - Steam : le jeu envoie le popcorn qui reste à chaque seconde. La partie n'est pas rejouée (les calculs diffèrent un peu d'un navigateur à l'autre, et tout change ensuite) : `lireSiege` vérifie que rien n'est mangé avant que des zombies aient pu arriver, et que l'usine tombe bien à la fin.
 - Farm : la course avance par pas fixes d'un soixantième de seconde (`packages/game-core/src/piste.ts`, `CourseDefi`). Le jeu envoie le coureur (sa race et sa graine de robe, jamais son nom, qui est libre) et ses gestes, chacun avec le numéro de son pas. Le serveur rejoue la course et mesure le temps lui-même ; le téléphone de l'ami rejoue les mêmes gestes à côté de lui.
 - Guard : le jeu envoie les attaquants et chaque geste de la défense (ramasser, poser, rappeler), avec le numéro de son pas ; le serveur rejoue la partie (`rejouerDefense`, dans `apps/guard/src/regles/defi.ts`) et compte le foin lui-même. Le hasard vient du numéro du niveau, et les règles n'emploient que des calculs identiques dans tous les navigateurs (pas de `Math.hypot` ni de sinus).
+- Metal : le jeu envoie un relevé tous les dix pas (déplacement, pose, points gagnés), la vie qui reste et la durée ; l'ami est redessiné d'après lui. La partie n'est pas rejouée, comme dans Steam : `lirePassage` (`apps/metal/src/regles/defi.ts`) vérifie la vitesse, la durée, l'arrivée et un plafond de points, puis ajoute lui-même le bonus.
 - **Un défi peut continuer** : quand un juge rend une `suite`, la réponse ne finit pas le défi. Le score est gardé, la nouvelle trace part chez l'autre, et c'est à lui de jouer, avec trois jours devant lui.
 - La ferme est en React et a son propre client d'API : elle le prête à `Defis` (son dernier paramètre), pour qu'une session ne se rafraîchisse qu'à un seul endroit (`apps/web/src/ui/DefisFerme.tsx`).
 - Changer les règles ou les niveaux d'un jeu : augmenter sa `version` dans `juges.ts`, ce qui arrête les défis en cours sans perdant. Un test le rappelle.

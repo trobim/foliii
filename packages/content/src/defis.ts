@@ -95,10 +95,17 @@ export const TEXTES_DEFIS = traduire({
     perdu: '{pseudo} a gardé plus de foin !',
     suite: 'Au tour de {pseudo} de défendre. Il lui reste trois jours.',
   },
+  /** Popcorn Metal : deux héros sur la même scène, une vie chacun. */
+  scene: {
+    butTexte: 'Une seule vie ! À battre : {score}.',
+    premierTexte: 'Une seule vie ! {pseudo} jouera le même niveau.',
+    aide: 'Rejoue ce niveau avec une seule vie, et ça part.',
+  },
   /** Un score, avec son unité. */
   unites: {
     tricycle: '{n} {n|servi|servis}',
     pop: '{n} points',
+    metal: '{n} points',
   },
 });
 

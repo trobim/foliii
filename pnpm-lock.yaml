@@ -65,6 +65,9 @@ importers:
       '@foliii/machine':
         specifier: workspace:*
         version: link:../machine
+      '@foliii/metal':
+        specifier: workspace:*
+        version: link:../metal
       '@foliii/pop':
         specifier: workspace:*
         version: link:../pop

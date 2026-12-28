@@ -1,4 +1,7 @@
-import { t } from '@foliii/langues';
+import { TEXTES_DEFIS } from '@foliii/content/defis';
+import { nouveauDe, TEXTES_NOUVEAUTES } from '@foliii/content/jeux';
+import { ANCRES_NOTIFICATIONS } from '@foliii/content/notifications';
+import { remplir, t } from '@foliii/langues';
 import { charger } from './chargement';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
@@ -24,6 +27,7 @@ import {
   phraseCarte,
 } from './menus';
 import { astuce, htmlOnglets, remplirClassement, type Onglet } from './menus/classement';
+import { htmlBilanDefi, htmlBut, IMAGES_NEUF, NEUF, TEXTES_SCENE } from './menus/defis';
 import { htmlArme, htmlMission, MISSION_REUSSIE } from './menus/jour';
 import { Parties } from './parties';
 import type { Commande, Heros, Monde } from './regles';
@@ -32,9 +36,11 @@ import {
   borner,
   bossBattu,
   commence,
+  creerDefi,
   creerMonde,
   difficulteDe,
   donnerMission,
+  Enregistreur,
   estOuvert,
   finir,
   finirMission,
@@ -51,6 +57,7 @@ import {
   NIVEAUX,
   niveauActuel,
   niveauApres,
+  niveauDefi,
   noter,
   oublier,
   noteGagnee,
@@ -60,6 +67,7 @@ import {
   prochaineArme,
   RAGE,
   recevoirCadeaux,
+  Rediffusion,
   reprendre,
   RIEN,
   robot,
@@ -76,12 +84,16 @@ import { chargerImage, chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
 import {
   brancherVolumes,
+  Fenetre,
   garderAJour,
   garderHorsLigne,
   icone,
   montrerVolumes,
+  Nouveautes,
+  pageNouveautes,
   type Icone,
 } from '@foliii/navigateur';
+import { Defis, type PartieDefi } from '@foliii/navigateur/defis';
 import { CarnetParties } from '@foliii/navigateur/parties';
 import { suivreTemps } from '@foliii/navigateur/temps';
 import {
@@ -166,8 +178,19 @@ let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
 let creation: { place: number | undefined } | null = null;
 if (import.meta.env.PROD) garderHorsLigne();
+const nouveautes = new Nouveautes(stockage, 'metal', nouveauDe('metal'));
+/** Le défi en cours : ce qu'on y joue, ce qu'on en retient, et l'ami revu à côté. */
+let defi: {
+  partie: PartieDefi<'metal'>;
+  moi: Enregistreur;
+  lui: Rediffusion | null;
+} | null = null;
+/** Depuis une notification ou la page des jeux. */
+const versDefis = (): boolean => location.hash === ANCRES_NOTIFICATIONS.defis;
 /** Nouvelle version du jeu : jamais pendant un niveau, ni la pause. */
-const rienEnCours = () => ['chargement', 'titre', 'parties', 'carte'].includes(ecran);
+const rienEnCours = () =>
+  !$<HTMLDialogElement>('#fenetre').open &&
+  ['chargement', 'titre', 'parties', 'carte'].includes(ecran);
 const version = garderAJour({
   calme: rienEnCours,
   avant: () => parties.envoyer(),
@@ -230,7 +253,29 @@ for (const e of document.querySelectorAll<HTMLElement>('[data-icone]'))
   e.innerHTML = icone(e.dataset.icone as Icone);
 
 const sons = new Sons();
-const clavier = new Clavier(() => ecran === 'jeu');
+// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché, donc en pause.
+const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+/** Une fenêtre par-dessus l'écran : le jeu se fige derrière. */
+const fenetre = new Fenetre($<HTMLDialogElement>('#fenetre'), {
+  mots: {
+    menu: t('MENU'),
+    fermer: t('Fermer'),
+    retour: t('Retour'),
+    reprendre: t('REPRENDRE'),
+    rejouer: t('REJOUER'),
+    carte: t('CARTE'),
+    changer: t('CHANGER DE JEU'),
+    son: t('SON'),
+    musique: t('MUSIQUE'),
+  },
+  figer: () => {
+    clavier.relacher();
+    tactile.relacher();
+  },
+  touche: () => sons.reveiller(),
+  debout,
+});
+const clavier = new Clavier(() => ecran === 'jeu' && !fenetre.ouverte);
 const tactile = new Tactile(zoneTactile, $('#stick'), $('#pouce'));
 const planches = await charger(chargerPlanches(), [
   chargerImage(fondTitre),
@@ -261,21 +306,23 @@ function ajuster(): void {
   if (toile.width !== largeur || toile.height !== HAUTEUR_VUE) peintre.taille(largeur);
 }
 window.addEventListener('resize', ajuster);
-// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché, donc en pause.
-const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
 /** « Changer de jeu » n'y apparaît qu'une fois le jeu vu couché : en arrivant, on demande juste de tourner. */
 const montrerSortie = (): void => {
   if (!debout.matches) $('#tourner a').hidden = false;
 };
 montrerSortie();
 debout.addEventListener('change', montrerSortie);
-debout.addEventListener('change', () => debout.matches && pause());
+debout.addEventListener('change', () => {
+  if (debout.matches) pause();
+  fenetre.reposer();
+});
 
 // --- Écrans ---------------------------------------------------------------------------------------
 
 function aller(vers: Ecran, enArriere = false): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
+  if (vers !== 'jeu' && vers !== 'pause') defi = null;
   if (!enArriere) origines[vers] = ecran;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
@@ -312,7 +359,22 @@ function aller(vers: Ecran, enArriere = false): void {
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
+  if (vers === 'carte') direLesNouveautes();
   if (vers === 'carte' || vers === 'gagne') feter(vers === 'gagne');
+}
+/** Sur la carte, une seule fois, à qui a déjà gagné un niveau. */
+function direLesNouveautes(): void {
+  // La liste des défis va s'ouvrir par-dessus : les nouveautés attendent la prochaine fois.
+  if (BROUILLON || versDefis() || fenetre.ouverte) return;
+  const joue = parties.liste.some((p) => p && Object.keys(p.niveaux).length > 0);
+  if (!nouveautes.aMontrer(joue)) return;
+  nouveautes.noter();
+  fenetre.ouvrir(
+    pageNouveautes(TEXTES_NOUVEAUTES.titre, IMAGES_NEUF, NEUF.texte),
+    [{ mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: () => defis.voir() }],
+    fenetre.fermer,
+    { croix: true },
+  );
 }
 /** L'album d'autocollants : un niveau gagné ou la carte ouverte peut en donner. */
 function feter(parDessus: boolean): void {
@@ -442,6 +504,7 @@ function phraseGarde(): string {
 }
 
 function boutons(): HTMLElement[] {
+  if (fenetre.ouverte) return [...fenetre.dialog.querySelectorAll<HTMLElement>('button:enabled')];
   const liste = document.querySelectorAll<HTMLElement>(
     '.ecran:not([hidden]) :is(button:not([disabled]), a, input):not([hidden])',
   );
@@ -501,6 +564,8 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   if (debut && courante && !BROUILLON) parties.modifier(courante, (p) => oublier(p, niveau));
   const p = partie();
   if (!p) return;
+  // Pour un nouveau joueur, rien n'est nouveau : il découvre tout en jouant.
+  if (!BROUILLON && Object.keys(p.niveaux).length === 0) nouveautes.noter();
   demo = false;
   pasJoues = 0;
   const graine = Math.floor(Math.random() * 1e9);
@@ -520,6 +585,68 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   ajuster();
   aller('jeu');
 }
+
+// --- Défis entre amis -----------------------------------------------------------------------------
+
+/** D'où viennent mes points, à la fin d'un défi. */
+let bilan = '';
+const defis = new Defis('metal', stockage, (...a) => fetch(...a), {
+  fenetre: fenetre.dialog,
+  // Une fenêtre qui a quelque part où revenir a aussi la flèche.
+  ouvrir: (html, choix, quitter, croix = false) =>
+    fenetre.ouvrir(html, choix, quitter, { croix, retour: croix && !!quitter }),
+  jouer: (d) => void lancerDefi(d),
+  // Le plus loin des niveaux gagnés : on le connaît.
+  niveau: () => Math.max(1, 1 + NIVEAUX_METAL.findLastIndex((n) => partie()?.niveaux[n])),
+  carte: () => {
+    fenetre.fermer();
+    aller(partie() ? 'carte' : 'titre');
+  },
+  bilan: () => bilan,
+  attendent(n) {
+    for (const p of document.querySelectorAll<HTMLElement>('.pastille-defis')) {
+      p.hidden = n === 0;
+      p.textContent = String(n);
+      p.setAttribute('aria-label', remplir(TEXTES_DEFIS.nouveaux, { n }));
+    }
+  },
+});
+async function lancerDefi(d: PartieDefi<'metal'>): Promise<void> {
+  const carte = (): void => aller(partie() ? 'carte' : 'titre');
+  if (temps.fini(carte)) return;
+  const niveau = niveauDefi(d.niveau);
+  fenetre.bloquer();
+  try {
+    await peintre.preparer(niveau);
+  } catch {
+    fenetre.ouvrir(
+      `<h2>${TEXTES_DEFIS.titre}</h2><p>${t('Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.')}</p>`,
+      [
+        { mot: TEXTES_DEFIS.reessayer, gros: true, fait: () => void lancerDefi(d) },
+        { mot: TEXTES_DEFIS.ok, fait: fenetre.fermer },
+      ],
+    );
+    return;
+  }
+  demo = false;
+  pasJoues = 0;
+  niveauVu = niveau;
+  monde = creerDefi(partie()?.heros ?? 'popcorn', d.niveau);
+  const lui = d.contre && new Rediffusion(d.contre.trace);
+  defi = { partie: d, moi: new Enregistreur(), lui };
+  peintre.vider();
+  ajuster();
+  aller('jeu');
+  fenetre.ouvrir(`<div class="rappel">${htmlBut(niveau, defis.but(d), TEXTES_SCENE.bonus)}</div>`, [
+    { mot: t('JOUER'), icone: 'jouer', gros: true, fait: fenetre.fermer },
+  ]);
+}
+function suivreAncre(): void {
+  if (!versDefis() || ecran === 'jeu' || ecran === 'pause') return;
+  history.replaceState(null, '', location.pathname + location.search);
+  defis.voir();
+}
+window.addEventListener('hashchange', suivreAncre);
 
 /** Le niveau commencé tout de suite, sinon la carte. */
 function ouvrirPartie(): void {
@@ -611,6 +738,10 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     void Promise.race([parties.envoyer(), attente]).then(() => location.assign('/'));
   },
   reprendre: () => aller('jeu'),
+  arreter: () => aller(partie() ? 'carte' : 'titre'),
+  defis: () => defis.voir(),
+  /** Le niveau qu'on vient de gagner, à rejouer avec une seule vie. */
+  defier: () => defis.voir({ niveau: 1 + NIVEAUX_METAL.indexOf(niveauVu), resultat: null }),
   records: () => void ouvrirRecords(),
   onglet: (b) => {
     onglet = b.dataset.onglet as Onglet;
@@ -640,8 +771,14 @@ function montrerOptions(): void {
   for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
   $('#difficultes').innerHTML = htmlDifficultes(difficulte());
   if (ecran === 'pause') {
-    $('#titre-pause').textContent = LIEUX[niveauVu];
-    $('#rappel').innerHTML = htmlRappel(niveauVu, monde.difficulte);
+    const contre = defi && remplir(TEXTES_DEFIS.contre, { pseudo: defi.partie.ami.pseudo });
+    $('#titre-pause').textContent = contre ?? LIEUX[niveauVu];
+    $('#rappel').innerHTML = defi
+      ? htmlBut(niveauVu, defis.but(defi.partie))
+      : htmlRappel(niveauVu, monde.difficulte);
+    // Un défi s'arrête, il ne se met pas de côté.
+    $('.suite [data-va=carte]').hidden = !!defi;
+    $('.suite [data-fait=arreter]').hidden = !defi;
   }
 }
 
@@ -686,7 +823,7 @@ $('#ecrans').addEventListener('click', (e) => {
 pauseBouton.addEventListener('click', () => pause());
 
 function pause(): void {
-  if (ecran === 'jeu') aller('pause');
+  if (ecran === 'jeu' && !fenetre.ouverte) aller('pause');
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -722,7 +859,7 @@ window.addEventListener(
 window.addEventListener('pointerup', pleinEcran, { capture: true });
 /** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
 document.addEventListener('fullscreenchange', () => {
-  if (document.fullscreenElement || document.hidden || debout.matches) return;
+  if (document.fullscreenElement || document.hidden || debout.matches || fenetre.ouverte) return;
   if (ecran === 'jeu') pause();
   else document.querySelector<HTMLElement>('.ecran:not([hidden]) .menu')?.click();
 });
@@ -732,11 +869,13 @@ $('#tourner a').addEventListener('click', (e) => {
 });
 window.addEventListener('keydown', (e) => {
   sons.reveiller();
+  // Échap ferme la fenêtre sans nous.
+  if (fenetre.ouverte && !e.code.startsWith('Arrow')) return;
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (ecran === 'pause') aller('jeu');
     else if (ecran === 'jeu') pause();
     else flecheRetour();
-  } else if (ecran !== 'jeu' && e.code.startsWith('Arrow')) {
+  } else if ((ecran !== 'jeu' || fenetre.ouverte) && e.code.startsWith('Arrow')) {
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') monter(e.code === 'ArrowDown' ? 1 : -1);
     else versLeCote(e.code === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
@@ -744,6 +883,10 @@ window.addEventListener('keydown', (e) => {
 });
 
 function flecheRetour(): void {
+  if (fenetre.ouverte) {
+    fenetre.dialog.querySelector<HTMLElement>('[data-retour], [data-ferme]')?.click();
+    return;
+  }
   document
     .querySelector<HTMLElement>(
       '.ecran:not([hidden]) :is(.retour:not([data-fait=partir]), .fermer)',
@@ -753,7 +896,7 @@ function flecheRetour(): void {
 
 /** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */
 function monter(sens: 1 | -1): void {
-  if (ecran === 'records') $('#classement').scrollBy({ top: sens * 92 });
+  if (ecran === 'records' && !fenetre.ouverte) $('#classement').scrollBy({ top: sens * 92 });
   else deplacerChoix(sens);
 }
 
@@ -787,9 +930,9 @@ function manette(): Commande {
   const ok = okAutocollants();
   if (ok) {
     if (neuf('saut') || neuf('solo') || neuf('tir')) ok.click();
-  } else if (neuf('pause') && ecran === 'pause') aller('jeu');
+  } else if (neuf('pause') && ecran === 'pause' && !fenetre.ouverte) aller('jeu');
   else if (neuf('pause')) pause();
-  else if (ecran !== 'jeu') {
+  else if (ecran !== 'jeu' || fenetre.ouverte) {
     if (neuf('droite')) versLeCote(1);
     else if (neuf('gauche')) versLeCote(-1);
     else if (neuf('bas')) monter(1);
@@ -815,24 +958,33 @@ let butin = false;
 let mission = false;
 /** Arrêt sur image très court lors des gros chocs : on « sent » l'impact. */
 let arret = 0;
+/** Avec ?robot, les tests accélèrent la partie. */
+const allure = { vitesse: 1 };
+if (essai.has('robot')) Object.assign(window, { popcornMetal: allure });
 
 function pas(c: Commande): void {
   // Une image lente fait plusieurs pas d'un coup : la fin d'un niveau ne se compte qu'une fois.
   if (!demo && monde.phase !== 'jeu') return;
   avancer(monde, demo || essai.has('robot') ? robot(monde) : c);
   peintre.avancer(monde);
+  defi?.moi.noter(monde);
   if (demo) {
     if (monde.phase !== 'jeu') lancerDemo();
     return;
   }
   pasJoues++;
   for (const e of monde.evenements) {
-    if (e.type === 'reprise') avancerPartie((p) => noter(p, niveauVu, monde));
+    if (e.type === 'reprise' && !defi) avancerPartie((p) => noter(p, niveauVu, monde));
     sons.evenement(e);
     if (e.type === 'solo' || e.type === 'victoire') arret = 7;
     else if (e.type === 'aie' || (e.type === 'explosion' && e.rayon > 40)) arret = 2;
   }
   if (monde.phase === 'jeu') return;
+  if (defi) {
+    bilan = htmlBilanDefi(monde);
+    defis.finir(defi.partie, defi.moi.conclure(monde));
+    return;
+  }
   if (!BROUILLON) carnet.noter(niveauVu, monde.phase === 'gagne');
   if (monde.phase === 'gagne') {
     const avant = partie();
@@ -859,7 +1011,7 @@ function image(maintenant: number): void {
   retard = Math.min(retard + maintenant - avant, 100);
   avant = maintenant;
   const c = manette();
-  const actif = ecran === 'jeu' || (demo && ecran !== 'chargement');
+  const actif = !fenetre.ouverte && (ecran === 'jeu' || (demo && ecran !== 'chargement'));
   if (!actif) retard = 0;
   if (ecran === 'jeu') {
     clavier.lire(c);
@@ -872,8 +1024,13 @@ function image(maintenant: number): void {
   while (retard >= PAS_MS - 0.5) {
     retard = Math.max(0, retard - PAS_MS);
     if (arret > 0) arret--;
-    else pas(c);
+    else for (let i = 0; i < allure.vitesse; i++) pas(c);
   }
+  const { contre, ami } = defi?.partie ?? {};
+  peintre.ami =
+    contre && ami && defi?.lui
+      ? { heros: contre.trace.heros, pseudo: ami.pseudo, vue: defi.lui.voir(monde.t) }
+      : null;
   peintre.dessiner(monde, !demo);
 }
 
@@ -882,4 +1039,6 @@ if (essai.has('difficulte')) choisirDifficulte(dernierChoix());
 aller('titre');
 void parties.synchroniser();
 void releverCadeaux();
+if (!BROUILLON) defis.veiller();
+suivreAncre();
 requestAnimationFrame(image);

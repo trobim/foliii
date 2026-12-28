@@ -18,6 +18,7 @@
     "@foliii/langues": "workspace:*",
     "@foliii/guard": "workspace:*",
     "@foliii/machine": "workspace:*",
+    "@foliii/metal": "workspace:*",
     "@foliii/pop": "workspace:*",
     "@foliii/protocol": "workspace:*",
     "@foliii/steam": "workspace:*",

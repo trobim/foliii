@@ -4,6 +4,7 @@ import { rejouerDefi } from '@foliii/game-core/piste';
 import { attaqueValable, rejouerDefense } from '@foliii/guard/regles';
 import { commencer, creerNiveau, jouer } from '@foliii/pop/regles';
 import { defaut, resout } from '@foliii/machine/regles';
+import { lirePassage } from '@foliii/metal/regles';
 import { DEFIS, TRACE_TRICYCLE, type JeuDefi } from '@foliii/protocol';
 import { lireSiege } from '@foliii/steam/regles';
 import { ALLURE, creerNiveau as niveauTricycle, TURBO } from '@foliii/tricycle/regles';
@@ -100,6 +101,14 @@ export const JUGES: Readonly<Record<JeuDefi, Juge>> = {
       const trace = DEFIS.farm.envoi.safeParse(resultat).data;
       if (!trace || !TYPES.some((t) => t.id === trace.coureur.type)) return null;
       const score = rejouerDefi(niveau, trace.gestes);
+      return score === null ? null : { score, trace };
+    },
+  },
+  metal: {
+    version: 1,
+    juger(niveau, resultat) {
+      const trace = DEFIS.metal.envoi.safeParse(resultat).data;
+      const score = trace ? lirePassage(niveau, trace) : null;
       return score === null ? null : { score, trace };
     },
   },

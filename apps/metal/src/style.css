@@ -913,6 +913,7 @@ dl {
 }
 /* Une petite manette en pixels : on change de jeu. */
 .manette {
+  flex: none;
   width: 26px;
   height: 18px;
   background:

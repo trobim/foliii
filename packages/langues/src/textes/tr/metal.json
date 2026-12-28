@@ -306,5 +306,15 @@
   "LE COBRA-HARICOT !": "FASULYE KOBRA!",
   "LE SCARABEE D’OR !": "ALTIN BÖCEK!",
   "PHARAON-BUTTERNUT !": "BALKABAĞI FİRAVUN!",
-  "{n} points": "{n} puan"
+  "{n} points": "{n} puan",
+  "DÉFIS": "MEYDAN OKU",
+  "STOP": "BIRAK",
+  "DÉFIER": "MEYDAN OKU",
+  "Vie qui reste": "Kalan can",
+  "Vitesse": "Hız",
+  "Bats le boss : la vie qui te reste et ta vitesse rapportent des points.": "Boss’u yen: kalan canın ve hızın puan kazandırır.",
+  "Son héros à côté": "Kahramanı yanında",
+  "Une seule vie": "Tek bir can",
+  "Le meilleur score": "En iyi skor",
+  "Défie un ami : il joue le même niveau, avec la même arme.": "Bir arkadaşına meydan oku: aynı bölüm, aynı silah."
 }

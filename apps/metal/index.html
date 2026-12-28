@@ -63,6 +63,9 @@
             <img src="./src/menus/images/tete-popcorn.webp" alt="" />Héros
           </button>
         </nav>
+        <button class="petit defis-bouton" type="button" data-fait="defis" aria-label="Défis">
+          <span data-icone="joueurs"></span><b class="pastille-defis" role="img" hidden></b>
+        </button>
         <button class="petit menu" type="button" data-va="options" aria-label="Menu">
           <img src="./src/menus/images/engrenage.webp" alt="" />
         </button>
@@ -115,6 +118,9 @@
           <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
           <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
         </footer>
+        <button class="petit defis-bouton" type="button" data-fait="defis" aria-label="Défis">
+          <span data-icone="joueurs"></span><b class="pastille-defis" role="img" hidden></b>
+        </button>
         <button class="petit etoile" type="button" data-fait="records" aria-label="Classement">
           <img src="./src/menus/images/etoile.webp" alt="" />
         </button>
@@ -172,6 +178,9 @@
             <button class="plaque" type="button" data-fait="records">
               <img src="./src/menus/images/etoile.webp" alt="" />CLASSEMENT
             </button>
+            <button class="plaque" type="button" data-fait="defis">
+              <span data-icone="joueurs"></span>DÉFIS
+            </button>
             <a class="plaque" href="/" data-fait="partir">
               <span class="manette" aria-hidden="true"></span>CHANGER DE JEU
             </a>
@@ -226,6 +235,9 @@
             <button class="plaque" type="button" data-va="carte">
               <img src="./src/menus/images/drapeau.webp" alt="" />CARTE
             </button>
+            <button class="plaque" type="button" data-fait="arreter" hidden>
+              <img src="./src/menus/images/drapeau.webp" alt="" />STOP
+            </button>
             <a class="plaque" href="/" data-fait="partir">
               <span class="manette" aria-hidden="true"></span>CHANGER DE JEU
             </a>
@@ -248,10 +260,14 @@
         <footer>
           <p id="butin"></p>
           <button class="plaque" type="button" data-fait="recommencer">REJOUER</button>
+          <button class="plaque" type="button" data-fait="defier">DÉFIER</button>
           <button class="plaque feu principal" type="button" data-va="carte">CARTE</button>
         </footer>
       </section>
     </main>
+
+    <!-- Les défis entre amis et « Du nouveau ! » (src/menus/defis.ts). -->
+    <dialog id="fenetre"></dialog>
 
     <div id="tourner">
       <p>Tourne ton téléphone, ça va chauffer.</p>

@@ -20,10 +20,19 @@ import {
   ListeDefisSchema,
   type CoupsPop,
   type CourseFerme,
+  type PassageMetal,
   type TraceTricycle,
 } from '@foliii/protocol';
 import { commandesRobot, CourseDefi, PAS_DEFI, REGLAGE_DEFI } from '@foliii/game-core/piste';
 import { creerSiege } from '@foliii/steam/regles';
+import {
+  avancer as avancerMetal,
+  creerDefi as creerDefiMetal,
+  Enregistreur,
+  RIEN,
+  robot as robotMetal,
+  scoreDefi,
+} from '@foliii/metal/regles';
 import { conclure, creerNiveau as route, jouer as rouler, tracer } from '@foliii/tricycle/regles';
 import { appeler, mondeDeTest } from './faux.ts';
 import { JUGES } from './juges.ts';
@@ -133,7 +142,7 @@ describe('un défi', () => {
     expect((await m.envoyer(m.max, m.zoe, trajet(2))).statut).toBe(403);
     expect((await m.demander(m.max, 'GET', `/tricycle/${m.zoe.id}`)).statut).toBe(403);
     expect((await m.envoyer(m.zoe, m.zoe, trajet(2))).statut).toBe(403);
-    expect((await m.demander(m.zoe, 'GET', '/metal')).statut).toBe(404);
+    expect((await m.demander(m.zoe, 'GET', '/cannon')).statut).toBe(404);
   });
 
   it('ne se compte qu’une fois quand la réponse du serveur s’est perdue', async () => {
@@ -234,6 +243,31 @@ it('dans Popcorn Steam, celui qui tient le plus longtemps gagne', async () => {
   expect(recu).toMatchObject({ niveau: 4, score: 141 });
   const { corps } = await m.repondre(m.tom, m.zoe, 1, releve(201), 'steam');
   expect(corps).toMatchObject({ moi: 1, lui: 0, fin: { moi: 201, lui: 141 } });
+});
+
+/** Un passage de Popcorn Metal, par un robot qui lâche son arme au pas `lache`. */
+function passer(heros: 'popcorn' | 'chocolat', niveau: number, lache = Infinity): PassageMetal {
+  const m = creerDefiMetal(heros, niveau);
+  const film = new Enregistreur();
+  while (m.phase === 'jeu') {
+    avancerMetal(m, m.t < lache ? robotMetal(m) : { ...RIEN, droite: true });
+    film.noter(m);
+  }
+  return film.conclure(m);
+}
+it('dans Popcorn Metal, le meilleur score gagne, et un passage impossible ne part pas', async () => {
+  const m = await troisJoueurs();
+  const [tombe, gagne] = [passer('chocolat', 1, 600), passer('popcorn', 1)];
+  for (const faux of [null, [], { ...tombe, gagne: true, vie: 3 }, { ...gagne, t: 100 }])
+    expect((await m.envoyer(m.zoe, m.tom, faux, 1, 'metal')).statut).toBe(400);
+  expect((await m.envoyer(m.zoe, m.tom, tombe, 1, 'metal')).statut).toBe(200);
+  expect(await m.voir(m.tom, m.zoe, 'metal')).toMatchObject({
+    niveau: 1,
+    score: scoreDefi(tombe),
+    trace: tombe,
+  });
+  const { corps } = await m.repondre(m.tom, m.zoe, 1, gagne, 'metal');
+  expect(corps).toMatchObject({ moi: 1, fin: { moi: scoreDefi(gagne), lui: scoreDefi(tombe) } });
 });
 
 /** Une course de la ferme, par un robot. */
@@ -443,6 +477,12 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
       empreinte([1, 2, 9].map((n) => [niveauDefi(n, ASSAUT), defendre(ASSAUT, n)])),
     ],
     machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
+    metal: [
+      JUGES.metal.version,
+      empreinte(
+        [1, 6, 25].map((n) => [creerDefiMetal('popcorn', n), scoreDefi(passer('popcorn', n))]),
+      ),
+    ],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
     steam: [JUGES.steam.version, empreinte([2, 9, 40].map(creerSiege))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
@@ -450,6 +490,7 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
     farm: [1, 'dede8808fe82'],
     guard: [1, 'a36e77853588'],
     machine: [1, 'fca3563a73b8'],
+    metal: [1, '35488ae74a08'],
     pop: [1, '6d6f0057503f'],
     steam: [1, 'a584587871ee'],
     tricycle: [1, '231daf1ff925'],

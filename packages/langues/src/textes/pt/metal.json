@@ -306,5 +306,15 @@
   "LE COBRA-HARICOT !": "A COBRA-FEIJÃO!",
   "LE SCARABEE D’OR !": "O ESCARAVELHO DE OURO!",
   "PHARAON-BUTTERNUT !": "FARAÓ-ABÓBORA!",
-  "{n} points": "{n} {n|ponto|pontos}"
+  "{n} points": "{n} {n|ponto|pontos}",
+  "DÉFIS": "DESAFIOS",
+  "STOP": "PARAR",
+  "DÉFIER": "DESAFIAR",
+  "Vie qui reste": "Vida que resta",
+  "Vitesse": "Velocidade",
+  "Bats le boss : la vie qui te reste et ta vitesse rapportent des points.": "Vence o boss: a vida que te resta e a tua velocidade dão pontos.",
+  "Son héros à côté": "O herói dele ao teu lado",
+  "Une seule vie": "Só uma vida",
+  "Le meilleur score": "A melhor pontuação",
+  "Défie un ami : il joue le même niveau, avec la même arme.": "Desafia um amigo: o mesmo nível, a mesma arma."
 }

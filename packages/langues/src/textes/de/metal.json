@@ -306,5 +306,15 @@
   "LE COBRA-HARICOT !": "DIE BOHNEN-KOBRA!",
   "LE SCARABEE D’OR !": "DER GOLDENE SKARABÄUS!",
   "PHARAON-BUTTERNUT !": "BUTTERNUT-PHARAO!",
-  "{n} points": "{n} {n|Punkt|Punkte}"
+  "{n} points": "{n} {n|Punkt|Punkte}",
+  "DÉFIS": "DUELLE",
+  "STOP": "STOPP",
+  "DÉFIER": "DUELL",
+  "Vie qui reste": "Restliches Leben",
+  "Vitesse": "Tempo",
+  "Bats le boss : la vie qui te reste et ta vitesse rapportent des points.": "Besieg den Boss: Dein restliches Leben und dein Tempo geben Punkte.",
+  "Son héros à côté": "Sein Held neben dir",
+  "Une seule vie": "Nur ein Leben",
+  "Le meilleur score": "Das beste Ergebnis",
+  "Défie un ami : il joue le même niveau, avec la même arme.": "Fordere einen Freund heraus: gleiches Level, gleiche Waffe."
 }

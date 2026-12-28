@@ -1,3 +1,4 @@
+import { nouveauDe } from '../packages/content/src/jeux';
 import { expect, test, type Page } from '@playwright/test';
 import { rangerAutocollants } from './autocollants';
 
@@ -195,7 +196,10 @@ async function connecter(page: Page, etat: Record<string, unknown>) {
     route.fulfill({ json: { maintenant: Date.now(), ailleurs: 0, regles: null } }),
   );
   // La fenêtre « Du nouveau ! » est déjà vue (`e2e/tricycle.spec.ts` la vérifie).
-  await page.addInitScript(() => localStorage.setItem('foliii.nouveautes-vues.v1.pop', 'defis'));
+  await page.addInitScript(
+    (vu) => localStorage.setItem('foliii.nouveautes-vues.v1.pop', vu),
+    nouveauDe('pop') ?? '',
+  );
   await page.addInitScript(() =>
     localStorage.setItem(
       'foliii.compte.v1',
