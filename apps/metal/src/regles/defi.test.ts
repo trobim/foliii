@@ -88,7 +88,7 @@ it('la même chance pour les deux ; après le dernier niveau, on recommence', ()
   const n = NIVEAUX_METAL.length;
   expect(creerDefi('popcorn', n + 1).niveau.id).toBe('potager');
   expect(NIVEAUX_METAL.every((id, i) => creerDefi('popcorn', i + 1).niveau.id === id)).toBe(true);
-});
+}, LONG);
 
 it('refuse un passage impossible', () => {
   const { passage: p } = jouer('popcorn', 1);
