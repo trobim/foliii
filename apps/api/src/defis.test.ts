@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
+import { demonter, eclairer } from '@foliii/machine/regles';
 import { choisirCoup, commencer, creerNiveau, jouer } from '@foliii/pop/regles';
 import {
   AttenteDefisSchema,
@@ -166,6 +167,51 @@ describe('un défi', () => {
   });
 });
 
+describe('un casse-tête de Popcorn Machine', () => {
+  const casseTete = [
+    '......',
+    '>..\\..',
+    '....#.',
+    '#.....',
+    'b..p.r',
+    '......',
+    '..#j..',
+    '......',
+  ];
+  const autre = ['>....\\', 'j..../', ...casseTete.map(() => '......').slice(2)];
+
+  it('résolu, donne le point à celui qui trouve', async () => {
+    const m = await troisJoueurs();
+    expect((await m.envoyer(m.zoe, m.tom, casseTete, 1, 'machine')).statut).toBe(200);
+    const recu = await m.voir(m.tom, m.zoe, 'machine');
+    expect(recu).toMatchObject({ etat: 'moi', trace: casseTete });
+    const sans = casseTete.map((l) => l.replace('p', '.'));
+    expect((await m.repondre(m.tom, m.zoe, 1, sans, 'machine')).statut).toBe(400);
+    expect((await m.repondre(m.tom, m.zoe, 1, casseTete, 'machine')).corps).toMatchObject({
+      ...{ moi: 1, lui: 0, fin: { moi: 1, lui: 0 } },
+    });
+    expect(await m.voir(m.zoe, m.tom, 'machine')).toMatchObject({ etat: 'fini', moi: 0, lui: 1 });
+  });
+
+  it('abandonné, donne le point à celui qui l’a inventé', async () => {
+    const m = await troisJoueurs();
+    await m.envoyer(m.zoe, m.tom, casseTete, 1, 'machine');
+    expect((await m.repondre(m.tom, m.zoe, 1, null, 'machine')).corps).toMatchObject({
+      ...{ moi: 0, lui: 1, fin: { moi: 0, lui: 1 } },
+    });
+    expect(await m.voir(m.zoe, m.tom, 'machine')).toMatchObject({ etat: 'fini', moi: 1 });
+  });
+
+  it('ne part que s’il a une solution, et n’en remplace pas un autre', async () => {
+    const m = await troisJoueurs();
+    for (const faux of [null, [], ['trop court'], casseTete.map((l) => l.replace('\\', '.'))])
+      expect((await m.envoyer(m.zoe, m.tom, faux, 1, 'machine')).statut).toBe(400);
+    await m.envoyer(m.zoe, m.tom, casseTete, 1, 'machine');
+    expect((await m.envoyer(m.zoe, m.tom, casseTete, 1, 'machine')).statut).toBe(200);
+    expect((await m.envoyer(m.zoe, m.tom, autre, 1, 'machine')).statut).toBe(409);
+  });
+});
+
 describe('un résultat impossible est refusé', () => {
   it('dans Popcorn Tricycle', async () => {
     const m = await troisJoueurs();
@@ -239,8 +285,16 @@ it('les niveaux et les règles sont ceux de la version des juges', () => {
     while (!p.fin) p = jouer(p, ...choisirCoup(p, null)!, false)!.partie;
     return [creerNiveau(numero), p.score];
   };
+  // Chaque lettre du plateau, et ce que la lumière en fait.
+  const invente = ['>..\\.v', '^.R.B.', '#..p.r', '<b.j./', 'v.....', '......', '......', '......'];
+  const { plateau, pieces } = demonter(invente);
   expect({
+    machine: [JUGES.machine.version, empreinte([plateau, eclairer(plateau, pieces).rayons])],
     pop: [JUGES.pop.version, empreinte([2, 14, 30].map(jouee))],
     tricycle: [JUGES.tricycle.version, empreinte([1, 6, 40].map(route))],
-  }).toEqual({ pop: [1, '6d6f0057503f'], tricycle: [1, '231daf1ff925'] });
+  }).toEqual({
+    machine: [1, 'fca3563a73b8'],
+    pop: [1, '6d6f0057503f'],
+    tricycle: [1, '231daf1ff925'],
+  });
 });

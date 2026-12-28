@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { ANCRES_NOTIFICATIONS, JEUX } from '@foliii/content';
@@ -230,7 +231,7 @@ async function modifier(
 async function dire(
   c: Context<Env>,
   { jeu, ami, moi }: { jeu: JeuDefi; ami: Ami; moi: string },
-  message: 'defiJeu' | 'defiJoue',
+  message: 'defiJeu' | 'defiCasseTete' | 'defiJoue',
 ): Promise<void> {
   const deps = c.get('deps');
   if ((await presents(deps, jeu, [ami.id], deps.maintenant())).has(ami.id)) return;
@@ -268,7 +269,8 @@ defis.post('/:jeu/:ami', async (c) => {
     (l, _, t) => {
       const { etat, ...deja } = ligneDe(jeu, l && { ...l, aVoir: null }, moi, ami, false, t);
       // La réponse s'était perdue en route : ce défi est déjà parti.
-      if (etat === 'lui' && deja.niveau === niveau && deja.score === score) return 'pareil';
+      if (etat === 'lui' && deja.niveau === niveau && isDeepStrictEqual(l?.trace, trace))
+        return 'pareil';
       if (etat !== 'libre') return 'conflit';
       const [a, b] = moi < ami.id ? [moi, ami.id] : [ami.id, moi];
       return {
@@ -285,7 +287,7 @@ defis.post('/:jeu/:ami', async (c) => {
         revision: l?.revision ?? 0,
       };
     },
-    () => dire(c, lu, 'defiJeu'),
+    () => dire(c, lu, jeu === 'machine' ? 'defiCasseTete' : 'defiJeu'),
   );
 });
 
@@ -302,7 +304,12 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
   const niveau = lireDonnees(avant).enCours?.niveau;
   const aMoi = niveau && avant?.numero === numero && avant.tour === moi;
   if (aMoi && tropDeLectures(moi, maintenant())) return erreur(c, 'tropDeDemandes', 429);
-  const jugement = aMoi ? JUGES[jeu].juger(niveau, resultat) : undefined;
+  const juge = JUGES[jeu];
+  const jugement = !aMoi
+    ? undefined
+    : juge.repondre
+      ? juge.repondre(avant.trace, resultat)
+      : juge.juger(niveau, resultat);
   if (jugement === null) return erreur(c, 'partieInvalide', 400);
   return modifier(
     c,
@@ -313,8 +320,8 @@ defis.post('/:jeu/:ami/reponse', async (c) => {
       const { enCours } = lireDonnees(l);
       const { etat } = ligneDe(jeu, l && { ...l, aVoir: null }, moi, ami, false, t);
       if (!l || !enCours || !jugement || etat !== 'moi' || l.numero !== numero) return 'conflit';
-      const [a, b] =
-        l.a === moi ? [jugement.score, enCours.score] : [enCours.score, jugement.score];
+      const contre = 'contre' in jugement ? jugement.contre : enCours.score;
+      const [a, b] = l.a === moi ? [jugement.score, contre] : [contre, jugement.score];
       return {
         ...l,
         victoiresA: l.victoiresA + (a > b ? 1 : 0),

@@ -351,6 +351,25 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await expect(b.page.getByText('entre vous')).toBeVisible();
   await capture(b.page, '15-B-defi-resultat-tablette');
 
+  // Dans Popcorn Machine, B invente un casse-tête ; A demande la solution : le point est pour B.
+  const casseTete = ['>....\\', ...Array<string>(6).fill('......'), '.....j'];
+  await json(
+    await request.post(`/api/defis/machine/${compteA.joueur.id}`, {
+      data: { niveau: 1, resultat: casseTete },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  await a.page.goto('/machine/#defis');
+  await a.page.getByRole('button', { name: `Jouer : ${B.pseudo}`, exact: true }).click();
+  await capture(a.page, '16-A-casse-tete');
+  await a.page.getByRole('button', { name: 'Solution', exact: true }).click();
+  await a.page.locator('#fenetre').getByRole('button', { name: 'Solution', exact: true }).click();
+  await expect(a.page.getByRole('heading', { name: `${B.pseudo} gagne !` })).toBeVisible();
+  await b.page.goto('/machine/#defis');
+  await b.page.getByRole('button', { name: `Voir : ${A.pseudo}`, exact: true }).click();
+  await expect(b.page.getByRole('heading', { name: `${A.pseudo} n’a pas trouvé !` })).toBeVisible();
+  await capture(b.page, '17-B-casse-tete-resultat-tablette');
+
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);
 });

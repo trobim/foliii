@@ -42,6 +42,8 @@ export const TEXTES_DEFIS = traduire({
   compte: 'Entre dans ton compte sur la page des jeux pour défier tes amis.',
   panne: 'Pas d’Internet. Tes défis t’attendent.',
   panneEnvoi: 'Pas d’Internet. Ton score est gardé ici : réessaie.',
+  /** Il m'a défié pendant que je jouais. */
+  dAbord: 'Réponds d’abord, puis envoie le tien.',
   tropTard: 'Ce défi est fini',
   tropTardTexte: 'Personne ne perd. Lances-en un autre !',
   /** Nom accessible du point vert, et des deux scores pendant la partie. */
@@ -52,6 +54,16 @@ export const TEXTES_DEFIS = traduire({
   banniereFini: '{pseudo} a joué ton défi !',
   banniereDuel: '{pseudo} t’attend !',
   badge: 'À toi !',
+  /** Popcorn Machine : un casse-tête à inventer, puis à résoudre. Pas de score à battre. */
+  casseTete: {
+    aToi: 'Son défi t’attend',
+    lancer: 'Inventer',
+    panneEnvoi: 'Pas d’Internet. Rien n’est perdu : réessaie.',
+    trouve: 'Bien trouvé !',
+    amiTrouve: '{pseudo} a trouvé !',
+    amiPerdu: '{pseudo} n’a pas trouvé !',
+    revanche: 'En faire un',
+  },
   /** Un score, avec son unité. */
   unites: {
     tricycle: '{n} {n|servi|servis}',

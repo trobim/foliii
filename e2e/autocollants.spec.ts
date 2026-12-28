@@ -48,7 +48,10 @@ test('L’album : ce qui est gagné, les silhouettes, puis la couronne @fumee', 
 
 test('L’album : gagné dans un jeu, il y est même sans réseau', async ({ page }) => {
   await connecter(page, () => []);
-  await page.addInitScript((id) => localStorage.setItem(`popcorn-machine.finis.${id}`, '3'), ID);
+  await page.addInitScript((id) => {
+    localStorage.setItem(`popcorn-machine.finis.${id}`, '3');
+    localStorage.setItem('foliii.nouveautes-vues.v1.machine', 'casse-tete');
+  }, ID);
   await page.route('**/api/autocollants', (r) => r.abort());
   await page.goto('/machine/');
   await rangerAutocollants(page, 'machine-1');
