@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ANGLE_MAX,
   ANGLE_MIN,
+  SORTES,
   Hasard,
   LARGEUR,
   BLOC,
@@ -51,12 +52,18 @@ function empreinte(p: Partie): number {
   for (const c of p.relief.grille) h = (Math.imul(h, 31) + c) | 0;
   return h;
 }
-function duelDeRobots(d: DepartDuel): { p: Partie; tirs: TirDuel[] } {
+/** Un tir vers l'autre château, sans chercher le meilleur : viser entre deux grands châteaux est lent. */
+function auJuge(p: Partie, h: Hasard): TirDuel {
+  const sortes = SORTES.filter((s) => s === 'boulet' || (p.munitions[p.tour][s] ?? 0) > 0);
+  return { sorte: h.parmi(sortes), angle: 0.5 + h.tirer() * 0.6, force: 0.7 + h.tirer() * 0.3 };
+}
+/** Un duel entier. `vite` : des tirs au jugé, sinon des robots qui visent. */
+function duelDeRobots(d: DepartDuel, vite = false): { p: Partie; tirs: TirDuel[] } {
   const p = rejouerDuel(d, [])!;
   const h = new Hasard(d.graine + 3);
   const tirs: TirDuel[] = [];
   while (p.phase !== 'fini' && tirs.length < TIRS_DUEL_MAX) {
-    const t = viser(p, p.tour, 1, h, 0.2);
+    const t = vite ? auJuge(p, h) : viser(p, p.tour, 1, h, 0.2);
     t.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, t.angle));
     expect(jouerTir(p, t)).toBe(true);
     tirs.push(t);
@@ -97,13 +104,13 @@ describe('les duels', () => {
   }, 60_000);
 
   it('se rejouent à l’identique depuis la liste des tirs, et se finissent', () => {
-    for (const d of [
-      depart(5),
-      depart(6, GRAND, GRAND),
-      depart(7, renforcer(VIDE, GRAND), GRAND),
-      depart(8, GRAND, renforcer(VIDE, GRAND)),
-    ]) {
-      const { p, tirs } = duelDeRobots(d);
+    for (const [d, vite] of [
+      [depart(5), false],
+      [depart(6, GRAND, GRAND), true],
+      [depart(7, renforcer(VIDE, GRAND), GRAND), true],
+      [depart(8, GRAND, renforcer(VIDE, GRAND)), true],
+    ] as const) {
+      const { p, tirs } = duelDeRobots(d, vite);
       expect(p.phase).toBe('fini');
       // Comme après un passage par le réseau et la base.
       const relus = JSON.parse(JSON.stringify(tirs)) as TirDuel[];
@@ -152,8 +159,8 @@ describe('les duels', () => {
       ...{ murs: 12, taille: 6, bouclier: 2, cave: 2, reparation: 2, canon: 4 },
       ...{ canons: 1, chocolat: 5 },
     });
-    for (const graine of [11]) {
-      const { p, tirs } = duelDeRobots(depart(graine, mur, mur));
+    for (const graine of [11, 12, 13]) {
+      const { p, tirs } = duelDeRobots(depart(graine, mur, mur), true);
       expect(p.gagnant).not.toBeNull();
       expect(tirs.length).toBeLessThanOrEqual(TIRS_DUEL_MAX);
     }
