@@ -223,6 +223,9 @@ class FauxCopains {
     if (chemin === '/cadeau-jour') return [200, { numero: 0, aOuvrir: true }];
     // Aucun mot ni cadeau de l'admin (demandés en arrivant, comme sur le vrai serveur).
     if (chemin === '/lettres' && m === 'GET') return [200, { lettres: [] }];
+    // Aucun défi en cours : la ferme les demande en arrivant.
+    if (chemin === '/defis/farm' && m === 'GET')
+      return [200, { joueur: { pseudo: MOI.pseudo, avatar: 'feutrine-popcorn' }, amis: [] }];
     if (chemin === '/amis/nouvelles')
       return [
         200,
