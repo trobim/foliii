@@ -1105,7 +1105,7 @@ header .rond .etoile {
   display: grid;
   flex: 0 1 clamp(54px, calc(var(--h) * 0.14), 84px);
   place-items: center;
-  min-width: 38px;
+  min-width: 40px;
   height: clamp(52px, calc(var(--h) * 0.13), 78px);
   padding: 2px 3px 12px;
   pointer-events: auto;
@@ -1278,13 +1278,9 @@ header .rond .etoile {
   border-radius: 50%;
 }
 #annonce {
-  display: none;
   font-size: 0.9rem;
   font-weight: 800;
   line-height: 1.1;
-}
-#annonce.visible {
-  display: block;
 }
 
 /* ---------- Fenêtres ---------- */

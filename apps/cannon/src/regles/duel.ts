@@ -11,8 +11,6 @@ import type { Ameliorations } from './progression';
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
 export const VERSION_DUEL = 3;
-/** Personne ne gagne : le duel s'arrête. */
-export const TIRS_DUEL_MAX = 100;
 
 /** Un tir, et le toucher qui guide le piment, compté en soixantièmes de seconde après le tir. */
 export interface TirDuel extends Visee {

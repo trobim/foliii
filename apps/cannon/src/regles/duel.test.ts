@@ -16,6 +16,8 @@ import {
   tirer,
   viser,
   AMELIORATIONS_VIDES,
+  TIRS_DUEL_MAX,
+  permises,
   renforcer,
   type Ameliorations,
   type DepartDuel,
@@ -53,7 +55,7 @@ function duelDeRobots(d: DepartDuel): { p: Partie; tirs: TirDuel[] } {
   const p = rejouerDuel(d, [])!;
   const h = new Hasard(d.graine + 3);
   const tirs: TirDuel[] = [];
-  while (p.phase !== 'fini' && tirs.length < 100) {
+  while (p.phase !== 'fini' && tirs.length < TIRS_DUEL_MAX) {
     const t = viser(p, p.tour, 1, h, 0.2);
     t.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, t.angle));
     expect(jouerTir(p, t)).toBe(true);
@@ -142,6 +144,31 @@ describe('les duels', () => {
     expect(renforcer(GRAND, VIDE)).toBe(GRAND);
     const presque = { ...GRAND, murs: 7 };
     expect(renforcer(presque, GRAND)).toBe(presque);
+  });
+
+  it('même entre deux forteresses, un duel a toujours un gagnant', () => {
+    // Beaucoup de murs et de réparations, peu de puissance.
+    const mur = avec({
+      ...{ murs: 12, taille: 6, bouclier: 2, cave: 2, reparation: 2, canon: 4 },
+      ...{ canons: 1, chocolat: 5 },
+    });
+    for (const graine of [11]) {
+      const { p, tirs } = duelDeRobots(depart(graine, mur, mur));
+      expect(p.gagnant).not.toBeNull();
+      expect(tirs.length).toBeLessThanOrEqual(TIRS_DUEL_MAX);
+    }
+    // Personne ne touche rien : la cloche sonne quand même.
+    const t = { sorte: 'boulet', angle: 1.5, force: 0.2 } as const;
+    const p = rejouerDuel(depart(3), Array<TirDuel>(TIRS_DUEL_MAX).fill(t))!;
+    expect(p.phase).toBe('fini');
+    expect(p.gagnant).not.toBeNull();
+  }, 60_000);
+
+  it('une sauvegarde trafiquée ne dépasse pas la boutique', () => {
+    const triche = Object.fromEntries(Object.keys(VIDE).map((q) => [q, 9999])) as Ameliorations;
+    const a = permises(triche);
+    expect([a.canons, a.taille, a.bouclier, a.murs]).toEqual([2, 8, 3, 9999]);
+    expect(creerPartie(niveauDuel(depart(3, a, a)), EQUIPES).depart[0]).toBeLessThan(150);
   });
 
   it('refusent un tir qui n’est pas permis', () => {

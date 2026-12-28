@@ -2,9 +2,9 @@ import { Hono, type Context } from 'hono';
 import {
   DEBUT,
   aDeux,
-  TIRS_DUEL_MAX,
   VERSION_DUEL,
   jouerTir,
+  permises,
   prixStyle,
   rejouerDuel,
   renforcer,
@@ -143,7 +143,7 @@ async function chateauDe(
   const porte = (h: Habillage): number => (prixStyle({ styles }, h, style[h]) ? 0 : style[h]);
   return {
     equipe: aDeux(equipe),
-    ameliorations,
+    ameliorations: permises(ameliorations),
     style: {
       drapeau: porte('drapeau'),
       toit: porte('toit'),
@@ -338,7 +338,7 @@ duelsCannon.post('/:ami/tirs', async (c) => {
 
     const tirs = [...range.tirs, tir];
     const { gagnant } = p;
-    const fini = gagnant !== null || tirs.length >= TIRS_DUEL_MAX;
+    const fini = gagnant !== null;
     const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
     // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
     const aVoir = gagnant !== null || l.aVoir === ami.id ? ami.id : null;

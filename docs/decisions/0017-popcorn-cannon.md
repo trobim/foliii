@@ -52,6 +52,8 @@ Fabio : en duel aussi, on veut sa tour et tout ce qu'on a acheté. Ça remplace 
 
 - **Chacun amène tout** : murs, taille, cave, bouclier, canons, réserve, obus, amis entraînés, vigie. Le serveur photographie les achats au départ (`ameliorations` dans les données du duel) : acheter pendant un duel compte pour le suivant. `VERSION_DUEL` 3 : les duels en cours s'arrêtent, sans perdant.
 - **Un bien plus petit château reçoit du renfort** (`renforcer`, `PART_RENFORT`) : s'il a coûté moins de 70 % de l'autre, il gagne ce qui lui manque le plus jusqu'à ces 70 %, jamais plus que l'autre. Mesuré avec des robots de même adresse, sur 30 duels par réglage : un débutant contre un château du niveau 80 gagne 0 fois sur 16 sans renfort, 11 sur 30 avec. Les deux joueurs voient qu'il y a du renfort.
+- **Un duel finit toujours** : deux forteresses tiraient cent fois sans vainqueur. Après six tours (`DUEL_LONG`), plus de réparations et des tirs plus forts à chaque tour ; au bout de 120 tirs, la cloche du château le plus abîmé sonne.
+- **Une sauvegarde trafiquée** ne dépasse pas les maximums de la boutique (`permises`) : sinon le serveur et l'appareil de l'ami porteraient un château géant.
 - **À plusieurs canons**, chaque joueur fait tous ses tirs avant de passer la main ; en direct, vingt secondes par tir. L'ami n'est prévenu qu'à la fin du tour.
 - **L'écran reste allumé** (`src/eveil.ts`) en duel direct, et cinq minutes au plus seul dans la salle d'attente : sinon le téléphone s'éteint pendant que l'autre vise.
 
@@ -61,4 +63,4 @@ Le 27 décembre, Fabio a choisi « le projecteur » : le côté de celui qui ne 
 
 - **Un seul endroit pour tout dire** : la pastille `#tour`, en haut à gauche, derrière mes canons, là où aucun de mes tirs ne passe. Elle dit qui joue, le temps qui reste en direct, et le dernier message en quelques mots. Plus rien au-dessus des châteaux ni au milieu.
 - **Un cadre tout autour de l'écran** : doré quand c'est à moi, violet quand c'est à l'autre. Il s'élargit un instant à chaque tir à faire, même deux fois de suite.
-- Les obus se serrent entre les deux caves pour ne jamais cacher la cloche.
+- Les obus ne cachent jamais la cave de l'autre, ni ma cloche : avec deux caves, ils passent sur le devant de la mienne pour garder de grands boutons.

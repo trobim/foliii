@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  AMELIORATIONS_VIDES,
   Hasard,
   jouerTir,
   rejouerDuel,
@@ -154,6 +155,23 @@ describe('/api/cannon/duels', () => {
     expect(vues).toEqual([]);
     expect((await m.tirer(m.zoe, m.tom, apres)).corps).toMatchObject({ etat: 'lui' });
     expect(vues).toEqual([[m.tom.id]]);
+  });
+
+  it('une sauvegarde trafiquée ne donne pas un château géant', async () => {
+    const m = await troisJoueurs();
+    const tous = Object.keys(AMELIORATIONS_VIDES).map((q) => [q, 9999]);
+    m.depot.jeux.set(`cannon|${m.zoe.id}`, {
+      ...{ revision: 1, gagnes: 0, points: 0, semaine: 0, lundi: null },
+      progression: {
+        ...{ version: 1, etoiles: [], gagnees: 0, equipe: ['mimou'], cadeau: 0 },
+        ameliorations: Object.fromEntries(tous),
+      },
+    });
+    const [zoe, tom] = (await m.defier(m.zoe, m.tom)).duel!.ameliorations;
+    for (const a of [zoe, tom]) {
+      expect(a.canons).toBeLessThanOrEqual(2);
+      expect(a.bouclier).toBeLessThanOrEqual(3);
+    }
   });
 
   it('refuse un tir impossible', async () => {

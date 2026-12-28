@@ -34,6 +34,7 @@ import { Scene } from './jeu/scene';
 import { Pouls, RYTHME } from './pouls';
 import {
   BLOC,
+  BORD,
   OBUS_DES,
   RENARDS,
   SOL,
@@ -183,12 +184,9 @@ let effacer = 0;
 function dire(texte: string, duree = 1500): void {
   const a = $('#annonce');
   clearTimeout(effacer);
-  if (texte) a.textContent = texte;
+  a.textContent = texte;
   a.classList.toggle('visible', texte !== '');
-  if (duree && texte)
-    effacer = window.setTimeout(() => {
-      a.classList.remove('visible');
-    }, duree);
+  if (duree && texte) effacer = window.setTimeout(() => dire(''), duree);
 }
 /**
  * La lumière et le cadre disent qui joue, et la pastille du coin donne son nom. Pendant qu'un obus
@@ -226,6 +224,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   dire(quoi) {
     const p = scene.partie!;
     if (quoi === 'alui') return;
+    if (quoi === 'atoi' && renfort) {
+      direRenfort();
+      return;
+    }
     // Le premier niveau montre le geste, puis comment corriger.
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
@@ -581,6 +583,12 @@ async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void
   }
   voirDuels(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
 }
+/** À dire quand le joueur a vu ce qu'il a manqué. */
+let renfort = '';
+function direRenfort(): void {
+  if (renfort) dire(renfort, 5000);
+  renfort = '';
+}
 function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
   salle = null;
@@ -594,9 +602,11 @@ function commencerDuel(d: DuelCannon): void {
   else {
     dire(d.etat === 'moi' && progression.niveau === 1 ? MOTS.geste : '', 0);
   }
-  // Au premier tour de chacun, un seul mot pour dire que le plus petit château a grandi.
+  // Au premier tour de chacun, on dit que le plus petit château a grandi.
+  renfort = '';
   if (vu.renfort !== undefined && !scene.partie?.tirs[scene.moi])
-    dire(vu.renfort === scene.moi ? DUELS.renfort : DUELS.sonRenfort(d.pseudo), 5000);
+    renfort = vu.renfort === scene.moi ? DUELS.renfort : DUELS.sonRenfort(d.pseudo);
+  if (!absents) direRenfort();
   coupe = false;
   depuis = Date.now();
 }
@@ -615,8 +625,10 @@ function placerObus(): void {
   };
   // Le champ de bataille est au milieu de l'écran : le même calcul vaut des deux côtés.
   const [moi, lui] = scene.moi === 0 ? bases : [bases[1], bases[0]];
-  style.left = bord(moi);
   style.right = bord(lui);
+  // Deux caves : pour garder de grands boutons, ils passent sur la mienne, juste après la cloche.
+  style.left =
+    bord(moi) && style.right ? `${scene.lieuEcran(BORD + 3 * BLOC, 0).x + 5}px` : bord(moi);
 }
 /** Mon tir est parti, ou attend le retour d'Internet. */
 let coupe = false;
@@ -860,9 +872,11 @@ const eveil = new Eveil();
 /** Seul dans la salle plus longtemps que ça, l'écran peut s'éteindre. */
 const SALLE_MS = 5 * 60_000;
 /** Ensemble dans un duel ou dans la salle : l'écran reste allumé pendant que l'autre vise. */
-const onSAttend = (): boolean =>
-  (duel !== null && scene.direct) ||
-  (salle !== null && (salle.la || Date.now() - salle.depuis < SALLE_MS));
+const onSAttend = (): boolean => {
+  if (loin()) return false;
+  if (duel) return scene.direct && scene.partie?.phase !== 'fini';
+  return salle !== null && (salle.la || Date.now() - salle.depuis < SALLE_MS);
+};
 let tourChrono: 'moi' | 'lui' | null = null;
 let finTour = 0;
 window.setInterval(() => {

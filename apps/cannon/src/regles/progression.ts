@@ -108,6 +108,10 @@ export const depenseDe = (p: Pick<Progression, 'ameliorations' | 'styles'>): num
     return total;
   }, 0) + p.styles.reduce((total, s) => total + (PRIX_STYLES[Number(s.split('-')[1])] ?? 0), 0);
 
+/** Ces achats, sans dépasser ce que la boutique vend : une sauvegarde trafiquée ne passe pas en duel. */
+export const permises = (a: Ameliorations): Ameliorations =>
+  Object.fromEntries(TOUTES.map((q) => [q, Math.min(a[q], AMELIORATIONS[q].max)])) as Ameliorations;
+
 /** En duel, le plus petit château vaut au moins cette part du plus grand, en pièces dépensées. */
 export const PART_RENFORT = 0.7;
 /**
