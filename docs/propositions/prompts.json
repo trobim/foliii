@@ -1,0 +1,34 @@
+{
+ "contexte": "Original children's farm game about guinea pigs (players aged 10 to 13). Render in EXACTLY the same art style as the reference style.png: soft matte needle-felt and rounded wood toy look, chunky very rounded shapes, no sharp edges, pastel candy colours, warm cosy light, 3/4 top-down camera, on a seamless lawn of green felt square tiles, blurred soft trees far behind. This picture is an UPGRADE CHART: the SAME object at five upgrade levels, standing in ONE straight horizontal row from left to right, evenly spaced, clearly separated, all fully visible with margin, all facing the camera the same way, all on the same ground line. Each level is clearly taller, richer and more impressive than the one before, and keeps the same family look (same honey wood, same colours) so it reads as one object growing. All five share a similar ground footprint; they grow mostly in height. Exactly five objects, no more. Absolutely no text, no letters, no numbers, no arrows, no logos, no people. ",
+ "rendus": [
+  {
+   "id": "UP-1-pantry",
+   "ratio": "21:9",
+   "references": [
+    "style.png",
+    "pantry-now.png"
+   ],
+   "texte": "The object is the PANTRY (food store). Level 1, far left: exactly the low open honey-wood sideboard of pantry-now.png, with a small hay bale and a round pellet jar on top. Level 2: the same sideboard with a second open shelf on top and a softly arched crest, more carrots, lettuces and apples. Level 3: a tall cupboard with a small rounded terracotta roof, three shelves full of vegetables, two little open doors, a string of carrots hanging on the side. Level 4: a wide pantry kiosk with a striped cream-and-green felt awning, wooden drawers, a barrel of pellets on the side, baskets of pears and cherries. Level 5, far right: a grand pantry tower, a round granary with a big terracotta cone roof topped by a golden carrot weathervane, a small balcony with sacks, a pulley with a hanging basket, a tiny ladder, shelves overflowing with food. One round fluffy white guinea pig with blue-grey patches (Popcorn, exactly like in style.png) stands in front between the third and fourth objects for scale; the third object is about twice as tall as the pig, the fifth about three and a half times. No other animal."
+  },
+  {
+   "id": "UP-2-water",
+   "ratio": "21:9",
+   "references": [
+    "style.png",
+    "bottle-now.png",
+    "water-now.png"
+   ],
+   "texte": "The object is the WATER DISPENSER for guinea pigs. Level 1, far left: exactly the small water bottle on a wooden stand of bottle-now.png. Level 2: exactly the blue felt water dispenser with wooden roof and round bowl of water-now.png. Level 3: a double dispenser, two blue bottles side by side under one wider rounded roof, with a long shared wooden drinking trough. Level 4: a small wooden watermill, a turning water wheel on the side, blue felt water sliding down a wooden channel into a round wooden basin. Level 5, far right: a tall round water tower on chunky wooden legs, big sky-blue tank with a rounded terracotta roof and a golden water-drop on top, a curly blue slide of felt water winding down into a wide basin with several little drinking spouts. One round fluffy white guinea pig with blue-grey patches (Popcorn, exactly like in style.png) stands in front between the third and fourth objects for scale; the third object is about twice as tall as the pig, the fifth about three and a half times. No other animal."
+  },
+  {
+   "id": "UP-3-feeder",
+   "ratio": "21:9",
+   "references": [
+    "style.png",
+    "hay-now.png",
+    "feeder-now.png"
+   ],
+   "texte": "The object is the FEEDER where guinea pigs eat hay. Level 1, far left: exactly the simple tied hay bale of hay-now.png. Level 2: exactly the low wooden trough with hay, pellets and vegetables of feeder-now.png. Level 3: the trough with a curved hay rack above it and a small rounded terracotta roof on two posts, food reachable from both sides. Level 4: a feeder with a big glass-and-wood hopper full of colourful pellets, a wooden chute pouring them into a wide trough, a hay rack on the side, a striped cream-and-orange awning. Level 5, far right: a grand felt windmill feeder, a round wooden mill tower with four soft cream sails, golden hay spilling out of its arched door, and a round banquet table-trough all around its base full of hay, carrots and lettuces. One round fluffy white guinea pig with blue-grey patches (Popcorn, exactly like in style.png) stands in front between the third and fourth objects for scale; the third object is about twice as tall as the pig, the fifth about three and a half times. No other animal."
+  }
+ ]
+}
