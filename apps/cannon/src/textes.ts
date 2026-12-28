@@ -265,9 +265,9 @@ export const DUELS = traduire({
   absence: 'Pendant ton absence…',
   reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
   arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
-  sonCanon: 'Son canon est coincé ! Tu rejoues.',
+  renfort: 'Ton château est renforcé !',
   regle:
-    'Un tir chacun, tout de suite ou demain. Après trois jours sans tir, le duel s’arrête. Les deux châteaux ont la même force.',
+    'Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.',
   menu: 'Dans le jeu',
   niveau: 'Dans un niveau',
   duel: 'En duel',
@@ -286,6 +286,7 @@ export const DUELS = traduire({
   arrivee: (pseudo: string): string => t('{pseudo} est là !', { pseudo }),
   plusTard: (pseudo: string): string => t('{pseudo} jouera plus tard', { pseudo }),
   secondes: (n: number): string => t('{n} {n|seconde|secondes}', { n }),
+  sonRenfort: (pseudo: string): string => t('{pseudo} reçoit du renfort !', { pseudo }),
   contre: (pseudo: string): string => t('Contre {pseudo}', { pseudo }),
   aLui: (pseudo: string): string => t('{pseudo} vise…', { pseudo }),
   gagne: (pseudo: string): string => t('Tu as battu {pseudo} !', { pseudo }),
@@ -295,12 +296,12 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'La lumière montre qui joue : toi, à gauche, en doré ! Et la boutique a grandi.',
+  texte: 'En duel, tu joues maintenant avec ton château et tout ce que tu as acheté.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'heros/grand-popcorn-joie', titre: 'À toi !' },
-  { image: 'boutique/canons', titre: 'Trois canons' },
-  { image: 'boutique/bouclier', titre: 'Bouclier' },
+  { image: 'blocs/grand-toit-bleu', titre: 'Ton château' },
+  { image: 'boutique/canons', titre: 'Tes canons' },
+  { image: 'boutique/bouclier', titre: 'Ton bouclier' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -308,15 +309,14 @@ export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé
 export const MOTS = traduire({
   atoi: 'À toi !',
   renards: 'Les renards visent…',
-  coince: 'Ton canon est coincé ! Tu passes un tour.',
-  coinces: 'Leur canon est coincé ! Tu rejoues.',
-  gele: 'Canon gelé ! Tu rejoues.',
-  geleMoi: 'Ton canon est gelé ! Tu passes un tour.',
-  repare: 'Chocolat a réparé un mur.',
-  coinceUn: 'Un de tes canons passe un tour.',
-  coincesUn: 'Un de leurs canons passe un tour.',
-  bouclier: 'Ton bouclier a tout arrêté !',
-  bouclierEux: 'Leur bouclier a arrêté ton tir !',
+  coince: 'Ton canon est coincé.',
+  coinces: 'Canon coincé, tu rejoues.',
+  gele: 'Canon gelé, tu rejoues.',
+  geleMoi: 'Ton canon est gelé.',
+  coinceUn: 'Un canon coincé chez toi.',
+  coincesUn: 'Un canon coincé en face.',
+  bouclier: 'Ton bouclier a tenu !',
+  bouclierEux: 'Bouclier ! Tir arrêté.',
   touche: 'Touche où il doit aller !',
   geste: 'Tire ton doigt en arrière, puis lâche.',
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',

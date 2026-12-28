@@ -84,7 +84,7 @@ export interface PlanBase {
   /** Blocs en or autour de la cloche des renards ; en cristal, plus tard. */
   tresor?: number;
 }
-/** Ce qu'un camp a de plus que les règles de départ. Un duel n'en a pas. */
+/** Ce qu'un camp a de plus que les règles de départ. */
 export interface Atouts {
   /** Puissance du canon. */
   puissance: number;
@@ -113,7 +113,7 @@ export interface Niveau {
   erreur: number;
   chef: boolean;
   atouts?: [Atouts, Atouts];
-  /** Deux joueurs face à face, à égalité. */
+  /** Deux joueurs face à face. */
   duel?: boolean;
 }
 export type Munitions = Partial<Record<Sorte, number>>;
