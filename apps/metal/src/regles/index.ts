@@ -29,5 +29,6 @@ export * from './reglages';
 export * from './types';
 export * from './progression';
 export * from './jour';
+export * from './defi';
 export { morsure } from './bossEnPlus';
 export { chute } from './attaques';

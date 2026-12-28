@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { avancer, creerDefi, Enregistreur, RIEN, robot } from '../apps/metal/src/regles';
 import { creerNiveau } from '../apps/pop/src/regles';
 import {
   commandesRobot,
@@ -560,7 +561,113 @@ test('Défis : dans Popcorn Guard, une défense refusée se rejoue', async ({ pa
   await envoyerUn(page, 'Renard, 2 points', 1, 1);
   await bouton(page, 'Envoyer').click();
   await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible();
+  // La liste, puis la croix : la carte, jamais une partie figée.
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('#carte')).toBeVisible();
   await page.goto('/guard/?essai=2#defis');
   await bouton(page, 'Jouer : Mila').click();
   await expect(page.getByRole('heading', { name: 'Garde ton foin' })).toBeVisible();
+});
+
+/** Mila joue bien dix secondes, puis court sans tirer : elle tombe. */
+function passageDeMila() {
+  const m = creerDefi('chocolat', 1);
+  const film = new Enregistreur();
+  while (m.phase === 'jeu') {
+    avancer(m, m.t < 600 ? robot(m) : { ...RIEN, droite: true });
+    film.noter(m);
+  }
+  return { trace: film.conclure(m), score: m.score };
+}
+const metalVite = (page: Page, vitesse: number) =>
+  page.evaluate(
+    (v) =>
+      void ((window as unknown as { popcornMetal: { vitesse: number } }).popcornMetal.vitesse = v),
+    vitesse,
+  );
+
+test('Défis : dans Popcorn Metal, le héros de l’ami joue à côté, une vie chacun', async ({
+  page,
+}) => {
+  await coucher(page);
+  await connecter(page);
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  const { trace, score } = passageDeMila();
+  const recu = await imiter(page, 'metal', { niveau: 1, score, trace, moi: 14_747, lui: score });
+  await page.goto('/metal/?robot#defis');
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-metal-liste.png' });
+  await bouton(page, 'Jouer : Mila').click();
+  await expect(page.getByText('Fais mieux que Mila')).toBeVisible();
+  await expect(page.getByText('Une seule vie !')).toBeVisible();
+  await page.screenshot({ path: 'test-results/defis-metal-but.png' });
+  await bouton(page, 'JOUER').click();
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: 'test-results/defis-metal-a-cote.png' });
+  await bouton(page, 'Pause').click();
+  await expect(page.getByRole('heading', { name: 'Contre Mila' })).toBeVisible();
+  await expect(page.locator('.suite [data-va=carte]')).toBeHidden();
+  await page.screenshot({ path: 'test-results/defis-metal-pause.png' });
+  await bouton(page, 'REPRENDRE').click();
+  await metalVite(page, 12);
+  await expect(page.getByRole('heading', { name: 'Tu gagnes !' })).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator('.defi-bilan dd')).toHaveCount(3);
+  await expect(page.locator('.defi-bilan')).toContainText('Vie qui reste');
+  await page.screenshot({ path: 'test-results/defis-metal-fin.png', animations: 'disabled' });
+  expect(recu).toHaveLength(1);
+  const { resultat } = recu[0]!.corps as { resultat: { gagne: boolean; releve: unknown[] } };
+  expect(resultat.gagne).toBe(true);
+  expect(resultat.releve.length).toBeGreaterThan(100);
+
+  // La revanche : personne à côté. On l'arrête, rien ne compte dans les parties.
+  await metalVite(page, 1);
+  await bouton(page, 'Revanche').click();
+  await expect(page.getByText('Mila jouera le même niveau')).toBeVisible();
+  await bouton(page, 'JOUER').click();
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'STOP').click();
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre');
+  await expect(bouton(page, 'CONTINUER')).toHaveCount(0);
+  expect(erreurs).toEqual([]);
+});
+
+test('Défis : dans Popcorn Metal, un défi refusé ramène au titre', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  const { trace, score } = passageDeMila();
+  await imiter(page, 'metal', { niveau: 1, score, trace, refus: true });
+  await page.goto('/metal/?robot#defis');
+  await bouton(page, 'Jouer : Mila').click();
+  await bouton(page, 'JOUER').click();
+  await metalVite(page, 12);
+  // Refusé par le serveur : la liste, puis la croix ; jamais la scène figée.
+  await expect(page.getByRole('heading', { name: 'Ce défi est fini' })).toBeVisible({
+    timeout: 40_000,
+  });
+  await bouton(page, 'OK').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre');
+});
+
+test('Défis : dans Popcorn Metal, « Du nouveau ! » une fois, puis la carte', async ({ page }) => {
+  await coucher(page);
+  await connecter(page);
+  await imiter(page, 'metal', { niveau: 1, trace: null });
+  await page.goto('/metal/');
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOISIR').click();
+  // Un nouveau joueur n'a rien à apprendre de neuf.
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'carte');
+  await expect(page.getByRole('heading', { name: 'Du nouveau !' })).toHaveCount(0);
+  await expect(page.locator('.carte .pastille-defis')).toHaveText('1');
+  await page.screenshot({ path: 'test-results/defis-metal-carte.png' });
+  await page.locator('.carte .defis-bouton').click();
+  await expect(bouton(page, 'Jouer : Mila')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#fenetre')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'carte');
 });

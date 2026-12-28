@@ -158,5 +158,6 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Chargement (la guitare qui prend feu) : `apps/metal/src/chargement/index.ts`, son image de départ dans `apps/metal/index.html`.
 - Menus : `apps/metal/src/menus/index.ts` (contenu), `apps/metal/index.html`, `apps/metal/src/style.css`. Citrouilles, niveaux ouverts, reprise : `apps/metal/src/regles/progression.ts`.
 - Parties sauvegardées : `apps/metal/src/parties/index.ts` (appareil et synchro), `apps/metal/src/parties/serveur.ts` (session et appels), `packages/protocol/src/metal.ts`, `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225120000_metal_parties.sql`.
+- Défi entre amis : `apps/metal/src/regles/defi.ts` (niveau, relevé d'une partie, l'ami revu, vérification), `apps/metal/src/rendu/ami.ts` (son héros transparent, sa guitare), `apps/metal/src/menus/defis.ts` et `apps/metal/src/menus/defis.css` (textes, détail du score, « Du nouveau ! »).
 - Cadeau et mission du jour : `apps/metal/src/regles/jour.ts` (armes en attente, défis), `apps/metal/src/menus/jour.ts` (bandeau et arme de la carte).
 - Records entre amis : `apps/metal/src/menus/classement.ts` (tri, phrases, liste), `GET /api/metal/classement` dans `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225150000_metal_records.sql`.

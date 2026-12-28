@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { AvatarLuSchema } from './avatars';
 import { PseudoSchema } from './compte';
+import { HerosMetalSchema } from './metal';
 import { NIVEAUX_GARDES_MAX } from './jeu';
 
 /** Sans réponse depuis ce temps-là, le défi s'arrête : personne ne perd. */
@@ -115,6 +116,32 @@ export const GestesGuardSchema = z
 export type GestesGuard = z.infer<typeof GestesGuardSchema>;
 
 /**
+ * Metal : son héros, ce qu'il lui restait de vie, la durée en pas de jeu, et un relevé tous les dix
+ * pas : de combien il a bougé (en largeur, en hauteur), sa pose, les points gagnés
+ * (`apps/metal/src/regles/defi.ts`).
+ */
+export const PASSAGE_METAL_MAX = 3600;
+export const PassageMetalSchema = z.object({
+  heros: HerosMetalSchema,
+  gagne: z.boolean(),
+  vie: z.number().int().min(0).max(50),
+  t: z.number().int().min(1).max(1_000_000),
+  releve: z
+    .array(
+      z.tuple([
+        // Le dernier d'un relevé plein peut porter un niveau entier.
+        z.number().int().min(-20_000).max(20_000),
+        z.number().int().min(-9999).max(9999),
+        z.number().int().min(0).max(1023),
+        z.number().int().min(0).max(999_999),
+      ]),
+    )
+    .min(1)
+    .max(PASSAGE_METAL_MAX),
+});
+export type PassageMetal = z.infer<typeof PassageMetalSchema>;
+
+/**
  * `envoi` : ce que le jeu envoie. `trace` : ce que l'ami reçoit. `reponse` : ce que l'ami renvoie,
  * si c'est autre chose qu'un `envoi`. Un jeu de plus = une ligne.
  */
@@ -125,6 +152,7 @@ export const DEFIS = {
   machine: { envoi: CasseTeteSchema, trace: CasseTeteSchema, reponse: CasseTeteSchema.nullable() },
   steam: { envoi: ReleveSteamSchema, trace: ReleveSteamSchema },
   farm: { envoi: CourseFermeSchema, trace: CourseFermeSchema },
+  metal: { envoi: PassageMetalSchema, trace: PassageMetalSchema },
   /**
    * En trois fois : j'attaque ; l'ami défend et m'attaque ; je défends (`retour`), et c'est fini.
    */

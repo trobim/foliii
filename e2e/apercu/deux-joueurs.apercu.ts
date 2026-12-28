@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { devices } from '@playwright/test';
 import { sansPeindre } from '../images';
+import { avancer, creerDefi, Enregistreur, robot, RIEN } from '../../apps/metal/src/regles';
 import { choisirCoup, commencer, creerNiveau, jouer } from '../../apps/pop/src/regles';
 
 /**
@@ -466,6 +467,35 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
     b.page.getByRole('heading', { name: `${A.pseudo} a gardé plus de foin !` }),
   ).toBeVisible({ timeout: 90_000 });
   await capture(b.page, '25-B-defense-resultat-tablette');
+
+  // Dans Popcorn Metal, B est tombé en route ; le robot de A finit le niveau à côté de lui.
+  const m = creerDefi('chocolat', 1);
+  const film = new Enregistreur();
+  while (m.phase === 'jeu') {
+    avancer(m, m.t < 600 ? robot(m) : { ...RIEN, droite: true });
+    film.noter(m);
+  }
+  await json(
+    await request.post(`/api/defis/metal/${compteA.joueur.id}`, {
+      data: { niveau: 1, resultat: film.conclure(m) },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  await a.page.goto('/metal/?robot#defis');
+  await a.page.getByRole('button', { name: `Jouer : ${B.pseudo}`, exact: true }).click();
+  await a.page.getByRole('button', { name: 'JOUER', exact: true }).click();
+  await capture(a.page, '26-A-metal');
+  await a.page.evaluate(() => {
+    (window as unknown as { popcornMetal: { vitesse: number } }).popcornMetal.vitesse = 8;
+  });
+  await expect(a.page.getByRole('heading', { name: 'Tu gagnes !' })).toBeVisible({
+    timeout: 90_000,
+  });
+  await capture(a.page, '27-A-metal-resultat');
+  await b.page.goto('/metal/#defis');
+  await b.page.getByRole('button', { name: `Voir : ${A.pseudo}`, exact: true }).click();
+  await expect(b.page.getByRole('heading', { name: `${A.pseudo} gagne !` })).toBeVisible();
+  await capture(b.page, '28-B-metal-resultat-tablette');
 
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);

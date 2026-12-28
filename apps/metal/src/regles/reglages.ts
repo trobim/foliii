@@ -1322,3 +1322,10 @@ export const DIFFICULTES: Record<DifficulteMetal, Difficulte> = {
     points: 1.5,
   },
 };
+
+/**
+ * Un défi entre amis : une seule vie. Finir le niveau rapporte ce qu'il reste de vie (`vie` points
+ * pour une barre pleine) et `seconde` points par seconde gagnée sur `temps` secondes. Sans cela,
+ * tous ceux qui finissent un niveau ont presque le même score.
+ */
+export const DEFI_AMI = { vie: 2000, seconde: 10, temps: 300 } as const;

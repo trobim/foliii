@@ -86,7 +86,9 @@ async function phrasesDe(jeu: Jeu): Promise<Set<string>> {
       ...phrasesDeLaPage('apps/web/farm/index.html'),
     ]);
   const modules =
-    jeu === 'metal' ? ['menus/index', 'menus/classement', 'menus/jour', 'rendu/hud'] : ['textes'];
+    jeu === 'metal'
+      ? ['menus/index', 'menus/classement', 'menus/jour', 'menus/defis', 'rendu/hud']
+      : ['textes'];
   return new Set([
     ...(await phrasesDesConstantes(() =>
       Promise.all(modules.map((m) => import(`${RACINE}apps/${jeu}/src/${m}.ts?${jeu}`))),

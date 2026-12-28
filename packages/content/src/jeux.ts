@@ -30,7 +30,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Metal',
     adresse: '/metal/',
     ouvert: true,
-    nouveau: 'mer-dinosaures',
+    nouveau: 'defis',
   },
   { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true, nouveau: 'defis' },
   {
@@ -76,6 +76,7 @@ export const JEUX: readonly Jeu[] = [
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
   farm: 'Fais la course contre les cochons d’Inde de tes amis !',
+  metal: 'Joue à côté du héros d’un ami !',
   guard: 'Envoie tes attaquants chez un ami !',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',

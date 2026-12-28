@@ -35,12 +35,16 @@ type Phrases = Readonly<Record<keyof typeof T.siege, string>> & {
   readonly aToi?: string;
   /** Ma réponse est partie, et c'est à l'autre de jouer. */
   readonly suite?: string;
+  readonly butTexte?: string;
+  /** Pourquoi la partie gagnée ne part pas telle quelle. */
+  readonly aide?: string;
 };
 /** Les jeux qui disent certaines choses à leur façon. */
 const PHRASES: Readonly<Partial<Record<JeuDefi, Phrases>>> = {
   steam: T.siege,
   farm: T.course,
   guard: T.attaque,
+  metal: { ...T, ...T.scene },
 };
 
 export interface BoutonDefi {
@@ -73,6 +77,8 @@ export interface JeuAvecDefis<J extends JeuDefi> {
   niveau(): number;
   /** Quand on referme un résultat. */
   carte(): void;
+  /** Le détail de mon score, dans la fenêtre qui suit ma partie. */
+  bilan?(): string;
   /** Combien de défis attendent le joueur, et le niveau du premier à jouer. */
   attendent(n: number, niveau: number | null): void;
 }
@@ -157,7 +163,7 @@ export class Defis<J extends JeuDefi> {
    */
   voir(partage: APartager<J> | null = null, retour?: () => void): void {
     this.hote.ouvrir(
-      `<h2>${T.titre}</h2>${partage && !partage.resultat ? `<p class="defi-note">${T.aide}</p>` : ''}<div class="defis" role="status"><p>${T.attente}</p></div>`,
+      `<h2>${T.titre}</h2>${partage && !partage.resultat ? `<p class="defi-note">${this.t.aide ?? T.aide}</p>` : ''}<div class="defis" role="status"><p>${T.attente}</p></div>`,
       [],
       retour,
       true,
@@ -198,7 +204,7 @@ export class Defis<J extends JeuDefi> {
     const score = (a.score !== null && direScore(this.jeu, a.score)) || '';
     const phrase = {
       fini: T.repondu,
-      moi: this.autres?.aToi ?? (PHRASES[this.jeu]?.aToi || remplir(T.aToi, { score })),
+      moi: this.autres?.aToi ?? remplir(this.t.aToi ?? T.aToi, { score }),
       lui: remplir(T.reste, { n: a.jours }),
       libre: a.la ? T.la : T.libre,
     }[a.etat];
@@ -293,7 +299,7 @@ export class Defis<J extends JeuDefi> {
     } else if (contre && d.fin?.numero === contre.numero) this.resultat(d, true);
     else
       this.hote.ouvrir(
-        `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2><p>${remplir((contre && this.t.suite) || T.partiTexte, { pseudo: ami.pseudo })}</p>`,
+        `<div class="defi-parti">${avatar(ami)}</div><h2>${T.parti}</h2>${this.hote.bilan?.() ?? ''}<p>${remplir((contre && this.t.suite) || T.partiTexte, { pseudo: ami.pseudo })}</p>`,
         [{ mot: T.ok, gros: true, fait: () => this.hote.carte() }],
         () => this.hote.carte(),
       );
@@ -325,7 +331,7 @@ export class Defis<J extends JeuDefi> {
     };
     this.hote.ouvrir(
       `<div class="defi-fin">${cote(this.moi, fin.moi, mieux)}${cote(d, fin.lui, moins)}</div>
-       <h2>${mieux ? gagne : moins ? perdu : T.egalite}</h2>
+       <h2>${mieux ? gagne : moins ? perdu : T.egalite}</h2>${(releve && this.hote.bilan?.()) || ''}
        <p>${remplir(T.entre, { moi: d.moi, lui: d.lui })}</p>`,
       [
         // Un autre défi est déjà parti chez lui : on attend sa réponse.
@@ -372,7 +378,9 @@ export class Defis<J extends JeuDefi> {
     return contre
       ? {
           titre: remplir(this.t.but, { pseudo }),
-          texte: remplir(T.butTexte, { score: direScore(this.jeu, contre.score)! }),
+          texte: remplir(this.t.butTexte ?? T.butTexte, {
+            score: direScore(this.jeu, contre.score)!,
+          }),
         }
       : { titre: this.t.premier, texte: remplir(this.t.premierTexte, { pseudo }) };
   }
