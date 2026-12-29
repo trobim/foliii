@@ -103,8 +103,8 @@ La deuxième des trois mises à jour :
 
 La troisième et dernière mise à jour des huit idées. `src/regles/socle.ts` dit sur quoi repose un château : le sol, un chariot ou une falaise (`special` dans le niveau). Contre l'ordinateur seulement : en duel rien ne change, `VERSION_DUEL` reste à 6.
 
-- **Sur roues** : aux niveaux 4, 14, 24… Avant chaque tir, on pousse le chariot au doigt, ou on touche une des deux flèches au sol (touches A et D au clavier). Il roule de 10 pixels en arrière à 30 en avant (`ROUES`), un peu moins si le château est large. Les renards changent de place environ un tour sur deux, avant de viser. La route est plate et ne se creuse pas, le chariot ne se casse pas.
+- **Sur roues** : aux niveaux 4, 14, 24… Avant chaque tir, on pousse le chariot au doigt, ou on touche une des deux flèches au sol (touches A et D au clavier). Il roule de 10 pixels en arrière à 30 en avant (`ROUES`), un peu moins si le château est très large. Les renards changent de place environ un tour sur deux, avant de viser. La route est plate et ne se creuse pas, le chariot ne se casse pas.
 - **Sur la falaise** : aux niveaux 8, 18, 38…, sauf dans une grotte. Les deux châteaux sont couchés, leur base contre la roche, et tirent par-dessus le sommet. « Le bas » d'un château, c'est la roche : un bloc qui n'est plus tenu glisse vers elle. Pas de ventilateur, faute de sol, et un tir raté n'abîme pas son propre château. S'il y a une porte, c'est toujours une x10, au ras du sommet.
-- **La cave** s'empile au-dessus du chariot ou des planches : il n'y a pas de terre où la creuser.
+- **La cave** n'a pas de terre où se creuser : sur un chariot elle épaissit les murs, sur une falaise elle s'empile contre les planches.
 - Des robots gagnent ces niveaux : un bon joueur presque toujours du premier coup, un débutant en quelques essais.
 - Chariots, planches, ferrures et cordes se dessinent en code (`src/jeu/socles.ts`). Les deux images de présentation (`images/socles`) sont prises dans le jeu.

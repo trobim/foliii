@@ -174,7 +174,7 @@ export const ROUES = {
   arriere: -10,
   avant: 30,
   /** La route : jusque-là, rien ne dépasse et rien ne se creuse. */
-  route: 156,
+  route: 168,
 } as const;
 /** La montagne à pic entre deux châteaux couchés ; `coeur` : ce que la foreuse ne traverse pas. */
 export const FALAISE = { demi: 56, haut: 62, bas: 198, coeur: 14 } as const;

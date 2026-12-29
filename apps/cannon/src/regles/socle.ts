@@ -17,7 +17,7 @@ export const colonne = (camp: Camp, i: number): number =>
   camp === 0 ? BORD + i * BLOC : LARGEUR - BORD - (i + 1) * BLOC;
 
 const caveDe = (p: PlanBase): number => Math.min(2, p.cave ?? 0);
-/** Le coin en haut à gauche du bloc de la colonne `i`, rangée `j`. Sans terre où creuser, la cave s'empile. */
+/** Le coin en haut à gauche du bloc de la colonne `i`, rangée `j`. Sur une falaise, sans terre où creuser, la cave s'empile. */
 export function caseDe(n: Vu, camp: Camp, i: number, j: number): { x: number; y: number } {
   if (enFalaise(n)) {
     const loin = (j + 1 + caveDe(n.bases[camp])) * BLOC;
@@ -27,7 +27,7 @@ export function caseDe(n: Vu, camp: Camp, i: number, j: number): { x: number; y:
       y: FALAISE.bas - (i + 1) * BLOC,
     };
   }
-  const monte = surRoues(n) ? ROUES.haut + caveDe(n.bases[camp]) * BLOC : 0;
+  const monte = surRoues(n) ? ROUES.haut : 0;
   return { x: colonne(camp, i), y: SOL - monte - (j + 1) * BLOC };
 }
 /** Le pied de ce qui se tient au bout de la colonne `i`, haute de `h` rangées. */

@@ -106,7 +106,9 @@ export function dessinerFleches(
   for (const s of [-1, 1] as const) {
     const avance = (s === 1) === (camp === 0);
     if (avance ? p.roule[camp] >= max : p.roule[camp] <= min) continue;
-    const x = (s === 1 ? b + 8 : a - 8) + s * bouge;
+    // Devant le ventilateur, pas derrière.
+    const loin = avance && p.atouts[camp].ventilateur ? 20 : 0;
+    const x = (s === 1 ? b + 8 + loin : a - 8 - loin) + s * bouge;
     const y = SOL - 9;
     const pixel = (c: string, k: number, dy: number, l: number, h: number): void =>
       trait(c, s === 1 ? x + k : x - k - l, y + dy, l, h);

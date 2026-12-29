@@ -35,7 +35,7 @@ const PREMIERS: readonly [Obstacle, number][] = [
   ['rochers', 1.1],
   ['mur', 1],
 ];
-const ENTRE_ROUTES: readonly Obstacle[] = ['mur', 'arche', 'dome', 'pic', 'jumeaux'];
+const ENTRE_ROUTES: readonly Obstacle[] = ['mur', 'arche', 'pic'];
 export const mondeDe = (numero: number): Monde =>
   TOUR_DU_MONDE[Math.floor((numero - 1) / PAR_MONDE) % TOUR_DU_MONDE.length]!;
 
@@ -62,7 +62,7 @@ function obstacleDe(numero: number): [Obstacle, number] {
   if (auSommet(numero)) return ['sommet', 1];
   // Entre deux routes, il n'y a de place que pour une montagne étroite.
   // Sous un plafond, un sommet trop haut boucherait tout.
-  if (specialDe(numero) === 'roues' && mondeDe(numero) === 'grotte') return ['dome', 0.88];
+  if (specialDe(numero) === 'roues' && mondeDe(numero) === 'grotte') return ['arche', 0.88];
   if (specialDe(numero) === 'roues')
     return [ENTRE_ROUTES[Math.floor(numero / 10) % ENTRE_ROUTES.length]!, 0.88];
   const fait = PREMIERS[numero - 1];
@@ -143,6 +143,9 @@ export function creerNiveau(numero: number, a: Ameliorations = AMELIORATIONS_VID
   // La difficulté monte vite au début, puis de moins en moins, sans jamais devenir impossible.
   const d = 1 - Math.exp(-(numero - 1) / 14);
   const bases: [PlanBase, PlanBase] = [baseDe(a), baseDesRenards(numero, d)];
+  // Un chariot n'a pas de cave, et empilée elle cacherait le haut du château : elle épaissit les murs.
+  if (specialDe(numero) === 'roues')
+    for (const b of bases) [b.murs, b.cave] = [b.murs + (b.cave ?? 0) * 0.5, 0];
   const connus = SORTES.filter((s) => OBUS_DES[s] <= numero && s !== 'boulet');
   const donner = (n: number, sauf?: string): Munitions =>
     Object.fromEntries(connus.filter((s) => s !== sauf).map((s) => [s, s === 'guide' ? 1 : n]));

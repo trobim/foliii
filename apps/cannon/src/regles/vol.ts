@@ -66,7 +66,7 @@ export interface Dome {
 export function dome(a: Pick<Partie, 'niveau' | 'roule'>, camp: Camp): Dome {
   const n = a.niveau;
   const p = n.bases[camp];
-  const cave = n.special ? Math.min(2, p.cave ?? 0) * BLOC : 0;
+  const cave = enFalaise(n) ? Math.min(2, p.cave ?? 0) * BLOC : 0;
   const rx = (p.colonnes * BLOC) / 2 + BOUCLIER.cote;
   const ry = p.hauteur * BLOC + BOUCLIER.haut + cave + (surRoues(n) ? ROUES.haut : 0);
   if (enFalaise(n))

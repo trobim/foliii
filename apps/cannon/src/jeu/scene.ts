@@ -467,7 +467,7 @@ export class Scene {
     this.toile.setPointerCapture(e.pointerId);
     if (surRoues(p.niveau)) {
       const [a, b] = bordsDuChariot(p, this.moi);
-      if (l.y > SOL - ROUES.haut - 4 && l.x > a - 30 && l.x < b + 30) {
+      if (l.y > SOL - ROUES.haut - 4 && l.x > a - 34 && l.x < b + 34) {
         // La caméra recule peut-être encore : on mesure sur ce qui ne bouge pas.
         const { x } = this.lieu(e, this.toile.parentElement!);
         this.pousse = {
@@ -1221,8 +1221,6 @@ export class Scene {
     const { ctx } = this;
     dessinerPlanches(ctx, p, camp);
     dessinerChariot(ctx, p, camp);
-    if (surRoues(p.niveau) && camp === this.moi && this.aMoi(p))
-      dessinerFleches(ctx, p, camp, this.calme ? 0 : this.t);
     for (const b of p.blocs) {
       if (b.camp !== camp) continue;
       const penche = b.vy > 20 && !this.calme ? Math.round(Math.sin(this.t * 40 + b.id)) : 0;
@@ -1285,6 +1283,8 @@ export class Scene {
         this.calme ? 0 : this.t,
       );
     }
+    if (surRoues(p.niveau) && camp === this.moi && this.aMoi(p))
+      dessinerFleches(ctx, p, camp, this.calme ? 0 : this.t);
     if (p.boucliers[camp] > 0 || this.choc[camp] > 0) {
       const reste = p.boucliers[camp] > 0 ? 0.8 : 0;
       ctx.globalAlpha = Math.min(1, reste + this.choc[camp] * 0.8);
