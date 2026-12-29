@@ -403,6 +403,8 @@ for (const [niveau, nom, reprise] of [
   ['pyramide', /PYRAMIDE/, 5],
   ['remparts', /REMPARTS/, 2],
   ['donjon', /DONJON/, 5],
+  ['montagnes', /RAILS/, 2],
+  ['chapiteau', /CIRQUE/, 5],
 ] as const)
   test(`Popcorn Metal : le niveau ${niveau} s’ouvre depuis la carte et se joue`, async ({
     page,

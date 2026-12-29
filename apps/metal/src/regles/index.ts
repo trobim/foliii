@@ -18,6 +18,8 @@ export * from './dinos';
 export * from './neon';
 export * from './pyramides';
 export * from './chateau';
+export * from './fete';
+export { chuteFusee, translucide } from './legumesFete';
 export { enPierre } from './legumesChateau';
 export { bande } from './bossPyramides';
 export { boule } from './pieges';

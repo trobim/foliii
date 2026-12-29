@@ -237,7 +237,21 @@ export type TypeTir =
   | 'petit-chou'
   | 'couronne'
   | 'mur'
-  | 'flamme-piment';
+  | 'flamme-piment'
+  | 'petard'
+  | 'tarte'
+  | 'noyau'
+  | 'auto'
+  | 'haltere'
+  | 'flamme-bleue'
+  | 'nuee'
+  | 'nacelle'
+  | 'jongle'
+  | 'homme'
+  | 'double'
+  | 'carte'
+  | 'cerceau'
+  | 'colombe';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -264,8 +278,14 @@ export interface Tir {
   trouee?: number;
   /** Où en est l'ondulation d'un sortilège. */
   phase?: number;
-  /** Un mur de feu se montre tant de pas avant d'avancer. */
+  /** Un mur de feu se montre tant de pas avant d'avancer ; l'homme-canon a encore tant de bonds. */
   attend?: number;
+  /** Une nacelle tourne autour de ce point, même si la roue s'en va. */
+  pivot?: number;
+  /** Une nacelle tourne dans ce sens. */
+  sens?: number;
+  /** Les pas du héros que son double va refaire : x, y, x, y… */
+  trace?: number[];
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
 }

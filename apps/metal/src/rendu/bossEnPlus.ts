@@ -183,6 +183,43 @@ export const POSES_FICHES: Partial<Record<TypeEnnemi, PoseDe>> = {
     if (e.etat === 'frappe') return coup(e, visee, 54, 'gonfle', 'repos');
     return furieux(e);
   },
+  avocat(e, visee) {
+    if (e.etat === 'charge') return visee ? 'vise' : 'fonce';
+    return e.etat === 'canon' || e.etat === 'lance' ? 'vise' : 'repos';
+  },
+  costaud(e, visee) {
+    if (e.etat === 'canon') return 'leve';
+    if (e.etat === 'frappe') return coup(e, visee, 66, 'leve', 'masse');
+    return e.etat === 'charge' ? 'masse' : 'repos';
+  },
+  comte(e, visee) {
+    if (e.etat === 'charge') return visee ? 'rit' : 'vole';
+    return e.etat === 'canon' || e.etat === 'lance' ? 'rit' : 'repos';
+  },
+  patisson(e, visee) {
+    if (e.etat === 'frappe') return coup(e, visee, 70, 'brille', 'repos');
+    return e.etat === 'canon' || e.etat === 'lance' ? 'brille' : 'repos';
+  },
+  clown(e, visee) {
+    if (e.etat === 'canon') return 'jongle';
+    if (e.etat === 'lance') return e.t % 14 < 7 ? 'tarte' : 'lance';
+    return e.etat === 'frappe' && !visee ? 'lance' : 'repos';
+  },
+  hommecanon(e, visee) {
+    if (e.etat === 'canon') return visee ? 'pret' : 'vide';
+    return e.etat === 'lance' || e.etat === 'frappe' ? 'pret' : 'repos';
+  },
+  voyante(e) {
+    if (e.etat === 'lance') return 'cartes';
+    return e.etat === 'canon' || e.etat === 'frappe' ? 'boule' : 'repos';
+  },
+  loyal(e, visee) {
+    if (e.etat === 'charge') return visee ? 'saute' : 'cheval';
+    if (e.etat === 'canon') return 'fouet';
+    if (e.etat === 'frappe') return coup(e, visee, 66, 'fouet', 'claque');
+    if (e.etat === 'lance') return 'colombes';
+    return e.etat === 'rugit' ? 'chapeau' : furieux(e);
+  },
   mammouth(e, visee) {
     if (e.etat === 'lance') return 'crache';
     if (e.etat === 'souffle') return 'souffle';
