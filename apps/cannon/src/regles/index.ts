@@ -5,6 +5,7 @@ export * from './exact';
 export * from './hasard';
 export * from './niveaux';
 export * from './partie';
+export * from './portes';
 export * from './progression';
 export * from './reglages';
 export * from './relief';

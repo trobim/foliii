@@ -101,6 +101,8 @@ export const TirCannonSchema = z.object({
   sorte: z.enum(['boulet', 'mortier', 'foreuse', 'grappe', 'fusee', 'rebond', 'guide']),
   angle: z.number().min(-2).max(2),
   force: z.number().min(0).max(1),
+  /** La pluie de carottes, à la place d'un obus. */
+  pluie: z.literal(true).optional(),
   /** Le toucher qui guide le piment, tant de soixantièmes de seconde après le tir. */
   touche: z
     .object({

@@ -60,7 +60,6 @@
   "Musique": "Music",
   "{n} sur {total}": "{n} of {total}",
   "Ta base tient à {n} %.": "Your base is at {n}%.",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus.": "Pull your finger back to aim, then let go. On the keyboard: arrows to aim, Enter to shoot, 1 to 7 to choose the shell.",
   "Tourne ton téléphone, les renards t’attendent.": "Turn your phone, the foxes are waiting.",
   "Popcorn Cannon": "Popcorn Cannon",
   "Chargement": "Loading",
@@ -179,6 +178,13 @@
   "Un canon coincé en face.": "You jammed one of their cannons.",
   "Ton bouclier a tenu !": "Your shield held!",
   "Bouclier ! Tir arrêté.": "Shield! Shot stopped.",
+  "Une porte magique": "A magic gate",
+  "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "A rare one! Shoot through it and your shell multiplies. It only works once.",
+  "La courbe parfaite": "The perfect curve",
+  "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "A x10 gate right above the peak. It only works once, so aim well!",
+  "Pluie de carottes": "Carrot rain",
+  "Pluie de carottes prête : touche les carottes !": "Carrot rain ready: tap the carrots!",
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Pull your finger back to aim, then let go. On the keyboard: arrows to aim, Enter to shoot, 1 to 7 to choose the shell, 8 for the carrot rain.",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
   "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
@@ -188,5 +194,5 @@
   "Autant de tours": "Same turns",
   "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
   "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
-  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "In duels, your castles are now simple, and exactly the same. May the best shot win!"
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !": "In duels, your castles are now simple, and exactly the same. And everywhere: rare magic gates, and carrot rain!"
 }

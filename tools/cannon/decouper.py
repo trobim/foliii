@@ -1,6 +1,6 @@
 """Popcorn Cannon : coupe les planches peintes et les réduit en vrais pixels.
 
-Usage : python3 tools/cannon/decouper.py <dossier des planches>
+Usage : python3 tools/cannon/decouper.py <dossier des planches> [fete portes …] (sans rien : tout)
 Les planches sont dans les fichiers du projet (popcorn-cannon/planches), pas dans le repo.
 Tout est à l'échelle du jeu : un pixel d'image = un pixel du champ de bataille (480 x 270).
 """
@@ -246,8 +246,56 @@ def pages():
         ecrire(vif(Image.fromarray(out.clip(0, 255).astype('uint8')), 160), f'carte/{i + 1}')
 
 
-mondes()
-decor()
-personnages()
-pages()
+def fete():
+    """L'hiver et ses fêtes : bonnets, sapins, boule, canons en sucre d'orge, et la nuit de pleine lune."""
+    im = ouvrir('S-fond')
+    ecrire(vif(reduire(im, 640, round(640 * im.height / im.width)), 128), 'fete/neige')
+    im = detourer(ouvrir('S-heros'))
+    # Les deux rangées se touchent presque : on coupe entre les pieds et les bonnets.
+    l, h = im.width // 4, round(im.height * 0.492)
+    for i in range(8):
+        y = i // 4 * h
+        o = seul(im.crop((i % 4 * l, y, (i % 4 + 1) * l, y + h)))
+        q = ['popcorn', 'chocolat', 'mimou', 'poupi'][i % 4]
+        p = 'joie' if i > 3 else 'calme'
+        ecrire(pixels(o, h=30 if i < 4 else 31), f'fete/{q}-{p}')
+        if i > 3:
+            ecrire(pixels(o, h=96, n=96), f'fete/grand-{q}-{p}')
+    im = detourer(ouvrir('S-renards'))
+    # Le bonnet du chef monte entre les deux rangées : chacun a son cadre, sans les voisins.
+    cadres = {'fier': (0, 0, 0.26, 0.485), 'ordre': (0.26, 0, 0.52, 0.485), 'panique': (0.52, 0, 0.77, 0.485),
+              'parapluie': (0.03, 0.485, 0.26, 1), 'rit': (0.38, 0.485, 0.62, 1), 'chef': (0.67, 0.3, 0.98, 1)}
+    for n, (a, b, c, d) in cadres.items():
+        o = seul(im.crop((round(a * im.width), round(b * im.height), round(c * im.width), round(d * im.height))))
+        if n in ('fier', 'ordre', 'panique'):
+            o = o.transpose(Image.FLIP_LEFT_RIGHT)
+        ecrire(pixels(o, h={'parapluie': 40, 'chef': 46}.get(n, 31)), f'fete/{n}')
+        if n == 'ordre':
+            ecrire(pixels(o, h=96, n=96), f'fete/grand-{n}')
+    im = detourer(ouvrir('S-objets'))
+    l, h = im.width // 4, im.height // 2
+    noms = [('sapin', 50), ('bonhomme', 26), ('cadeaux', 17), ('boule', 17), ('tube', 0), ('tube-renard', 0), ('sapin-blanc', 40), ('sucre', 14)]
+    for i, (n, haut) in enumerate(noms):
+        b = (i % 4 * l + 4, i // 4 * h + 4, (i % 4 + 1) * l - 4, (i // 4 + 1) * h - 4)
+        o = seul(im.crop(serrer(im, b)))
+        if haut:
+            ecrire(pixels(o, h=haut), f'fete/{n}')
+            continue
+        # Dessinés penchés : on les remet à plat, la scène les tourne.
+        o = o.rotate(-19, Image.BICUBIC, expand=True)
+        o = o.crop(o.getchannel('A').point(lambda a: 255 * (a > 128)).getbbox())
+        ecrire(pixels(o, l=64), f'fete/{n}')
+
+
+def portes():
+    p = objets(detourer(ouvrir('S-portes')))
+    assert len(p) == 3, len(p)
+    # Le dedans fait la hauteur et la largeur données dans src/regles/portes.ts.
+    for o, n, l, h in zip(p, [2, 5, 10], [32, 28, 24], [54, 48, 38]):
+        ecrire(pixels(o, l=l, h=h), f'portes/{n}')
+
+
+TOUT = {'mondes': mondes, 'decor': decor, 'personnages': personnages, 'pages': pages, 'fete': fete, 'portes': portes}
+for nom in sys.argv[2:] or TOUT:
+    TOUT[nom]()
 print(sum(f.stat().st_size for f in S.rglob('*.webp')) // 1024, 'Ko')

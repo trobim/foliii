@@ -152,6 +152,19 @@ export class Sons {
   ouvre(): void {
     [0, 0.04, 0.08, 0.12].forEach((r) => this.note(600, 0.07, 0.09, 900, r));
   }
+  /** Un tir se multiplie : des notes qui montent, plus haut pour une porte plus forte. */
+  porte(multiple: number): void {
+    const n = multiple === 10 ? 5 : multiple === 5 ? 4 : 2;
+    for (let k = 0; k < n; k++)
+      this.note(520 * 2 ** ([0, 4, 7, 12, 16][k]! / 12), 0.2, 0.12, undefined, k * 0.055);
+  }
+  /** Tout le ciel siffle. */
+  pluie(): void {
+    [0, 0.09, 0.18, 0.27, 0.36, 0.5].forEach((r, k) =>
+      this.note(1500 - k * 90, 0.6, 0.05, 320, r, 'sine'),
+    );
+    this.vent(1.2, 0.25, 600, 2600);
+  }
   plouf(): void {
     this.vent(0.5, 0.35, 900, 300);
     this.note(420, 0.25, 0.1, 160, 0.05);

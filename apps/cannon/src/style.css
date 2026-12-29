@@ -1136,6 +1136,11 @@ header .rond .etoile {
   min-height: 0;
   image-rendering: pixelated;
 }
+/* La boule de Noël est un petit dessin. */
+#obus [data-obus='boulet'] img {
+  width: auto;
+  height: clamp(26px, calc(var(--h) * 0.075), 44px);
+}
 #obus b {
   position: absolute;
   right: 5px;
@@ -1147,6 +1152,58 @@ header .rond .etoile {
 #obus [aria-pressed='true'] {
   background: linear-gradient(#ffec95, #ffd24a);
   outline: 3px solid #fff;
+}
+/* La pluie de carottes : un anneau se remplit au fil des tirs. */
+#obus .pluie {
+  flex: 0 0 auto;
+  width: clamp(52px, calc(var(--h) * 0.13), 78px);
+  padding: 0;
+  background: conic-gradient(#ff8a2a var(--plein, 0%), #d9c7a0 0);
+  border-radius: 50%;
+}
+#obus .pluie::before {
+  position: absolute;
+  inset: 6px;
+  content: '';
+  background: linear-gradient(#fff8e4, #f3dfb3);
+  border-radius: 50%;
+}
+#obus .pluie img {
+  position: absolute;
+  top: 34%;
+  left: 27%;
+  width: 46%;
+  rotate: 58deg;
+}
+#obus .pluie img:nth-child(2) {
+  translate: -42% -18%;
+}
+#obus .pluie img:nth-child(3) {
+  translate: 42% 26%;
+}
+#obus .pluie:disabled {
+  opacity: 1;
+  filter: none;
+}
+#obus .pluie:disabled img {
+  opacity: 0.55;
+}
+#obus .pluie:enabled::before {
+  background: linear-gradient(#ffec95, #ffd24a);
+}
+#obus .pluie:enabled {
+  outline: 3px solid #fff;
+  animation: prete 1s ease-in-out infinite alternate;
+}
+@keyframes prete {
+  to {
+    transform: scale(1.09);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #obus .pluie:enabled {
+    animation: none;
+  }
 }
 #obus :disabled {
   opacity: 0.55;

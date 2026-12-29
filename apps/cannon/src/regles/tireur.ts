@@ -28,7 +28,7 @@ function essayer(p: Partie, camp: Camp, v: Visee, but: { x: number; y: number })
   let ouvert = false;
   for (let i = 0; i < 700; i++) {
     const c = voler(air, o);
-    if (!c || c.quoi === 'rebond' || c.quoi === 'champignon' || c.quoi === 'perce') continue;
+    if (!c || ['rebond', 'champignon', 'perce', 'porte'].includes(c.quoi)) continue;
     if (c.quoi === 'ouvre') {
       ouvert = true;
       o.sorte = 'pois';

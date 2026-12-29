@@ -60,7 +60,6 @@
   "Musique": "Müzik",
   "{n} sur {total}": "{n} / {total}",
   "Ta base tient à {n} %.": "Üssün %{n} ayakta.",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus.": "Nişan almak için parmağını geri çek, sonra bırak. Klavyede: nişan için oklar, atış için Enter, mermi için 1–7.",
   "Tourne ton téléphone, les renards t’attendent.": "Telefonunu çevir, tilkiler seni bekliyor.",
   "Popcorn Cannon": "Popcorn Cannon",
   "Chargement": "Yükleniyor",
@@ -179,6 +178,13 @@
   "Un canon coincé en face.": "Karşıdaki bir top sıkıştı.",
   "Ton bouclier a tenu !": "Kalkanın dayandı!",
   "Bouclier ! Tir arrêté.": "Kalkan! Atış durdu.",
+  "Une porte magique": "Sihirli bir kapı",
+  "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "Çok nadir! İçinden ateş et, güllen çoğalsın. Yalnızca bir kez işe yarar.",
+  "La courbe parfaite": "Kusursuz eğri",
+  "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "Zirvenin hemen üstünde bir x10 kapısı. Yalnızca bir kez işe yarar: iyi nişan al!",
+  "Pluie de carottes": "Havuç yağmuru",
+  "Pluie de carottes prête : touche les carottes !": "Havuç yağmuru hazır: havuçlara dokun!",
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Nişan almak için parmağını geri çek, sonra bırak. Klavyede: nişan için oklar, atış için Enter, mermi için 1–7, havuç yağmuru için 8.",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İki aynı kale, aynı rüzgâr, eşit sayıda sıra: iyi nişancı kazanır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello durur.",
   "Égalité avec {pseudo} !": "{pseudo} ile berabere!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Çanın çaldı! Son şans: onunkini çaldır.",
@@ -188,5 +194,5 @@
   "Autant de tours": "Eşit sıra",
   "Ton canon passera le prochain tour.": "Topun bir sonraki sırayı atlayacak.",
   "Son canon passera le prochain tour.": "Onun topu bir sonraki sırayı atlayacak.",
-  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "Düelloda kaleleriniz artık sade ve tamamen aynı. İyi nişancı kazansın!"
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !": "Düelloda kaleleriniz artık sade ve tamamen aynı. Ve her yerde: nadir sihirli kapılar ve havuç yağmuru!"
 }

@@ -89,6 +89,20 @@ export const MONDES: Readonly<Record<Monde, Carton>> = traduireListe({
   },
 });
 
+/** Ce qui flotte dans le ciel : dit la première fois. */
+export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = traduireListe({
+  portes: {
+    image: 'portes/5',
+    titre: 'Une porte magique',
+    texte: 'C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.',
+  },
+  sommet: {
+    image: 'portes/10',
+    titre: 'La courbe parfaite',
+    texte: 'Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !',
+  },
+});
+
 export const EQUIPE: Readonly<Record<Heros, Carton>> = traduireListe({
   popcorn: {
     image: 'heros/grand-popcorn-calme',
@@ -297,7 +311,7 @@ export const DUELS = traduire({
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
   texte:
-    'En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !',
+    'En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
   { image: 'blocs/grand-cloche', titre: 'Même château' },
@@ -323,6 +337,8 @@ export const MOTS = traduire({
   riposte: 'Ta cloche a sonné ! Dernière chance : fais sonner la sienne.',
   riposteLui: 'Ding dong ! Il lui reste un tour.',
   touche: 'Touche où il doit aller !',
+  pluie: 'Pluie de carottes',
+  pluiePrete: 'Pluie de carottes prête : touche les carottes !',
   geste: 'Tire ton doigt en arrière, puis lâche.',
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',
   perdu: 'Ta cloche a sonné…',

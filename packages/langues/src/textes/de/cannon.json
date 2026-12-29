@@ -60,7 +60,6 @@
   "Musique": "Musik",
   "{n} sur {total}": "{n} von {total}",
   "Ta base tient à {n} %.": "Deine Basis steht noch zu {n} %.",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus.": "Zieh den Finger zurück zum Zielen und lass los. Auf der Tastatur: Pfeile zum Zielen, Enter zum Schießen, 1 bis 7 für die Munition.",
   "Tourne ton téléphone, les renards t’attendent.": "Dreh dein Handy, die Füchse warten.",
   "Popcorn Cannon": "Popcorn Cannon",
   "Chargement": "Lädt",
@@ -179,6 +178,13 @@
   "Un canon coincé en face.": "Eine Kanone drüben klemmt.",
   "Ton bouclier a tenu !": "Dein Schild hat gehalten!",
   "Bouclier ! Tir arrêté.": "Schild! Schuss gestoppt.",
+  "Une porte magique": "Ein magisches Tor",
+  "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "Ganz selten! Schieß hindurch und dein Geschoss vervielfacht sich. Es wirkt nur einmal.",
+  "La courbe parfaite": "Die perfekte Kurve",
+  "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "Ein x10-Tor direkt über dem Gipfel. Es wirkt nur einmal: Ziel gut!",
+  "Pluie de carottes": "Karottenregen",
+  "Pluie de carottes prête : touche les carottes !": "Karottenregen bereit: Tippe auf die Karotten!",
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Zieh den Finger zurück zum Zielen und lass los. Auf der Tastatur: Pfeile zum Zielen, Enter zum Schießen, 1 bis 7 für die Munition, 8 für den Karottenregen.",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Zwei gleiche Burgen, der gleiche Wind, gleich viele Züge: Wer besser zielt, gewinnt. Spiel jetzt oder morgen. Nach drei Tagen ohne Schuss ist das Duell zu Ende.",
   "Égalité avec {pseudo} !": "Unentschieden gegen {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Deine Glocke hat geläutet! Letzte Chance: Triff die andere.",
@@ -188,5 +194,5 @@
   "Autant de tours": "Gleich viele Züge",
   "Ton canon passera le prochain tour.": "Deine Kanone setzt den nächsten Zug aus.",
   "Son canon passera le prochain tour.": "Die andere Kanone setzt den nächsten Zug aus.",
-  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "Im Duell sind eure Burgen jetzt ganz einfach und genau gleich. Möge der beste Schütze gewinnen!"
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !": "Im Duell sind eure Burgen jetzt ganz einfach und genau gleich. Und überall: seltene magische Tore und Karottenregen!"
 }

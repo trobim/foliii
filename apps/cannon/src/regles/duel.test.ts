@@ -16,6 +16,7 @@ import {
   rejouerDuel,
   tirer,
   viser,
+  PLUIE,
   TIRS_DUEL_MAX,
   type Partie,
   type TirDuel,
@@ -23,7 +24,15 @@ import {
 
 /** Tout ce qui compte, en un nombre : le relief, les blocs, les canons, le vent. */
 function empreinte(p: Partie): number {
-  const texte = JSON.stringify([p.blocs, p.canons, p.vent, p.tour, p.munitions, p.gagnant]);
+  const texte = JSON.stringify([
+    p.blocs,
+    p.canons,
+    p.vent,
+    p.tour,
+    p.munitions,
+    p.jauges,
+    p.gagnant,
+  ]);
   let h = 7;
   for (const c of texte) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   for (const c of p.relief.grille) h = (Math.imul(h, 31) + c) | 0;
@@ -39,7 +48,7 @@ function duelDeRobots(graine: number, vite = false): { p: Partie; tirs: TirDuel[
   const p = rejouerDuel(graine, [])!;
   const h = new Hasard(graine + 3);
   const tirs: TirDuel[] = [];
-  while (p.phase !== 'fini' && tirs.length < TIRS_DUEL_MAX) {
+  while (p.phase !== 'fini' && tirs.length <= TIRS_DUEL_MAX) {
     const t = vite ? auJuge(p, h) : viser(p, p.tour, 1, h, 0.2);
     t.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, t.angle));
     expect(jouerTir(p, t)).toBe(true);
@@ -94,6 +103,32 @@ describe('les duels', () => {
         };
         expect(effet(1), `${graine} ${sorte}`).toEqual(effet(0));
       }
+  }, 30_000);
+
+  it('la pluie de carottes et la porte rare font la même chose des deux côtés', () => {
+    let portes = 0;
+    for (let graine = 1; graine <= 20; graine++) {
+      const effet = (camp: 0 | 1) => {
+        const p = creerDuel(graine);
+        for (const { x, servie } of p.portes) {
+          portes++;
+          expect([x, ...servie]).toEqual([LARGEUR / 2, false, false]);
+        }
+        expect(p.jauges).toEqual([0, 0]);
+        p.tour = camp;
+        p.jauges[camp] = PLUIE.pleine;
+        tirer(p, camp, { sorte: 'boulet', angle: 0, force: 1, pluie: true });
+        while (p.phase !== 'vise' && p.phase !== 'fini') avancer(p);
+        const vu = (x: number) => Math.round((camp ? LARGEUR - x : x) * 100) / 100;
+        return p.blocs
+          .map(
+            (b) => `${b.camp === camp} ${vu(b.x + BLOC / 2)} ${b.y.toFixed(2)} ${b.pv.toFixed(2)}`,
+          )
+          .sort();
+      };
+      expect(effet(1), `${graine}`).toEqual(effet(0));
+    }
+    expect(portes).toBeGreaterThan(0);
   }, 30_000);
 
   it('dans une manche, le vent souffle autant pour l’un que pour l’autre', () => {
@@ -241,7 +276,7 @@ describe('les duels', () => {
     }
     expect(parties.some((p) => p.blocs.length < p.depart[0] + p.depart[1])).toBe(true);
     const total = parties.reduce((n, p) => (Math.imul(n, 31) + empreinte(p)) | 0, 0);
-    expect([VERSION_DUEL, total]).toEqual([5, 1991290515]);
+    expect([VERSION_DUEL, total]).toEqual([6, 130141509]);
   });
 
   it('n’emploient aucun calcul qui change d’un navigateur à l’autre', () => {

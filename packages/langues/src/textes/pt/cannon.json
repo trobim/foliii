@@ -60,7 +60,6 @@
   "Musique": "Música",
   "{n} sur {total}": "{n} de {total}",
   "Ta base tient à {n} %.": "A tua base aguenta a {n} %.",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus.": "Puxa o dedo para trás para apontar e larga. No teclado: setas para apontar, Enter para disparar, 1 a 7 para escolher a bala.",
   "Tourne ton téléphone, les renards t’attendent.": "Vira o telemóvel, as raposas estão à espera.",
   "Popcorn Cannon": "Popcorn Cannon",
   "Chargement": "A carregar",
@@ -179,6 +178,13 @@
   "Un canon coincé en face.": "Um canhão do outro lado está preso.",
   "Ton bouclier a tenu !": "O teu escudo aguentou!",
   "Bouclier ! Tir arrêté.": "Escudo! Tiro parado.",
+  "Une porte magique": "Uma porta mágica",
+  "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "É rara! Dispara através dela e o teu projétil multiplica-se. Só funciona uma vez.",
+  "La courbe parfaite": "A curva perfeita",
+  "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "Uma porta x10 mesmo por cima do pico. Só funciona uma vez: aponta bem!",
+  "Pluie de carottes": "Chuva de cenouras",
+  "Pluie de carottes prête : touche les carottes !": "Chuva de cenouras pronta: toca nas cenouras!",
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Puxa o dedo para trás para apontar e larga. No teclado: setas para apontar, Enter para disparar, 1 a 7 para escolher a bala, 8 para a chuva de cenouras.",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
   "Égalité avec {pseudo} !": "Empate com {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
@@ -188,5 +194,5 @@
   "Autant de tours": "Mesmas jogadas",
   "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
   "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
-  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "Nos duelos, os vossos castelos são agora simples e exatamente iguais. Que ganhe a melhor pontaria!"
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !": "Nos duelos, os vossos castelos são agora simples e exatamente iguais. E em todo o lado: portas mágicas raras e chuva de cenouras!"
 }
