@@ -94,15 +94,15 @@ describe('les légumes du château préviennent toujours', () => {
       [e.dir, e.etat, e.t] = [-1, etat, 0];
       const { vie } = e;
       const pose = { x: e.x - 60, y: SOL - 24, vx: 9, vy: 0, g: 0, reste: 60 };
-      const touches = type === 'flamme' ? { touches: [] } : {};
+      const touches = type === 'flammes' ? { touches: [] } : {};
       ajouterTir(m, { type, ami: true, ...pose, ...touches });
       jouer(m, {}, 12);
       return vie - e.vie;
     };
     expect(perdu('marche')).toBe(0);
     // Les flammes passent à travers tout, sauf la pierre.
-    expect(perdu('marche', 'flamme')).toBe(0);
-    expect(perdu('pose', 'flamme')).toBeGreaterThan(0);
+    expect(perdu('marche', 'flammes')).toBe(0);
+    expect(perdu('pose', 'flammes')).toBeGreaterThan(0);
     expect(perdu('pose')).toBeGreaterThan(0);
   });
 
