@@ -856,13 +856,19 @@ export class Scene {
     terrain.dessiner();
     ctx.drawImage(terrain.image, -MARGE, 0);
     this.deborder(monde === 'grotte');
-    for (const porte of p.portes)
+    for (const porte of p.portes) {
+      const eclat = this.eclat?.porte === porte ? this.eclat.reste : 0;
+      // Elle a servi : elle s'efface dans un éclat.
+      if (porte.servie[this.moi] && !eclat) continue;
+      ctx.globalAlpha = porte.servie[this.moi] ? eclat : 1;
       dessinerPorte(ctx, this.img(`portes/${porte.multiple}`), porte, {
-        ouverte: porteOuverte(p, p.tour),
+        ouverte: eclat > 0 || porteOuverte(p, p.tour, porte),
         t: this.calme ? 0 : this.t,
-        eclat: this.eclat?.porte === porte ? this.eclat.reste : 0,
+        eclat,
         miroir: this.moi === 1,
       });
+      ctx.globalAlpha = 1;
+    }
     for (const c of p.champignons) this.champignon(c);
     for (const b of p.eboulis) {
       ctx.fillStyle = '#6b5644';

@@ -93,13 +93,13 @@ export const MONDES: Readonly<Record<Monde, Carton>> = traduireListe({
 export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = traduireListe({
   portes: {
     image: 'portes/5',
-    titre: 'Des portes magiques',
-    texte: 'Tire à travers : ton obus en sort deux, cinq ou dix fois !',
+    titre: 'Une porte magique',
+    texte: 'C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.',
   },
   sommet: {
     image: 'portes/10',
     titre: 'La courbe parfaite',
-    texte: 'Une porte x10 au ras du sommet. Un seul bon tir, et c’est le déluge.',
+    texte: 'Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !',
   },
 });
 
@@ -142,7 +142,7 @@ export const ACHATS: Readonly<Record<Exclude<Amelioration, Sorte | Heros>, Carto
     murs: {
       image: 'blocs/grand-pierre',
       titre: 'Murs',
-      texte: 'Des blocs plus durs : pierre, acier, or, puis cristal. Et ça continue.',
+      texte: 'Plus un bloc coûte cher, plus il encaisse de coups. Et ça continue après le cristal.',
     },
     taille: {
       image: 'blocs/grand-toit-bleu',
@@ -229,7 +229,8 @@ export const RENFORTS_DITS: Readonly<Record<'or' | 'bouclier' | 'canon' | 'cave'
     or: {
       image: 'blocs/grand-or',
       titre: 'De l’or chez les renards',
-      texte: 'Des blocs en or entourent leur cloche. Il faut taper plusieurs fois !',
+      texte:
+        'Un bloc en or protège leur cloche. Il encaisse beaucoup de coups : attaque par les côtés !',
     },
     bouclier: {
       image: 'boutique/bouclier',
@@ -310,7 +311,8 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Tire à travers les portes, puis fais pleuvoir des carottes quand ta jauge est pleine.',
+  texte:
+    'Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
   { image: 'portes/5', titre: 'Portes' },

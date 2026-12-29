@@ -10,7 +10,7 @@ import type { Ameliorations } from './progression';
  * serveur, les rejouent et arrivent au même point. À augmenter dès qu'une règle change le résultat
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
-export const VERSION_DUEL = 4;
+export const VERSION_DUEL = 5;
 
 /** Un tir, et le toucher qui guide le piment, compté en soixantièmes de seconde après le tir. */
 export interface TirDuel extends Visee {
@@ -35,11 +35,15 @@ export function niveauDuel({
   ameliorations: [a, b],
 }: Pick<DepartDuel, 'graine' | 'ameliorations'>): Niveau {
   const h = new Hasard(graine);
+  const obstacle = h.parmi([...OBSTACLES, 'sommet'] as const);
+  // Aussi rare que contre les renards ; un grand pic seul a toujours la sienne.
+  const porte = obstacle === 'sommet' ? 10 : h.tirer() < 0.16 ? 5 : undefined;
   return {
     numero: 0,
     graine,
     monde: h.parmi(TOUR_DU_MONDE),
-    obstacle: h.parmi([...OBSTACLES, 'sommet']),
+    obstacle,
+    porte,
     taille: 0.85 + h.tirer() * 0.25,
     ventMax: 14,
     bases: [baseDe(a), baseDe(b)],

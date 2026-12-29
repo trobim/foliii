@@ -37,6 +37,7 @@ import {
   BLOC,
   BORD,
   OBUS_DES,
+  aUnePorte,
   PLUIE,
   RENARDS,
   SOL,
@@ -466,12 +467,12 @@ function jamaisVu(quoi: string): boolean {
   return true;
 }
 /** Ce qu'il y a de neuf à ce niveau : son monde, un obus. */
-const aPresenter = ({ numero, monde, obstacle }: Niveau): Carton[] => [
+const aPresenter = ({ numero, monde, obstacle, porte }: Niveau): Carton[] => [
   ...(jamaisVu(monde) ? [MONDES[monde]] : []),
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
     .filter(jamaisVu)
     .map((s) => OBUS_DITS[s]),
-  ...(numero > 1 && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
+  ...(porte && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
   ...(obstacle === 'sommet' && jamaisVu('sommet') ? [PORTES_DITES.sommet] : []),
   ...nouveauChezLesRenards(numero),
 ];
@@ -1019,7 +1020,10 @@ function direLesNouveautes(): void {
     fenetre.fermer();
     // La première pluie est offerte : on l'essaie tout de suite.
     garderJauge(PLUIE.pleine);
-    lancer(progression.niveau);
+    // Le dernier niveau ouvert qui a une porte.
+    let n = progression.niveau;
+    while (n > 1 && !aUnePorte(n)) n--;
+    lancer(n > 1 ? n : progression.niveau);
   };
   fenetre.ouvrir(
     pageNouveautes(

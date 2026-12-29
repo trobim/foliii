@@ -47,6 +47,8 @@ export interface Porte {
   y: number;
   haut: number;
   multiple: Multiple;
+  /** Elle ne sert qu'une fois à chaque camp, puis disparaît pour lui. */
+  servie: [boolean, boolean];
 }
 export interface Obus {
   sorte: Sorte | 'pois' | 'carotte';
@@ -96,7 +98,7 @@ export interface PlanBase {
   cave?: number;
   /** De un à trois. */
   canons?: number;
-  /** Blocs en or autour de la cloche des renards ; en cristal, plus tard. */
+  /** Autour de la cloche des renards. 1 : un bloc en or dessus ; 2 : tout contre ; 3 : du cristal. */
   tresor?: number;
 }
 /** Ce qu'un camp a de plus que les règles de départ. */
@@ -128,6 +130,8 @@ export interface Niveau {
   erreur: number;
   chef: boolean;
   atouts?: [Atouts, Atouts];
+  /** La porte de ce combat, s'il en a une : elles sont rares. */
+  porte?: Multiple | undefined;
   /** Deux joueurs face à face. */
   duel?: boolean;
 }

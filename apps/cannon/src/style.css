@@ -1006,6 +1006,23 @@ header .rond .etoile {
 #pouvoir b {
   font-weight: 900;
 }
+/* Les coups que chaque bloc encaisse. */
+.solidites {
+  display: flex;
+  justify-content: center;
+  gap: 0.7em;
+  margin-top: 0.2em;
+  font-weight: 900;
+}
+.solidites span {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+.solidites img {
+  width: 1.4em;
+  height: 1.4em;
+}
 @media (orientation: portrait) {
   #base {
     grid-template-rows: minmax(0, 1fr) auto;

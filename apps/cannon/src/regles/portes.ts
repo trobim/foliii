@@ -43,49 +43,28 @@ function placeLibre(r: Relief, x: number, y: number, multiple: Multiple): number
 }
 
 /**
- * Les portes de ce combat. Un pic seul : la porte la plus forte, juste au-dessus. Sinon la facile en
- * bas, la moyenne au-dessus de la montagne, la petite tout en haut. En duel, pareil des deux côtés.
+ * La porte de ce combat, s'il en a une : la x10 au ras d'un pic seul, la x5 au-dessus de la montagne,
+ * la x2 plus bas, devant. En duel, toujours au milieu : pareil pour les deux.
  */
 export function creerPortes(n: Niveau, r: Relief): Porte[] {
-  // Le premier niveau apprend à viser.
-  if (n.numero === 1) return [];
+  if (!n.porte) return [];
   const cx = n.duel ? LARGEUR / 2 : milieuDe(n);
   const h = new Hasard(n.graine + 11);
-  const portes: Porte[] = [];
-  const mettre = (multiple: Multiple, x: number, vise: number): void => {
+  const placer = (multiple: Multiple): Porte | null => {
     const haut = HAUT_PORTE[multiple];
+    const x = multiple === 2 && !n.duel ? cx - 74 - Math.round(h.tirer() * 10) : cx;
+    // Le plus haut de la roche autour : entre deux pics, la porte se cacherait.
+    const roche = r.sommet(x - 30, 60, n.monde === 'grotte' ? 90 : 0);
+    const vise =
+      multiple === 2 && !n.duel
+        ? 118
+        : n.obstacle === 'sommet'
+          ? roche - AUTOUR.bas - 3 - haut / 2
+          : Math.max(58, roche - 14 - haut / 2);
     const y = placeLibre(r, x, vise, multiple);
-    if (y === null) return;
-    // Deux portes ne se chevauchent pas.
-    if (
-      portes.some(
-        (p) => Math.abs(p.x - x) < 36 && Math.abs(p.y - y) < (p.haut + haut) / 2 + AUTOUR.haut + 4,
-      )
-    )
-      return;
-    portes.push({ x, y, haut, multiple });
+    return y === null ? null : { x, y, haut, multiple, servie: [false, false] };
   };
-  /** Le plus haut de la roche autour de `x` : entre deux pics, la porte se cacherait. */
-  const sommet = (x: number): number => r.sommet(x - 30, 60, n.monde === 'grotte' ? 90 : 0);
-  if (n.obstacle === 'sommet') {
-    mettre(10, cx, sommet(cx) - AUTOUR.bas - 3 - HAUT_PORTE[10] / 2);
-    return portes;
-  }
-  const deux = 74 + Math.round(h.tirer() * 10);
-  const cinq = n.duel ? 0 : Math.round((h.tirer() - 0.5) * 24);
-  const dix = 58 + Math.round(h.tirer() * 22);
-  const [avecDeux, avecDix] = [h.tirer() < 0.8, h.tirer() < 0.7];
-  mettre(5, cx + cinq, Math.max(58, sommet(cx + cinq) - 14 - HAUT_PORTE[5] / 2));
-  if (n.duel) {
-    // La même hauteur des deux côtés, là où la roche laisse la place à l'une et à l'autre ; sinon, aucune.
-    const [a, b] = [cx - deux, cx + deux];
-    const hauteurs = [a, b].map((x) => placeLibre(r, x, 118, 2)).filter((y) => y !== null);
-    const y = hauteurs.find((v) => placeLibre(r, a, v, 2) === v && placeLibre(r, b, v, 2) === v);
-    if (y !== undefined) for (const x of [a, b]) mettre(2, x, y);
-    mettre(10, cx, 28);
-  } else {
-    if (avecDeux) mettre(2, cx - deux, 118);
-    if (avecDix) mettre(10, cx + dix, 28);
-  }
-  return portes;
+  // Pas la place pour celle-là ? Une plus petite.
+  const porte = placer(n.porte) ?? placer(5) ?? placer(10);
+  return porte ? [porte] : [];
 }

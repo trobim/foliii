@@ -41,7 +41,7 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 - **Cinq rayons** : château (murs, taille, bouclier, cave, réparations, ventilateur), canons (puissance, nombre, réserve, vigie), obus (sept, dix niveaux chacun), équipe (quatre amis, dix niveaux chacun), style. **Murs et puissance n'ont pas de dernier niveau** : il reste toujours quelque chose à acheter. Tous les prix sont dans `src/regles/progression.ts`. Un premier toucher explique, le suivant achète. **Chaque achat change quelque chose** (un test le vérifie) : un agrandissement déjà donné par les canons épaissit les murs, et passé le cristal chaque niveau de murs ajoute de la solidité.
 - **Plusieurs canons** : chacun tire une fois par tour, le joueur vise chacun. Un canon coincé ou gelé passe son tour, les autres tirent. Un canon par terre reste perdu.
 - **Au niveau 5, chaque obus change** : la cosse lâche sept pois, le vent ne pousse plus la fusée, le piment se guide deux fois… Le niveau affiché est celui de la sauvegarde plus un.
-- **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20, bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
+- **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20 (un seul bloc sur la cloche, tout autour au 40), bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
 - **En duel**, tout ça compte depuis le 28 décembre (voir plus bas). L'habillage (`styles`) ne change que le dessin.
 - **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
 - Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
@@ -65,12 +65,21 @@ Le 27 décembre, Fabio a choisi « le projecteur » : le côté de celui qui ne 
 - **Un cadre tout autour de l'écran** : doré quand c'est à moi, violet quand c'est à l'autre. Il s'élargit un instant à chaque tir à faire, même deux fois de suite.
 - Les obus ne cachent jamais la cave de l'autre, ni ma cloche : avec deux caves, ils passent sur le devant de la mienne pour garder de grands boutons.
 
+## Plus c'est cher, plus c'est dur (29 décembre 2026)
+
+Fabio : l'or et le diamant protégeaient presque pareil ; le plus cher doit être beaucoup plus solide.
+
+- **Coups encaissés** (`PV` dans `src/regles/reglages.ts`) : foin 1, bois 2, pierre 3, acier 5, or 9, cristal 16 (avant : 1, 1, 2, 3, 4, 5). L'écart grandit à chaque matière, un test le garde. Passé le cristal, chaque niveau de murs ajoute une part de cette solidité. La boutique montre ces nombres quand on touche « Murs ».
+- **Une réparation** rend un quart de la solidité du bloc (`REPARE_PART`), sinon réparer du cristal ne servait plus à rien.
+- **Les renards** ont les mêmes blocs. Pour que les combats ne traînent pas, leurs murs montent moins vite et leur or arrive petit à petit. Des robots, bons et débutants, gagnent toujours les niveaux 2 à 90 ; les combats durent un peu plus longtemps.
+- **En duel**, passé six tours, les tirs se renforcent deux fois plus vite. `VERSION_DUEL` 4 : les duels en cours s'arrêtent, sans perdant.
+
 ## Portes, pluie de carottes et fêtes d'hiver (29 décembre 2026)
 
 Huit idées choisies par Fabio sur image, en trois mises à jour. La première :
 
-- **Portes x2, x5 et x10** (`src/regles/portes.ts`) : un obus qui passe à travers en ressort multiplié, une seule fois par tir, seulement en avançant vers l'ennemi. Plus la porte multiplie, plus elle est petite et haute. Aucune au niveau 1, qui apprend à viser. Contre l'ordinateur elles se ferment aux renards ; en duel elles servent aux deux, placées en miroir exact. Au-delà de x10, on ne voit plus ce qui se passe.
-- **La courbe parfaite** : tous les six niveaux (hors grotte), un pic seul et une seule porte x10, au ras du sommet.
+- **Portes x2, x5 et x10** (`src/regles/portes.ts`) : un obus qui passe à travers en ressort multiplié. **Elles sont rares** (demande de Fabio après l'essai) : une seule, dans un niveau sur quatre tiré au sort (`PORTE_UN_SUR`), la première au niveau 3. **Elle ne sert qu'une fois**, puis disparaît. Contre l'ordinateur elle est fermée aux renards ; en duel, aussi rare, elle est au milieu et sert une fois à chacun.
+- **La courbe parfaite** : une porte sur trois (hors grotte) est une x10 au ras d'un pic seul.
 - **Pluie de carottes** : la jauge se remplit en tirant, en cassant et en passant les portes (`PLUIE` dans `reglages.ts`) ; pleine, le bouton fait tomber 22 carottes, à la place du tir du canon qui joue. Les portes ne la multiplient pas. Elle abîme, use le bouclier et découvre la cloche, mais ne gagne jamais seule. Contre l'ordinateur la jauge passe d'un niveau à l'autre, sur l'appareil ; en duel elle part de zéro et le serveur la vérifie en rejouant.
 - **Fêtes d'hiver** (`src/jeu/fete.ts`), du 1er décembre au 10 janvier, selon l'heure de l'appareil : bonnets, renards lutins, canons en sucre d'orge, boules de Noël, guirlandes ; neige et sapins en prairie et en montagne. Rien que du dessin : les règles ne changent pas, et une couleur achetée se garde.
-- **`VERSION_DUEL` 4** : les duels en cours s'arrêtent, sans perdant.
+- **`VERSION_DUEL` 5** : les duels en cours s'arrêtent, sans perdant.

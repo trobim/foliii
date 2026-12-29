@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   AMELIORATIONS_VIDES,
+  aUnePorte,
   LARGEUR,
+  OBUS_DES,
   PLUIE,
   VERSION_DUEL,
   avancer,
@@ -10,6 +12,7 @@ import {
   guider,
   jouerTir,
   niveauDuel,
+  porteOuverte,
   rejouerDuel,
   tirer,
   type DepartDuel,
@@ -20,6 +23,8 @@ import {
 
 const EQUIPES: [Heros[], Heros[]] = [['popcorn', 'chocolat'], []];
 const partie = (n: number, jauge = 0): Partie => creerPartie(creerNiveau(n), EQUIPES, jauge);
+/** Les niveaux qui ont une porte. */
+const NIVEAUX = Array.from({ length: 60 }, (_, i) => i + 1).filter(aUnePorte);
 const PLUIE_TIR: Visee = { sorte: 'boulet', angle: 0.8, force: 1, pluie: true };
 const depart = (graine: number): DepartDuel => ({
   graine,
@@ -48,26 +53,26 @@ function traverser(n: number, sorte: Visee['sorte'] = 'boulet') {
 }
 
 describe('les portes', () => {
-  it('il y en a à chaque niveau, sauf au premier, et jamais dans la roche ni l’une sur l’autre', () => {
-    expect(partie(1).portes).toEqual([]);
-    for (let n = 2; n <= 50; n++) {
+  it('sont rares : une seule, dans un niveau sur quatre, jamais dans la roche', () => {
+    const avec: number[] = [];
+    for (let n = 1; n <= 80; n++) {
       const { portes, relief } = partie(n);
-      expect(portes.length, `niveau ${n}`).toBeGreaterThan(0);
+      expect(portes.length, `niveau ${n}`).toBe(aUnePorte(n) ? 1 : 0);
       for (const q of portes) {
+        avec.push(n);
         for (let y = q.y - q.haut / 2; y < q.y + q.haut / 2; y += 2)
           expect(relief.lire(q.x, y), `niveau ${n}`).toBe(0);
-        for (const r of portes)
-          if (r !== q)
-            expect(
-              Math.abs(r.x - q.x) > 24 || Math.abs(r.y - q.y) > (r.haut + q.haut) / 2,
-              `niveau ${n}`,
-            ).toBe(true);
       }
     }
+    expect(avec).toHaveLength(20);
+    expect(avec[0]).toBe(3);
+    expect(new Set(avec.map((n) => partie(n).portes[0]!.multiple))).toEqual(new Set([2, 5, 10]));
   }, 60_000);
 
-  it('tous les six niveaux, une seule porte x10, juste au-dessus du sommet', () => {
-    for (const n of [6, 18, 24]) {
+  it('la courbe parfaite : un pic seul, et la porte x10 juste au-dessus', () => {
+    const pics = NIVEAUX.filter((n) => creerNiveau(n).obstacle === 'sommet');
+    expect(pics.length).toBeGreaterThan(2);
+    for (const n of pics) {
       const { portes, relief } = partie(n);
       expect(portes.map((q) => q.multiple)).toEqual([10]);
       const q = portes[0]!;
@@ -76,7 +81,7 @@ describe('les portes', () => {
   }, 60_000);
 
   it('un obus en sort en plusieurs exemplaires, une seule fois', () => {
-    for (const n of [2, 6]) {
+    for (const n of NIVEAUX.slice(0, 5)) {
       const { p, multiple } = traverser(n)!;
       expect(p.obus).toHaveLength(multiple);
       let plus = 0;
@@ -85,11 +90,14 @@ describe('les portes', () => {
         plus = Math.max(plus, p.obus.length);
       }
       expect(plus).toBeLessThanOrEqual(multiple);
+      // Elle a servi : fermée pour moi, plus jamais ouverte.
+      expect(p.portes[0]!.servie).toEqual([true, false]);
+      expect(porteOuverte(p, 0, p.portes[0]!)).toBe(false);
     }
   }, 60_000);
 
   it('un piment multiplié obéit une seule fois, même celui qui est déjà sous le doigt', () => {
-    const { p } = traverser(24, 'guide')!;
+    const { p } = traverser(NIVEAUX.find((n) => n >= OBUS_DES.guide)!, 'guide')!;
     const o = p.obus[0]!;
     expect(guider(p, o.x, o.y)).toBe(false);
     p.obus[1]!.x += 30;
@@ -97,14 +105,20 @@ describe('les portes', () => {
     expect(p.obus.some((u) => u.guide)).toBe(false);
   }, 60_000);
 
-  it('en duel, elles sont pareilles pour les deux', () => {
-    for (let g = 1; g <= 80; g++) {
-      const { portes } = creerPartie(niveauDuel(depart(g)), EQUIPES);
-      const vues = (miroir: boolean) =>
-        portes.map((q) => `${miroir ? LARGEUR - q.x : q.x} ${q.y} ${q.multiple}`).sort();
-      expect(vues(true), `graine ${g}`).toEqual(vues(false));
-      expect(portes.length).toBeGreaterThan(0);
+  it('en duel, rares aussi, au milieu, et une fois pour chacun', () => {
+    let combien = 0;
+    for (let g = 1; g <= 100; g++) {
+      const p = creerPartie(niveauDuel(depart(g)), EQUIPES);
+      expect(p.portes.length).toBeLessThan(2);
+      for (const q of p.portes) {
+        combien++;
+        expect(q.x).toBe(LARGEUR / 2);
+        q.servie[0] = true;
+        expect([porteOuverte(p, 0, q), porteOuverte(p, 1, q)]).toEqual([false, true]);
+      }
     }
+    expect(combien).toBeGreaterThan(12);
+    expect(combien).toBeLessThan(38);
   }, 60_000);
 });
 

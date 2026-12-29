@@ -97,8 +97,8 @@ export const aSonEffet = (a: Air, camp: Camp, s: Sorte): boolean =>
   (a.atouts[camp].obus[s] ?? 0) >= EFFET_DES;
 
 /** Contre l'ordinateur, les portes se ferment aux renards ; en duel, elles servent aux deux. */
-export const porteOuverte = (a: Pick<Partie, 'niveau'>, camp: Camp): boolean =>
-  camp === 0 || a.niveau.duel === true;
+export const porteOuverte = (a: Pick<Partie, 'niveau'>, camp: Camp, porte: Porte): boolean =>
+  !porte.servie[camp] && (camp === 0 || a.niveau.duel === true);
 
 /** Fait voler l'obus un instant. Ne change que lui : les tireurs s'en servent pour essayer. */
 export function voler(a: Air, o: Obus, dt = PAS): Choc {
@@ -142,9 +142,9 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     if (d && o.y < SOL && longueur((o.x - d.x) / d.rx, (o.y - SOL) / d.ry) < 1)
       return { quoi: 'bouclier', camp: enFace };
     // La pluie tombe à côté des portes : elle compte toujours le même nombre de carottes.
-    if (!o.multiple && o.sorte !== 'carotte' && o.vx * sens(o.camp) > 0 && porteOuverte(a, o.camp))
+    if (!o.multiple && o.sorte !== 'carotte' && o.vx * sens(o.camp) > 0)
       for (const porte of a.portes)
-        if (dansLaPorte(porte, o.x, o.y)) {
+        if (porteOuverte(a, o.camp, porte) && dansLaPorte(porte, o.x, o.y)) {
           o.multiple = porte.multiple;
           return { quoi: 'porte', porte };
         }

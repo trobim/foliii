@@ -71,9 +71,10 @@ export function dessinerPorte(
       );
     }
   }
-  ctx.globalAlpha = o.ouverte ? 1 : 0.6;
+  const alpha = ctx.globalAlpha;
+  if (!o.ouverte) ctx.globalAlpha = alpha * 0.6;
   // Les pieds du cadre sont au bas de la porte.
   ctx.drawImage(cadre, Math.round(p.x - cadre.width / 2), haut + p.haut + 2 - cadre.height);
   ecrireMultiple(ctx, p.multiple, p.x, Math.round(p.y) + flotte, o.miroir);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
 }
