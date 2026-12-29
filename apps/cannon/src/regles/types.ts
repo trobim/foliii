@@ -35,6 +35,8 @@ export interface Canon {
   /** Tours à passer avant de tirer : il est tombé, touché ou gelé. */
   bloque: number;
   gele: boolean;
+  /** En duel : touché, il passera la prochaine manche. */
+  bientot: boolean;
   /** Il a déjà passé un tour : on ne le bloque plus avant qu'il ait tiré. */
   abri: boolean;
 }
@@ -127,7 +129,11 @@ export type Fait =
   | { quoi: 'bloque' | 'gele' | 'repare'; camp: Camp; x: number; y: number }
   | { quoi: 'tour' | 'canon'; camp: Camp }
   | { quoi: 'bouclier'; camp: Camp; x: number; y: number }
-  | { quoi: 'cloche'; camp: Camp; x: number; y: number };
+  /** `encore` : l'autre a droit à une riposte, le combat n'est pas fini. */
+  | { quoi: 'cloche'; camp: Camp; x: number; y: number; encore: boolean }
+  | { quoi: 'riposte'; camp: Camp }
+  /** Fini sans qu'une cloche vienne de sonner. */
+  | { quoi: 'fin' };
 
 export interface Partie {
   niveau: Niveau;
@@ -156,6 +162,12 @@ export interface Partie {
   tours: [number, number];
   vent: number;
   gagnant: Camp | null;
+  /** En duel : la cloche du camp 1 a sonné, il finit la manche. */
+  riposte: boolean;
+  /** Les deux cloches ont sonné dans la même manche. */
+  egalite: boolean;
+  /** Le vent de cette manche, vu par le camp 0. */
+  ventManche: number;
   /** Blocs de chaque camp au départ. */
   depart: [number, number];
   hasard: Hasard;

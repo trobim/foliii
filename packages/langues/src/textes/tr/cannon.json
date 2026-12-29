@@ -171,12 +171,6 @@
   "Toit": "Çatı",
   "Choisis {nom} pour en profiter.": "Yararlanmak için {nom} seç.",
   "Les renards visent…": "Tilkiler nişan alıyor…",
-  "Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.": "Sırayla oynanır, hemen ya da yarın. Herkes kendi kalesiyle oynar; çok daha küçük olan destek alır. Üç gün atış olmazsa düello durur.",
-  "L’acier, l’or et le cristal résistent beaucoup plus. Renforce tes murs !": "Çelik, altın ve kristal artık çok daha dayanıklı. Duvarlarını güçlendir!",
-  "{pseudo} reçoit du renfort !": "{pseudo} destek alıyor!",
-  "5 coups": "5 vuruş",
-  "9 coups": "9 vuruş",
-  "16 coups": "16 vuruş",
   "Ton canon est coincé.": "Topun sıkıştı.",
   "Canon coincé, tu rejoues.": "Top sıkıştı, yine sen.",
   "Canon gelé, tu rejoues.": "Top dondu, yine sen.",
@@ -185,5 +179,14 @@
   "Un canon coincé en face.": "Karşıdaki bir top sıkıştı.",
   "Ton bouclier a tenu !": "Kalkanın dayandı!",
   "Bouclier ! Tir arrêté.": "Kalkan! Atış durdu.",
-  "Ton château est renforcé !": "Kalen güçlendirildi!"
+  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İki aynı kale, aynı rüzgâr, eşit sayıda sıra: iyi nişancı kazanır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello durur.",
+  "Égalité avec {pseudo} !": "{pseudo} ile berabere!",
+  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Çanın çaldı! Son şans: onunkini çaldır.",
+  "Ding dong ! Il lui reste un tour.": "Ding dong! Onun bir sırası kaldı.",
+  "Même château": "Aynı kale",
+  "Même vent": "Aynı rüzgâr",
+  "Autant de tours": "Eşit sıra",
+  "Ton canon passera le prochain tour.": "Topun bir sonraki sırayı atlayacak.",
+  "Son canon passera le prochain tour.": "Onun topu bir sonraki sırayı atlayacak.",
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "Düelloda kaleleriniz artık sade ve tamamen aynı. İyi nişancı kazansın!"
 }

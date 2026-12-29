@@ -171,12 +171,6 @@
   "Toit": "Telhado",
   "Choisis {nom} pour en profiter.": "Escolhe {nom} para aproveitar.",
   "Les renards visent…": "As raposas estão a apontar…",
-  "Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.": "Um de cada vez, já ou amanhã. Cada um joga com o seu castelo; um muito mais pequeno recebe reforços. Após três dias sem tiros, o duelo para.",
-  "L’acier, l’or et le cristal résistent beaucoup plus. Renforce tes murs !": "O aço, o ouro e o cristal agora aguentam muito mais. Reforça os teus muros!",
-  "{pseudo} reçoit du renfort !": "{pseudo} recebe reforços!",
-  "5 coups": "5 golpes",
-  "9 coups": "9 golpes",
-  "16 coups": "16 golpes",
   "Ton canon est coincé.": "O teu canhão está preso.",
   "Canon coincé, tu rejoues.": "Canhão preso, jogas outra vez.",
   "Canon gelé, tu rejoues.": "Canhão gelado, jogas outra vez.",
@@ -185,5 +179,14 @@
   "Un canon coincé en face.": "Um canhão do outro lado está preso.",
   "Ton bouclier a tenu !": "O teu escudo aguentou!",
   "Bouclier ! Tir arrêté.": "Escudo! Tiro parado.",
-  "Ton château est renforcé !": "O teu castelo foi reforçado!"
+  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
+  "Égalité avec {pseudo} !": "Empate com {pseudo}!",
+  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
+  "Ding dong ! Il lui reste un tour.": "Ding dong! Ainda falta uma jogada do outro lado.",
+  "Même château": "Mesmo castelo",
+  "Même vent": "Mesmo vento",
+  "Autant de tours": "Mesmas jogadas",
+  "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
+  "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "Nos duelos, os vossos castelos são agora simples e exatamente iguais. Que ganhe a melhor pontaria!"
 }

@@ -4,11 +4,8 @@ import {
   aDeux,
   VERSION_DUEL,
   jouerTir,
-  permises,
   prixStyle,
   rejouerDuel,
-  renforcer,
-  type Ameliorations,
   type Camp,
   type Fait,
   type Habillage,
@@ -105,9 +102,6 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
   const range = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
   const vu = (d: Omit<DuelRangeCannon, 'fin'>): DuelAJouerCannon => ({
     graine: d.graine,
-    equipes: d.equipes,
-    ameliorations: d.ameliorations,
-    renfort: d.renfort,
     tirs: d.tirs,
     styles: d.styles,
     camp: d.premier === moi ? 0 : 1,
@@ -131,19 +125,17 @@ export function duelsQuiAttendent(duels: DuelCannonLigne[], moi: string, t: numb
   });
 }
 
-/** Ce qu'un joueur amène en duel : ses deux amis, tout ce qu'il a acheté, et l'habillage de son château. */
+/** Ce qu'on voit d'un joueur : ses deux amis dans la salle d'attente, et l'habillage de son château. */
 async function chateauDe(
   { depot }: Deps,
   id: string,
-): Promise<{ equipe: Heros[]; ameliorations: Ameliorations; style: StyleCannon }> {
+): Promise<{ equipe: Heros[]; style: StyleCannon }> {
   const { progression } = await depot.lireJeu('cannon', id);
-  const { equipe, ameliorations, style, styles } =
-    ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
+  const { equipe, style, styles } = ProgressionCannonSchema.safeParse(progression).data ?? DEBUT;
   // Une couleur payante doit être dans ses achats.
   const porte = (h: Habillage): number => (prixStyle({ styles }, h, style[h]) ? 0 : style[h]);
   return {
     equipe: aDeux(equipe),
-    ameliorations: permises(ameliorations),
     style: {
       drapeau: porte('drapeau'),
       toit: porte('toit'),
@@ -253,7 +245,7 @@ duelsCannon.get('/:ami', async (c) => {
   return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
 });
 
-/** Défier un ami, ou retrouver le duel déjà en cours. Celui qui défie tire le premier. */
+/** Défier un ami, ou retrouver le duel déjà en cours. Celui qui défie tire le premier ; l'autre a toujours autant de tours. */
 duelsCannon.post('/:ami', async (c) => {
   const deps = c.get('deps');
   const { depot } = deps;
@@ -267,18 +259,11 @@ duelsCannon.post('/:ami', async (c) => {
     if (l && enCours(l, t)) return c.json(vueDe(l, moi, ami, t) satisfies DuelCannon, 200);
     const avant = l && DuelRangeCannonSchema.safeParse(l.donnees).data;
     const [mien, sien] = await Promise.all([chateauDe(deps, moi), chateauDe(deps, ami.id)]);
-    const [a0, a1] = [mien.ameliorations, sien.ameliorations];
-    const avec = [renforcer(a0, a1), renforcer(a1, a0)] as const;
-    // Au plus un des deux : le bien plus petit.
-    const renfort = avec[0] !== a0 ? 0 : avec[1] !== a1 ? 1 : undefined;
     // Il n'a pas encore vu la fin : on la lui garde, la revanche l'attend derrière.
     const garder = avant && l.aVoir === ami.id && l.version === VERSION_DUEL;
     const { fin: vieille, ...dernier } = avant ?? {};
     const donnees = {
       graine: crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1,
-      equipes: [mien.equipe, sien.equipe],
-      ameliorations: [...avec],
-      renfort,
       styles: [mien.style, sien.style],
       tirs: [],
       premier: moi,
@@ -330,7 +315,7 @@ duelsCannon.post('/:ami/tirs', async (c) => {
 
     // À plusieurs canons, son tour a pu commencer avant ce tir.
     const faits: Fait[] = [];
-    const p = rejouerDuel(range, range.tirs, faits);
+    const p = rejouerDuel(range.graine, range.tirs, faits);
     if (!p) return erreur(c, 'interne', 500);
     const camp: Camp = range.premier === moi ? 0 : 1;
     const lui: Camp = camp === 0 ? 1 : 0;
@@ -338,15 +323,16 @@ duelsCannon.post('/:ami/tirs', async (c) => {
 
     const tirs = [...range.tirs, tir];
     const { gagnant } = p;
-    const fini = gagnant !== null;
+    // Fini sans gagnant : une égalité, le score ne bouge pas.
+    const fini = p.phase === 'fini';
     const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
     // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
-    const aVoir = gagnant !== null || l.aVoir === ami.id ? ami.id : null;
+    const aVoir = fini || l.aVoir === ami.id ? ami.id : null;
     const neuf: DuelCannonLigne = {
       ...l,
       victoiresA: l.victoiresA + (vainqueur === l.a ? 1 : 0),
       victoiresB: l.victoiresB + (vainqueur === l.b ? 1 : 0),
-      donnees: { ...range, tirs, fin: gagnant === null && aVoir ? range.fin : undefined },
+      donnees: { ...range, tirs, fin: !fini && aVoir ? range.fin : undefined },
       tour: fini ? null : p.tour === camp ? moi : ami.id,
       aVoir,
       dernier:
@@ -363,9 +349,9 @@ duelsCannon.post('/:ami/tirs', async (c) => {
     const present =
       t - (l.a === ami.id ? l.presentA : l.presentB) < PRESENT_MS ||
       estLa((await presentsOuPersonne(deps, [ami.id])).get(ami.id), moi, t);
-    if (!present && (gagnant !== null || neuf.tour === ami.id))
+    if (!present && (fini || neuf.tour === ami.id))
       await prevenir(deps, ami.id, {
-        message: gagnant !== null ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',
+        message: fini ? 'duelFini' : p.tirs[lui] === 0 ? 'defi' : 'tir',
         de: moi,
         valeurs: { pseudo: joueur.pseudo },
         jeu: 'cannon',

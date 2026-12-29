@@ -171,12 +171,6 @@
   "Toit": "Roof",
   "Choisis {nom} pour en profiter.": "Pick {nom} to use it.",
   "Les renards visent…": "The foxes are aiming…",
-  "Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.": "Take turns, right away or tomorrow. You each play with your own castle; a much smaller one gets help. After three days without a shot, the duel stops.",
-  "L’acier, l’or et le cristal résistent beaucoup plus. Renforce tes murs !": "Steel, gold and crystal are now much tougher. Strengthen your walls!",
-  "{pseudo} reçoit du renfort !": "{pseudo} gets some help!",
-  "5 coups": "5 hits",
-  "9 coups": "9 hits",
-  "16 coups": "16 hits",
   "Ton canon est coincé.": "Your cannon is stuck.",
   "Canon coincé, tu rejoues.": "Cannon stuck, go again.",
   "Canon gelé, tu rejoues.": "Cannon frozen, go again.",
@@ -185,5 +179,14 @@
   "Un canon coincé en face.": "You jammed one of their cannons.",
   "Ton bouclier a tenu !": "Your shield held!",
   "Bouclier ! Tir arrêté.": "Shield! Shot stopped.",
-  "Ton château est renforcé !": "Your castle got stronger!"
+  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
+  "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
+  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
+  "Ding dong ! Il lui reste un tour.": "Ding dong! They have one turn left.",
+  "Même château": "Same castle",
+  "Même vent": "Same wind",
+  "Autant de tours": "Same turns",
+  "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
+  "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
+  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Que le meilleur tireur gagne !": "In duels, your castles are now simple, and exactly the same. May the best shot win!"
 }

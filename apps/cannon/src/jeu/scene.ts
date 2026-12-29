@@ -20,6 +20,7 @@ import {
   canonActif,
   canonsDe,
   colonne,
+  creerDuel,
   creerPartie,
   debutDeCourbe,
   erreurDesRenards,
@@ -27,14 +28,12 @@ import {
   largeurBase,
   jouerTir,
   milieuDe,
-  niveauDuel,
   places,
   sens,
   tirer,
   viser,
   type Bloc,
   type Camp,
-  type DepartDuel,
   type Heros,
   type Niveau,
   type Obus,
@@ -85,6 +84,10 @@ export interface Retour {
       | 'gele'
       | 'geleMoi'
       | 'touche'
+      | 'riposte'
+      | 'riposteLui'
+      | 'passera'
+      | 'passeraLui'
       | 'bouclier'
       | 'bouclierEux',
   ): void;
@@ -112,7 +115,8 @@ interface Plante {
 }
 
 /** Un duel vu par un des deux joueurs. */
-export interface DuelVu extends DepartDuel {
+export interface DuelVu {
+  graine: number;
   camp: Camp;
   tirs: readonly TirDuel[];
   styles?: readonly [Style, Style] | undefined;
@@ -243,10 +247,10 @@ export class Scene {
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
    */
   ouvrirDuel(d: DuelVu): number {
-    const p = creerPartie(niveauDuel(d), [[...d.equipes[0]], [...d.equipes[1]]]);
+    const p = creerDuel(d.graine);
     // Qui a fait chaque tir : un canon coincé passe son tour, on ne peut pas juste compter.
     let vus = 0;
-    const essai = creerPartie(p.niveau, p.equipes);
+    const essai = creerDuel(d.graine);
     d.tirs.forEach((t, i) => {
       if (essai.tour === d.camp) vus = i + 1;
       jouerTir(essai, t);
@@ -694,24 +698,37 @@ export class Scene {
         this.retour.dire(f.camp === this.moi ? 'bouclier' : 'bouclierEux');
         break;
       case 'bloque':
-        if (p.renforts[f.camp].length)
-          this.retour.dire(f.camp === this.moi ? 'coinceUn' : 'coincesUn');
-        else this.retour.dire(f.camp === this.moi ? 'coince' : 'coinces');
+      case 'gele': {
+        const gele = f.quoi === 'gele';
+        const moi = f.camp === this.moi;
+        if (gele) {
+          grains.eclats(f.x, f.y - 8, GLACE, 16, 70);
+          sons.gele();
+        }
+        // En duel, il tire encore cette manche, et passe la suivante.
+        if (p.niveau.duel) this.retour.dire(moi ? 'passera' : 'passeraLui');
+        else if (p.renforts[f.camp].length) this.retour.dire(moi ? 'coinceUn' : 'coincesUn');
+        else if (gele) this.retour.dire(moi ? 'geleMoi' : 'gele');
+        else this.retour.dire(moi ? 'coince' : 'coinces');
         break;
-      case 'gele':
-        grains.eclats(f.x, f.y - 8, GLACE, 16, 70);
-        sons.gele();
-        if (p.renforts[f.camp].length)
-          this.retour.dire(f.camp === this.moi ? 'coinceUn' : 'coincesUn');
-        else this.retour.dire(f.camp === this.moi ? 'geleMoi' : 'gele');
-        break;
+      }
       case 'cloche':
-        this.finDans = 2.6;
-        this.retour.sonne(p);
+        if (!f.encore) {
+          this.finDans = 2.6;
+          this.retour.sonne(p);
+        }
         grains.eclats(f.x, f.y, MORCEAUX.cloche, 40, 170);
         this.secousse = 1.2;
         sons.cloche();
-        for (const q of this.persos) if (q.camp !== f.camp) q.joie = 9;
+        for (const q of this.persos) if (q.camp !== f.camp) q.joie = f.encore ? 1.4 : 9;
+        break;
+      case 'riposte':
+        this.retour.dire(f.camp === this.moi ? 'riposte' : 'riposteLui');
+        break;
+      case 'fin':
+        this.finDans = 1.6;
+        this.retour.sonne(p);
+        for (const q of this.persos) if (p.egalite || q.camp === p.gagnant) q.joie = 9;
         break;
       case 'canon':
         // Le canon suivant du même camp.
@@ -1064,13 +1081,13 @@ export class Scene {
       ctx.fillRect(cx - 1, cy - 1, 2, 2);
     };
     roue(x - s * 1, y - 4, 5);
-    if (c.gele) {
+    if (c.gele && c.bloque) {
       ctx.fillStyle = 'rgba(160,230,255,.62)';
       ctx.fillRect(x - 13, y - 20, 26, 20);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(x - 10, y - 17, 3, 7);
       ctx.fillRect(x + 5, y - 9, 2, 5);
-    } else if (c.bloque && Math.random() < 0.12) this.grains.fumee(x, y - 12, 1, 8);
+    } else if ((c.bloque || c.bientot) && Math.random() < 0.12) this.grains.fumee(x, y - 12, 1, 8);
   }
 
   private visee(p: Partie, camp: Camp, v: Visee): void {

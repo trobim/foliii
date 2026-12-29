@@ -224,14 +224,10 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   dire(quoi) {
     const p = scene.partie!;
     if (quoi === 'alui') return;
-    if (quoi === 'atoi' && renfort) {
-      direRenfort();
-      return;
-    }
     // Le premier niveau montre le geste, puis comment corriger.
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
-    else if (quoi !== 'atoi') dire(MOTS[quoi], 2200);
+    else if (quoi !== 'atoi') dire(MOTS[quoi], quoi === 'riposte' ? 6000 : 2200);
   },
   tire() {
     dire('');
@@ -583,17 +579,11 @@ async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void
   }
   voirDuels(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
 }
-/** À dire quand le joueur a vu ce qu'il a manqué. */
-let renfort = '';
-function direRenfort(): void {
-  if (renfort) dire(renfort, 5000);
-  renfort = '';
-}
 function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
   salle = null;
   duel = { d, connus: vu.tirs.length };
-  niveau = niveauDuel(vu);
+  niveau = niveauDuel(vu.graine);
   ecrit = '';
   montrer('jeu');
   const absents = scene.ouvrirDuel(vu);
@@ -602,11 +592,6 @@ function commencerDuel(d: DuelCannon): void {
   else {
     dire(d.etat === 'moi' && progression.niveau === 1 ? MOTS.geste : '', 0);
   }
-  // Au premier tour de chacun, on dit que le plus petit château a grandi.
-  renfort = '';
-  if (vu.renfort !== undefined && !scene.partie?.tirs[scene.moi])
-    renfort = vu.renfort === scene.moi ? DUELS.renfort : DUELS.sonRenfort(d.pseudo);
-  if (!absents) direRenfort();
   coupe = false;
   depuis = Date.now();
 }
@@ -920,16 +905,17 @@ function nouvelles(ici: NonNullable<typeof duel>, d: DuelCannon): void {
 async function finDuel(p: Partie): Promise<void> {
   const ici = duel!;
   const gagne = p.gagnant === scene.moi;
+  const perdu = p.gagnant !== null && !gagne;
   const parti = await facteur.envoyer();
   if (duel !== ici) return;
   dire('');
   const { id, pseudo, moi, lui } = ici.d;
   // Pas encore arrivé au serveur : on compte ici.
-  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (gagne ? 0 : 1)];
-  if (gagne) sons.gagne();
-  else sons.perdu();
+  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (perdu ? 1 : 0)];
+  if (perdu) sons.perdu();
+  else sons.gagne();
   resultat = true;
-  const heros = gagne ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
+  const heros = !perdu ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
   fenetre.ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${heros}-joie`)}" alt="" />
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
@@ -942,7 +928,9 @@ async function finDuel(p: Partie): Promise<void> {
   // Un pseudo est écrit par un joueur : jamais de HTML.
   fenetre.dialog.querySelector('h2')!.textContent = gagne
     ? DUELS.gagne(pseudo)
-    : DUELS.perdu(pseudo);
+    : perdu
+      ? DUELS.perdu(pseudo)
+      : DUELS.egalite(pseudo);
 }
 /** L'ami est encore là : on se retrouve dans la salle. */
 async function revanche(id: string, pseudo: string): Promise<void> {

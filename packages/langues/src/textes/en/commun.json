@@ -355,7 +355,6 @@
   "{pseudo} a rejoint Foliii !": "{pseudo} joined Foliii!",
   "Avec ton invitation.": "With your invite.",
   "Avec ton invitation « {invitation} ».": "With your invite “{invitation}”.",
-  "Tes blocs en or et en cristal résistent bien plus !": "Your gold and crystal blocks are much tougher!",
   "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Your invitation works for {n} people, until {date}.",
   "Pour {n} personnes, jusqu’au {date}.": "For {n} people, until {date}.",
   "Combien de personnes ?": "How many people?",
@@ -640,5 +639,6 @@
   "Une seule vie ! À battre : {score}.": "Only one life! Score to beat: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Only one life! {pseudo} will play the same level.",
   "Rejoue ce niveau avec une seule vie, et ça part.": "Replay this level with only one life, then it’s sent.",
-  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Upgrade your pantry, your water fountain and your hay feeder!"
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Upgrade your pantry, your water fountain and your hay feeder!",
+  "Les duels sont maintenant 100 % équitables !": "Duels are now 100% fair!"
 }
