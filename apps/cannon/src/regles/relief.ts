@@ -227,6 +227,16 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       forme = (x, y) => tous.reduce((v, b) => Math.max(v, b(x, y)), AIR);
       break;
     }
+    case 'sommet': {
+      const haut = 150 * k;
+      forme = (x, y) => {
+        const d = (x - cx) / 76;
+        return Math.abs(d) < 1 && y > creux - haut * huitiemes(1 - d * d, 13) - fin(x)
+          ? ROCHE
+          : AIR;
+      };
+      break;
+    }
     case 'mur': {
       const haut = 158 * k;
       forme = (x, y) =>

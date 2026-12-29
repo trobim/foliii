@@ -6,7 +6,7 @@ export type Camp = 0 | 1;
 export type Monde =
   'prairie' | 'desert' | 'jungle' | 'mer' | 'neige' | 'grotte' | 'volcan' | 'lune';
 export type Obstacle =
-  'dome' | 'pic' | 'jumeaux' | 'arche' | 'aiguilles' | 'ile' | 'rochers' | 'mur';
+  'dome' | 'pic' | 'jumeaux' | 'arche' | 'aiguilles' | 'ile' | 'rochers' | 'mur' | 'sommet';
 export type Sorte = 'boulet' | 'mortier' | 'foreuse' | 'grappe' | 'fusee' | 'rebond' | 'guide';
 export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
 export type Matiere = 'foin' | 'bois' | 'pierre' | 'metal' | 'or' | 'cristal' | 'toit' | 'cloche';
@@ -38,8 +38,20 @@ export interface Canon {
   /** Il a déjà passé un tour : on ne le bloque plus avant qu'il ait tiré. */
   abri: boolean;
 }
+/** Par combien une porte multiplie un tir. */
+export type Multiple = 2 | 5 | 10;
+/** Une porte qui flotte : l'obus qui la traverse en sort plusieurs fois. */
+export interface Porte {
+  /** Son milieu. */
+  x: number;
+  y: number;
+  haut: number;
+  multiple: Multiple;
+  /** Elle ne sert qu'une fois à chaque camp, puis disparaît pour lui. */
+  servie: [boolean, boolean];
+}
 export interface Obus {
-  sorte: Sorte | 'pois';
+  sorte: Sorte | 'pois' | 'carotte';
   camp: Camp;
   x: number;
   y: number;
@@ -57,6 +69,11 @@ export interface Obus {
   sorti: boolean;
   glace: boolean;
   feu: boolean;
+  /** La porte qu'il a traversée ; 0 : aucune. Une seule par tir. */
+  multiple: Multiple | 0;
+  /** Sa place dans la file qui sort de la porte, et le temps qu'il attend encore. */
+  rang: number;
+  attend: number;
 }
 /** Un morceau de montagne qui tombe. */
 export interface Eboulis {
@@ -113,6 +130,8 @@ export interface Niveau {
   erreur: number;
   chef: boolean;
   atouts?: [Atouts, Atouts];
+  /** La porte de ce combat, s'il en a une : elles sont rares. */
+  porte?: Multiple | undefined;
   /** Deux joueurs face à face. */
   duel?: boolean;
 }
@@ -127,6 +146,8 @@ export type Fait =
   | { quoi: 'bloque' | 'gele' | 'repare'; camp: Camp; x: number; y: number }
   | { quoi: 'tour' | 'canon'; camp: Camp }
   | { quoi: 'bouclier'; camp: Camp; x: number; y: number }
+  | { quoi: 'porte'; camp: Camp; porte: Porte; x: number; y: number }
+  | { quoi: 'pluie'; camp: Camp }
   | { quoi: 'cloche'; camp: Camp; x: number; y: number };
 
 export interface Partie {
@@ -143,6 +164,11 @@ export interface Partie {
   /** Tirs que chaque bouclier arrêtera encore. */
   boucliers: [number, number];
   champignons: Champignon[];
+  portes: Porte[];
+  /** Pluie de carottes : de 0 à PLUIE.pleine, pour chaque camp. */
+  jauges: [number, number];
+  /** La pluie tombe en ce moment. */
+  pleut: boolean;
   /** Qui aide chaque camp ; personne, chez les renards. */
   equipes: [Heros[], Heros[]];
   munitions: [Munitions, Munitions];
@@ -169,4 +195,6 @@ export interface Visee {
   angle: number;
   /** Entre 0 et 1. */
   force: number;
+  /** Pas un obus : la pluie de carottes. Elle sait où tomber. */
+  pluie?: true | undefined;
 }

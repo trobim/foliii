@@ -46,7 +46,15 @@ const depart = (graine: number, a = VIDE, b = VIDE): DepartDuel => ({
 });
 /** Tout ce qui compte, en un nombre : le relief, les blocs, les canons, le vent. */
 function empreinte(p: Partie): number {
-  const texte = JSON.stringify([p.blocs, p.canons, p.vent, p.tour, p.munitions, p.gagnant]);
+  const texte = JSON.stringify([
+    p.blocs,
+    p.canons,
+    p.vent,
+    p.tour,
+    p.munitions,
+    p.jauges,
+    p.gagnant,
+  ]);
   let h = 7;
   for (const c of texte) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   for (const c of p.relief.grille) h = (Math.imul(h, 31) + c) | 0;
@@ -211,7 +219,7 @@ describe('les duels', () => {
     }
     expect(parties.some((p) => p.blocs.length < p.depart[0] + p.depart[1])).toBe(true);
     const total = parties.reduce((n, p) => (Math.imul(n, 31) + empreinte(p)) | 0, 0);
-    expect([VERSION_DUEL, total]).toEqual([4, -2052927360]);
+    expect([VERSION_DUEL, total]).toEqual([5, -640041671]);
   });
 
   it('n’emploient aucun calcul qui change d’un navigateur à l’autre', () => {

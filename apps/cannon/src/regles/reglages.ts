@@ -27,12 +27,13 @@ export interface ReglageObus {
   elan: number;
   rayon: number;
 }
-export const OBUS: Record<Sorte | 'pois', ReglageObus> = {
+export const OBUS: Record<Sorte | 'pois' | 'carotte', ReglageObus> = {
   boulet: { souffle: 11, poids: 1, vent: 0.6, elan: 1, rayon: 4 },
   mortier: { souffle: 16, poids: 1, vent: 0.5, elan: 1.35, rayon: 5 },
   foreuse: { souffle: 11, poids: 1, vent: 0.4, elan: 1, rayon: 5 },
   grappe: { souffle: 9, poids: 1, vent: 0.8, elan: 1, rayon: 5 },
   pois: { souffle: 8, poids: 1, vent: 0.8, elan: 1, rayon: 2.5 },
+  carotte: { souffle: 6, poids: 0.3, vent: 0, elan: 1, rayon: 3 },
   fusee: { souffle: 14, poids: 0.3, vent: 1.8, elan: 0.95, rayon: 4 },
   rebond: { souffle: 14, poids: 1, vent: 0.4, elan: 1, rayon: 5 },
   guide: { souffle: 14, poids: 0.8, vent: 0.5, elan: 1, rayon: 4 },
@@ -60,6 +61,20 @@ export const OBUS_DES: Record<Sorte, number> = {
 export const MORTIER_FREIN = 0.12;
 export const FORAGE = 130;
 export const POIS = 5;
+/** La pluie de carottes : ce qui remplit sa jauge, et ce qui tombe. */
+export const PLUIE = {
+  pleine: 100,
+  tir: 13,
+  casse: 4,
+  porte: 10,
+  carottes: 22,
+  /** Du bois tient un premier coup : la pluie abîme beaucoup, elle ne gagne pas toute seule. */
+  degats: 0.5,
+  /** Secondes entre deux carottes. */
+  file: 0.045,
+  vx: 120,
+  vy: 200,
+};
 export const REBONDS = 3;
 
 /** Coups que chaque bloc encaisse. Plus il coûte cher, plus l'écart se creuse (règle de Fabio). */
@@ -113,6 +128,10 @@ export const OBSTACLES: readonly Obstacle[] = [
   'rochers',
   'mur',
 ];
+/** Les portes sont rares : une seule, dans un niveau sur quatre, tiré au sort, comme en duel. */
+export const PORTE_UN_SUR = 4;
+/** Une porte sur trois est au ras d'un grand pic seul, et c'est la plus forte. */
+export const SOMMET_UNE_SUR = 3;
 /** Le souffle du volcan, au-dessus de son cratère. */
 export const COLONNE_CHAUDE = { demi: 16, pousse: 190 };
 

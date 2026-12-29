@@ -73,3 +73,13 @@ Fabio : l'or et le diamant protégeaient presque pareil ; le plus cher doit êtr
 - **Une réparation** rend un quart de la solidité du bloc (`REPARE_PART`), sinon réparer du cristal ne servait plus à rien.
 - **Les renards** ont les mêmes blocs. Pour que les combats ne traînent pas, leurs murs montent moins vite et leur or arrive petit à petit. Des robots, bons et débutants, gagnent toujours les niveaux 2 à 90 ; les combats durent un peu plus longtemps.
 - **En duel**, passé six tours, les tirs se renforcent deux fois plus vite. `VERSION_DUEL` 4 : les duels en cours s'arrêtent, sans perdant.
+
+## Portes, pluie de carottes et fêtes d'hiver (29 décembre 2026)
+
+Huit idées choisies par Fabio sur image, en trois mises à jour. La première :
+
+- **Portes x2, x5 et x10** (`src/regles/portes.ts`) : un obus qui passe à travers en ressort multiplié. **Elles sont rares** (demande de Fabio après l'essai) : une seule, dans un niveau sur quatre tiré au sort (`PORTE_UN_SUR`), la première au niveau 3. **Elle ne sert qu'une fois**, puis disparaît. Contre l'ordinateur elle est fermée aux renards ; en duel, aussi rare, elle est au milieu et sert une fois à chacun.
+- **La courbe parfaite** : une porte sur trois (hors grotte) est une x10 au ras d'un pic seul.
+- **Pluie de carottes** : la jauge se remplit en tirant, en cassant et en passant les portes (`PLUIE` dans `reglages.ts`) ; pleine, le bouton fait tomber 22 carottes, à la place du tir du canon qui joue. Les portes ne la multiplient pas. Elle abîme, use le bouclier et découvre la cloche, mais ne gagne jamais seule. Contre l'ordinateur la jauge passe d'un niveau à l'autre, sur l'appareil ; en duel elle part de zéro et le serveur la vérifie en rejouant.
+- **Fêtes d'hiver** (`src/jeu/fete.ts`), du 1er décembre au 10 janvier, selon l'heure de l'appareil : bonnets, renards lutins, canons en sucre d'orge, boules de Noël, guirlandes ; neige et sapins en prairie et en montagne. Rien que du dessin : les règles ne changent pas, et une couleur achetée se garde.
+- **`VERSION_DUEL` 5** : les duels en cours s'arrêtent, sans perdant.

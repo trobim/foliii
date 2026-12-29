@@ -27,7 +27,6 @@ import {
   type Progression,
   type Sorte,
 } from '.';
-import { IMAGES_NEUF } from '../textes';
 
 const avec = (a: Partial<Ameliorations>): Ameliorations => ({ ...AMELIORATIONS_VIDES, ...a });
 /** Un combat à terrain plat et sans vent ; `eux` : ce qu'ont les renards. */
@@ -134,12 +133,6 @@ describe('chaque achat', () => {
     expect(Math.min(...ecarts)).toBeGreaterThan(0);
     expect(ecarts).toEqual([...ecarts].sort((a, b) => a - b));
     expect(PV.cristal).toBeGreaterThan(PV.or * 1.5);
-    // La fenêtre « Du nouveau ! » dit les vrais nombres.
-    expect(IMAGES_NEUF.map((n) => Number(/\d+/.exec(n.titre)))).toEqual([
-      PV.metal,
-      PV.or,
-      PV.cristal,
-    ]);
   });
   it('une réparation compte aussi sur les blocs les plus durs', () => {
     const p = combat({ reparation: 1, murs: 30 });

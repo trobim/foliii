@@ -1,7 +1,15 @@
 import { Hasard } from './hasard';
-import { OBSTACLES, OBUS_DES, PAR_MONDE, SORTES, TOUR_DU_MONDE } from './reglages';
+import {
+  OBSTACLES,
+  OBUS_DES,
+  PAR_MONDE,
+  PORTE_UN_SUR,
+  SOMMET_UNE_SUR,
+  SORTES,
+  TOUR_DU_MONDE,
+} from './reglages';
 import { SANS_ATOUT } from './partie';
-import type { Atouts, Monde, Munitions, Niveau, Obstacle, PlanBase } from './types';
+import type { Atouts, Monde, Multiple, Munitions, Niveau, Obstacle, PlanBase } from './types';
 import { atoutsDe, baseDe } from './atouts';
 import { AMELIORATIONS_VIDES, type Ameliorations } from './progression';
 
@@ -27,7 +35,26 @@ const PREMIERS: readonly [Obstacle, number][] = [
 export const mondeDe = (numero: number): Monde =>
   TOUR_DU_MONDE[Math.floor((numero - 1) / PAR_MONDE) % TOUR_DU_MONDE.length]!;
 
+/** Le seul niveau de ce paquet de quatre qui a une porte. La première arrive au niveau 3. */
+const niveauAPorte = (paquet: number): number =>
+  1 +
+  paquet * PORTE_UN_SUR +
+  (paquet ? Math.floor(new Hasard(paquet * 607 + 5).tirer() * PORTE_UN_SUR) : 2);
+const paquetDe = (numero: number): number => Math.floor((numero - 1) / PORTE_UN_SUR);
+export const aUnePorte = (numero: number): boolean => niveauAPorte(paquetDe(numero)) === numero;
+/** La courbe parfaite. Sous le plafond d'une grotte, un grand pic boucherait tout. */
+const auSommet = (numero: number): boolean =>
+  aUnePorte(numero) &&
+  paquetDe(numero) % SOMMET_UNE_SUR === SOMMET_UNE_SUR - 1 &&
+  mondeDe(numero) !== 'grotte';
+function porteDe(numero: number): Multiple | undefined {
+  if (!aUnePorte(numero)) return undefined;
+  if (auSommet(numero)) return 10;
+  return paquetDe(numero) % 2 ? 2 : 5;
+}
+
 function obstacleDe(numero: number): [Obstacle, number] {
+  if (auSommet(numero)) return ['sommet', 1];
   const fait = PREMIERS[numero - 1];
   if (fait) return fait;
   // Un paquet mélangé de huit obstacles, puis un autre : jamais deux fois de suite le même.
@@ -90,6 +117,7 @@ export function creerNiveau(numero: number, a: Ameliorations = AMELIORATIONS_VID
     monde,
     obstacle,
     taille,
+    porte: porteDe(numero),
     ventMax: numero === 1 ? 0 : Math.round(6 + 16 * d),
     bases: [baseDe(a), baseDesRenards(numero, d)],
     atouts: [atoutsDe(a), atoutsDesRenards(numero)],

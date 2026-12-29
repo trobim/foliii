@@ -89,6 +89,20 @@ export const MONDES: Readonly<Record<Monde, Carton>> = traduireListe({
   },
 });
 
+/** Ce qui flotte dans le ciel : dit la première fois. */
+export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = traduireListe({
+  portes: {
+    image: 'portes/5',
+    titre: 'Une porte magique',
+    texte: 'C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.',
+  },
+  sommet: {
+    image: 'portes/10',
+    titre: 'La courbe parfaite',
+    texte: 'Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !',
+  },
+});
+
 export const EQUIPE: Readonly<Record<Heros, Carton>> = traduireListe({
   popcorn: {
     image: 'heros/grand-popcorn-calme',
@@ -297,12 +311,13 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'L’acier, l’or et le cristal résistent beaucoup plus. Renforce tes murs !',
+  texte:
+    'Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'blocs/grand-metal', titre: '5 coups' },
-  { image: 'blocs/grand-or', titre: '9 coups' },
-  { image: 'blocs/grand-cristal', titre: '16 coups' },
+  { image: 'portes/5', titre: 'Porte rare' },
+  { image: 'obus/foreuse', titre: 'Carottes' },
+  { image: 'fete/grand-popcorn-joie', titre: 'Hiver' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -319,6 +334,8 @@ export const MOTS = traduire({
   bouclier: 'Ton bouclier a tenu !',
   bouclierEux: 'Bouclier ! Tir arrêté.',
   touche: 'Touche où il doit aller !',
+  pluie: 'Pluie de carottes',
+  pluiePrete: 'Pluie de carottes prête : touche les carottes !',
   geste: 'Tire ton doigt en arrière, puis lâche.',
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',
   perdu: 'Ta cloche a sonné…',
