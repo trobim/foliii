@@ -593,12 +593,91 @@ function tasDeFruits(fruits: readonly FruitId[], x: number, y: number): Piece[] 
   });
 }
 
+/** L'allure du garde-manger : 1, le petit buffet ; 2 à 5, un meuble de `Ameliorations3D.tsx`. */
+export type AllureMeuble = 2 | 3 | 4 | 5;
+export type AllureGardeManger = 1 | AllureMeuble;
+
+/**
+ * Mesures des meubles améliorés (mêmes 2 × 1 cases que le buffet) : largeur, profondeur, haut du
+ * meuble, et le dessus de chaque étagère, de bas en haut. `decale` : le kiosque laisse à gauche la
+ * place de son tonneau.
+ */
+export const MEUBLE = {
+  2: { largeur: 1.8, profondeur: 0.62, hauteur: 1.75, etageres: [0.14, 0.82, 1.36], decale: 0 },
+  3: { largeur: 1.14, profondeur: 0.66, hauteur: 1.66, etageres: [0.16, 0.68, 1.16], decale: 0 },
+  4: { largeur: 1.36, profondeur: 0.68, hauteur: 1.86, etageres: [0.74, 1.36], decale: 0.22 },
+  5: { largeur: 1.06, profondeur: 0.9, hauteur: 1.74, etageres: [0.2, 0.62], decale: 0 },
+} as const satisfies Record<AllureMeuble, object>;
+
+/** Des pièces réduites à l'échelle `k` et posées en `a`. */
+const rangees = (pieces: readonly Piece[], a: V3, k: number): Piece[] =>
+  pieces.map((q) => ({
+    ...q,
+    p: [a[0] + q.p[0] * k, a[1] + q.p[1] * k, a[2] + q.p[2] * k],
+    s: [q.s[0] * k, q.s[1] * k, q.s[2] * k],
+  }));
+
+/** Où chaque meuble range le foin, les granulés, les légumes et les fruits : place et échelle. */
+const RANGEMENT: Record<
+  AllureMeuble,
+  Record<'foin' | 'granules' | 'legumes' | 'fruits', readonly [V3, number]>
+> = {
+  2: {
+    foin: [[0, 1.36, -0.1], 0.72],
+    granules: [[0.42, 0.82, 0.06], 0.85],
+    legumes: [[-0.42, 0.82, 0.02], 1],
+    fruits: [[-0.44, 0.14, 0.02], 1],
+  },
+  3: {
+    foin: [[0, 0.16, 0.02], 0.95],
+    granules: [[-0.25, 1.16, 0], 0.78],
+    legumes: [[0, 0.68, 0], 1],
+    fruits: [[0.24, 1.16, 0], 0.72],
+  },
+  4: {
+    foin: [[0.55, 0.74, 0.02], 0.72],
+    granules: [[0.6, 1.36, -0.1], 0.72],
+    legumes: [[-0.12, 0.74, 0.04], 1],
+    fruits: [[-0.05, 1.36, -0.08], 0.85],
+  },
+  5: {
+    foin: [[-0.12, 0.2, 0.48], 0.56],
+    granules: [[0.24, 0.2, 0.48], 0.56],
+    legumes: [[-0.17, 0.62, 0.46], 0.56],
+    fruits: [[0.19, 0.62, 0.48], 0.56],
+  },
+};
+
+function dessinMeuble(contenu: ContenuGardeManger, allure: AllureMeuble): DessinCulture {
+  const { largeur, profondeur, hauteur } = MEUBLE[allure];
+  const r = RANGEMENT[allure];
+  return {
+    pieces: [
+      ...rangees(botteFoin(0, 0), ...r.foin),
+      ...(contenu.granules ? rangees(sacGranules(0, 0), ...r.granules) : []),
+      ...(contenu.legumes.length > 0
+        ? rangees(panierLegumes(contenu.legumes, 0, 0), ...r.legumes)
+        : []),
+      ...(contenu.fruits.length > 0 ? rangees(tasDeFruits(contenu.fruits, 0, 0), ...r.fruits) : []),
+    ],
+    etincelles: [],
+    bulle: null,
+    ombre: [Math.min(2.05, largeur + 0.7), profondeur + 0.35],
+    hauteur: hauteur + 0.2,
+  };
+}
+
 /**
  * Le garde-manger : buffet en bois miel, casier ouvert vers l'avant. Sur le dessus, la botte de
  * foin (toujours : le foin est gratuit) et le sac de granulés (s'il en reste) ; dans le casier, le
  * panier de légumes (s'il y a un légume) à gauche et les fruits à droite. Vide sinon.
  */
-export function dessinGardeManger(contenu: ContenuGardeManger): DessinCulture {
+export function dessinGardeManger(
+  contenu: ContenuGardeManger,
+  allure: AllureGardeManger = 1,
+): DessinCulture {
+  // Amélioré : ici ce qui est rangé seulement, le meuble est `MeubleGardeManger`.
+  if (allure !== 1) return dessinMeuble(contenu, allure);
   const { hauteur: h, fond } = BUFFET;
   const q = BUFFET.largeur / 4;
   const dessus = h + 0.06;
@@ -1005,6 +1084,8 @@ export interface CulturePosee {
   /** Rotation Three.js autour de y (garde-manger tourné), 0 sinon. */
   angle: number;
   dessin: DessinCulture;
+  /** Garde-manger amélioré : le meuble à dessiner (`MeubleGardeManger`). */
+  meuble?: AllureMeuble | undefined;
   /** Plante qui pousse (ni vide ni prête) : part poussée, de 0 à 1 (la barre au-dessus). */
   progression: number | null;
 }
@@ -1013,6 +1094,8 @@ export interface CulturePosee {
 export interface GardeMangerPose {
   pose: Pose;
   contenu: ContenuGardeManger;
+  /** Absente : 1, le petit buffet du départ. */
+  allure?: AllureGardeManger | undefined;
 }
 
 /** Part poussée d'une plante qui pousse, `null` si vide ou prête. */
@@ -1071,7 +1154,8 @@ export function culturesPosees(
       x,
       z,
       angle: angleRotation(g.pose.rotation),
-      dessin: dessinGardeManger(g.contenu),
+      dessin: dessinGardeManger(g.contenu, g.allure),
+      meuble: g.allure === 1 ? undefined : g.allure,
       progression: null,
     };
   };
@@ -1087,7 +1171,7 @@ export function culturesPosees(
 export function cleGardeManger(g: GardeMangerPose | null | undefined): string {
   if (!g) return '';
   const { pose: o, contenu: c } = g;
-  return `g@${o.i},${o.j},${o.rotation}:${c.granules ? 'G' : ''}${c.legumes.join(',')}/${c.fruits.join(',')}`;
+  return `g${g.allure ?? 1}@${o.i},${o.j},${o.rotation}:${c.granules ? 'G' : ''}${c.legumes.join(',')}/${c.fruits.join(',')}`;
 }
 
 /**

@@ -58,6 +58,8 @@ export interface Cochon {
   sexe: SexeId;
   /** Naissance (ms). Les cochons d'Inde reçus (sans `parents`) sont toujours adultes. */
   neLe: number;
+  /** Bébé né avec une mangeoire améliorée : grand à cette heure (ms) au lieu de l'âge habituel. */
+  adulteLe?: number | undefined;
   /** Ids des deux parents, pour un bébé né à la ferme. */
   parents?: [string, string] | undefined;
   /** Repos après une naissance, jusqu'à cet instant (ms). */
@@ -256,6 +258,8 @@ export interface Semis {
   legume: LegumeId;
   /** Heure de plantation (ms) : la pousse se calcule à partir d'elle (`etatParcelle`). */
   planteLe: number;
+  /** Planté avec un abreuvoir amélioré : prêt à cette heure (ms) au lieu de la durée habituelle. */
+  pretLe?: number | undefined;
 }
 
 /** Verger : un arbre planté (un emplacement vide vaut `null`). */
@@ -443,6 +447,8 @@ export interface Ferme {
    * absent : aucun. Voir `recevoirCadeauxJour`.
    */
   cadeauJour?: number | undefined;
+  /** Jour (AAAA-MM-JJ, GARDE_MANGER.fuseau) du dernier sac de granulés offert. Absent : aucun. */
+  granulesOffertsLe?: string | undefined;
   /** Numéro de la dernière lettre de l'admin dont le cadeau est reçu. Voir `recevoirLettres`. */
   derniereLettre?: number | undefined;
   /**

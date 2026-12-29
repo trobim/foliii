@@ -14,6 +14,7 @@ import {
   actionParcelle,
   actionPot,
   dureeCulture,
+  dureePousse,
   type Action,
   type Ferme,
 } from '@foliii/game-core';
@@ -81,7 +82,7 @@ export interface ChoixCulture {
 }
 
 /** Les choix d'un pot ou d'une parcelle vide (LEGUMES) ou d'un emplacement d'arbre vide (ARBRES). */
-export function choixCulture(genre: GenreCulture): ChoixCulture[] {
+export function choixCulture(genre: GenreCulture, ferme: Ferme): ChoixCulture[] {
   if (genre !== 'arbre') {
     return LEGUMES.map((l) => ({
       id: l.id,
@@ -89,7 +90,7 @@ export function choixCulture(genre: GenreCulture): ChoixCulture[] {
       prix: l.prixGraine,
       donne: genre === 'pot' ? CULTURES.recolteParPot : CULTURES.recolteParParcelle,
       emoji: l.emoji,
-      duree: dureeCulture(l.pousseMinutes * MINUTE),
+      duree: dureeCulture(dureePousse(ferme, l.id)),
       action: (n): Action =>
         genre === 'pot'
           ? { type: 'planterPot', pot: POTS[n]!, legume: l.id }
@@ -170,8 +171,8 @@ interface Props {
   genre: GenreCulture;
   /** La place touchée (rang du pot dans POTS, 0 à 5 pour une parcelle, 0 à 2 pour un arbre). */
   n: number;
-  /** Les pièces du joueur : une graine trop chère est grisée (game-core refuse et dit combien il manque). */
-  pieces: number;
+  /** Ses pièces grisent une graine trop chère (game-core refuse et dit combien il manque), son abreuvoir raccourcit la pousse. */
+  ferme: Ferme;
   onChoisir: (action: Action) => void;
 }
 
@@ -181,7 +182,7 @@ interface Props {
  * temps de pousse). Un toucher plante et paie ; trop chère, la graine est grisée et son toucher
  * laisse game-core dire combien il manque (rien n'est payé).
  */
-export function MenuCulture({ ref, genre, n, pieces, onChoisir }: Props) {
+export function MenuCulture({ ref, genre, n, ferme, onChoisir }: Props) {
   const titre = genre === 'arbre' ? TC.libelles.choisirArbre : TC.libelles.choisirGraine;
   return (
     <div
@@ -193,8 +194,8 @@ export function MenuCulture({ ref, genre, n, pieces, onChoisir }: Props) {
     >
       <p className="culture-titre">{titre}</p>
       <div className="culture-choix">
-        {choixCulture(genre).map((c) => {
-          const tropChere = pieces < c.prix;
+        {choixCulture(genre, ferme).map((c) => {
+          const tropChere = ferme.pieces < c.prix;
           return (
             <button
               key={c.id}

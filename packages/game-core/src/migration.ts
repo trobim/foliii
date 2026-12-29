@@ -29,6 +29,7 @@ import {
   type SorteEnvie,
   type TypeId,
 } from '@foliii/content';
+import { MINUTE } from './etat';
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
@@ -280,6 +281,14 @@ function cochonV2(c: unknown): Cochon | null {
   if (c.parents !== undefined) {
     if (!estPaire(c.parents)) return null;
     cochon.parents = [c.parents[0], c.parents[1]];
+  }
+  // Bébé grand plus tôt (mangeoire améliorée) ; illisible ou plus tard que d'habitude : l'âge habituel.
+  if (
+    estInstant(c.adulteLe) &&
+    c.adulteLe >= c.neLe &&
+    c.adulteLe <= c.neLe + REPRODUCTION.adulteMinutes * MINUTE
+  ) {
+    cochon.adulteLe = c.adulteLe;
   }
   if (c.pauseJusquA !== undefined) {
     if (!estInstant(c.pauseJusquA)) return null;
@@ -587,6 +596,7 @@ function lireV6(x: Objet): Ferme | null {
   }
   // Serre à champignons (facultative) : abîmée ou absente, la pousse recommence (`tenirSerre`).
   if (estObjet(x.serre) && estInstant(x.serre.depuis)) base.serre = { depuis: x.serre.depuis };
+  if (estJour(x.granulesOffertsLe)) base.granulesOffertsLe = x.granulesOffertsLe;
   const course = lireCourse(x.course);
   const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);

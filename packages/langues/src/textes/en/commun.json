@@ -619,7 +619,6 @@
   "Tu as tenu plus longtemps !": "You held longer!",
   "{pseudo} a tenu plus longtemps !": "{pseudo} held longer!",
   "Tiens plus longtemps que tes amis !": "Hold on longer than your friends!",
-  "Fais la course contre les cochons d’Inde de tes amis !": "Race against your friends’ guinea pigs!",
   "Cours plus vite que {pseudo}": "Run faster than {pseudo}",
   "Fais ton meilleur temps": "Get your best time",
   "{pseudo} courra sur la même piste.": "{pseudo} will run on the same track.",
@@ -640,5 +639,6 @@
   "Joue à côté du héros d’un ami !": "Play beside a friend’s hero!",
   "Une seule vie ! À battre : {score}.": "Only one life! Score to beat: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Only one life! {pseudo} will play the same level.",
-  "Rejoue ce niveau avec une seule vie, et ça part.": "Replay this level with only one life, then it’s sent."
+  "Rejoue ce niveau avec une seule vie, et ça part.": "Replay this level with only one life, then it’s sent.",
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Upgrade your pantry, your water fountain and your hay feeder!"
 }

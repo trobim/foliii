@@ -22,6 +22,7 @@
  * Ce fichier n'importe aucune valeur (seulement un type de ./index) : index.ts le réexporte.
  */
 import { traduire, traduireListe } from '@foliii/langues';
+import { FUSEAU_JOUR } from './cadeauJour';
 import type { NourritureId } from './index';
 
 /* ============================================================================
@@ -293,7 +294,7 @@ export const SORTES_STOCK: readonly SorteStock[] = [
  * Le garde-manger (règle pour un enfant : « Tout ce que tu récoltes ou achètes va dans ton
  * garde-manger. Il a un nombre de places : quand il est plein, mange un peu avant de récolter. »).
  * - `placesDepart` : places au total, toutes sortes confondues. Plus de places avec les achats
- *   d'effet `gardeManger` (ACHATS, marche.ts : 80 puis 120). La capacité d'une ferme est le plus
+ *   d'effet `gardeManger` (ACHATS, marche.ts : 80, 120, 200, 300). La capacité d'une ferme est le plus
  *   grand `places` de ses achats `gardeManger`, sinon `placesDepart`.
  * - Une récolte entre en entier ou pas du tout : s'il manque de la place, elle reste prête sur
  *   son pot, sa parcelle ou son arbre (cueillir un arbre prend autant de fruits que la place le
@@ -302,13 +303,15 @@ export const SORTES_STOCK: readonly SorteStock[] = [
  * - `cadeauMigration` : ajouté au stock d'un joueur qui avait déjà une ferme, une seule fois, sans
  *   dépasser la capacité (on garde tout ce qu'il avait).
  * - `sacGranules` : acheté depuis la carte du garde-manger, autant de fois qu'on veut, s'il y a la
- *   place pour tout le sac.
+ *   place pour tout le sac. Les deux dernières allures en offrent un par jour (`granulesParJour`,
+ *   minuit à l'heure de `fuseau`).
  */
 export const GARDE_MANGER = {
   placesDepart: 40,
   depart: { granules: 5, carotte: 3 } as Readonly<Partial<Record<SorteStock, number>>>,
   cadeauMigration: { granules: 5, carotte: 3 } as Readonly<Partial<Record<SorteStock, number>>>,
   sacGranules: { quantite: 10, prix: 5 },
+  fuseau: FUSEAU_JOUR,
 } as const;
 
 /* ============================================================================
@@ -392,6 +395,8 @@ export const TEXTES_CULTURES = traduire({
     champignons: 'Champignons',
     /** La ligne du sac à acheter ({n} = 10) ; le prix est sur le bouton. */
     sac: '{n} granulés',
+    /** À la place du prix : le premier sac du jour est offert (deux dernières allures). */
+    gratuit: 'Offert',
     fermer: 'Fermer',
     /** Sac acheté ({n} = 10). */
     achete: 'Et hop, +{n} granulés au garde-manger !',

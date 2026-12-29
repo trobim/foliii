@@ -133,7 +133,7 @@ describe('nouvelle partie : garde-manger et petits pots', () => {
 });
 
 describe('capacité du garde-manger', () => {
-  it('40 places, puis 80 et 120 avec les agrandissements (dans l’ordre)', () => {
+  it('40 places, puis 80, 120, 200 et 300 avec les agrandissements (dans l’ordre)', () => {
     let f = ferme(10_000);
     expect(capaciteGardeManger(f)).toBe(GARDE_MANGER.placesDepart);
     expect(agir(f, { type: 'acheter', achat: 'gardeManger3' }, T0).ok).toBe(false);
@@ -142,6 +142,11 @@ describe('capacité du garde-manger', () => {
     expect(gardeManger(f).agrandissement).toBe('gardeManger3');
     f = acheter(f, 'gardeManger3');
     expect(capaciteGardeManger(f)).toBe(120);
+    f = acheter(f, 'gardeManger4');
+    expect(capaciteGardeManger(f)).toBe(200);
+    expect(gardeManger(f).agrandissement).toBe('gardeManger5');
+    f = acheter(f, 'gardeManger5');
+    expect(capaciteGardeManger(f)).toBe(300);
     expect(gardeManger(f).agrandissement).toBeNull();
     expect(FermeSchema.parse(f)).toEqual(f);
   });
@@ -166,6 +171,31 @@ describe('sac de granulés', () => {
     const f = avecStock(ferme(100), { carotte: GARDE_MANGER.placesDepart - 3 });
     expect(etatSacGranules(f)).toEqual({ etat: 'pasDePlace', libres: 3 });
     refus(f, { type: 'acheterGranules' }, 'Plus que 3 places : fais goûter tes cochons d’Inde !');
+  });
+});
+
+describe('sac offert de chaque jour (garde-manger des niveaux 4 et 5)', () => {
+  const TOUT: AchatId[] = ['gardeManger2', 'gardeManger3', 'gardeManger4'];
+
+  it('un par jour, gratuit ; ensuite le sac se paie, et le lendemain il revient', () => {
+    const f = ferme(100, TOUT);
+    expect(etatSacGranules(f)).toEqual({ etat: 'offert', quantite: 10 });
+    const g = ok(f, { type: 'acheterGranules' });
+    expect(g.pieces).toBe(100);
+    expect(stockDe(g, 'granules')).toBe(stockDe(f, 'granules') + 10);
+    expect(FermeSchema.parse(g)).toEqual(g);
+    expect(migrerFerme(JSON.parse(JSON.stringify(g)))).toEqual(g);
+    expect(etatSacGranules(g)).toMatchObject({ etat: 'disponible', prix: SAC.prix });
+    expect(ok(g, { type: 'acheterGranules' }).pieces).toBe(100 - SAC.prix);
+    expect(etatSacGranules({ ...g, majLe: T0 + 24 * HEURE })).toMatchObject({ etat: 'offert' });
+  });
+
+  it('la tour en offre 20 ; sans la place il attend, et rien ne se vend à sa place', () => {
+    const f = ferme(100, [...TOUT, 'gardeManger5']);
+    expect(etatSacGranules(f)).toEqual({ etat: 'offert', quantite: 20 });
+    const plein = avecStock(f, { carotte: 285 });
+    expect(etatSacGranules(plein)).toEqual({ etat: 'pasDePlace', libres: 15, offerts: 20 });
+    expect(agir(plein, { type: 'acheterGranules' }, T0).ok).toBe(false);
   });
 });
 

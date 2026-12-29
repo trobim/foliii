@@ -231,14 +231,14 @@ export function EmplacementsClavier({
 }: {
   onToucher: (achat: AchatEmplacement) => void;
   /**
-   * Emplacements dont l'objet est installé dans la ferme : plus de carte au toucher (il frétille,
-   * l'appui long le bouge, le vend ou le range ; son jeton « Déplacer » s'en charge).
+   * Emplacements dont l'objet est installé dans la ferme : leur bouton ouvre sa carte
+   * d'amélioration (l'appui long le bouge, le vend ou le range ; son jeton « Déplacer » s'en charge).
    */
   installes?: readonly AchatEmplacement[];
 }) {
   return (
     <div className="cache-focus jeton-emplacements" data-evite-menu="">
-      {ACHATS_EMPLACEMENT.filter((id) => !installes.includes(id)).map((id) => (
+      {ACHATS_EMPLACEMENT.map((id) => (
         <button
           key={id}
           type="button"
@@ -246,9 +246,11 @@ export function EmplacementsClavier({
           data-achat={id}
           onClick={() => onToucher(id)}
         >
-          {remplir(TEXTES_MARCHE.libelles.emplacement, {
-            nom: ACHATS.find((a) => a.id === id)?.nom,
-          })}
+          {installes.includes(id)
+            ? ACHATS.find((a) => a.id === id)?.nom
+            : remplir(TEXTES_MARCHE.libelles.emplacement, {
+                nom: ACHATS.find((a) => a.id === id)?.nom,
+              })}
         </button>
       ))}
     </div>

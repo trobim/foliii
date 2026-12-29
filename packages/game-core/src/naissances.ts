@@ -9,6 +9,7 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { capaciteCabane } from './achats';
+import { minutesPourGrandir } from './ameliorations';
 import { cleRecette } from './carnet';
 import { MINUTE, naitALaFerme, satisfaction, trouverCochon, typeDe } from './etat';
 import { creerHasard } from './hasard';
@@ -39,15 +40,21 @@ const naissable = (id: TypeId) => {
 /** Un cochon d'Inde reçu (sans parents, comme Popcorn et Chocolat) est toujours adulte. */
 export function estAdulte(cochon: Cochon, maintenant: number): boolean {
   if (!cochon.parents) return true;
-  return Number.isFinite(maintenant) && maintenant - cochon.neLe >= ADULTE_MS;
+  return Number.isFinite(maintenant) && maintenant >= (cochon.adulteLe ?? cochon.neLe + ADULTE_MS);
+}
+
+/** De 0 (vient de naître) à 1 (grand), pour un bébé ; la mangeoire améliorée l'accélère. */
+export function partGrandie(cochon: Cochon, maintenant: number): number {
+  const age = Number.isFinite(maintenant) ? Math.max(0, maintenant - cochon.neLe) : 0;
+  const duree = cochon.adulteLe === undefined ? ADULTE_MS : cochon.adulteLe - cochon.neLe;
+  return duree > 0 ? Math.min(1, age / duree) : 1;
 }
 
 /** Taille d'affichage : de REPRODUCTION.tailleBebe à la naissance jusqu'à 1 à l'âge adulte. */
 export function tailleCochon(cochon: Cochon, maintenant: number): number {
   if (estAdulte(cochon, maintenant)) return 1;
-  const age = Number.isFinite(maintenant) ? Math.max(0, maintenant - cochon.neLe) : 0;
   const { tailleBebe } = REPRODUCTION;
-  return tailleBebe + (1 - tailleBebe) * Math.min(1, age / ADULTE_MS);
+  return tailleBebe + (1 - tailleBebe) * partGrandie(cochon, maintenant);
 }
 
 /** En repos après une naissance. Une pause plus longue que prévu (horloge qui recule) ne compte pas. */
@@ -358,6 +365,7 @@ export function naitre(ferme: Ferme, quelNid: NidId = 'nid'): Ferme {
   const recettes = [...ferme.carnet.recettes];
   const ids = new Set(ferme.cochons.map((c) => c.id));
   const bebes: Cochon[] = [];
+  const grandi = minutesPourGrandir(ferme);
   let numero = ferme.prochainId;
   for (let i = 0; i < nombre; i++) {
     const tirage = tirerBebe(pa.type, pb.type, opts, hasard);
@@ -377,6 +385,7 @@ export function naitre(ferme: Ferme, quelNid: NidId = 'nid'): Ferme {
       type: tirage.type,
       sexe,
       neLe: nid.finPrevue,
+      ...(grandi < REPRODUCTION.adulteMinutes ? { adulteLe: nid.finPrevue + grandi * MINUTE } : {}),
       parents: [pa.id, pb.id],
     });
     types[tirage.type] = (types[tirage.type] ?? 0) + 1;

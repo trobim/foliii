@@ -125,7 +125,8 @@
   width: 100%;
   margin-bottom: 6px;
   aspect-ratio: 1;
-  object-fit: cover;
+  object-fit: contain;
+  background: #a5cf6c;
   border: 3px solid var(--couleur-blanc);
   border-radius: 20px;
 }

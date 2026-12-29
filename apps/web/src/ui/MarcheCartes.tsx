@@ -5,6 +5,7 @@ import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
 import { ICONES_CULTURES, ICONES_MARCHE, ICONES_TUTO, Illustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
+import { IMAGES_ALLURES } from './allures';
 import { remplir, TI } from './textes';
 
 /** Les libellés du marché (tous dans @foliii/content). */
@@ -149,9 +150,16 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
  * Carte d'achat (emplacement de la mangeoire, de l'abreuvoir ; « Agrandir » de la cabane)
  * ========================================================================== */
 
+const GRANULES = NOURRITURES.find((n) => n.id === 'granules')?.emoji ?? TI.emojis.satiete;
+const FOIN = NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? TI.emojis.satiete;
+
+/** L'image 3D d'un achat, s'il en a une (constructions, allures des objets qui s'améliorent). */
+export const vignetteAchat = (id: AchatId): string | undefined =>
+  estConstruction(id) ? VIGNETTES_CONSTRUCTION[id] : IMAGES_ALLURES[id];
+
 /** Dessin de chaque achat sur sa carte. */
 export const DESSIN_ACHAT: Record<AchatId, string> = {
-  mangeoire: NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? TI.emojis.satiete,
+  mangeoire: FOIN,
   abreuvoir: TI.emojis.eau,
   cabane: ICONES_MARCHE.terrain1,
   cabaneEtage: ICONES_MARCHE.terrain2,
@@ -174,6 +182,14 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   pot6: ICONES_CULTURES.pot,
   gardeManger2: ICONES_CULTURES.gardeManger,
   gardeManger3: ICONES_CULTURES.gardeManger,
+  gardeManger4: ICONES_CULTURES.gardeManger,
+  gardeManger5: ICONES_CULTURES.gardeManger,
+  abreuvoir3: TI.emojis.eau,
+  abreuvoir4: TI.emojis.eau,
+  abreuvoir5: TI.emojis.eau,
+  mangeoire3: FOIN,
+  mangeoire4: FOIN,
+  mangeoire5: FOIN,
 };
 
 interface AchatProps {
@@ -242,7 +258,16 @@ export function avantagesDe(
         ...(e.nidsEnPlus ? [{ emoji: ICONES_TUTO.nid, texte: A.nid }] : []),
       ];
     case 'gardeManger':
-      return [{ emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) }];
+      return [
+        { emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) },
+        ...(e.granulesParJour
+          ? [{ emoji: GRANULES, texte: remplir(A.granulesParJour, { n: e.granulesParJour }) }]
+          : []),
+      ];
+    case 'pousseRapide':
+      return [{ emoji: ICONES_TUTO.carotte, texte: remplir(A.pousseRapide, { n: e.pourcent }) }];
+    case 'croissanceRapide':
+      return [{ emoji: ICONES_MARCHE.bebe, texte: remplir(A.croissanceRapide, { n: e.minutes }) }];
     case 'serre':
       return [{ emoji: ICONES_MARCHE.champignon, texte: A.serre }];
     case 'pot':
@@ -271,6 +296,7 @@ export function CarteAchat({
 }: AchatProps) {
   const ligne = ligneEtatAchat(etat);
   const fini = etat.etat === 'achete' || etat.etat === 'bientot';
+  const vignette = vignetteAchat(achat.id);
   return (
     <Dialogue
       titre={achat.nom}
@@ -281,10 +307,10 @@ export function CarteAchat({
       classe={`carte-marche carte-achat etat-${etat.etat}`}
     >
       <span className="carte-achat-dessin" aria-hidden="true">
-        {estConstruction(achat.id) ? (
+        {vignette ? (
           <img
             className="carte-construction-vignette"
-            src={VIGNETTES_CONSTRUCTION[achat.id]}
+            src={vignette}
             alt=""
             width={256}
             height={256}

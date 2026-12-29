@@ -11,6 +11,7 @@ import {
 } from 'three';
 import type { PotId } from '@foliii/content';
 import { BarreSante } from './BarreSante';
+import { MeubleGardeManger } from './Ameliorations3D';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import {
   PETIT_POT,
@@ -313,6 +314,7 @@ function ObjetSouleve({ palette, culture }: { palette: Palette; culture: Culture
   }, [culture.dessin]);
   return (
     <>
+      {culture.meuble && <MeubleGardeManger allure={culture.meuble} palette={palette} />}
       {FORMES.map((f) => (
         <Pieces key={f} geometrie={GEO[f]} pieces={parForme.get(f)!} palette={palette} />
       ))}
@@ -473,6 +475,14 @@ export function Cultures({
       {FORMES.map((f) => (
         <Pieces key={f} geometrie={GEO[f]} pieces={tout.parForme.get(f)!} palette={palette} />
       ))}
+      {posees.map(
+        (c) =>
+          c.meuble && (
+            <group key={cleDe(c)} position={[c.x, 0, c.z]} rotation={[0, c.angle, 0]}>
+              <MeubleGardeManger allure={c.meuble} palette={palette} />
+            </group>
+          ),
+      )}
       <Etincelles palette={palette} points={tout.etincelles} mouvementReduit={mouvementReduit} />
       {posees
         .filter((c) => c.dessin.bulle)

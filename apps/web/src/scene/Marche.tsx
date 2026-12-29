@@ -250,6 +250,7 @@ export function Marche({
             key={achat}
             achat={achat}
             etat={marche.emplacements[achat]}
+            allure={marche.allures?.[achat]}
             palette={palette}
             placement={placement}
             deplacement={deplacement}

@@ -71,7 +71,7 @@ describe('appui long : les boutons de l’anneau suivent gestesObjet', () => {
       TEXTES_RESERVE.boutons.vendre,
       TEXTES_RESERVE.boutons.ranger,
     ]);
-    expect(b[1]!.prix).toBe(`+${prixRevente('tunnel')}`);
+    expect(b[1]!.prix).toBe(`+${prixRevente(f, 'tunnel')}`);
     for (const x of b) expect(x.texte.split(' ')).toHaveLength(1);
   });
 

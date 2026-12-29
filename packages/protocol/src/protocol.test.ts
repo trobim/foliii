@@ -362,10 +362,12 @@ describe('plantations payantes et garde-manger (19 décembre 2026)', () => {
       { type: 'recolterPot', pot: 'pot6' },
       { type: 'acheterGranules' },
       { type: 'nourrir', cochonId: 'popcorn', nourriture: 'granules' },
-      ...['pot3', 'pot4', 'pot5', 'pot6', 'gardeManger2', 'gardeManger3'].map((achat) => ({
-        type: 'acheter',
-        achat,
-      })),
+      ...['pot3', 'pot4', 'pot5', 'pot6', 'gardeManger5', 'abreuvoir3', 'mangeoire5'].map(
+        (achat) => ({
+          type: 'acheter',
+          achat,
+        }),
+      ),
       { type: 'deplacerObjet', objet: 'gardeManger', vers: { i: 1, j: 1 }, rotation: 1 },
       { type: 'deplacerObjet', objet: 'pot4', vers: { i: 3, j: 2 }, rotation: 0 },
     ];
@@ -378,7 +380,7 @@ describe('plantations payantes et garde-manger (19 décembre 2026)', () => {
       { type: 'planterPot', pot: 'pot1', legume: 'pomme' },
       { type: 'planterPot', pot: 'pot1' },
       { type: 'recolterPot' },
-      { type: 'acheter', achat: 'gardeManger4' },
+      { type: 'acheter', achat: 'gardeManger6' },
       { type: 'deplacerObjet', objet: 'pot7', vers: { i: 1, j: 1 }, rotation: 0 },
     ];
     for (const a of abimees)

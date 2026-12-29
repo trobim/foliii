@@ -76,7 +76,12 @@ export function CarteGardeManger({ ferme, onAcheterGranules, onAgrandir, onFerme
   const idSac = useId();
   const [reponse, setReponse] = useState<{ texte: string; n: number } | null>(null);
   const raison = raisonSac(vue.sac);
-  const { prix, quantite } = GARDE_MANGER.sacGranules;
+  const { prix } = GARDE_MANGER.sacGranules;
+  const offert = vue.sac.etat === 'offert' || (vue.sac.etat === 'pasDePlace' && !!vue.sac.offerts);
+  const quantite =
+    vue.sac.etat === 'offert'
+      ? vue.sac.quantite
+      : (vue.sac.etat === 'pasDePlace' && vue.sac.offerts) || GARDE_MANGER.sacGranules.quantite;
   const agrandir = vue.agrandissement ? ACHATS.find((a) => a.id === vue.agrandissement) : null;
   const cases = [
     ...vue.sortes.map(({ sorte, n }) => ({ id: sorte as string, ...sorteDuGardeManger(sorte), n })),
@@ -126,11 +131,18 @@ export function CarteGardeManger({ ferme, onAcheterGranules, onAgrandir, onFerme
             disabled={raison !== null}
             onClick={() => setReponse((r) => ({ texte: onAcheterGranules(), n: (r?.n ?? 0) + 1 }))}
           >
-            <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
-            <span aria-hidden="true">{prix}</span>
-            <span className="masque">
-              {TEXTES_MARCHE.libelles.acheter}, {remplir(TEXTES_MARCHE.libelles.prix, { n: prix })}
-            </span>
+            {offert ? (
+              TG.gratuit
+            ) : (
+              <>
+                <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
+                <span aria-hidden="true">{prix}</span>
+                <span className="masque">
+                  {TEXTES_MARCHE.libelles.acheter},{' '}
+                  {remplir(TEXTES_MARCHE.libelles.prix, { n: prix })}
+                </span>
+              </>
+            )}
           </button>
         </li>
         {agrandir && (

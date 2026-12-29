@@ -619,7 +619,6 @@
   "Tu as tenu plus longtemps !": "Aguentaste mais tempo!",
   "{pseudo} a tenu plus longtemps !": "{pseudo} aguentou mais tempo!",
   "Tiens plus longtemps que tes amis !": "Aguenta mais tempo do que os teus amigos!",
-  "Fais la course contre les cochons d’Inde de tes amis !": "Corre contra os porquinhos-da-índia dos teus amigos!",
   "Cours plus vite que {pseudo}": "Corre mais depressa do que {pseudo}",
   "Fais ton meilleur temps": "Faz o teu melhor tempo",
   "{pseudo} courra sur la même piste.": "{pseudo} vai correr na mesma pista.",
@@ -640,5 +639,6 @@
   "Joue à côté du héros d’un ami !": "Joga ao lado do herói de um amigo!",
   "Une seule vie ! À battre : {score}.": "Só uma vida! A bater: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Só uma vida! {pseudo} vai jogar o mesmo nível.",
-  "Rejoue ce niveau avec une seule vie, et ça part.": "Joga este nível outra vez com uma só vida, e segue."
+  "Rejoue ce niveau avec une seule vie, et ça part.": "Joga este nível outra vez com uma só vida, e segue.",
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Melhora a tua despensa, o teu bebedouro e a tua manjedoura!"
 }

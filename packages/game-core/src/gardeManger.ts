@@ -11,6 +11,7 @@ import {
   type SorteStock,
 } from '@foliii/content';
 import { enPhrase } from '@foliii/langues';
+import { jourDansFuseau } from './jours';
 import type { Ferme, Message, Stock, Valeurs } from './types';
 
 /*
@@ -124,8 +125,10 @@ export interface SorteEnStock {
 /** Ce qu'on peut faire du bouton « Granulés » de la carte du garde-manger. */
 export type EtatSacGranules =
   | { etat: 'disponible'; prix: number; quantite: number }
+  /** Le sac offert du jour attend (il remplace le sac à acheter jusqu'à ce qu'on le prenne). */
+  | { etat: 'offert'; quantite: number }
   /** Pas la place pour tout le sac (`libres` places). */
-  | { etat: 'pasDePlace'; libres: number }
+  | { etat: 'pasDePlace'; libres: number; offerts?: number }
   /** Il manque `manque` pièces. */
   | { etat: 'pasAssez'; manque: number };
 
@@ -150,10 +153,27 @@ export function panier(ferme: Ferme): SorteEnStock[] {
   return SORTES_STOCK.map((sorte) => ({ sorte, n: stockDe(ferme, sorte) }));
 }
 
-/** L'état du bouton « Granulés » : place d'abord (rien ne se perd), puis pièces. */
+/** Granulés offerts qui attendent aujourd'hui (jour de `ferme.majLe`) ; 0 : aucun, ou déjà pris. */
+export function granulesOfferts(ferme: Ferme): number {
+  let n = 0;
+  for (const a of ACHATS) {
+    if (a.effet.genre === 'gardeManger' && ferme.achats.includes(a.id)) {
+      n = Math.max(n, a.effet.granulesParJour ?? 0);
+    }
+  }
+  return ferme.granulesOffertsLe === jourDansFuseau(ferme.majLe, GARDE_MANGER.fuseau) ? 0 : n;
+}
+
+/**
+ * L'état du bouton « Granulés » : le sac offert du jour d'abord (tant qu'il ne tient pas, « pas de
+ * place » : on ne vend rien à sa place), puis un sac à acheter : place (rien ne se perd), puis pièces.
+ */
 export function etatSacGranules(ferme: Ferme): EtatSacGranules {
   const { quantite, prix } = GARDE_MANGER.sacGranules;
   const libres = placesLibres(ferme);
+  const offerts = granulesOfferts(ferme);
+  if (offerts > 0 && offerts <= libres) return { etat: 'offert', quantite: offerts };
+  if (offerts > 0) return { etat: 'pasDePlace', libres, offerts };
   if (libres < quantite) return { etat: 'pasDePlace', libres };
   if (ferme.pieces < prix) return { etat: 'pasAssez', manque: prix - ferme.pieces };
   return { etat: 'disponible', prix, quantite };
@@ -184,11 +204,15 @@ export function acheterGranules(ferme: Ferme): Resultat {
   if (e.etat === 'pasAssez') {
     return { ok: false, ferme, message: message('gardeManger.pasAssez', { n: e.manque }) };
   }
+  const paye =
+    e.etat === 'offert'
+      ? { granulesOffertsLe: jourDansFuseau(ferme.majLe, GARDE_MANGER.fuseau) }
+      : { pieces: ferme.pieces - e.prix };
   return {
     ok: true,
     ferme: {
       ...ferme,
-      pieces: ferme.pieces - e.prix,
+      ...paye,
       stock: ajouterStock(ferme.stock, 'granules', e.quantite),
     },
     message: message('gardeManger.achete', { n: e.quantite }),

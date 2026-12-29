@@ -149,6 +149,7 @@ export {
   actionPot,
   arbresVerger,
   dureeCulture,
+  dureePousse,
   etapeArbre,
   etapePotager,
   etatArbre,
@@ -238,6 +239,8 @@ export {
   type PartieCacheCache,
 } from './cacheCache';
 export { jourDansFuseau } from './jours';
+/* Améliorations par niveau du garde-manger, de l'abreuvoir et de la mangeoire. */
+export { ALLURES_MAX, allureObjet, prochaineAmelioration } from './ameliorations';
 /* Tutoriel : premiers pas, proposition aux anciennes fermes, cartes « Nouveau ! ». */
 export {
   etapeTuto,

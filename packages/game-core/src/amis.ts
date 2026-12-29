@@ -19,7 +19,7 @@ import { capaciteCabane } from './achats';
 import { borne, HEURE, MINUTE, naitALaFerme } from './etat';
 import { avancerFerme } from './ferme';
 import { estHeros } from './marche';
-import { estAdulte } from './naissances';
+import { estAdulte, partGrandie } from './naissances';
 import { niveauDe } from './niveaux';
 import { nettoyerNom, nomAuHasard, validerNom } from './noms';
 import { auNid } from './nids';
@@ -126,7 +126,8 @@ export function offrirCadeau(
     nom: c.nom,
     type: c.type,
     sexe: c.sexe,
-    ageMs: Math.max(0, t - c.neLe),
+    // L'âge qu'aurait un bébé d'ici aussi grand (une mangeoire améliorée l'a fait grandir plus vite).
+    ageMs: Math.round(partGrandie(c, t) * ADULTE_MS),
     satiete: c.satiete,
     hydratation: c.hydratation,
     bonheur: c.bonheur,

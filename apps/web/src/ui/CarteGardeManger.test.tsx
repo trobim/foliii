@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GARDE_MANGER, SORTES_STOCK, TEXTES_CULTURES } from '@foliii/content';
+import {
+  AGRANDISSEMENTS_GARDE_MANGER,
+  GARDE_MANGER,
+  SORTES_STOCK,
+  TEXTES_CULTURES,
+} from '@foliii/content';
 import { agir, creerFerme, gardeManger, texteDe, type Ferme } from '@foliii/game-core';
 import { CarteGardeManger, raisonSac, sorteDuGardeManger } from './CarteGardeManger';
 import { aUneIllustration, ICONES_CULTURES } from './Illustrations';
@@ -66,9 +71,26 @@ describe('carte du garde-manger (rendu PLANT-3)', () => {
     expect(html).toContain('data-testid="construction-gardeManger2"');
     expect(html).toContain('>80 places<');
     expect(aUneIllustration(ICONES_CULTURES.gardeManger)).toBe(true);
-    const fini: Ferme = { ...f, achats: [...f.achats, 'gardeManger2', 'gardeManger3'] };
+    const kiosque = carte({ ...f, achats: [...f.achats, 'gardeManger2', 'gardeManger3'] });
+    expect(kiosque).toContain('>200 places<');
+    expect(kiosque).toContain('>10 granulés par jour<');
+    const fini: Ferme = { ...f, achats: [...f.achats, ...AGRANDISSEMENTS_GARDE_MANGER] };
     expect(gardeManger(fini).agrandissement).toBeNull();
     expect(carte(fini)).not.toContain('data-testid="construction-');
+  });
+
+  it('le premier sac du jour est offert dès le kiosque, puis se paie', () => {
+    const f: Ferme = {
+      ...creerFerme(T0),
+      xp: 100000,
+      pieces: 100,
+      stock: {},
+      achats: ['gardeManger2', 'gardeManger3', 'gardeManger4'],
+    };
+    expect(carte(f)).toContain(TG.gratuit);
+    const pris = agir(f, { type: 'acheterGranules' }, T0);
+    expect(pris.ferme.stock.granules).toBe(10);
+    expect(carte(pris.ferme)).not.toContain(TG.gratuit);
   });
 
   it('ce qu’on a d’abord, les zéros à la fin', () => {

@@ -40,6 +40,8 @@
  * - J6 : `&constructions=1` (vue `marche`) pose les 9 constructions (avec `&cabane=4` : 14 × 14) ;
  *   `&constructions=fontaine,serre` : celles-là. `?vue=objet&id=fontaine|grandeRoue|serre` : un grand
  *   objet seul, fond transparent (`&prets=0..3` : champignons de la serre).
+ * - `?vue=ameliorations` : les 5 allures du garde-manger, de l'abreuvoir et de la mangeoire ;
+ *   `?vue=objet&id=mangeoire&allure=4&haut=2` : une seule, fond transparent.
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  * - Coin des aventures (vue `marche`) : la place des cristaux et la piste de la course, au fond.
@@ -123,6 +125,7 @@ import {
 } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { useCacheCache } from '../minigames/useCacheCache';
+import { ObjetAmeliore } from './Ameliorations3D';
 import { GrandObjet } from './GrandsObjets3D';
 import { GRANDS_OBJETS } from './constructionsScene';
 import { CacheCacheHud } from '../minigames/CacheCacheHud';
@@ -1181,6 +1184,78 @@ function MaisonDePres() {
   );
 }
 
+const p = PALETTES.prairie;
+const LISTE_ALLURES = [1, 2, 3, 4, 5] as const;
+
+/** Un objet qui s'améliore, à une allure, centré sur ses cases. */
+function Allure({ objet, allure }: { objet: string; allure: (typeof LISTE_ALLURES)[number] }) {
+  if (objet === 'gardeManger') {
+    return (
+      <group position={[2.5, 0, 3]}>
+        <Cultures
+          palette={p}
+          cultures={{
+            parcelles: [],
+            arbres: [],
+            gardeManger: { pose: { i: 0.5, j: 0.5, rotation: 0 }, contenu: PLEIN, allure },
+          }}
+          caches={new Set()}
+        />
+      </group>
+    );
+  }
+  if (allure < 3)
+    return objet === 'mangeoire' ? <Mangeoire palette={p} /> : <Abreuvoir palette={p} />;
+  return (
+    <ObjetAmeliore
+      objet={objet === 'mangeoire' ? 'mangeoire' : 'abreuvoir'}
+      allure={allure as 3 | 4 | 5}
+      palette={p}
+      immobile
+    />
+  );
+}
+
+/** `?vue=ameliorations` : les 5 allures du garde-manger, de l'abreuvoir et de la mangeoire. */
+function Allures() {
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
+      <group rotation={[0, (Number(params.get('angle') ?? 0) * Math.PI) / 180, 0]}>
+        {(params.get('objets') ?? 'gardeManger,abreuvoir,mangeoire').split(',').map((objet, j) =>
+          LISTE_ALLURES.map((allure, k) => (
+            <group key={`${objet}${allure}`} position={[(k - 2) * 2.7, -1, (j - 1) * 3.6]}>
+              <Allure objet={objet} allure={allure} />
+            </group>
+          )),
+        )}
+      </group>
+    </>
+  );
+}
+
+/** `?vue=objet&id=gardeManger&allure=4` : une allure seule, fond transparent (les images des cartes). */
+function AllureSeule() {
+  const h = Number(params.get('haut') ?? 2);
+  const d = h * 3.4;
+  return (
+    <Canvas
+      camera={{ position: [d * 0.42, h * 0.5 + d * 0.5, d * 0.86], fov: 21 }}
+      gl={{ alpha: true }}
+    >
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 7, 5]} intensity={2.4} color={p.lumiere.soleil} />
+      <group position={[0, -h / 2, 0]}>
+        <Allure
+          objet={params.get('id') ?? 'gardeManger'}
+          allure={Number(params.get('allure')) as (typeof LISTE_ALLURES)[number]}
+        />
+      </group>
+    </Canvas>
+  );
+}
+
 function Vitrine() {
   if (vue === 'maison') {
     const a = (Number(params.get('angle') ?? 45) * Math.PI) / 180;
@@ -1237,6 +1312,16 @@ function Vitrine() {
       </Canvas>
     );
   }
+  if (vue === 'ameliorations') {
+    const d = Number(params.get('recul') ?? 15) * Math.max(1, (0.8 * innerHeight) / innerWidth);
+    return (
+      <Canvas camera={{ position: [0, d * 0.5, d * 0.87], fov: 30 }}>
+        <color attach="background" args={['#9dc866']} />
+        <Allures />
+      </Canvas>
+    );
+  }
+  if (vue === 'objet' && params.has('allure')) return <AllureSeule />;
   if (vue === 'objet') {
     return (
       <Canvas camera={{ position: [3.4, 4.6, 7.4], fov: 21 }} gl={{ alpha: true }}>

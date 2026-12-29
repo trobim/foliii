@@ -248,7 +248,16 @@ export type AchatId =
   | 'pot5'
   | 'pot6'
   | 'gardeManger2'
-  | 'gardeManger3';
+  | 'gardeManger3'
+  // Améliorations par niveau (28 décembre 2026).
+  | 'gardeManger4'
+  | 'gardeManger5'
+  | 'abreuvoir3'
+  | 'abreuvoir4'
+  | 'abreuvoir5'
+  | 'mangeoire3'
+  | 'mangeoire4'
+  | 'mangeoire5';
 
 /**
  * Les constructions (J6, choix de Fabio sur les rendus Gemini du 12 décembre 2026) : on les achète
@@ -284,13 +293,28 @@ export const POTS_ACHETABLES = [
 
 /**
  * Les agrandissements du garde-manger, dans l'ordre (le 2e requiert le 1er). On les achète depuis
- * la carte du garde-manger (`ou: 'gardeManger'`). Ils n'ajoutent pas d'objet : le même buffet
- * range plus (la scène peut lui ajouter une étagère).
+ * la carte du garde-manger (`ou: 'gardeManger'`). Ils n'ajoutent pas d'objet : le même
+ * garde-manger range plus et change d'allure.
  */
 export const AGRANDISSEMENTS_GARDE_MANGER = [
   'gardeManger2',
   'gardeManger3',
+  'gardeManger4',
+  'gardeManger5',
 ] as const satisfies readonly AchatId[];
+
+/**
+ * Les améliorations de l'abreuvoir et de la mangeoire (28 décembre 2026), dans l'ordre, chacune
+ * requiert la précédente et la première requiert l'objet. On les achète en touchant l'objet
+ * (`ou: 'amelioration'`). Elles n'ajoutent pas d'objet : le même change d'allure et donne un bonus,
+ * tant qu'il est posé dans la ferme. Vendre l'objet vend aussi ses améliorations.
+ */
+export const AMELIORATIONS = {
+  abreuvoir: ['abreuvoir3', 'abreuvoir4', 'abreuvoir5'],
+  mangeoire: ['mangeoire3', 'mangeoire4', 'mangeoire5'],
+} as const satisfies Partial<Record<AchatId, readonly AchatId[]>>;
+/** Un objet qui s'améliore en le touchant. */
+export type AmeliorableId = keyof typeof AMELIORATIONS;
 
 /**
  * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
@@ -347,6 +371,18 @@ export type EffetAchat =
       /** Le garde-manger range plus : `places` au total (remplace la capacité d'avant). */
       genre: 'gardeManger';
       places: number;
+      /** Le premier sac de granulés de chaque jour est offert, de cette taille. */
+      granulesParJour?: number;
+    }
+  | {
+      /** Les légumes plantés ensuite poussent plus vite, en % de temps en moins (abreuvoir). */
+      genre: 'pousseRapide';
+      pourcent: number;
+    }
+  | {
+      /** Les bébés nés ensuite sont grands en `minutes` au lieu de REPRODUCTION.adulteMinutes. */
+      genre: 'croissanceRapide';
+      minutes: number;
     }
   | {
       /** Pas encore construit en J3 : emplacement « Bientôt ». */
@@ -365,9 +401,10 @@ export interface Achat {
   /**
    * Où on l'achète : son emplacement dans la scène, le menu de la cabane, « + » → Construire
    * (J6 : les constructions, et les petits pots), un panneau sur un côté de la ferme (extensions,
-   * voir extensions.ts), ou la carte du garde-manger (ses agrandissements).
+   * voir extensions.ts), la carte du garde-manger (ses agrandissements), ou celle de l'objet qu'on
+   * améliore (AMELIORATIONS).
    */
-  ou: 'emplacement' | 'cabane' | 'construire' | 'extension' | 'gardeManger';
+  ou: 'emplacement' | 'cabane' | 'construire' | 'extension' | 'gardeManger' | 'amelioration';
   /** Pitch de la carte d'achat (70 caractères au plus). */
   pitch: string;
   /** Message après l'achat (70 caractères au plus). */
@@ -498,7 +535,7 @@ export const ACHATS: readonly Achat[] = traduireListe([
   },
   /*
    * Garde-manger agrandi (19 décembre 2026) : 40 places au départ (GARDE_MANGER, cultures.ts),
-   * puis 80, puis 120. Achetés depuis la carte du garde-manger.
+   * puis 80, 120, et plus loin 200 et 300. Achetés depuis la carte du garde-manger.
    */
   {
     id: 'gardeManger2',
@@ -709,6 +746,56 @@ export const ACHATS: readonly Achat[] = traduireListe([
     },
   },
   /*
+   * Améliorations par niveau (choix de Fabio sur les dessins, 28 décembre 2026) : 5 allures pour le
+   * garde-manger, l'abreuvoir et la mangeoire. On les achète en touchant l'objet. Formes en code.
+   */
+  {
+    id: 'abreuvoir3',
+    nom: 'Double abreuvoir',
+    prix: 400,
+    niveau: 9,
+    ou: 'amelioration',
+    pitch: 'Deux bouteilles, un toit, et des légumes qui poussent plus vite !',
+    achete: 'Double abreuvoir ! Tes légumes adorent l’eau fraîche',
+    effet: { genre: 'pousseRapide', pourcent: 10 },
+    requiert: 'abreuvoir',
+    visuel: {
+      couleurs: ['#7fb6f5', '#d19c60', '#faf5ee'],
+      description: 'Deux bouteilles bleu ciel sous un toit rond en bois miel, une auge pour deux.',
+    },
+  },
+  {
+    id: 'mangeoire3',
+    nom: 'Mangeoire à toit',
+    prix: 400,
+    niveau: 11,
+    ou: 'amelioration',
+    pitch: 'Du foin bien au sec : les bébés grandissent plus vite !',
+    achete: 'Quel beau toit ! Tes bébés vont grandir plus vite',
+    effet: { genre: 'croissanceRapide', minutes: 15 },
+    requiert: 'mangeoire',
+    visuel: {
+      couleurs: ['#d19c60', '#9dc44d', '#d9774b'],
+      description: 'Auge en bois miel, râtelier plein de foin, petit toit arrondi en terre cuite.',
+    },
+  },
+  {
+    id: 'gardeManger4',
+    nom: 'Kiosque gourmand',
+    prix: 800,
+    niveau: 13,
+    ou: 'gardeManger',
+    pitch: '200 places, et 10 granulés offerts chaque jour !',
+    achete: 'Kiosque ouvert : 200 places et des granulés offerts !',
+    effet: { genre: 'gardeManger', places: 200, granulesParJour: 10 },
+    requiert: 'gardeManger3',
+    visuel: {
+      couleurs: ['#c98a4b', '#6fae5c', '#faf5ee', '#e27a24'],
+      description:
+        'Kiosque en bois miel, store à rayures vertes et crème, tiroirs, tonneau, paniers de fruits.',
+    },
+  },
+  /*
    * Les grands objets (Fabio, 25 décembre 2026) : à acheter après le niveau 16, quand tout le reste
    * est déjà là. Formes en code (pas de Meshy), d'après les rendus OBJET-17, OBJET-20 et OBJET-23.
    */
@@ -725,6 +812,37 @@ export const ACHATS: readonly Achat[] = traduireListe([
       couleurs: ['#f0e2cf', '#4fc4bd', '#b9ab9a'],
       description:
         'Bassin rond en pierre crème à bord dodu, eau turquoise, carotte de pierre et quatre jets.',
+    },
+  },
+  {
+    id: 'abreuvoir4',
+    nom: 'Moulin à eau',
+    prix: 1200,
+    niveau: 18,
+    ou: 'amelioration',
+    pitch: 'La roue tourne, l’eau coule et tes légumes foncent !',
+    achete: 'Le moulin tourne ! Tes légumes poussent à toute vitesse',
+    effet: { genre: 'pousseRapide', pourcent: 20 },
+    requiert: 'abreuvoir3',
+    visuel: {
+      couleurs: ['#c98a4b', '#7fb6f5', '#b9ab9a'],
+      description: 'Petite roue à eau en bois, rigole, bassin rond en pierre crème.',
+    },
+  },
+  {
+    id: 'mangeoire4',
+    nom: 'Distributeur',
+    prix: 1200,
+    niveau: 19,
+    ou: 'amelioration',
+    pitch: 'Les granulés tombent tout seuls : les bébés grandissent vite !',
+    achete: 'Distributeur en marche ! À table, les petits',
+    effet: { genre: 'croissanceRapide', minutes: 12 },
+    requiert: 'mangeoire3',
+    visuel: {
+      couleurs: ['#d19c60', '#f29b4b', '#faf5ee', '#9dc44d'],
+      description:
+        'Réservoir à granulés avec hublot, goulotte, store à rayures orange et crème, râtelier.',
     },
   },
   {
@@ -755,6 +873,54 @@ export const ACHATS: readonly Achat[] = traduireListe([
       couleurs: ['#d99a48', '#f4efe6', '#5a3a2c', '#e8626a', '#8a5fd0'],
       description:
         'Serre en berceau, arches de bois miel, vitres laiteuses, trois champignons corail et violet.',
+    },
+  },
+  {
+    id: 'gardeManger5',
+    nom: 'Tour des récoltes',
+    prix: 2500,
+    niveau: 25,
+    ou: 'gardeManger',
+    pitch: '300 places, et 20 granulés offerts chaque jour !',
+    achete: 'La tour est à toi : 300 places, vue sur toute la ferme !',
+    effet: { genre: 'gardeManger', places: 300, granulesParJour: 20 },
+    requiert: 'gardeManger4',
+    visuel: {
+      couleurs: ['#d19c60', '#d9774b', '#f6c445', '#faf5ee'],
+      description:
+        'Tour ronde en bois miel, toit pointu en terre cuite, carotte dorée, balcon, échelle.',
+    },
+  },
+  {
+    id: 'abreuvoir5',
+    nom: 'Château d’eau',
+    prix: 3000,
+    niveau: 28,
+    ou: 'amelioration',
+    pitch: 'Le roi des abreuvoirs, avec un toboggan à eau !',
+    achete: 'Château d’eau rempli ! Tes légumes n’ont plus jamais soif',
+    effet: { genre: 'pousseRapide', pourcent: 30 },
+    requiert: 'abreuvoir4',
+    visuel: {
+      couleurs: ['#8cc8f2', '#d9774b', '#f6c445', '#4a90d9'],
+      description:
+        'Grand réservoir bleu ciel sur pattes, toit en terre cuite, goutte dorée, toboggan bleu.',
+    },
+  },
+  {
+    id: 'mangeoire5',
+    nom: 'Grand moulin',
+    prix: 3000,
+    niveau: 30,
+    ou: 'amelioration',
+    pitch: 'Ses ailes tournent, et un festin de foin arrive à table !',
+    achete: 'Grand moulin construit ! Le banquet est servi',
+    effet: { genre: 'croissanceRapide', minutes: 10 },
+    requiert: 'mangeoire4',
+    visuel: {
+      couleurs: ['#faf5ee', '#d9774b', '#d19c60', '#9dc44d'],
+      description:
+        'Moulin crème à quatre ailes de toile, porte ronde d’où sort le foin, auge de banquet.',
     },
   },
 ]);
@@ -845,28 +1011,28 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 6, xp: 600, debloque: 'cabaneEtage' },
   { niveau: 7, xp: 850, debloque: 'cabaneManoir' },
   { niveau: 8, xp: 1150, debloque: 'verger', cadeau: 100 },
-  { niveau: 9, xp: 1500, cadeau: 150 },
+  { niveau: 9, xp: 1500, debloque: 'abreuvoir3', cadeau: 150 },
   { niveau: 10, xp: 1900, cadeau: 200, monde: 'neige' },
-  { niveau: 11, xp: 2350, cadeau: 250 },
+  { niveau: 11, xp: 2350, debloque: 'mangeoire3', cadeau: 250 },
   { niveau: 12, xp: 2850, cadeau: 300, monde: 'volcan' },
-  { niveau: 13, xp: 3400, cadeau: 300, champignons: 2 },
+  { niveau: 13, xp: 3400, debloque: 'gardeManger4', cadeau: 300, champignons: 2 },
   { niveau: 14, xp: 4000, cadeau: 350, monde: 'jungle' },
   { niveau: 15, xp: 4650, cadeau: 350, renommee: 5 },
   { niveau: 16, xp: 5350, cadeau: 400, monde: 'espace' },
   { niveau: 17, xp: 6050, debloque: 'fontaine', cadeau: 400, champignons: 2 },
-  { niveau: 18, xp: 6750, cadeau: 400 },
-  { niveau: 19, xp: 7450, cadeau: 400, champignons: 2 },
+  { niveau: 18, xp: 6750, debloque: 'abreuvoir4', cadeau: 400 },
+  { niveau: 19, xp: 7450, debloque: 'mangeoire4', cadeau: 400, champignons: 2 },
   { niveau: 20, xp: 8150, debloque: 'grandeRoue', cadeau: 500, renommee: 10 },
   { niveau: 21, xp: 8850, cadeau: 450 },
   { niveau: 22, xp: 9550, cadeau: 450, champignons: 2 },
   { niveau: 23, xp: 10250, debloque: 'serre', cadeau: 450 },
   { niveau: 24, xp: 10950, cadeau: 450, champignons: 2 },
-  { niveau: 25, xp: 11650, cadeau: 650, renommee: 15 },
+  { niveau: 25, xp: 11650, debloque: 'gardeManger5', cadeau: 650, renommee: 15 },
   { niveau: 26, xp: 12350, cadeau: 500 },
   { niveau: 27, xp: 13050, cadeau: 500, champignons: 2 },
-  { niveau: 28, xp: 13750, cadeau: 500 },
+  { niveau: 28, xp: 13750, debloque: 'abreuvoir5', cadeau: 500 },
   { niveau: 29, xp: 14450, cadeau: 500, champignons: 2 },
-  { niveau: 30, xp: 15150, cadeau: 800, renommee: 20 },
+  { niveau: 30, xp: 15150, debloque: 'mangeoire5', cadeau: 800, renommee: 20 },
   { niveau: 31, xp: 15850, cadeau: 550 },
   { niveau: 32, xp: 16550, cadeau: 550, champignons: 3 },
   { niveau: 33, xp: 17250, cadeau: 550 },
@@ -1145,6 +1311,11 @@ export const TEXTES_MARCHE = traduire({
       verger: 'Fruits',
       /** Un jouet de plus quand le confort de la ferme est déjà au maximum. */
       amuser: 'Pour s’amuser',
+      /** Garde-manger des niveaux 4 et 5 : le sac offert de chaque jour. */
+      granulesParJour: '{n} granulés par jour',
+      /** Améliorations de l'abreuvoir ({n} = %) et de la mangeoire ({n} = minutes). */
+      pousseRapide: 'Légumes {n} % plus rapides',
+      croissanceRapide: 'Bébés grands en {n} min',
     },
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
@@ -1204,4 +1375,9 @@ export const TEXTES_MARCHE = traduire({
     /** L'envie s'efface sans rien enlever. */
     passee: '{nom} a oublié son envie. Ce sera pour la prochaine fois !',
   },
+});
+
+/** « Du nouveau ! » à la ferme : la phrase sous les trois images (garde-manger, abreuvoir, mangeoire). */
+export const NOUVEAUTE_FERME = traduire({
+  texte: 'Touche-les pour les améliorer. Plus de place, et tout pousse plus vite !',
 });

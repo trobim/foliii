@@ -391,6 +391,31 @@ export interface Palette {
     chapeau: readonly [string, string];
     pied: string;
   };
+  /** Allures améliorées du garde-manger, de l'abreuvoir et de la mangeoire (28 décembre 2026). */
+  ameliorations: Record<
+    | 'bois'
+    | 'boisClair'
+    | 'boisFonce'
+    | 'creux'
+    | 'creme'
+    | 'tuile'
+    | 'tuileFoncee'
+    | 'vert'
+    | 'orange'
+    | 'bleu'
+    | 'bleuClair'
+    | 'eau'
+    | 'pierre'
+    | 'or'
+    | 'metal'
+    | 'foin'
+    | 'foinClair'
+    | 'foinFonce'
+    | 'carotte'
+    | 'feuille'
+    | 'toile',
+    string
+  > & { granules: readonly string[] };
   /**
    * Ambiance autour de la ferme : nuages, petits cailloux, champignons, papillons et grains de
    * pollen dorés qui flottent dans la lumière du soir.
@@ -814,6 +839,30 @@ const PRAIRIE: Palette = {
     bouton: '#f0a9a0',
     chapeau: ['#f0646a', '#8a5fd0'],
     pied: '#f7e3d0',
+  },
+  ameliorations: {
+    bois: '#d99f5c',
+    boisClair: '#ecc083',
+    boisFonce: '#b97a40',
+    creux: '#8a5a34',
+    creme: '#fbf1dc',
+    tuile: '#e0805a',
+    tuileFoncee: '#c4643f',
+    vert: '#8fc09a',
+    orange: '#f5a566',
+    bleu: '#7cc3ea',
+    bleuClair: '#b5e0f7',
+    eau: '#4fa9e2',
+    pierre: '#f3e3cb',
+    or: '#f6bf3c',
+    metal: '#cfd4da',
+    foin: '#dcbc52',
+    foinClair: '#f0d980',
+    foinFonce: '#c4a03c',
+    carotte: '#f08a3c',
+    feuille: '#8bc34a',
+    toile: '#e9d3b4',
+    granules: ['#c98a5a', '#e39a5c', '#a9b45c', '#d9795a'],
   },
   ambiance: {
     nuage: '#fffaf2',

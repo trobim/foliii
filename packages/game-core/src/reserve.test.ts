@@ -72,14 +72,16 @@ const RANGEABLES = OBJETS_DEPLACABLES.filter((o) => GESTES_OBJETS[o.id] !== 'bou
 describe('prixRevente', () => {
   it('rend la part REVENTE.part du prix, arrondie, pour un objet revendable', () => {
     for (const id of REVENDABLES) {
-      expect(prixRevente(id), id).toBe(Math.round(prixAchat(id as AchatId) * REVENTE.part));
+      expect(prixRevente(creerFerme(0), id), id).toBe(
+        Math.round(prixAchat(id as AchatId) * REVENTE.part),
+      );
     }
-    expect(prixRevente('tunnel')).toBe(30);
+    expect(prixRevente(creerFerme(0), 'tunnel')).toBe(30);
   });
   it('null pour un objet qui ne se vend pas', () => {
-    expect(prixRevente('fleur1')).toBeNull();
-    expect(prixRevente('cabane')).toBeNull();
-    expect(prixRevente('nid')).toBeNull();
+    expect(prixRevente(creerFerme(0), 'fleur1')).toBeNull();
+    expect(prixRevente(creerFerme(0), 'cabane')).toBeNull();
+    expect(prixRevente(creerFerme(0), 'nid')).toBeNull();
   });
 });
 

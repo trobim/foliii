@@ -6445,6 +6445,90 @@ body,
   user-select: none;
 }
 
+/* ---------- Carte de l'abreuvoir et de la mangeoire : allure en grand, améliorations ---------- */
+
+.carte-amelioration {
+  width: min(100%, 420px);
+  max-height: calc(100dvh - 32px);
+  padding-inline: 14px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* Posé sur le damier de feutrine de la ferme. */
+.amelioration-image {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: var(--espace-2);
+  background: repeating-conic-gradient(#a5cf6c 0% 25%, #98c55e 0% 50%) 50% 50% / 96px 96px;
+  border: 3px solid var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.amelioration-image img {
+  width: auto;
+  max-width: 100%;
+  height: min(240px, 34dvh);
+  pointer-events: none;
+  user-select: none;
+}
+
+.amelioration-niveaux {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.amelioration-niveaux span {
+  width: 34px;
+  height: 10px;
+  background: #e8dccb;
+  border-radius: var(--rayon-rond);
+}
+
+.amelioration-niveaux .plein {
+  background: #689f2c;
+}
+
+.amelioration-bonus {
+  margin: 0;
+  font-weight: 900;
+}
+
+.amelioration-suivante {
+  align-self: stretch;
+}
+
+.carte-amelioration .amelioration-suivante .construction-vignette {
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  background: #a5cf6c;
+  border-radius: var(--rayon-1);
+}
+
+/* L'image dit déjà de quoi il s'agit : la place va au texte. */
+.amelioration-suivante .construction-coeur {
+  display: none;
+}
+
+/* Téléphone couché : tout tient sans défiler. */
+@media (max-height: 480px) {
+  .carte-amelioration {
+    gap: 6px;
+    padding-block: 8px;
+  }
+
+  .amelioration-image {
+    padding: 4px;
+  }
+
+  .amelioration-image img {
+    height: 26dvh;
+  }
+}
+
 /* ---------- Pots, potager et verger : bulle de choix (graine, arbre) et garde-manger ---------- */
 
 /*

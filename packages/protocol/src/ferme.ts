@@ -60,6 +60,8 @@ export const CochonSchema = z.object({
   sexe: z.enum(['male', 'femelle']),
   /** Naissance (ms). */
   neLe: Instant,
+  /** Bébé grand plus tôt, grâce à la mangeoire améliorée (facultatif). */
+  adulteLe: Instant.optional(),
   /** Ids des deux parents ; absent pour un cochon d'Inde reçu (héros du départ). */
   parents: z.tuple([Id, Id]).optional(),
   /** Repos après une naissance, jusqu'à cet instant (ms). */
@@ -479,7 +481,12 @@ export const BORNES_CULTURES = {
 } as const;
 
 /** Une parcelle ou un petit pot planté (vide : `null`). */
-export const SemisSchema = z.object({ legume: LegumeIdSchema, planteLe: Instant });
+export const SemisSchema = z.object({
+  legume: LegumeIdSchema,
+  planteLe: Instant,
+  /** Récolte prête plus tôt, grâce à l'abreuvoir amélioré (facultatif). */
+  pretLe: Instant.optional(),
+});
 
 /** Un arbre planté (vide : `null`). */
 export const ArbrePlanteSchema = z.object({
@@ -718,6 +725,8 @@ export const FermeSchema = z
     pots: PotsSchema.optional(),
     /** Serre à champignons : depuis quand ils poussent (facultatif). */
     serre: z.object({ depuis: Instant }).optional(),
+    /** Jour (AAAA-MM-JJ) du dernier sac de granulés offert (facultatif). */
+    granulesOffertsLe: z.string().max(10).optional(),
     /** J7 : le Mont Givre (facultatif à la lecture). */
     neige: NeigeSchema.optional(),
     /** Mondes d'après la Neige (facultatif, sans changement de version). */
@@ -838,6 +847,14 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'pot6',
       'gardeManger2',
       'gardeManger3',
+      'gardeManger4',
+      'gardeManger5',
+      'abreuvoir3',
+      'abreuvoir4',
+      'abreuvoir5',
+      'mangeoire3',
+      'mangeoire4',
+      'mangeoire5',
     ]),
     /**
      * Extensions : le côté choisi sur un panneau (absent : le premier côté libre). Un ancien jeu
