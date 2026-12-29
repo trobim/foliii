@@ -211,8 +211,8 @@ describe('les boss de la fête', () => {
   });
 
   it('le comte plonge là où était le héros, et sort par la gauche', () => {
-    const plonge = (c: Partial<Commande>): number => {
-      const { m, e } = face('comte', 380);
+    const plonge = (c: Partial<Commande>, loin = 380): number => {
+      const { m, e } = face('comte', loin);
       [e.etat, e.t] = ['charge', 0];
       const { vie } = m.joueur;
       for (let i = 0; i < 400 && e.etat === 'charge'; i++)
@@ -221,6 +221,8 @@ describe('les boss de la fête', () => {
       return vie - m.joueur.vie;
     };
     expect(plonge({})).toBeGreaterThan(0);
+    // Dès que son repère se voit, on a le temps de filer.
+    for (const loin of [260, 380, 480]) expect(plonge({ gauche: true }, loin)).toBe(0);
   });
 });
 

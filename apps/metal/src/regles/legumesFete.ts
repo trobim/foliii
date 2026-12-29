@@ -151,6 +151,10 @@ export function avancerArtificier(m: Monde, e: Ennemi): void {
     if (e.y > -60) return;
     // Tout en haut, il choisit où tomber, et il attend un peu : on a le temps de filer.
     e.ancre = borner(m.joueur.x, m.camera + 24, m.camera + m.largeurVue - 24);
+    // Jamais au fond d'un trou : il préfère le bord.
+    const but = e.ancre;
+    const trou = m.niveau.boue.find((b) => but > b.x - 14 && but < b.x + b.l + 14);
+    if (trou) e.ancre = but < trou.x + trou.l / 2 ? trou.x - 16 : trou.x + trou.l + 16;
     e.x = e.ancre;
     passer(e, 'bond');
   } else if (e.etat === 'bond') {

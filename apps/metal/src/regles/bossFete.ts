@@ -73,11 +73,12 @@ const hanter: Attaque = (m, e, pas, colere) => {
 /** Le comte se change en chauve-souris, plonge en creux là où était le héros, et sort à gauche. */
 const piquer: Attaque = (m, e, pas) => {
   const { haut, large, vitesse } = PIQUE;
+  // Il choisit tôt, et son repère se voit : on a le temps de filer.
+  if (pas === -30) e.ancre = borner(m.joueur.x, m.camera + 60, e.x - large);
   if (pas < 0) {
     e.y = glisser(e.y, SOL - haut, 5, 0.16);
     return false;
   }
-  if (pas === 0) e.ancre = borner(m.joueur.x, m.camera + 60, e.x - large);
   e.x -= vitesse;
   e.y = SOL - 8 - (haut - 8) * Math.min(1, ((e.x - e.ancre!) / large) ** 2);
   if (toucheHeros(m, e.x, e.y - 26, 30, 20)) blesser(m, 1, 1);
@@ -101,7 +102,7 @@ const tourner: Attaque = (m, e, pas, colere) => {
     const visee = Math.atan2(j.y - 25 - cy, j.x - cx) - (sens * tour * loin) / v;
     for (let k = 0; k < nombre; k++) {
       const phase = visee + (k * Math.PI * 2) / nombre;
-      const pose = { x: cx, y: cy, vx: 0, vy: 0, g: 0, reste: 900, phase, large: 20 };
+      const pose = { x: cx, y: cy, vx: 0, vy: 0, g: 0, reste: 900, phase, large: 20, pivot: cx };
       ajouterTir(m, { type: 'nacelle', ami: false, ...pose, sens, ...(k === 0 && { gros: true }) });
     }
     annoncer(m, 'nacelle', cx, cy);

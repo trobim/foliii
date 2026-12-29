@@ -4,6 +4,7 @@ import {
   CERCEAU,
   chuteFusee,
   GEYSER,
+  NACELLE,
   PRESSE,
   SOL,
   sousPresse,
@@ -388,7 +389,7 @@ export function dessinerTirFete(
   p: Planches,
   t: Tir,
   temps: number,
-  { fete, heros, boss }: { fete: boolean; heros: string; boss: Ennemi | undefined },
+  { fete, heros }: { fete: boolean; heros: string },
 ): boolean {
   const vers = Math.atan2(t.vy, t.vx);
   if (t.type === 'petard') poser(ctx, p, 'petard', t.x, t.y - 4, { angle: t.reste * 0.05 });
@@ -416,16 +417,14 @@ export function dessinerTirFete(
   else if (t.type === 'nacelle') {
     // Elles se détachent de la roue ; sous la piste, on ne les voit plus tourner.
     if (t.y > SOL - 2 || t.large! < 44) return true;
-    if (boss) {
-      ctx.fillStyle = t.gros ? 'rgba(255, 170, 60, 0.7)' : 'rgba(255, 240, 200, 0.28)';
-      for (let d = 60; d < t.large! - 16; d += 14)
-        ctx.fillRect(
-          Math.round(boss.x + Math.cos(t.phase!) * d) - 1,
-          Math.round(boss.y - 64 + Math.sin(t.phase!) * d) - 1,
-          4,
-          4,
-        );
-    }
+    ctx.fillStyle = t.gros ? 'rgba(255, 170, 60, 0.7)' : 'rgba(255, 240, 200, 0.28)';
+    for (let d = 60; d < t.large! - 16; d += 14)
+      ctx.fillRect(
+        Math.round(t.pivot! + Math.cos(t.phase!) * d) - 1,
+        Math.round(SOL - NACELLE.centre + Math.sin(t.phase!) * d) - 1,
+        4,
+        4,
+      );
     if (t.gros) halo(ctx, t.x, t.y, 21, temps % 8 < 4 ? '#ff8a24' : OR, temps);
     poser(ctx, p, 'gondole', t.x, t.y + 17, { echelleX: 0.56, echelleY: 0.56 });
   } else if (t.type === 'homme') {

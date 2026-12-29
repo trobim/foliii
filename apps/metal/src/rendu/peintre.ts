@@ -1172,6 +1172,7 @@ export class Peintre {
         ['elan', 'bond'].includes(e.etat)
       )
         this.repere(e.ancre, e.t);
+      if (e.type === 'comte' && e.ancre !== undefined) this.repere(e.ancre, e.t);
       dessinerCible(ctx, e, m.t);
       const vise = morsure(m, e);
       if (vise?.bout === null) dessinerLigne(ctx, cam, e.x - 50, vise.y, e.t);
@@ -1233,7 +1234,6 @@ export class Peintre {
         dessinerTirFete(ctx, p, t, m.t, {
           fete: decor.fete !== undefined,
           heros: m.joueur.heros,
-          boss: trouverBoss(m),
         })
       ) {
         if (!['auto', 'noyau', 'haltere', 'tarte', 'nacelle', 'petard', 'jongle'].includes(t.type))

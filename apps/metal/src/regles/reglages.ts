@@ -1451,7 +1451,7 @@ export const AUTO = { vitesse: 4.2, ecart: 84 };
 export const HALTERE = { ecart: 112, elan: 8.6, gravite: 0.17, secousse: 26 };
 export const FLAMME_BLEUE = { ecart: 34, vitesse: 2.1, virage: 0.034, duree: 220, vie: 1 };
 /** Le plongeon du comte : sa hauteur, la demi-largeur du creux, son allure. */
-export const PIQUE = { haut: 150, large: 150, vitesse: 4.4 };
+export const PIQUE = { haut: 150, large: 120, vitesse: 4.4 };
 /** Les nacelles s'éloignent de `v` par pas et tournent de `tour` radians. */
 export const NACELLE = { nombre: 7, ecart: 110, tour: 0.006, v: 1.7, centre: 64, r: 12 };
 export const BALLES = { ecart: 66, vitesse: 2.7, gravite: 0.16, grand: 7.2, petit: 2 };

@@ -280,6 +280,8 @@ export interface Tir {
   phase?: number;
   /** Un mur de feu se montre tant de pas avant d'avancer ; l'homme-canon a encore tant de bonds. */
   attend?: number;
+  /** Une nacelle tourne autour de ce point, même si la roue s'en va. */
+  pivot?: number;
   /** Une nacelle tourne dans ce sens. */
   sens?: number;
   /** Les pas du héros que son double va refaire : x, y, x, y… */

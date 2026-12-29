@@ -1448,15 +1448,14 @@ function avancerCouronne(m: Monde, t: Tir): boolean {
 
 /** Une nacelle s'éloigne en tournant autour de la grande roue. Sous le sol, elle ne touche rien. */
 function avancerNacelle(m: Monde, t: Tir): boolean {
-  const roue = trouverBoss(m);
-  if (!roue) return false;
+  if (!trouverBoss(m)) return false;
   t.large! += NACELLE.v;
   t.phase! += NACELLE.tour * (t.sens ?? 1);
-  t.x = roue.x + Math.cos(t.phase!) * t.large!;
+  t.x = t.pivot! + Math.cos(t.phase!) * t.large!;
   t.y = SOL - NACELLE.centre + Math.sin(t.phase!) * t.large!;
   const { r } = NACELLE;
   if (t.y < SOL && toucheHeros(m, t.x, t.y, r, r)) blesser(m, 1, 1);
-  return t.large! < roue.x - m.camera + 30;
+  return t.large! < t.pivot! - m.camera + 30;
 }
 
 /** L'homme-canon rebondit là où était le héros, puis rentre dans son canon. */

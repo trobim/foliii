@@ -369,10 +369,10 @@ export function robot(m: Monde): Commande {
   // Une nacelle va passer sur nous : on saute par-dessus.
   const roue = trouverBoss(m);
   for (const t of m.tirs) {
-    if (t.type !== 'nacelle' || !roue) continue;
+    if (t.type !== 'nacelle') continue;
     const vient = [4, 8, 12].some((d) => {
       const [loin, a] = [t.large! + NACELLE.v * d, t.phase! + NACELLE.tour * (t.sens ?? 1) * d];
-      const [x, y] = [roue.x + Math.cos(a) * loin, SOL - NACELLE.centre + Math.sin(a) * loin];
+      const [x, y] = [t.pivot! + Math.cos(a) * loin, SOL - NACELLE.centre + Math.sin(a) * loin];
       return Math.abs(x - j.x) < 30 && y > j.y - 58 && y < j.y + 10;
     });
     if (vient) saute();
