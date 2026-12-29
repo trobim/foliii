@@ -233,11 +233,76 @@ for nom, x, y in (
 ):
     vue = fete.crop((x - 184, y - 83, x + 184, y + 83))
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
-# « Du nouveau ! » : le chapiteau, le boss et le wagonnet, pris dans l'atlas du jeu.
-sauver(fete.crop((1040, 10, 1376, 346)).resize((240, 240), Image.Resampling.NEAREST), "neuf-fete")
+# Les cinq niveaux ajoutés aux deux premiers mondes : leur vignette vient du rendu choisi par Fabio.
+for nom, rendu_, x, y in (
+    ("grange", "N1-grange", 440, 290),
+    ("cave", "N1-cave", 420, 250),
+    ("cuisine", "N1-cuisine", 390, 290),
+    ("ski", "N2-ski", 400, 280),
+    ("western", "N2-western", 320, 270),
+):
+    vue = planche(rendu_).crop((x - 260, y - 117, x + 260, y + 117))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
 IMAGES = SORTIE.parent.parent / "rendu"
-fiche = json.loads((IMAGES / "fete.json").read_text())
-atlas = Image.open(IMAGES / "images" / "fete.png").convert("RGBA")
-for nom, dessin in (("boss", "loyal-chapeau"), ("rail", "nacelle-rail-monte")):
-    x, y, l, h = fiche[dessin][:4]
-    sauver(atlas.crop((x, y, x + l, y + h)).resize((l * 2, h * 2), Image.Resampling.NEAREST), f"neuf-{nom}")
+ATLAS = {
+    nom: (json.loads((IMAGES / f"{nom}.json").read_text()), Image.open(IMAGES / "images" / f"{nom}.png").convert("RGBA"))
+    for nom in ("ferme", "ouest")
+}
+
+
+def dessin(atlas, nom, echelle=1.0):
+    fiche, image = ATLAS[atlas]
+    x, y, l, h = fiche[nom][:4]
+    return image.crop((x, y, x + l, y + h)).resize((round(l * echelle), round(h * echelle)), Image.Resampling.NEAREST)
+
+
+def poser(carte, atlas, *lieux, force=0.85):
+    """Pose des dessins du jeu sur une carte : nom, milieu, pieds, échelle."""
+    for nom, x, y, echelle in lieux:
+        d = dessin(atlas, nom, echelle)
+        ombre = Image.new("RGBA", (d.width + 16, 14))
+        ImageDraw.Draw(ombre).ellipse((0, 0, d.width + 15, 13), fill=(16, 10, 16, 120))
+        carte.paste(ombre, (x - ombre.width // 2, y - 8), ombre)
+        r, g, b, a = d.split()
+        d = Image.merge("RGBA", [c.point(lambda v: round(v * force)) for c in (r, g, b)] + [a])
+        carte.paste(d, (x - d.width // 2, y - d.height), d)
+    return carte
+
+
+carte1 = planche("MS7-fond-carte").resize((1200, 670), Image.Resampling.LANCZOS)
+poser(
+    carte1,
+    "ferme",
+    ("eolienne", 262, 330, 1.0),
+    ("foin-poule", 312, 334, 0.8),
+    ("tonneaux-cave", 560, 488, 0.9),
+    ("chaudiere-cave", 618, 492, 0.8),
+    ("champis-cave", 662, 490, 0.7),
+    ("robinet", 1010, 480, 0.9),
+    ("assiettes", 1062, 482, 0.8),
+    ("poivrier", 1102, 484, 0.8),
+)
+sauver(carte1, "fond-carte", 72)
+# Une langue de neige, aux bords irréguliers.
+neige = Image.new("RGBA", (75, 15))
+for bx, by, bl, bh in ((4, 3, 66, 9), (0, 6, 40, 7), (22, 0, 36, 9), (36, 5, 38, 9)):
+    ImageDraw.Draw(neige).ellipse((bx, by, bx + bl, by + bh), fill=(146, 180, 202, 255))
+neige = neige.resize((300, 60), Image.Resampling.NEAREST)
+sombre2 = carte2.point(lambda v: round(v * 0.72))
+sombre2.paste(neige, (930, 446), neige)
+poser(
+    sombre2,
+    "ouest",
+    ("cactus-ouest", 40, 452, 0.8),
+    ("saloon", 130, 470, 0.75),
+    ("chateau-eau", 210, 462, 0.7),
+    ("sapin", 985, 478, 0.75),
+    ("chalet", 1075, 486, 0.75),
+    ("sapin", 1165, 480, 0.7),
+    force=0.75,
+)
+sauver(sombre2, "fond-carte2", 72)
+# « Du nouveau ! » : la grange, le tracteur et la piste de ski.
+sauver(planche("N1-grange").crop((210, 60, 730, 580)).resize((240, 240), Image.Resampling.LANCZOS), "neuf-grange")
+sauver(dessin("ferme", "tracteur-cabre", 2), "neuf-boss")
+sauver(planche("N2-ski").crop((20, 60, 640, 680)).resize((240, 240), Image.Resampling.LANCZOS), "neuf-ski")

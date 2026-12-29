@@ -19,6 +19,7 @@ export * from './neon';
 export * from './pyramides';
 export * from './chateau';
 export * from './fete';
+export * from './detours';
 export { chuteFusee, translucide } from './legumesFete';
 export { enPierre } from './legumesChateau';
 export { bande } from './bossPyramides';

@@ -685,6 +685,21 @@ dl {
 .chapiteau:not(:disabled) .rond {
   background-image: url('./menus/images/vue-chapiteau.webp');
 }
+.grange:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-grange.webp');
+}
+.cave:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-cave.webp');
+}
+.cuisine:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-cuisine.webp');
+}
+.ski:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-ski.webp');
+}
+.western:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-western.webp');
+}
 /* Huit niveaux : des médaillons un peu plus petits, qui montent et descendent avec le chemin. */
 .niveaux:has(:nth-child(7)) .rond {
   width: clamp(64px, min(22vh, 10.2vw), 122px);

@@ -254,7 +254,7 @@ test('Popcorn Metal : le menu garde le niveau choisi, la pause est prête à rep
   await expect(bouton(page, 'REPRENDRE')).toBeFocused();
 });
 
-test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ page }) => {
+test('Popcorn Metal : le potager fini, la grange s’ouvre et se joue', async ({ page }) => {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   await page.evaluate(() => {
@@ -283,14 +283,14 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   await bouton(page, 'CONTINUER').click();
   await rangerAutocollants(page, 'metal-1');
   await expect(neuf).toHaveCount(0);
-  await expect(bouton(page, /SERRE/)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#lieu')).toContainText('Brocolosse');
+  await expect(bouton(page, /GRANGE/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lieu')).toContainText('tracteur');
   await expect(bouton(page, /GROTTE/)).toBeDisabled();
   await bouton(page, 'JOUER').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/metal-serre.png' });
+  await page.screenshot({ path: 'test-results/metal-grange-suite.png' });
 
   // Une adresse d'essai ouvre la carte sur son niveau, sans toucher à la partie.
   await page.goto('/metal/?niveau=frigo');
@@ -326,7 +326,7 @@ test('Popcorn Metal : la difficulté se choisit, et la victoire ramène à la ca
   await bouton(page, 'CONTINUER').click();
   await expect(bouton(page, 'Difficulté : DIFFICILE')).toBeVisible();
 
-  // Devant le tank en facile, il suffit de tirer : la carte revient, la serre est déjà choisie.
+  // Devant le tank en facile, il suffit de tirer : la carte revient, la grange est déjà choisie.
   await page.evaluate(() => {
     const cle = 'popcorn-metal.parties.appareil';
     const garde = JSON.parse(localStorage.getItem(cle)!);
@@ -349,7 +349,7 @@ test('Popcorn Metal : la difficulté se choisit, et la victoire ramène à la ca
   await rangerAutocollants(page, 'metal-1');
   await bouton(page, 'CARTE').click();
   await expect(page.locator('.niveau.potager .note')).toBeVisible();
-  await expect(page.locator('#niveaux').getByRole('button', { name: /SERRE/ })).toHaveAttribute(
+  await expect(page.locator('#niveaux').getByRole('button', { name: /GRANGE/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -367,7 +367,7 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
   await bouton(page, 'Monde d’après').click();
   await expect(bouton(page, /TRAIN/)).toBeDisabled();
   await expect(page.locator('#lieu')).toContainText(
-    'Boss à battre dans le monde 1 pour ouvrir celui-ci : 5',
+    'Boss à battre dans le monde 1 pour ouvrir celui-ci : 8',
   );
   await expect(bouton(page, 'JOUER')).toBeHidden();
   await bouton(page, 'Monde d’avant').click();
@@ -405,6 +405,8 @@ for (const [niveau, nom, reprise] of [
   ['donjon', /DONJON/, 5],
   ['montagnes', /RAILS/, 2],
   ['chapiteau', /CIRQUE/, 5],
+  ['grange', /GRANGE/, 5],
+  ['ski', /SKI/, 5],
 ] as const)
   test(`Popcorn Metal : le niveau ${niveau} s’ouvre depuis la carte et se joue`, async ({
     page,

@@ -3,7 +3,7 @@ import { DIFFICULTES_METAL, NIVEAUX_METAL, type DifficulteMetal } from '@foliii/
 import { ajouterEnnemi, ajouterTir, avancer, blesser, frapper } from './avancer';
 import { creerMonde, reprendre } from './monde';
 import { JARDIN, type Niveau } from './niveau';
-import { NIVEAUX } from './progression';
+import { NIVEAUX, ORDRE } from './progression';
 import { DIFFICULTES, HEROS, SOL, type Heros } from './reglages';
 import { robot } from './robot';
 import { RIEN, type Monde } from './types';
@@ -118,7 +118,7 @@ describe('la difficulté', () => {
 describe.each(NIVEAUX_METAL.filter((n) => n in NIVEAUX))('le niveau %s', (id) => {
   const niveau = NIVEAUX[id]!;
   const finir = (heros: Heros, difficulte: DifficulteMetal): Monde => {
-    const arme = NIVEAUX_METAL.indexOf(id);
+    const arme = ORDRE.indexOf(id);
     let m = creerMonde(heros, { graine: 7, largeurVue: 780, niveau, arme, difficulte });
     for (let i = 0; i < 60 * 60 * 12 && m.phase !== 'gagne'; i++) {
       if (m.phase === 'perdu') m = reprendre(m);

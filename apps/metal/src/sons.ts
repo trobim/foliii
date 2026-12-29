@@ -371,6 +371,42 @@ const HANTISE: Riff = {
   caisse: [8],
   grosse: [0, 3, 8, 11],
 };
+/** La grange : un banjo de bal campagnard, branché sur un ampli. */
+const BANJO: Riff = {
+  double: 60 / 168 / 4,
+  notes: [
+    ...[0, 4, 7, 12, 7, 4, 0, 4, 0, 4, 7, 9, 7, 4, 2, 4],
+    ...[-7, -3, 0, 5, 0, -3, -7, -3, -5, -1, 2, 7, 2, -1, -5, null],
+    ...[0, 4, 7, 12, 7, 4, 0, 4, 9, 7, 4, 7, 4, 2, 0, null],
+    ...[-5, null, -5, -3, -1, null, 2, null, 0, null, 0, 4, 7, null, 12, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 6, 8, 14],
+};
+/** Le western : au galop vers le soleil couchant. */
+const DUEL_OUEST: Riff = {
+  double: 60 / 158 / 4,
+  notes: [
+    ...[0, null, 0, 0, 0, null, 0, 0, 7, null, 5, 7, 3, null, 0, null],
+    ...[-2, null, -2, -2, -2, null, -2, -2, 5, null, 3, 5, 2, null, -2, null],
+    ...[-4, null, -4, -4, -4, null, -4, -4, 3, null, 2, 3, 0, null, -4, null],
+    ...[-5, null, -5, -5, -5, null, -5, -5, 7, null, 8, null, 7, 5, 3, 2],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 3, 8, 10, 11],
+};
+/** La piste de ski : tout schuss. */
+const GLISSE: Riff = {
+  double: 60 / 178 / 4,
+  notes: [
+    ...[0, null, 0, 7, null, 7, 9, null, 11, null, 9, 7, null, 4, null, 2],
+    ...[-3, null, -3, 4, null, 4, 5, null, 7, null, 5, 4, null, 0, null, -1],
+    ...[-7, null, -7, 0, null, 0, 2, null, 4, null, 5, 7, null, 9, null, 11],
+    ...[-5, null, -5, 2, null, 2, 5, null, 7, 9, 11, 14, null, 12, null, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 11],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -442,6 +478,11 @@ const RIFFS = {
   montagnes: CIRQUE,
   voyance: HANTISE,
   chapiteau: CIRQUE,
+  grange: BANJO,
+  cave: CACHOT,
+  cuisine: BITUME,
+  ski: GLISSE,
+  western: DUEL_OUEST,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -700,6 +741,10 @@ export class Sons {
             'noyau',
             'jongle',
             'carte',
+            'fourche',
+            'botte-foin',
+            'canette',
+            'salade',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
@@ -721,6 +766,13 @@ export class Sons {
         // Un klaxon de fête foraine, puis des ailes qui battent.
         else if (e.quoi === 'auto' || e.quoi === 'nacelle')
           for (const f of [330, 415]) this.onde('square', f, f, t, 0.22, 0.07, s);
+        // Le coup du duel claque sec ; tout ce qui est mou ou mouillé fait « plop ».
+        else if (e.quoi === 'balle') this.souffle(t, 0.12, 4200, 0.6, s, 'bandpass', 700);
+        else if (['spore', 'moisi', 'goutte', 'sauce', 'boule-neige'].includes(e.quoi))
+          this.onde('sine', 300, 620, t, 0.09, 0.22, s);
+        else if (e.quoi === 'balle-ronde' || e.quoi === 'avalanche')
+          this.souffle(t, 0.6, 420, 0.5, s, 'lowpass', 160);
+        else if (e.quoi === 'lasso') this.souffle(t, 0.35, 1400, 0.4, s, 'bandpass', 500);
         else if (e.quoi === 'nuee' || e.quoi === 'colombe')
           for (let i = 0; i < 3; i++)
             this.souffle(t + i * 0.06, 0.05, 2200, 0.24, s, 'bandpass', 900);

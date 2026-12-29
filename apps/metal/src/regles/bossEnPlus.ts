@@ -16,6 +16,7 @@ import {
 } from './attaques';
 import { frapperSol } from './boss';
 import { FICHES_CHATEAU } from './bossChateau';
+import { FICHES_DETOURS } from './bossDetours';
 import { FICHES_FETE } from './bossFete';
 import { FICHES_NEON } from './bossNeon';
 import { FICHES_PYRAMIDES } from './bossPyramides';
@@ -245,13 +246,14 @@ const TOUTES: Partial<Record<TypeEnnemi, Fiche>> = {
   ...FICHES_PYRAMIDES,
   ...FICHES_CHATEAU,
   ...FICHES_FETE,
+  ...FICHES_DETOURS,
 };
 export const avancerFiche = (m: Monde, e: Ennemi): void => conduire(m, e, TOUTES[e.type]!);
 
 /** Quand il a plus mal : la carapace ouverte, la gueule grande ouverte ou la tête au sol. */
 export function grandOuvert(e: Ennemi): boolean {
   if (e.type === 'tortue') return e.etat === 'lance';
-  if (e.type === 'baleine') return e.etat === 'aspire';
+  if (['baleine', 'essoreuse'].includes(e.type)) return e.etat === 'aspire';
   // Porte ouverte, à bout de fil ou les bras en l'air : la ville néon a ses points faibles aussi.
   if (e.type === 'metro') return e.etat === 'lance';
   if (e.type === 'araignee') return e.etat === 'pose';

@@ -113,6 +113,11 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   hommecanon: 'LE PETIT POIS CANON !',
   voyante: 'LA VOYANTE-ENDIVE !',
   loyal: 'MONSIEUR BETTERAVE !',
+  tracteur: 'LE POIVRON-TRACTEUR !',
+  germe: 'LA VIEILLE PATATE GERMEE !',
+  essoreuse: 'LA LAITUE-TORNADE !',
+  yeti: 'LE YETI CHOU-FLEUR !',
+  jalapeno: 'JALAPENO LE BANDIT !',
 });
 
 function annonce(e: Evenement): string | undefined {
