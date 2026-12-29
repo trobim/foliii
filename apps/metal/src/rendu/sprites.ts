@@ -14,6 +14,9 @@ import cielNeonUrl from './images/ciel-neon.png';
 import cielChateauUrl from './images/ciel-chateau.png';
 import cielDonjonUrl from './images/ciel-donjon.png';
 import cielSalleUrl from './images/ciel-salle.png';
+import cielFeteUrl from './images/ciel-fete.png';
+import cielManoirUrl from './images/ciel-manoir.png';
+import cielCirqueUrl from './images/ciel-cirque.png';
 import cielDesertUrl from './images/ciel-desert.png';
 import cielDesertNuitUrl from './images/ciel-desert-nuit.png';
 import cielTempleUrl from './images/ciel-temple.png';
@@ -28,6 +31,7 @@ import cielVolcanUrl from './images/ciel-volcan.png';
 import dinosUrl from './images/dinos.png';
 import neonUrl from './images/neon.png';
 import chateauUrl from './images/chateau.png';
+import feteUrl from './images/fete.png';
 import pyramidesUrl from './images/pyramides.png';
 import espaceUrl from './images/espace.png';
 import forteresseUrl from './images/forteresse.png';
@@ -44,6 +48,7 @@ import ficheCommune from './atlas.json';
 import ficheDinos from './dinos.json';
 import ficheNeon from './neon.json';
 import ficheChateau from './chateau.json';
+import ficheFete from './fete.json';
 import fichePyramides from './pyramides.json';
 import ficheEspace from './espace.json';
 import ficheForteresse from './forteresse.json';
@@ -73,7 +78,8 @@ export type NomSprite =
   | keyof typeof ficheDinos
   | keyof typeof ficheNeon
   | keyof typeof fichePyramides
-  | keyof typeof ficheChateau;
+  | keyof typeof ficheChateau
+  | keyof typeof ficheFete;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = (teinte: Teinte) => CanvasImageSource;
@@ -93,7 +99,8 @@ type Feuille =
   | 'dinos'
   | 'neon'
   | 'pyramides'
-  | 'chateau';
+  | 'chateau'
+  | 'fete';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -115,6 +122,7 @@ for (const [feuille, fiches] of [
   ['neon', ficheNeon],
   ['pyramides', fichePyramides],
   ['chateau', ficheChateau],
+  ['fete', ficheFete],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 export const feuilleDe = (nom: NomSprite): Feuille => FICHES.get(nom)!.feuille;
@@ -191,6 +199,7 @@ const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
   neon: neonUrl,
   pyramides: pyramidesUrl,
   chateau: chateauUrl,
+  fete: feteUrl,
 };
 const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: string }>> = {
   serre: { feuille: 'serre', ciel: cielSerreUrl },
@@ -243,6 +252,14 @@ const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: 
   remparts: { feuille: 'chateau', ciel: cielChateauUrl },
   banquet: { feuille: 'chateau', ciel: cielSalleUrl },
   donjon: { feuille: 'chateau', ciel: cielDonjonUrl },
+  autos: { feuille: 'fete', ciel: cielFeteUrl },
+  stands: { feuille: 'fete', ciel: cielFeteUrl },
+  manoir: { feuille: 'fete', ciel: cielManoirUrl },
+  roue: { feuille: 'fete', ciel: cielFeteUrl },
+  miroirs: { feuille: 'fete', ciel: cielManoirUrl },
+  montagnes: { feuille: 'fete', ciel: cielFeteUrl },
+  voyance: { feuille: 'fete', ciel: cielFeteUrl },
+  chapiteau: { feuille: 'fete', ciel: cielCirqueUrl },
 };
 /** Les armes dont les tirs sont dessinés avec un sprite. */
 const TIRS: Partial<Record<Fusil, NomSprite>> = {
@@ -261,8 +278,8 @@ export function feuillesDe(niveau: NiveauMetal): Set<Feuille> {
   if (plus) feuilles.add(plus.feuille);
   const { apparitions = [], arenes = [], tapis, presses } = NIVEAUX[niveau] ?? {};
   // Les tapis et les presses sont dessinés avec l'usine, où qu'ils tournent.
-  // Dans le désert et au château, ce sont des blocs de pierre et des herses qui tombent.
-  if (tapis || (presses && !['pyramides', 'chateau'].includes(plus?.feuille ?? '')))
+  // Dans le désert, au château et à la fête, ce sont d'autres choses qui tombent.
+  if (tapis || (presses && !['pyramides', 'chateau', 'fete'].includes(plus?.feuille ?? '')))
     feuilles.add('usine');
   for (const { type } of [...apparitions, ...arenes.flatMap((a) => a.vagues.flat())]) {
     feuilles.add(feuilleDuLegume(type));

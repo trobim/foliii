@@ -4,13 +4,18 @@ import { enBoule, rayon } from './legumesEspace';
 import { morsure } from './bossEnPlus';
 import { phare } from './bossNeon';
 import { bande } from './bossPyramides';
+import { chuteFusee } from './legumesFete';
 import {
   ATTAQUES,
+  BALLES,
   CAGE,
+  CERCEAU,
   COMMANDANT,
   COU,
+  DIFFICULTES,
   ENNEMIS,
   HERSE,
+  NACELLE,
   MURENE,
   PINCE,
   PRESSE,
@@ -243,10 +248,11 @@ export function robot(m: Monde): Commande {
       t.type === 'rune' ||
       t.type === 'trait' ||
       t.type === 'mur' ||
+      ['cerceau', 'nacelle', 'double', 'jongle'].includes(t.type) ||
       (t.type === 'pot' && pots.length > 0 && t.vy < 1)
     )
       continue;
-    const dans = (t.x - j.x) / -t.vx;
+    const dans = (t.attend ?? 0) + (t.x - j.x) / -t.vx;
     if (t.cible !== undefined && large(t) === 0) {
       if (
         (t.vy > 1 || ['geyser', 'faisceau', 'dard', 'machoire'].includes(t.type)) &&
@@ -353,6 +359,77 @@ export function robot(m: Monde): Commande {
     } else if (dans < 15) saute();
     else if (dans < 50) c.saut = false;
   }
+  // Un cerceau en feu : en bas on saute dedans, en haut on passe dessous.
+  for (const t of m.tirs) {
+    if (t.type !== 'cerceau' || t.x < j.x - 30) continue;
+    const dans = (t.x - j.x) / -t.vx;
+    if (t.y > SOL - CERCEAU.haut + 10 && dans < 13) saute();
+    else if (dans < 40) c.saut = false;
+  }
+  // Une nacelle va passer sur nous : on saute par-dessus.
+  const roue = trouverBoss(m);
+  for (const t of m.tirs) {
+    if (t.type !== 'nacelle') continue;
+    const vient = [4, 8, 12].some((d) => {
+      const [loin, a] = [t.large! + NACELLE.v * d, t.phase! + NACELLE.tour * (t.sens ?? 1) * d];
+      const [x, y] = [t.pivot! + Math.cos(a) * loin, SOL - NACELLE.centre + Math.sin(a) * loin];
+      return Math.abs(x - j.x) < 30 && y > j.y - 58 && y < j.y + 10;
+    });
+    if (vient) saute();
+  }
+  // Les pétards du clown rebondissent : on choisit où aller en regardant où ils seront.
+  const jongles = m.tirs.filter((t) => t.type === 'jongle' && Math.abs(t.x - j.x) < 150);
+  if (jongles.length > 0) {
+    const allure = DIFFICULTES[m.difficulte].tirs;
+    const pris = (v: number, bond: boolean): boolean =>
+      jongles.some((t) => {
+        let [y, vy] = [t.y, t.vy];
+        for (let d = 1; d < (bond ? 46 : 26); d++) {
+          vy += t.g;
+          y += vy;
+          if (y > SOL - 15) {
+            y = SOL - 15;
+            vy = -(t.gros ? BALLES.grand : BALLES.petit) * allure;
+          }
+          const pattes = Math.min(SOL, j.y + (bond ? -6.9 : j.vy) * d + 0.16 * d * d);
+          if (Math.abs(t.x + t.vx * d - j.x - v * d) < 26 && y > pattes - 62 && y < pattes + 12)
+            return true;
+        }
+        return false;
+      });
+    const v = c.droite ? 2.2 : c.gauche ? -2.2 : 0;
+    if (!pris(v, false)) c.saut = false;
+    else if (j.auSol && !pris(v, true)) saute();
+    else if (!pris(0, false)) c.droite = c.gauche = false;
+    else {
+      c.gauche = !pris(-2.2, false) || pris(2.2, false);
+      c.droite = !c.gauche;
+    }
+  }
+  // Notre double nous suit : on ne s'arrête jamais, et on saute par-dessus lui en revenant.
+  const double = m.tirs.find((t) => t.type === 'double');
+  if (double && roue) {
+    const [g, d] = [m.camera + 50, roue.x - 130];
+    const vaADroite = double.reste % 200 < 100;
+    c.droite = vaADroite ? j.x < d : j.x < g;
+    c.gauche = !c.droite;
+    const chemin = double.trace ?? [];
+    for (let k = 0; k < 26 && k < chemin.length; k += 2)
+      if (Math.abs(chemin[k]! - j.x) < 34 && chemin[k + 1]! > j.y - 40) saute();
+  }
+  // Un piment-fusée a choisi où tomber : on s'en va.
+  for (const e of m.ennemis) {
+    const la = chuteFusee(e);
+    if (!la || Math.abs(la.x - j.x) > 52) continue;
+    c.droite = j.x < m.camera + 70 || (j.x >= la.x && j.x < m.camera + m.largeurVue - 70);
+    c.gauche = !c.droite;
+  }
+  // Le comte plonge sur l'endroit où l'on était.
+  if (roue?.type === 'comte' && roue.etat === 'charge' && roue.ancre !== undefined)
+    if (Math.abs(roue.ancre - j.x) < 110) {
+      c.gauche = roue.ancre - m.camera > 150 && j.x <= roue.ancre + 20;
+      c.droite = !c.gauche;
+    }
   // Un scarabée fonce : on saute par-dessus.
   for (const e of m.ennemis)
     if (e.type === 'scarabee' && e.etat === 'bond' && (j.x - e.x) * e.dir > 0)

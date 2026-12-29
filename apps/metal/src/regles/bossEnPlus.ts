@@ -16,6 +16,7 @@ import {
 } from './attaques';
 import { frapperSol } from './boss';
 import { FICHES_CHATEAU } from './bossChateau';
+import { FICHES_FETE } from './bossFete';
 import { FICHES_NEON } from './bossNeon';
 import { FICHES_PYRAMIDES } from './bossPyramides';
 import { roulerRocher } from './legumesDinos';
@@ -243,6 +244,7 @@ const TOUTES: Partial<Record<TypeEnnemi, Fiche>> = {
   ...FICHES_NEON,
   ...FICHES_PYRAMIDES,
   ...FICHES_CHATEAU,
+  ...FICHES_FETE,
 };
 export const avancerFiche = (m: Monde, e: Ennemi): void => conduire(m, e, TOUTES[e.type]!);
 
@@ -253,8 +255,8 @@ export function grandOuvert(e: Ennemi): boolean {
   // Porte ouverte, à bout de fil ou les bras en l'air : la ville néon a ses points faibles aussi.
   if (e.type === 'metro') return e.etat === 'lance';
   if (e.type === 'araignee') return e.etat === 'pose';
-  // Le dard planté dans le sol, le sphinx qui attend la réponse, la marmite renversée : on en profite.
-  if (['scorpion', 'sphinx', 'cuistot'].includes(e.type)) return e.etat === 'canon';
+  // Le dard planté dans le sol, le sphinx qui attend la réponse, la marmite renversée, le canon vide : on en profite.
+  if (['scorpion', 'sphinx', 'cuistot', 'hommecanon'].includes(e.type)) return e.etat === 'canon';
   if (e.type === 'diplo')
     return (
       e.etat === 'frappe' && e.t > ATTAQUES.visee && (e.t - ATTAQUES.visee) % COU.ecart <= COU.dure

@@ -100,6 +100,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   remparts: 'REMPARTS',
   banquet: 'BANQUET',
   donjon: 'DONJON',
+  autos: 'AUTOS',
+  stands: 'STANDS',
+  manoir: 'MANOIR',
+  roue: 'ROUE',
+  miroirs: 'MIROIRS',
+  montagnes: 'RAILS',
+  voyance: 'ROULOTTE',
+  chapiteau: 'CIRQUE',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -315,6 +323,42 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
     phrase: 'Tout en haut, le Dragon-Piment ronfle. Chaque ronflement brûle un rideau.',
     fini: 'Piment refroidi',
   },
+  autos: {
+    phrase:
+      'Entrée gratuite ! Les autos tamponneuses n’ont pas de freins, et les tomates pas de permis.',
+    fini: 'Guacamole maison',
+  },
+  stands: {
+    phrase: 'Tout le monde gagne un lot ! Sauf si le Maïs costaud soulève ton stand.',
+    fini: 'Maïs soufflé',
+  },
+  manoir: {
+    phrase:
+      'La maison hantée. Un fantôme transparent, on ne le touche pas : attends qu’il se montre !',
+    fini: 'Aubergine au soleil',
+  },
+  roue: {
+    phrase:
+      'Monte dans les nacelles, la vue est superbe. Mais la grande roue n’aime pas les passagers.',
+    fini: 'Pâtisson farci',
+  },
+  miroirs: {
+    phrase: 'Lequel est le vrai clown ? Celui qui jongle avec des pétards.',
+    fini: 'Radis au beurre',
+  },
+  montagnes: {
+    phrase: 'Accroche-toi au wagonnet ! Il monte, il plonge, et il pleut des pétards.',
+    fini: 'Petit pois écossé',
+  },
+  voyance: {
+    phrase:
+      'La voyante sait ce que tu vas faire… puisque tu viens de le faire. Ne reviens pas sur tes pas !',
+    fini: 'Endive au jambon',
+  },
+  chapiteau: {
+    phrase: 'Mesdames et messieurs, le dernier numéro ! Monsieur Betterave t’attend sur la piste.',
+    fini: 'Betterave en salade',
+  },
 });
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -510,6 +554,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
     'Le désert danse, et les momies jouent de la batterie ! Mais sur la colline, un château s’allume…',
   donjon:
     'Le château danse, et le petit dragon joue de la guitare ! Mais au loin, une grande roue s’allume…',
+  chapiteau:
+    'La fête continue toute la nuit, et tu as gagné tous les lots ! Le feu d’artifice est pour toi.',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

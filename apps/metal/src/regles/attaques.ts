@@ -121,9 +121,14 @@ export const jaillir =
 
 /** Des tirs qui filent tout droit, un en bas (on saute), un en haut (on reste au sol). */
 export const volee =
-  (type: TypeTir, coups: number, vitesse: number = FEUILLE.vitesse): Attaque =>
+  (
+    type: TypeTir,
+    coups: number,
+    vitesse: number = FEUILLE.vitesse,
+    ecart: number = FEUILLE.ecart,
+  ): Attaque =>
   (m, e, pas, colere) => {
-    const { ecart, bas, haut } = FEUILLE;
+    const { bas, haut } = FEUILLE;
     const n = colere ? coups + 2 : coups;
     if (pas % ecart === 0 && pas < ecart * n) {
       const y = SOL - ((pas / ecart) % 3 === 2 ? haut : bas);

@@ -218,11 +218,26 @@ for nom, x, y in (
 ):
     vue = chateau.crop((x - 184, y - 83, x + 184, y + 83))
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
-# « Du nouveau ! » : la tour, le boss et le petit dragon, pris dans l'atlas du jeu.
-sauver(chateau.crop((1040, 10, 1376, 346)).resize((240, 240), Image.Resampling.NEAREST), "neuf-chateau")
+# Le monde 8, pareil.
+fete = planche("W12-carte")
+sauver(fete.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.9)), "fond-carte8", 72)
+for nom, x, y in (
+    ("autos", 184, 262),
+    ("stands", 330, 285),
+    ("manoir", 485, 265),
+    ("roue", 668, 150),
+    ("miroirs", 803, 262),
+    ("montagnes", 955, 240),
+    ("voyance", 1095, 295),
+    ("chapiteau", 1192, 262),
+):
+    vue = fete.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# « Du nouveau ! » : le chapiteau, le boss et le wagonnet, pris dans l'atlas du jeu.
+sauver(fete.crop((1040, 10, 1376, 346)).resize((240, 240), Image.Resampling.NEAREST), "neuf-fete")
 IMAGES = SORTIE.parent.parent / "rendu"
-fiche = json.loads((IMAGES / "chateau.json").read_text())
-atlas = Image.open(IMAGES / "images" / "chateau.png").convert("RGBA")
-for nom, dessin in (("boss", "dragon-furieux"), ("dragon", "dragonnet-b")):
+fiche = json.loads((IMAGES / "fete.json").read_text())
+atlas = Image.open(IMAGES / "images" / "fete.png").convert("RGBA")
+for nom, dessin in (("boss", "loyal-chapeau"), ("rail", "nacelle-rail-monte")):
     x, y, l, h = fiche[dessin][:4]
     sauver(atlas.crop((x, y, x + l, y + h)).resize((l * 2, h * 2), Image.Resampling.NEAREST), f"neuf-{nom}")

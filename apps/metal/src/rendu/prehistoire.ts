@@ -1,6 +1,7 @@
 import type { Joueur, Niveau, Tir } from '../regles';
 import { SOL, SOUFFLE } from '../regles';
 import { DRAGONNET } from './chateau';
+import { dessinerWagonnet } from './fete';
 import { MOTO } from './neon';
 import { TAPIS_VOLANT } from './pyramides';
 import type { Planches } from './sprites';
@@ -35,10 +36,12 @@ const PETIT_DINO = {
 export function dessinerMonture(
   ctx: CanvasRenderingContext2D,
   p: Planches,
-  { de, a, engin }: NonNullable<Niveau['monture']>,
+  monture: NonNullable<Niveau['monture']>,
   j: Joueur,
   t: number,
 ): void {
+  const { de, a, engin } = monture;
+  if (engin === 'rail') return dessinerWagonnet(ctx, p, monture, j, t);
   const nom = engin ? { moto: MOTO, tapis: TAPIS_VOLANT, dragon: DRAGONNET }[engin] : PETIT_DINO;
   if (!j.selle || j.ko) {
     const content = !engin && t % 40 < 8 ? 3 : 0;
