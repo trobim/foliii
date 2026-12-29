@@ -185,14 +185,17 @@
   "Pluie de carottes": "Chuva de cenouras",
   "Pluie de carottes prête : touche les carottes !": "Chuva de cenouras pronta: toca nas cenouras!",
   "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Puxa o dedo para trás para apontar e larga. No teclado: setas para apontar, Enter para disparar, 1 a 7 para escolher a bala, 8 para a chuva de cenouras.",
+  "La tour géante": "A torre gigante",
+  "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "O que partes fica partido, mesmo se perderes. Abre caminho até ao sino!",
+  "La tour garde ses trous : il en reste {n} %.": "A torre fica com os buracos: restam {n} %.",
+  "Tour géante": "Torre gigante",
+  "Gros boum": "Grande bum",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
   "Égalité avec {pseudo} !": "Empate com {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
   "Ding dong ! Il lui reste un tour.": "Ding dong! Ainda falta uma jogada do outro lado.",
   "Même château": "Mesmo castelo",
-  "Même vent": "Mesmo vento",
-  "Mêmes tours": "Mesmas jogadas",
   "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
   "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
-  "En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !": "Nos duelos, os vossos castelos são agora simples e exatamente iguais. E em todo o lado: portas mágicas raras e chuva de cenouras!"
+  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "De cinco em cinco níveis, uma torre gigante: o que partes fica partido! E nos duelos, os vossos castelos são exatamente iguais."
 }

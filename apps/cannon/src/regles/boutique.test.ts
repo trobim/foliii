@@ -228,9 +228,12 @@ describe('les renards renforcés', () => {
         (b) => b.camp === 1 && b.matiere === m && Math.abs(b.x - c.x) + Math.abs(b.y - c.y) <= BLOC,
       ).length;
     };
-    expect([autour(19, 'or'), autour(20, 'or'), autour(40, 'or')]).toEqual([0, 1, 4]);
+    // Les niveaux 20, 40 et 65 sont des tours géantes : on regarde le château d'après.
+    expect([autour(19, 'or'), autour(21, 'or'), autour(41, 'or')]).toEqual([0, 1, 4]);
     // Au fond de la cave, il n'y a rien sous la cloche.
-    expect(autour(65, 'cristal')).toBe(3);
+    expect(autour(66, 'cristal')).toBe(3);
+    // La tour, elle, ne met que de l'or, à partir du niveau 40.
+    expect([autour(35, 'or'), autour(40, 'or'), autour(65, 'cristal')]).toEqual([0, 1, 0]);
   });
   it.each([30, 45, 70])(
     'le niveau %i se gagne',

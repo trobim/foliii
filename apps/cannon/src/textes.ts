@@ -103,6 +103,14 @@ export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = tradu
   },
 });
 
+export const TOUR_DITE: Readonly<Record<'tour', Carton>> = traduireListe({
+  tour: {
+    image: 'renards/grand-chef',
+    titre: 'La tour géante',
+    texte: 'Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !',
+  },
+});
+
 export const EQUIPE: Readonly<Record<Heros, Carton>> = traduireListe({
   popcorn: {
     image: 'heros/grand-popcorn-calme',
@@ -311,12 +319,12 @@ export const DUELS = traduire({
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
   texte:
-    'En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !',
+    'Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
+  { image: 'renards/grand-chef', titre: 'Tour géante' },
+  { image: 'obus/boulet', titre: 'Gros boum' },
   { image: 'blocs/grand-cloche', titre: 'Même château' },
-  { image: 'boutique/ventilateur', titre: 'Même vent' },
-  { image: 'obus/boulet', titre: 'Mêmes tours' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -343,6 +351,7 @@ export const MOTS = traduire({
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',
   perdu: 'Ta cloche a sonné…',
   revanche: 'Renforce ta base, et on y retourne.',
+  trous: (n: number): string => t('La tour garde ses trous : il en reste {n} %.', { n }),
   tient: (n: number): string => t('Ta base tient à {n} %.', { n }),
   cadeau: 'Cadeau du jour',
   cadeauTexte: 'Des pièces pour ta base !',

@@ -12,3 +12,4 @@ export * from './relief';
 export * from './tireur';
 export * from './types';
 export * from './vol';
+export * from './tour';

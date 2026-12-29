@@ -100,6 +100,8 @@ export interface PlanBase {
   cave?: number;
   /** De un à trois. */
   canons?: number;
+  /** Une tour géante : des terrasses, un canon sur chacune, la cloche au milieu. */
+  geante?: boolean;
   /** Autour de la cloche des renards. 1 : un bloc en or dessus ; 2 : tout contre ; 3 : du cristal. */
   tresor?: number;
 }

@@ -568,3 +568,84 @@ test('Popcorn Cannon : du nouveau, la liste des duels, et la cloche qui sonne', 
   await expect(aMoi(page)).toHaveText('À toi !');
   expect(demandes).toEqual(['GET', 'POST vu', 'POST vu', 'POST']);
 });
+
+test('Popcorn Cannon : la tour géante garde ses trous', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.addInitScript(() => {
+    const session = { accessToken: 'a', refreshToken: 'r', expireLe: 0 };
+    const joueur = { id: '11111111-1111-4111-8111-111111111111', pseudo: 'Zoe', admin: false };
+    localStorage.setItem('foliii.compte.v1', JSON.stringify({ session, joueur }));
+  });
+  const progression = {
+    ...{ version: 1, etoiles: Array(12).fill(3), gagnees: 900, equipe: ['mimou'], cadeau: 9999 },
+    ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
+  };
+  await page.route('**/api/cannon/**', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('duels') ? { duels: [] } : { progression },
+    }),
+  );
+  const cle = 'popcorn-cannon.tour';
+  const gardee = () =>
+    page.evaluate((c) => {
+      const tours = JSON.parse(localStorage.getItem(c) ?? '{}') as Record<string, number[]>;
+      return tours['10'] ?? [];
+    }, cle);
+  /** « Essayer » mène à la dernière tour atteinte, avec la pluie prête. */
+  const passer = async () => {
+    const suite = page.locator('#fenetre').getByRole('button', { name: /^(OK|Suivant)$/ });
+    while (await page.locator('#fenetre').isVisible()) await suite.first().click();
+  };
+  await page.goto('/cannon/');
+  await bouton(page, 'Essayer').click();
+  await expect(page.getByRole('heading', { name: 'La tour géante' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/cannon-tour.png', animations: 'disabled' });
+  await passer();
+  const neuve = await gardee();
+  expect(neuve.length).toBeGreaterThan(50);
+  // Le bouton de la pluie bat sans arrêt : on passe par le clavier.
+  await page.locator('#toile').press('8');
+  const reste = async () => (await gardee()).reduce((a, b) => a + b, 0);
+  await expect.poll(reste, { timeout: 20_000 }).toBeLessThan(neuve.reduce((a, b) => a + b, 0));
+
+  // On quitte, on revient : les trous sont toujours là.
+  await page.reload();
+  const abimee = await gardee();
+  await rangerAutocollants(page, 'cannon-1', 'cannon-2', 'cannon-5');
+  await bouton(page, 'Niveau 10').click();
+  await passer();
+  await expect(aMoi(page)).toHaveText('À toi !');
+  expect(await gardee()).toEqual(abimee);
+  await page.screenshot({ path: 'test-results/cannon-tour-trouee.png' });
+});
+
+test('Popcorn Cannon : poser le doigt pendant que la caméra recule ne tire pas', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.goto('/cannon/?niveau=1');
+  const jeu = page.locator('#toile');
+  await bouton(page, 'OK').click();
+  // Un tir pour rien, puis on attend que la main revienne.
+  await jeu.press('ArrowRight');
+  await jeu.press('Enter');
+  await expect.poll(async () => (await phase(page)).tirs).toBe(1);
+  await page.waitForFunction(() => {
+    const { popcornCannon: s } = window as unknown as Fenetre & {
+      popcornCannon: { partie: { tour: number } };
+    };
+    // On avance jusqu'à l'instant où c'est à moi, la caméra encore proche.
+    for (let i = 0; i < 60; i++) {
+      if (s.partie.phase === 'vise' && s.partie.tour === 0) return true;
+      s.passer(1 / 60);
+    }
+    return false;
+  });
+  expect(await jeu.evaluate((t) => t.style.transform)).toContain('scale');
+  await page.mouse.move(400, 120);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  await page.mouse.move(401, 121);
+  await page.mouse.up();
+  expect(await phase(page)).toEqual({ phase: 'vise', tirs: 1 });
+});

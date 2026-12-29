@@ -66,7 +66,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Cannon',
     adresse: '/cannon/',
     ouvert: true,
-    nouveau: 'duels-pareils',
+    nouveau: 'tour-geante',
   },
 ];
 
@@ -82,7 +82,7 @@ export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = trad
   pop: 'Défie tes amis sur le même plateau !',
   machine: 'Invente un casse-tête pour un ami !',
   steam: 'Tiens plus longtemps que tes amis !',
-  cannon: 'Les duels sont maintenant 100 % équitables !',
+  cannon: 'Une tour géante de renards à faire tomber !',
 });
 
 /** Le mot de la dernière nouveauté d'un jeu, pour sa fenêtre « Du nouveau ! ». */

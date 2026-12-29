@@ -29,6 +29,7 @@ import {
   guider,
   largeurBase,
   jouerTir,
+  reprendreTour,
   milieuDe,
   places,
   porteOuverte,
@@ -59,6 +60,7 @@ import {
 import { FEU, GLACE, Grains } from './grains';
 import { HABITS } from './mondes';
 import { dessinerPorte } from './portes';
+import { Camera, Ravage } from './ravage';
 import { Terrain } from './terrain';
 import { Tourne } from './tourner';
 
@@ -165,6 +167,13 @@ export class Scene {
   private clavier = false;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly grains = new Grains();
+  private readonly ravage = new Ravage<Bloc>(this.grains);
+  private readonly camera: Camera;
+  /** La dernière explosion : les blocs s'envolent loin d'elle. */
+  private foyer: { x: number; y: number } | null = null;
+  /** Blocs cassés par ce tir, et secondes de ralenti qui restent. */
+  private casses = 0;
+  private ralenti = 0;
   private readonly obus: Record<Sorte | 'carotte', Tourne>;
   /** Les fêtes d'hiver : bonnets, neige et guirlandes. */
   private readonly fete = cestLaFete();
@@ -210,6 +219,7 @@ export class Scene {
     private readonly retour: Retour,
   ) {
     this.ctx = toile.getContext('2d')!;
+    this.camera = new Camera(toile);
     this.img = (nom) => images(enFete(nom, this.fete));
     const o = (s: Sorte, l: number): Tourne => {
       const i = this.img(`obus/${s}`);
@@ -250,20 +260,28 @@ export class Scene {
     this.retour.cadre();
     if (this.partie) this.dessiner();
   }
-  /** Un point du champ de bataille, en pixels de la page. */
+  /** Un point du champ de bataille, en pixels de la page, quand la caméra est au repos. */
   lieuEcran(x: number, y: number): { x: number; y: number } {
-    const r = this.toile.getBoundingClientRect();
+    const r = this.toile.parentElement!.getBoundingClientRect();
     return {
       x: r.left + ((x - this.ox) / this.vl) * r.width,
       y: r.top + ((y - this.oy) / this.vh) * r.height,
     };
   }
 
-  /** `jauge` : la pluie de carottes déjà gagnée. */
-  ouvrir(n: Niveau, equipe: Heros[], style: Style, jauge = 0): void {
+  /** `jauge` : la pluie de carottes déjà gagnée. `tour` : ce qui reste de la tour géante. */
+  ouvrir(
+    n: Niveau,
+    equipe: Heros[],
+    style: Style,
+    jauge = 0,
+    tour: readonly number[] | null = null,
+  ): void {
     this.moi = 0;
     this.arrives = null;
-    this.preparer(creerPartie(n, [equipe, []], jauge), [style, null]);
+    const p = creerPartie(n, [equipe, []], jauge);
+    if (tour) reprendreTour(p, tour);
+    this.preparer(p, [style, null]);
   }
   /**
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
@@ -296,6 +314,10 @@ export class Scene {
     this.h = new Hasard(n.graine + Math.floor(Math.random() * 1e6));
     this.terrain = new Terrain(p.relief, n.monde, this.img(`mondes/matiere-${n.monde}`));
     this.grains.vider();
+    this.ravage.vider();
+    this.camera.remettre();
+    this.foyer = null;
+    this.ralenti = this.casses = 0;
     this.traces = [];
     this.tracesAvant = [];
     this.visees = [];
@@ -389,8 +411,9 @@ export class Scene {
 
   // --- Le doigt et le clavier --------------------------------------------------------------------
 
-  private lieu(e: PointerEvent): { x: number; y: number } {
-    const r = this.toile.getBoundingClientRect();
+  /** `cadre` : la toile suit la caméra, son parent ne bouge jamais. */
+  private lieu(e: PointerEvent, cadre: Element = this.toile): { x: number; y: number } {
+    const r = cadre.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * this.vl;
     return {
       x: (this.moi === 1 ? this.vl - x : x) + this.ox,
@@ -413,13 +436,15 @@ export class Scene {
     }
     if (!this.aMoi(p) || this.doigt) return;
     this.toile.setPointerCapture(e.pointerId);
-    this.doigt = { id: e.pointerId, ...l, dx: 0, dy: 0 };
+    // La caméra recule peut-être encore : le geste se mesure sur ce qui ne bouge pas.
+    const ici = this.lieu(e, this.toile.parentElement!);
+    this.doigt = { id: e.pointerId, ...ici, dx: 0, dy: 0 };
     this.clavier = false;
   }
   private glisser(e: PointerEvent): void {
     const d = this.doigt;
     if (!d || d.id !== e.pointerId) return;
-    const l = this.lieu(e);
+    const l = this.lieu(e, this.toile.parentElement!);
     d.dx = d.x - l.x;
     d.dy = l.y - d.y;
     const force = Math.hypot(d.dx, d.dy) / LONGUEUR_DOIGT;
@@ -538,7 +563,8 @@ export class Scene {
     this.t += dt;
     this.derive += dt * (this.partie?.vent ?? 0);
     // La cloche a sonné : tout ralentit un instant.
-    const vite = this.finDans > 0 && this.finDans > 1.6 ? 0.3 : 1;
+    const vite = this.finDans > 1.6 ? 0.3 : this.ralenti > 0 && !this.calme ? 0.35 : 1;
+    this.ralenti = Math.max(0, this.ralenti - dt);
     this.reste += dt * vite * (p.phase === 'vol' ? 1.15 : 1);
     while (this.reste >= PAS) {
       this.reste -= PAS;
@@ -552,6 +578,13 @@ export class Scene {
       for (const o of p.obus) this.traine(o);
     }
     this.grains.avancer(dt * vite);
+    this.ravage.avancer(
+      dt * vite,
+      (x, y) => p.relief.sommet(x - 3, 6, Math.max(0, y - 8)),
+      (b) => p.blocs.includes(b),
+    );
+    this.camera.avancer(dt, this.cadrer(p), this.doigt !== null);
+    this.toile.classList.toggle('vole', p.phase === 'vol' || p.phase === 'chute');
     this.secousse = Math.max(0, this.secousse - dt * 3);
     this.eclair = Math.max(0, this.eclair - dt * 5);
     if (this.eclat && (this.eclat.reste -= dt * 1.6) <= 0) this.eclat = null;
@@ -588,6 +621,29 @@ export class Scene {
       this.finDans -= dt;
       if (this.finDans <= 0) this.retour.fini(p);
     } else if (this.finDans > 1.4) this.finDans -= dt;
+  }
+  /** Où la caméra regarde pendant qu'un tir vole ; null : tout le champ de bataille. */
+  private cadrer(p: Partie): { x: number; y: number; z: number } | null {
+    if (this.calme || p.phase === 'vise') return null;
+    let vise = this.foyer;
+    let z = 1.4;
+    if (p.phase === 'vol') {
+      const vol = p.obus.filter((o) => o.attend <= 0);
+      const o = vol.find((u) => u.rang === 0) ?? vol[0];
+      // Pour guider le piment, il faut tout voir.
+      if (!o || vol.some((u) => u.guide)) return null;
+      const lui = o.camp === 0 ? 1 : 0;
+      const bord = largeurBase(p.niveau.bases[lui]);
+      const but = lui === 1 ? LARGEUR - bord : bord;
+      // Plus l'obus approche de l'autre château, plus elle se rapproche.
+      const pres = 1 - Math.min(1, Math.max(0, (but - o.x) * (lui ? 1 : -1)) / 190);
+      if (p.pleut) vise = { x: but + (lui ? 40 : -40), y: 150 };
+      else if (!this.foyer || pres < 1) vise = { x: o.x, y: Math.max(20, o.y) };
+      z = p.pleut ? 1.25 : 1.1 + pres * 0.35;
+    }
+    if (!vise) return null;
+    const x = (vise.x - this.ox) / this.vl;
+    return { x: this.moi === 1 ? 1 - x : x, y: (vise.y - this.oy) / this.vh, z };
   }
   private reflechir(p: Partie, dt: number): void {
     const robot = this.robot && p.tour === this.moi;
@@ -688,6 +744,8 @@ export class Scene {
     const { grains, sons } = this;
     switch (f.quoi) {
       case 'tir':
+        this.foyer = null;
+        this.casses = 0;
         this.recul[f.camp] = 5;
         this.angles[f.camp][p.actif] = f.angle;
         grains.boum(f.x, f.y, 5);
@@ -698,6 +756,9 @@ export class Scene {
         break;
       case 'boum':
         grains.boum(f.x, f.y, f.r, f.glace ? GLACE : FEU);
+        this.ravage.boum(f.x, f.y, f.r, f.glace);
+        this.foyer = { x: f.x, y: f.y };
+        if (!f.glace) this.incendier(p, f.x, f.y, f.r);
         this.secousse = Math.max(this.secousse, 0.5 + f.r / 30);
         this.eclair = f.r > 12 ? 1 : this.eclair;
         sons.boum(f.r);
@@ -710,7 +771,18 @@ export class Scene {
         break;
       case 'casse': {
         const { bloc: b } = f;
-        grains.morceaux(this.dessinDe(b), b.x, b.y, b.camp === 0 ? -0.6 : 0.6);
+        const de = this.foyer;
+        const souffle = de && Math.hypot(b.x + 7 - de.x, b.y + 7 - de.y) < 45 ? de : null;
+        // Un sur trois part en morceaux, les autres s'envolent entiers.
+        if (b.id % 3 && !this.calme) this.ravage.jeter(this.dessinDe(b), b.x + 7, b.y + 7, souffle);
+        else grains.morceaux(this.dessinDe(b), b.x, b.y, b.camp === 0 ? -0.6 : 0.6);
+        this.casses++;
+        // Un gros coup : tout ralentit un instant, une fois par tir.
+        if (this.casses === 4) {
+          this.ralenti = 0.5;
+          this.secousse = 1.2;
+          sons.croule();
+        }
         grains.eclats(b.x + 7, b.y + 7, MORCEAUX[b.matiere], 8);
         sons.casse(b.matiere);
         for (const q of this.persos) if (q.camp !== b.camp) q.joie = 1.4;
@@ -745,6 +817,8 @@ export class Scene {
         break;
       }
       case 'pluie':
+        this.foyer = null;
+        this.casses = 0;
         sons.pluie();
         this.secousse = 0.6;
         for (const q of this.persos) if (q.camp === f.camp) q.joie = 2.6;
@@ -816,6 +890,20 @@ export class Scene {
         else if (this.arrives) this.retour.dire('alui');
         break;
     }
+  }
+
+  /** Le haut du mur prend feu, tout près de l'explosion. */
+  private incendier(p: Partie, x: number, y: number, r: number): void {
+    const hauts = p.blocs.filter(
+      (b) =>
+        b.matiere !== 'cloche' &&
+        Math.hypot(b.x + 7 - x, b.y + 7 - y) < r + 24 &&
+        !p.blocs.some((c) => c.camp === b.camp && c.x === b.x && c.y < b.y) &&
+        // Personne n'a les pieds dans le feu.
+        !this.persos.some((q) => Math.abs(q.x - b.x - 7) < 16) &&
+        !canonsDe(p, b.camp).some((c) => Math.abs(c.x - b.x - 7) < 12),
+    );
+    for (const b of hauts.slice(0, 3)) if (Math.random() < 0.6) this.ravage.bruler(b);
   }
 
   // --- Le dessin ---------------------------------------------------------------------------------
@@ -913,11 +1001,13 @@ export class Scene {
     else if (p.phase === 'vol' && p.tour === this.moi)
       this.pointilles(this.tracesAvant[p.actif] ?? [], 'rgba(255,255,255,.28)', 3);
     for (const camp of [0, 1] as const) this.base(p, camp);
+    this.ravage.dessinerFeu(ctx, this.calme ? 0 : this.t);
     if (this.aMoi(p) && (this.doigt || this.clavier)) this.visee(p, this.moi, this);
     if (this.viseVue && this.attend) this.visee(p, p.tour, this.viseVue);
     for (const o of p.obus) if (o.attend <= 0) this.dessinerObus(o);
     if (p.niveau.numero === 1 && p.tirs[0] === 0 && p.phase === 'vise' && !this.doigt)
       this.demontrer();
+    this.ravage.dessiner(ctx);
     this.grains.dessiner(ctx);
     if (this.fete && ilNeige(monde))
       neiger(

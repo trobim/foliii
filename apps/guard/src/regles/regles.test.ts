@@ -228,7 +228,8 @@ describe('les niveaux', () => {
     const pv = boss.map((n) => pvMax(niveau([], { numero: n }), 'boss'));
     expect(pv).toEqual([...pv].sort((x, y) => x - y));
     expect(pv[0]).toBeLessThan(ENNEMIS.boss.pv);
-  });
+    // Quarante niveaux à bâtir : deux secondes ici, bien plus quand la machine est chargée.
+  }, 30_000);
 });
 
 describe('la progression', () => {

@@ -127,6 +127,13 @@ export class Sons {
     this.note(150, 0.28, 0.5, 42);
     this.vent(0.4, 0.5, 2600, 180);
   }
+  /** Un pan entier s'écroule. */
+  croule(): void {
+    if (!this.pret('croule', 0.8)) return;
+    this.note(62, 1.1, 0.4, 24);
+    this.vent(1.3, 0.4, 700, 60);
+    this.vent(0.7, 0.25, 420, 80, 0.35);
+  }
   boum(r: number): void {
     if (!this.pret('boum', 0.05)) return;
     this.note(105, 0.45, 0.45, 30);

@@ -5,6 +5,9 @@ import {
   PAR_MONDE,
   PORTE_UN_SUR,
   SOMMET_UNE_SUR,
+  TOUR_COLONNES,
+  TOUR_DES,
+  TOUR_TOUS_LES,
   SORTES,
   TOUR_DU_MONDE,
 } from './reglages';
@@ -69,6 +72,10 @@ function obstacleDe(numero: number): [Obstacle, number] {
   return [ici[(numero - 1) % 8]!, 0.85 + new Hasard(numero * 31).tirer() * 0.35];
 }
 
+/** Une tour géante attend à ce niveau. */
+export const aUneTour = (numero: number): boolean =>
+  numero >= TOUR_DES && numero % TOUR_TOUS_LES === 0;
+
 /** Les niveaux où les renards se renforcent à leur tour. */
 export const RENARDS = {
   or: 20,
@@ -84,6 +91,16 @@ export const RENARDS = {
 const baseDesRenards = (numero: number, d: number): PlanBase => {
   const apres = Math.max(0, numero - RENARDS.or);
   const canons = numero >= RENARDS.canon3 ? 3 : numero >= RENARDS.canon ? 2 : 1;
+  if (aUneTour(numero))
+    return {
+      colonnes: TOUR_COLONNES.length,
+      hauteur: TOUR_COLONNES[1],
+      // Il y a déjà beaucoup de blocs : ils sont moins durs qu'ailleurs.
+      murs: (2.6 * d + apres * 0.045) * 0.6,
+      canons: Math.min(3, canons + 1),
+      tresor: numero >= RENARDS.or2 ? 1 : 0,
+      geante: true,
+    };
   return {
     colonnes: numero < 3 ? 4 : numero < 9 ? 5 : numero < 40 ? 6 : numero < RENARDS.canon3 ? 7 : 8,
     hauteur: numero < 2 ? 3 : numero < 12 ? 4 : numero < 60 ? 5 : 6,
@@ -96,10 +113,12 @@ const baseDesRenards = (numero: number, d: number): PlanBase => {
 const atoutsDesRenards = (numero: number): Atouts => ({
   ...SANS_ATOUT,
   puissance: Math.max(0, Math.floor((numero - 36) / 8)),
-  bouclier:
-    (numero >= RENARDS.bouclier ? 1 : 0) +
-    (numero >= RENARDS.bouclier2 ? 1 : 0) +
-    (numero >= RENARDS.bouclier3 ? 1 : 0),
+  // Une tour géante se défend par sa taille.
+  bouclier: aUneTour(numero)
+    ? 0
+    : (numero >= RENARDS.bouclier ? 1 : 0) +
+      (numero >= RENARDS.bouclier2 ? 1 : 0) +
+      (numero >= RENARDS.bouclier3 ? 1 : 0),
 });
 
 /** Toujours le même niveau pour le même numéro ; seule la base du joueur change avec ses achats. */
@@ -108,6 +127,7 @@ export function creerNiveau(numero: number, a: Ameliorations = AMELIORATIONS_VID
   const monde = mondeDe(numero);
   // La difficulté monte vite au début, puis de moins en moins, sans jamais devenir impossible.
   const d = 1 - Math.exp(-(numero - 1) / 14);
+  const bases: [PlanBase, PlanBase] = [baseDe(a), baseDesRenards(numero, d)];
   const connus = SORTES.filter((s) => OBUS_DES[s] <= numero && s !== 'boulet');
   const donner = (n: number, sauf?: string): Munitions =>
     Object.fromEntries(connus.filter((s) => s !== sauf).map((s) => [s, s === 'guide' ? 1 : n]));
@@ -119,12 +139,11 @@ export function creerNiveau(numero: number, a: Ameliorations = AMELIORATIONS_VID
     taille,
     porte: porteDe(numero),
     ventMax: numero === 1 ? 0 : Math.round(6 + 16 * d),
-    bases: [baseDe(a), baseDesRenards(numero, d)],
+    bases,
     atouts: [atoutsDe(a), atoutsDesRenards(numero)],
     munitions: [donner(2 + a.munitions), donner(1 + Math.round(2 * d), 'guide')],
     // À plusieurs canons, les renards visent chacun un peu moins bien.
-    erreur:
-      (1.75 - 0.75 * d) * (numero >= RENARDS.canon3 ? 1.4 : numero >= RENARDS.canon ? 1.15 : 1),
+    erreur: (1.75 - 0.75 * d) * (([1, 1.15, 1.4] as const)[(bases[1].canons ?? 1) - 1] ?? 1),
     chef: numero % 5 === 0,
   };
 }
