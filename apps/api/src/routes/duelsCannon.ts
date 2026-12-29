@@ -10,6 +10,7 @@ import {
   type Fait,
   type Habillage,
   type Heros,
+  type Partie,
 } from '@foliii/cannon/regles';
 import {
   DUEL_CANNON_JOURS,
@@ -81,6 +82,8 @@ const score = (l: Vues | null, moi: string) => {
   const [a, b] = [l?.victoiresA ?? 0, l?.victoiresB ?? 0];
   return l?.a === moi ? { moi: a, lui: b } : { moi: b, lui: a };
 };
+/** Qui a la victoire : le gagnant, ou celui dont le tir a fait sonner la cloche avant la riposte. */
+const enTete = (p: Partie): Camp | null => p.gagnant ?? (p.riposte && !p.egalite ? 0 : null);
 const enCours = (l: DuelCannonLigne, t: number): boolean =>
   l.tour !== null && l.version === VERSION_DUEL && t - l.changeLe < DUREE_MS;
 
@@ -313,25 +316,29 @@ duelsCannon.post('/:ami/tirs', async (c) => {
     if (!enCours(l, t) || l.tour !== moi || range.tirs.length !== rang)
       return erreur(c, 'conflit', 409);
 
-    // À plusieurs canons, son tour a pu commencer avant ce tir.
+    // L'autre passe parfois son tour : le sien a pu commencer avant ce tir.
     const faits: Fait[] = [];
     const p = rejouerDuel(range.graine, range.tirs, faits);
     if (!p) return erreur(c, 'interne', 500);
     const camp: Camp = range.premier === moi ? 0 : 1;
     const lui: Camp = camp === 0 ? 1 : 0;
+    const avant = enTete(p);
     if (p.tour !== camp || !jouerTir(p, tir, faits)) return erreur(c, 'partieInvalide', 400);
 
     const tirs = [...range.tirs, tir];
-    const { gagnant } = p;
-    // Fini sans gagnant : une égalité, le score ne bouge pas.
     const fini = p.phase === 'fini';
-    const vainqueur = gagnant === null ? null : gagnant === camp ? moi : ami.id;
+    // La victoire compte dès la cloche, et une riposte réussie la reprend (égalité) : ne pas riposter
+    // ne l'efface pas.
+    const points = (qui: string): number => {
+      const c = qui === moi ? camp : lui;
+      return Number(enTete(p) === c) - Number(avant === c);
+    };
     // L'autre a cette fin à découvrir, ou déjà celle du duel d'avant.
     const aVoir = fini || l.aVoir === ami.id ? ami.id : null;
     const neuf: DuelCannonLigne = {
       ...l,
-      victoiresA: l.victoiresA + (vainqueur === l.a ? 1 : 0),
-      victoiresB: l.victoiresB + (vainqueur === l.b ? 1 : 0),
+      victoiresA: l.victoiresA + points(l.a),
+      victoiresB: l.victoiresB + points(l.b),
       donnees: { ...range, tirs, fin: !fini && aVoir ? range.fin : undefined },
       tour: fini ? null : p.tour === camp ? moi : ami.id,
       aVoir,

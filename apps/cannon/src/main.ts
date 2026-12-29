@@ -254,7 +254,13 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
     else if (quoi !== 'atoi') dire(MOTS[quoi], quoi === 'riposte' ? 6000 : 2200);
-    else if (p.jauges[scene.moi] >= PLUIE.pleine && p.niveau.numero !== 1 && jamaisVu('pluie'))
+    // La pluie ne fait jamais sonner la cloche : pas un conseil pour une dernière chance.
+    else if (
+      p.jauges[scene.moi] >= PLUIE.pleine &&
+      p.niveau.numero !== 1 &&
+      !p.riposte &&
+      jamaisVu('pluie')
+    )
       dire(MOTS.pluiePrete, 5000);
   },
   tire() {
@@ -946,7 +952,9 @@ async function finDuel(p: Partie): Promise<void> {
   dire('');
   const { id, pseudo, moi, lui } = ici.d;
   // Pas encore arrivé au serveur : on compte ici.
-  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (perdu ? 1 : 0)];
+  // Le serveur a déjà compté la cloche à laquelle je viens de riposter.
+  const compte = p.riposte && scene.moi === 1 ? 1 : 0;
+  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (perdu ? 1 : 0) - compte];
   if (perdu) sons.perdu();
   else sons.gagne();
   resultat = true;

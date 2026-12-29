@@ -197,7 +197,7 @@ function pleuvoir(p: Partie, camp: Camp): boolean {
       feu: p.equipes[camp].includes('mimou'),
     });
   }
-  canonActif(p, camp).abri = false;
+  if (!p.niveau.duel) canonActif(p, camp).abri = false;
   p.phase = 'vol';
   p.faits.push({ quoi: 'pluie', camp });
   return true;
@@ -218,7 +218,8 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
   const glace = glaceTousLes(p.atouts[camp].heros.poupi ?? 0);
   o.feu = p.equipes[camp].includes('mimou');
   o.glace = p.equipes[camp].includes('poupi') && p.tirs[camp] % glace === 0;
-  c.abri = false;
+  // En duel, il reste à l'abri toute la manche : sinon seul celui qui joue en second en profiterait.
+  if (!p.niveau.duel) c.abri = false;
   p.obus.push(o);
   p.pleut = false;
   remplir(p, camp, PLUIE.tir);
@@ -485,7 +486,8 @@ function donnerLaMain(p: Partie, camp: Camp): boolean {
 /** Une manche, c'est un tour chacun. Tout ce qui change entre deux tours change pour les deux à la fois. */
 function nouvelleManche(p: Partie): void {
   for (const c of tousLesCanons(p)) {
-    if (c.bloque) Object.assign(c, { bloque: 0, gele: false, abri: true });
+    c.abri = c.bloque > 0;
+    if (c.bloque) Object.assign(c, { bloque: 0, gele: false });
     if (c.bientot) Object.assign(c, { bloque: 1, bientot: false });
   }
   soigner(p, 0);
@@ -507,7 +509,9 @@ function passerEnDuel(p: Partie): void {
   }
   p.tours[p.tour]++;
   if (p.tour === 0) {
-    if (p.riposte) p.faits.push({ quoi: 'riposte', camp: 1 });
+    // Son canon passe cette manche ? Pas de riposte à annoncer.
+    if (p.riposte && canonsDe(p, 1).some((c) => !c.bloque))
+      p.faits.push({ quoi: 'riposte', camp: 1 });
     if (donnerLaMain(p, 1)) return;
     p.tours[1]++;
   }

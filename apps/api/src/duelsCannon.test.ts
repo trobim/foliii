@@ -209,6 +209,32 @@ describe('/api/cannon/duels', () => {
     expect(await m.lire(m.zoe, m.tom)).toMatchObject({ etat: 'fini', moi: 0, lui: 0 });
   }, 60_000);
 
+  it('ne pas riposter n’efface pas la défaite', async () => {
+    const m = await troisJoueurs();
+    const h = new Hasard(12);
+    for (let essai = 0; essai < 20; essai++) {
+      await m.defier(m.zoe, m.tom);
+      for (;;) {
+        const d = await m.lire(m.zoe, m.tom);
+        if (d.etat !== 'moi' && d.etat !== 'lui') break;
+        const p = rejouerDuel(d.duel!.graine, d.duel!.tirs)!;
+        if (p.riposte) {
+          const { moi } = d;
+          expect(moi).toBe(1);
+          m.avancer(3 * JOUR + 1000);
+          expect(await m.lire(m.zoe, m.tom)).toMatchObject({ etat: 'libre', moi, lui: d.lui });
+          expect(await m.defier(m.tom, m.zoe)).toMatchObject({ moi: d.lui, lui: moi });
+          return;
+        }
+        const [qui, lui] = d.etat === 'moi' ? [m.zoe, m.tom] : [m.tom, m.zoe];
+        // Zoe vise bien, Tom tire à côté : c'est elle qui fait sonner la cloche.
+        const tir = p.tour === 0 ? viser(p, 0, 0.4, h) : { ...TIR, angle: 0.5, force: 0.35 };
+        expect((await m.tirer(qui, lui, d, tir)).statut).toBe(200);
+      }
+    }
+    throw new Error('jamais de riposte');
+  }, 60_000);
+
   it('un mur seulement fêlé, ou réparé aussitôt, compte comme touché', async () => {
     const m = await troisJoueurs();
     const h = new Hasard(3);

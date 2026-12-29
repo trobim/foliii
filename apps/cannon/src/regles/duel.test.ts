@@ -204,6 +204,29 @@ describe('les duels', () => {
     expect(p).toMatchObject({ phase: 'fini', gagnant: 1 });
   });
 
+  it('un canon visé à chaque tour passe aussi souvent son tour des deux côtés', () => {
+    const rythme = (victime: 0 | 1): number[] => {
+      const p = creerDuel(3);
+      const joues: [number[], number[]] = [[], []];
+      while (p.tours[0] < 9 || p.tours[1] < 9) {
+        const camp = p.tour;
+        joues[camp].push(p.tours[camp]);
+        tirer(p, camp, RATE);
+        if (camp !== victime) {
+          const c = p.canons[victime];
+          Object.assign(p.obus[0]!, { x: c.x, y: c.y - 24, vx: 0, vy: 60, sorti: true });
+          // Seul le canon compte ici : les murs ne craignent rien.
+          p.boucliers = [0, 0];
+          for (const b of p.blocs) b.pv = 1e6;
+        }
+        while (p.phase === 'vol' || p.phase === 'chute') avancer(p);
+      }
+      return joues[victime].filter((n) => n < 9);
+    };
+    expect(rythme(1)).toEqual(rythme(0));
+    expect(rythme(0)).toEqual([0, 2, 3, 5, 6, 8]);
+  });
+
   it('un canon touché tire encore, puis passe la manche suivante, qui que ce soit', () => {
     for (const touche of [0, 1] as const) {
       const p = creerDuel(3);

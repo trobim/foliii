@@ -56,7 +56,8 @@ Fabio : « les duels doivent être 100 % équitables », puis « exactement les 
 - **Le même vent** : pendant une manche (un tour chacun), il pousse autant l'un que l'autre. Il change à la manche suivante.
 - **Autant de tours** : celui qui défie commence, mais s'il fait sonner la cloche, l'autre finit la manche (`riposte`). S'il réussit aussi : égalité, le score ne bouge pas.
 - **Tout change au même moment** (`nouvelleManche`) : un canon coincé ou gelé tire encore pendant cette manche et passe la suivante ; les réparations se font pour les deux au début d'une manche. Sans ça, qui commence coinçait l'autre un tour plus tôt et gagnait 473 duels de robots contre 382.
-- **Mesuré** avec des robots de même adresse, avec la porte et la pluie, sur 810 duels : 374 victoires pour qui commence, 401 pour l'autre, 35 égalités (à trois ou quatre pour cent près : le hasard). Environ 17 tirs par duel.
+- **Mesuré** avec des robots de même adresse, avec la porte et la pluie, sur 2015 duels : 955 victoires pour qui commence, 896 pour l'autre, 164 égalités (un écart qui tient du hasard). Environ 11 tirs par duel. Un canon qui vient de passer son tour est à l'abri toute la manche suivante : quand il perdait l'abri en tirant, seul le second en profitait (638 victoires contre 487).
+- **Ne pas riposter n'efface rien** : la victoire compte dès que la cloche sonne, et une riposte réussie la reprend. Après trois jours sans riposte, elle reste.
 - **Un duel finit toujours** : après six tours (`DUEL_LONG`), plus de réparations et des tirs plus forts à chaque tour ; à la fin de la manche où l'on atteint 120 tirs, la cloche du château le plus abîmé perd, et deux châteaux aussi abîmés font une égalité.
 - En direct, vingt secondes par tir.
 - **La porte rare et la pluie de carottes** : une seule porte, au milieu, une fois chacun ; la jauge de pluie part de zéro pour les deux, et les carottes tombent aux mêmes endroits.
