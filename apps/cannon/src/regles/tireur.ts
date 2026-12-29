@@ -2,6 +2,7 @@ import { longueur } from './exact';
 import type { Hasard } from './hasard';
 import { canonActif } from './partie';
 import { BLOC, FORCE_MIN, LARGEUR, SORTES, VENTILATEUR_COMPRIS } from './reglages';
+import { courseDe, surRoues } from './socle';
 import type { Camp, Obus, Partie, Sorte, Visee } from './types';
 import { creerObus, voler, type Air } from './vol';
 
@@ -84,6 +85,13 @@ export function viser(p: Partie, camp: Camp, erreur: number, h: Hasard, auHasard
     angle: m.angle + bruit() * erreur * 0.16,
     force: Math.max(FORCE_MIN * 2, Math.min(1, m.force + bruit() * erreur * 0.13)),
   };
+}
+
+/** Où ce camp roulerait avant de tirer : un tour sur deux, il change de place. */
+export function choisirPlace(p: Partie, camp: Camp, h: Hasard): number {
+  if (!surRoues(p.niveau) || h.tirer() < 0.5) return p.roule[camp];
+  const [min, max] = courseDe(p.niveau, camp);
+  return Math.round(min + h.tirer() * (max - min));
 }
 
 /** Les renards s'approchent à chaque tir manqué. */

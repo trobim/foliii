@@ -1,6 +1,7 @@
 import { huitiemes, longueur } from './exact';
 import type { Hasard } from './hasard';
 import { EAU, HAUTEUR, LARGEUR, MARGE, SOL } from './reglages';
+import { enFalaise, FALAISE, milieuDe, ROUES, surRoues } from './socle';
 import type { Eboulis, Niveau } from './types';
 
 export const LARG = LARGEUR + 2 * MARGE;
@@ -115,9 +116,6 @@ export class Relief {
   }
 }
 
-/** Le milieu de l'obstacle, le même pour les règles et le dessin (cratère du volcan). */
-export const milieuDe = (n: Niveau): number => LARGEUR / 2 + (n.duel ? 0 : (n.graine % 17) - 8);
-
 /** Une ligne qui ondule, toujours la même pour la même graine. */
 function onde(h: Hasard, pas: number, force: number): (x: number) => number {
   const points = Array.from({ length: Math.ceil(LARG / pas) + 3 }, () => (h.tirer() - 0.5) * 2);
@@ -140,7 +138,9 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
   const creux = eau ? HAUTEUR - 6 : SOL + 16;
   /** Le sol : deux plateaux pour les bases, un creux au milieu. */
   const sol = (x: number): number => {
-    const bord = Math.min(x - 116, LARGEUR - 116 - x);
+    if (enFalaise(n)) return HAUTEUR;
+    const plat = surRoues(n) ? ROUES.route : 116;
+    const bord = Math.min(x - plat, LARGEUR - plat - x);
     const s = Math.max(0, Math.min(1, bord / 44));
     const d = s * s * (3 - 2 * s);
     return SOL + (creux - SOL) * d + (bord > 0 ? fin(x) * d : 0);
@@ -237,6 +237,13 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       };
       break;
     }
+    case 'falaise': {
+      forme = (x, y) => {
+        const d = Math.abs(x - cx + 0.5) / FALAISE.demi;
+        return d < 1 && y > FALAISE.haut + 34 * d * d * d * d + fin(x) ? ROCHE : AIR;
+      };
+      break;
+    }
     case 'mur': {
       const haut = 158 * k;
       forme = (x, y) =>
@@ -256,6 +263,8 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
     : [];
   for (let x = -MARGE; x < LARGEUR + MARGE; x++) {
     const s = sol(x);
+    // Sous les roues, rien ne se creuse et rien ne dépasse.
+    const route = surRoues(n) && Math.min(x, LARGEUR - 1 - x) < ROUES.route;
     let bas = 0;
     if (plafond) {
       bas = 16 + gros(x) * 0.6 + fin(x);
@@ -267,7 +276,17 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
     for (let y = 0; y < HAUTEUR; y++) {
       // Dans la mer, on ne creuse pas le fond.
       const v =
-        y > s ? (eau && y > EAU ? DUR : ROCHE) : y < bas ? (y < 3 ? DUR : ROCHE) : forme(x, y);
+        y > s
+          ? (eau && y > EAU) || route
+            ? DUR
+            : ROCHE
+          : y < bas
+            ? y < 3
+              ? DUR
+              : ROCHE
+            : route
+              ? AIR
+              : forme(x, y);
       if (v) r.poser(x, y, v);
     }
   }

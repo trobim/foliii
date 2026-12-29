@@ -13,3 +13,4 @@ export * from './tireur';
 export * from './types';
 export * from './vol';
 export * from './tour';
+export * from './socle';

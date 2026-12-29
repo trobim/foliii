@@ -58,7 +58,7 @@ describe('les niveaux', () => {
     }
     // Quarante terrains : 0,6 s ici, plus de 5 s quand la machine de GitHub est chargée.
   }, 60_000);
-  it.each([1, 2, 4, 6, 9, 11, 14, 16, 25])(
+  it.each([1, 2, 4, 6, 8, 9, 11, 14, 16, 18, 25])(
     'le niveau %i se gagne, même en débutant',
     (n) => {
       const pr = arriveA(n);

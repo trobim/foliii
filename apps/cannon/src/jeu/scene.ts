@@ -20,20 +20,30 @@ import {
   SOL,
   avancer,
   canonActif,
+  audessus,
+  bordDe,
   canonsDe,
-  colonne,
+  choisirPlace,
+  courseDe,
   creerDuel,
   creerPartie,
   debutDeCourbe,
+  dome,
+  enFalaise,
   erreurDesRenards,
   guider,
-  largeurBase,
+  hauteurDe,
   jouerTir,
+  murDe,
+  piedDe,
   reprendreTour,
   milieuDe,
   places,
   porteOuverte,
+  ROUES,
+  rouler,
   sens,
+  surRoues,
   tirer,
   viser,
   type Bloc,
@@ -61,6 +71,7 @@ import { FEU, GLACE, Grains } from './grains';
 import { HABITS } from './mondes';
 import { dessinerPorte } from './portes';
 import { Camera, Ravage } from './ravage';
+import { bordsDuChariot, dessinerChariot, dessinerFleches, dessinerPlanches } from './socles';
 import { Terrain } from './terrain';
 import { Tourne } from './tourner';
 
@@ -118,6 +129,8 @@ export interface Retour {
 interface Perso {
   camp: Camp;
   qui: string;
+  /** Sa place au départ : le chariot l'emmène avec lui. */
+  depart: number;
   x: number;
   y: number;
   joie: number;
@@ -165,6 +178,10 @@ export class Scene {
   force = 0.7;
   private doigt: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   private clavier = false;
+  /** Le doigt qui pousse mon chariot, et où chaque chariot va. */
+  private pousse: { id: number; x: number; de: number; bouge: boolean } | null = null;
+  private vers: [number, number] = [0, 0];
+  private roulis = 0;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly grains = new Grains();
   private readonly ravage = new Ravage<Bloc>(this.grains);
@@ -197,6 +214,8 @@ export class Scene {
   /** Les renards réfléchissent, tournent leur canon, puis tirent. */
   private plan: { v: Visee; quand: number } | null = null;
   private angleRenard = 0.8;
+  /** Les renards ont choisi où se mettre pour ce tir. */
+  private place = false;
   private t = 0;
   private reste = 0;
   private dernier = 0;
@@ -239,7 +258,7 @@ export class Scene {
     toile.addEventListener('pointerdown', (e) => this.poser(e));
     toile.addEventListener('pointermove', (e) => this.glisser(e));
     toile.addEventListener('pointerup', (e) => this.lever(e));
-    toile.addEventListener('pointercancel', () => (this.doigt = null));
+    toile.addEventListener('pointercancel', () => (this.doigt = this.pousse = null));
     toile.addEventListener('keydown', (e) => this.touche(e));
     requestAnimationFrame((ms) => this.image(ms));
   }
@@ -325,21 +344,27 @@ export class Scene {
     this.choc = [0, 0];
     this.eclat = null;
     this.plan = null;
+    this.place = false;
     this.sorte = 'boulet';
     this.angle = this.angleRenard = 0.8;
     this.force = 0.7;
-    this.doigt = null;
+    this.doigt = this.pousse = null;
+    this.vers = [0, 0];
     this.direct = this.vise = false;
     this.viseLui = this.viseVue = null;
     this.finDans = 0;
     this.planter(p);
     const pl = places(n.bases[0]);
     const pr = places(n.bases[1]);
+    // Debout, on tombe sur son toit au premier instant ; couché, on y est déjà.
+    const debout = (camp: Camp, i: number): { depart: number; x: number; y: number } => {
+      const { x, y } = piedDe(n, camp, i, hauteurDe(n.bases[camp], i));
+      return { depart: x, x, y: enFalaise(n) ? y : 0 };
+    };
     const poste = (camp: Camp, i: number, qui: string): Perso => ({
       camp,
       qui,
-      x: colonne(camp, i) + BLOC / 2,
-      y: 0,
+      ...debout(camp, i),
       joie: 0,
     });
     this.persos = [
@@ -390,6 +415,9 @@ export class Scene {
       : habit.petits;
     this.plantes = [];
     const mettre = (x: number, nom: string): void => {
+      // La route reste libre pour les roues.
+      const loin = Math.min(x, LARGEUR - x);
+      if (surRoues(p.niveau) && loin > -20 && loin < ROUES.route) return;
       const img = this.img((nom.includes('/') ? nom : `decor/${nom}`) as NomImage);
       let y = p.relief.sommet(x - 2, 4, p.niveau.monde === 'grotte' ? 90 : 0);
       if (y > (p.niveau.monde === 'mer' ? EAU - 3 : HAUTEUR - 4)) return;
@@ -434,14 +462,28 @@ export class Scene {
       }
       return;
     }
-    if (!this.aMoi(p) || this.doigt) return;
+    if (!this.aMoi(p) || this.doigt || this.pousse) return;
     this.toile.setPointerCapture(e.pointerId);
+    if (surRoues(p.niveau)) {
+      const [a, b] = bordsDuChariot(p, this.moi);
+      if (l.y > SOL - ROUES.haut - 4 && l.x > a - 30 && l.x < b + 30) {
+        this.pousse = { id: e.pointerId, x: l.x, de: p.roule[this.moi], bouge: false };
+        return;
+      }
+    }
     // La caméra recule peut-être encore : le geste se mesure sur ce qui ne bouge pas.
     const ici = this.lieu(e, this.toile.parentElement!);
     this.doigt = { id: e.pointerId, ...ici, dx: 0, dy: 0 };
     this.clavier = false;
   }
   private glisser(e: PointerEvent): void {
+    const r = this.pousse;
+    if (r && r.id === e.pointerId) {
+      const x = this.lieu(e).x - r.x;
+      r.bouge ||= Math.abs(x) > 3;
+      if (r.bouge) this.allerA(r.de + x * sens(this.moi));
+      return;
+    }
     const d = this.doigt;
     if (!d || d.id !== e.pointerId) return;
     const l = this.lieu(e, this.toile.parentElement!);
@@ -458,7 +500,24 @@ export class Scene {
     );
     if (Math.floor(this.force * 12) !== avant) this.sons.tend(this.force);
   }
+  /** Mon chariot ira jusque-là, à sa vitesse. */
+  private allerA(ou: number): void {
+    const p = this.partie;
+    if (!p || !surRoues(p.niveau) || !this.aMoi(p)) return;
+    const [min, max] = courseDe(p.niveau, this.moi);
+    this.vers[this.moi] = Math.max(min, Math.min(max, Math.round(ou)));
+  }
   private lever(e: PointerEvent): void {
+    const r = this.pousse;
+    if (r && r.id === e.pointerId) {
+      this.pousse = null;
+      const p = this.partie;
+      if (!p || r.bouge) return;
+      // Un simple toucher : un petit pas du côté touché.
+      const [a, b] = bordsDuChariot(p, this.moi);
+      this.allerA(r.de + (r.x > (a + b) / 2 ? 10 : -10) * sens(this.moi));
+      return;
+    }
     const d = this.doigt;
     if (!d || d.id !== e.pointerId) return;
     this.doigt = null;
@@ -473,6 +532,8 @@ export class Scene {
     else if (e.key === 'ArrowDown') this.angle = Math.max(ANGLE_MIN, this.angle - pas);
     else if (e.key === 'ArrowRight') this.force = Math.min(1, this.force + pas);
     else if (e.key === 'ArrowLeft') this.force = Math.max(FORCE_MIN, this.force - pas);
+    else if (['q', 'a'].includes(e.key)) this.allerA(p.roule[this.moi] - 6);
+    else if (e.key === 'd') this.allerA(p.roule[this.moi] + 6);
     else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) this.tirer();
     else return;
     this.clavier = e.key.startsWith('Arrow');
@@ -488,6 +549,7 @@ export class Scene {
     const v = { sorte: this.sorte, angle: rond(this.angle), force: rond(this.force) };
     v.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, v.angle));
     if (!tirer(p, this.moi, v)) return;
+    this.pousse = null;
     this.tracesAvant[actif] = this.traces[actif] ?? [];
     this.traces[actif] = [];
     this.visees[actif] = { angle: this.angle, force: this.force };
@@ -590,10 +652,24 @@ export class Scene {
     if (this.eclat && (this.eclat.reste -= dt * 1.6) <= 0) this.eclat = null;
     this.choc = [Math.max(0, this.choc[0] - dt * 2), Math.max(0, this.choc[1] - dt * 2)];
     this.recul = [Math.max(0, this.recul[0] - dt * 16), Math.max(0, this.recul[1] - dt * 16)];
+    this.faireRouler(p, dt);
     for (const q of this.persos) {
       q.joie = Math.max(0, q.joie - dt);
+      if (enFalaise(p.niveau)) {
+        // Couché, il suit son toit vers la roche.
+        const s = sens(q.camp);
+        const toit = Math.min(
+          s * murDe(p.niveau, q.camp),
+          ...p.blocs
+            .filter((b) => b.camp === q.camp && Math.abs(b.y + BLOC / 2 - q.y) < 2)
+            .map((b) => (s === 1 ? b.x : -b.x - BLOC)),
+        );
+        q.x = s * (toit < s * q.x ? toit : Math.min(toit, s * q.x + 150 * dt));
+        continue;
+      }
+      q.x = q.depart + sens(q.camp) * p.roule[q.camp];
       const sol = Math.min(
-        p.relief.sommet(q.x - BLOC / 2, BLOC, 90),
+        surRoues(p.niveau) ? SOL - ROUES.haut : p.relief.sommet(q.x - BLOC / 2, BLOC, 90),
         ...p.blocs
           .filter((b) => b.camp === q.camp && Math.abs(b.x + BLOC / 2 - q.x) < 2)
           .map((b) => b.y),
@@ -633,8 +709,8 @@ export class Scene {
       // Pour guider le piment, il faut tout voir.
       if (!o || vol.some((u) => u.guide)) return null;
       const lui = o.camp === 0 ? 1 : 0;
-      const bord = largeurBase(p.niveau.bases[lui]);
-      const but = lui === 1 ? LARGEUR - bord : bord;
+      const bord = bordDe(p, lui);
+      const but = enFalaise(p.niveau) ? murDe(p.niveau, lui) : lui === 1 ? LARGEUR - bord : bord;
       // Plus l'obus approche de l'autre château, plus elle se rapproche.
       const pres = 1 - Math.min(1, Math.max(0, (but - o.x) * (lui ? 1 : -1)) / 190);
       if (p.pleut) vise = { x: but + (lui ? 40 : -40), y: 150 };
@@ -645,6 +721,26 @@ export class Scene {
     const x = (vise.x - this.ox) / this.vl;
     return { x: this.moi === 1 ? 1 - x : x, y: (vise.y - this.oy) / this.vh, z };
   }
+  /** Les chariots avancent peu à peu jusqu'où on les pousse, dans la poussière. */
+  private faireRouler(p: Partie, dt: number): void {
+    const camp = p.tour;
+    const reste = this.vers[camp] - p.roule[camp];
+    if (p.phase !== 'vise' || !reste) {
+      this.roulis = 0;
+      // Un tir est parti en route : on s'arrête là.
+      if (p.phase !== 'vise') this.vers = [...p.roule];
+      return;
+    }
+    this.roulis += dt * 46;
+    const pas = Math.min(Math.floor(this.roulis), Math.abs(reste));
+    if (!pas) return;
+    this.roulis -= pas;
+    rouler(p, camp, p.roule[camp] + Math.sign(reste) * pas);
+    const [a, b] = bordsDuChariot(p, camp);
+    const droite = reste * sens(camp) > 0;
+    this.grains.fumee(droite ? a + 4 : b - 4, SOL - 2, 1, 14);
+    this.sons.roule();
+  }
   private reflechir(p: Partie, dt: number): void {
     const robot = this.robot && p.tour === this.moi;
     if (this.arrives && !robot) {
@@ -652,6 +748,12 @@ export class Scene {
       return;
     }
     if (p.tour === this.moi && !robot) return;
+    // Les renards roulent d'abord, puis visent de là où ils sont.
+    if (!robot && !this.place) {
+      this.place = true;
+      this.vers[p.tour] = choisirPlace(p, p.tour, this.h);
+    }
+    if (this.vers[p.tour] !== p.roule[p.tour]) return;
     if (!this.plan) {
       this.plan = {
         v: viser(p, p.tour, robot ? 0.4 : erreurDesRenards(p), this.h, robot ? 0.1 : 0.5),
@@ -671,6 +773,7 @@ export class Scene {
       this.tirer();
     } else tirer(p, 1, this.plan.v);
     this.plan = null;
+    this.place = false;
   }
 
   /** L'ami vise puis tire, comme s'il était là. */
@@ -894,14 +997,16 @@ export class Scene {
 
   /** Le haut du mur prend feu, tout près de l'explosion. */
   private incendier(p: Partie, x: number, y: number, r: number): void {
+    const pres = (q: { x: number; y: number }, b: Bloc, d: number): boolean =>
+      Math.abs(q.x - b.x - 7) < d && (!enFalaise(p.niveau) || Math.abs(q.y - b.y - 7) < d + 8);
     const hauts = p.blocs.filter(
       (b) =>
         b.matiere !== 'cloche' &&
         Math.hypot(b.x + 7 - x, b.y + 7 - y) < r + 24 &&
         !p.blocs.some((c) => c.camp === b.camp && c.x === b.x && c.y < b.y) &&
         // Personne n'a les pieds dans le feu.
-        !this.persos.some((q) => Math.abs(q.x - b.x - 7) < 16) &&
-        !canonsDe(p, b.camp).some((c) => Math.abs(c.x - b.x - 7) < 12),
+        !this.persos.some((q) => pres(q, b, 16)) &&
+        !canonsDe(p, b.camp).some((c) => pres(c, b, 12)),
     );
     for (const b of hauts.slice(0, 3)) if (Math.random() < 0.6) this.ravage.bruler(b);
   }
@@ -1050,7 +1155,16 @@ export class Scene {
       ctx.fillStyle = ombre;
       ctx.fillRect(this.ox, y0, this.vl, y1 - y0);
     };
-    couvrir(HAUTEUR, this.oy + this.vh, 'rgba(30,18,24,.26)');
+    if (enFalaise(this.partie!.niveau)) {
+      // Rien que la montagne : autour, c'est le vide.
+      const [a, b] = [0, 1].map((c) => murDe(this.partie!.niveau, c as Camp)) as [number, number];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(a, HAUTEUR, b - a, this.vh);
+      ctx.clip();
+      couvrir(HAUTEUR, this.oy + this.vh, 'rgba(30,18,24,.26)');
+      ctx.restore();
+    } else couvrir(HAUTEUR, this.oy + this.vh, 'rgba(30,18,24,.26)');
     if (plafond) couvrir(this.oy, 0, 'rgba(20,14,40,.2)');
   }
   private champignon(c: { x: number; y: number; r: number }): void {
@@ -1084,14 +1198,29 @@ export class Scene {
     });
   }
 
+  /** Dessine autour de ce point ; sur une falaise, le haut du château pointe vers le vide. */
+  private pencher(p: Partie, camp: Camp, x: number, y: number, dessin: () => void): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (enFalaise(p.niveau)) ctx.rotate((-sens(camp) * Math.PI) / 2);
+    dessin();
+    ctx.restore();
+  }
   private base(p: Partie, camp: Camp): void {
     const { ctx } = this;
+    dessinerPlanches(ctx, p, camp);
+    dessinerChariot(ctx, p, camp);
+    if (surRoues(p.niveau) && camp === this.moi && this.aMoi(p))
+      dessinerFleches(ctx, p, camp, this.calme ? 0 : this.t);
     for (const b of p.blocs) {
       if (b.camp !== camp) continue;
       const penche = b.vy > 20 && !this.calme ? Math.round(Math.sin(this.t * 40 + b.id)) : 0;
       const x = Math.round(b.x) + penche;
       const y = Math.round(b.y);
-      ctx.drawImage(this.dessinDe(b), x, y);
+      this.pencher(p, camp, x + BLOC / 2, y + BLOC / 2, () =>
+        ctx.drawImage(this.dessinDe(b), -BLOC / 2, -BLOC / 2),
+      );
       if (b.matiere === 'cloche') {
         // Un reflet qui bat : c'est le but du jeu, il doit sauter aux yeux.
         ctx.fillStyle = `rgba(255,230,120,${0.18 + 0.18 * Math.sin(this.t * 4)})`;
@@ -1129,19 +1258,14 @@ export class Scene {
     // Le drapeau tient sur le toit de la tour, tant qu'elle en a un.
     const toit = style && p.blocs.find((b) => b.camp === camp && b.matiere === 'toit');
     if (toit)
-      dessinerDrapeau(
-        ctx,
-        Math.round(toit.x) + BLOC / 2,
-        Math.round(toit.y) + 1,
-        style.drapeau,
-        1,
-        this.calme ? 0 : this.t * 5,
+      this.pencher(p, camp, toit.x + BLOC / 2, toit.y + BLOC / 2, () =>
+        dessinerDrapeau(ctx, 0, 1 - BLOC / 2, style.drapeau, 1, this.calme ? 0 : this.t * 5),
       );
     for (const q of this.persos) if (q.camp === camp) this.perso(p, q);
     canonsDe(p, camp).forEach((_, i) => this.canon(p, camp, i));
-    const plan = p.niveau.bases[camp];
-    if (p.atouts[camp].ventilateur) {
-      const bord = largeurBase(plan) + 18;
+    // Sur une falaise, pas de sol où poser le ventilateur.
+    if (p.atouts[camp].ventilateur && !enFalaise(p.niveau)) {
+      const bord = bordDe(p, camp) + 18;
       const x = camp === 0 ? bord : LARGEUR - bord;
       dessinerVentilateur(
         ctx,
@@ -1154,23 +1278,25 @@ export class Scene {
     if (p.boucliers[camp] > 0 || this.choc[camp] > 0) {
       const reste = p.boucliers[camp] > 0 ? 0.8 : 0;
       ctx.globalAlpha = Math.min(1, reste + this.choc[camp] * 0.8);
-      dessinerDome(ctx, plan, camp);
+      dessinerDome(ctx, dome(p, camp), camp);
       ctx.globalAlpha = 1;
     }
   }
   /** Neige et guirlande sur le haut de chaque colonne. */
   private guirlandes(p: Partie, camp: Camp): void {
-    const hauts = new Map<number, Bloc>();
+    const couche = enFalaise(p.niveau);
+    const s = sens(camp);
+    const hauts = new Map<number, { x: number; y: number; toit: boolean }>();
     for (const b of p.blocs) {
-      const x = Math.round(b.x);
+      if (b.camp !== camp) continue;
+      // Les mêmes blocs, vus par quelqu'un pour qui le château est debout.
+      const [bx, by] = !couche ? [b.x, b.y] : s === 1 ? [-b.y - BLOC, b.x] : [b.y, -b.x - BLOC];
+      const [x, y] = [Math.round(bx), Math.round(by)];
       const deja = hauts.get(x);
-      if (b.camp === camp && (!deja || b.y < deja.y)) hauts.set(x, b);
+      if (!deja || y < deja.y) hauts.set(x, { x, y, toit: b.matiere === 'toit' });
     }
-    decorerToits(
-      this.ctx,
-      [...hauts].map(([x, b]) => ({ x, y: Math.round(b.y), toit: b.matiere === 'toit' })),
-      ilNeige(p.niveau.monde),
-      this.calme ? 0 : this.t,
+    this.pencher(p, camp, 0, 0, () =>
+      decorerToits(this.ctx, [...hauts.values()], ilNeige(p.niveau.monde), this.calme ? 0 : this.t),
     );
   }
   private perso(p: Partie, q: Perso): void {
@@ -1208,11 +1334,13 @@ export class Scene {
         : Math.sin(this.t * 2.4 + q.x) > 0.6
           ? 1
           : 0;
-    const y = Math.round(q.y - i.height + 2 - saute);
     if (q.camp === 0 || !duel) {
-      ctx.drawImage(i, Math.round(q.x - i.width / 2), y);
+      this.pencher(p, q.camp, q.x, q.y, () =>
+        ctx.drawImage(i, Math.round(-i.width / 2), Math.round(2 - i.height - saute)),
+      );
       return;
     }
+    const y = Math.round(q.y - i.height + 2 - saute);
     // Les deux équipes se font face.
     ctx.save();
     ctx.translate(Math.round(q.x + i.width / 2), y);
@@ -1260,10 +1388,11 @@ export class Scene {
       ctx.fillStyle = '#ffd23f';
       for (let k = 0; k < 5; k++) ctx.fillRect(x - 4 + k, h + k, 9 - k * 2, 1);
     }
+    const axe = audessus(p.niveau, camp, { x, y }, AXE);
     this.tube(p, camp).dessiner(
       ctx,
-      x - Math.cos(a) * r * s,
-      y - AXE + Math.sin(a) * r,
+      axe.x - Math.cos(a) * r * s,
+      axe.y + Math.sin(a) * r,
       angle,
       camp === 1,
     );
@@ -1281,13 +1410,16 @@ export class Scene {
       ctx.fillStyle = '#ffd23f';
       ctx.fillRect(cx - 1, cy - 1, 2, 2);
     };
-    roue(x - s * 1, y - 4, 5);
+    if (enFalaise(p.niveau)) roue(x - s * 4, y, 5);
+    else roue(x - s * 1, y - 4, 5);
     if (c.gele && c.bloque) {
-      ctx.fillStyle = 'rgba(160,230,255,.62)';
-      ctx.fillRect(x - 13, y - 20, 26, 20);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - 10, y - 17, 3, 7);
-      ctx.fillRect(x + 5, y - 9, 2, 5);
+      this.pencher(p, camp, x, y, () => {
+        ctx.fillStyle = 'rgba(160,230,255,.62)';
+        ctx.fillRect(-13, -20, 26, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-10, -17, 3, 7);
+        ctx.fillRect(5, -9, 2, 5);
+      });
     } else if ((c.bloque || c.bientot) && Math.random() < 0.12) this.grains.fumee(x, y - 12, 1, 8);
   }
 

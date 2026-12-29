@@ -6,7 +6,16 @@ export type Camp = 0 | 1;
 export type Monde =
   'prairie' | 'desert' | 'jungle' | 'mer' | 'neige' | 'grotte' | 'volcan' | 'lune';
 export type Obstacle =
-  'dome' | 'pic' | 'jumeaux' | 'arche' | 'aiguilles' | 'ile' | 'rochers' | 'mur' | 'sommet';
+  | 'dome'
+  | 'pic'
+  | 'jumeaux'
+  | 'arche'
+  | 'aiguilles'
+  | 'ile'
+  | 'rochers'
+  | 'mur'
+  | 'sommet'
+  | 'falaise';
 export type Sorte = 'boulet' | 'mortier' | 'foreuse' | 'grappe' | 'fusee' | 'rebond' | 'guide';
 export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
 export type Matiere = 'foin' | 'bois' | 'pierre' | 'metal' | 'or' | 'cristal' | 'toit' | 'cloche';
@@ -138,6 +147,8 @@ export interface Niveau {
   porte?: Multiple | undefined;
   /** Deux joueurs face à face. */
   duel?: boolean;
+  /** Les châteaux roulent, ou sont cloués de côté à une falaise. */
+  special?: 'roues' | 'falaise' | undefined;
 }
 export type Munitions = Partial<Record<Sorte, number>>;
 export type Fait =
@@ -171,6 +182,8 @@ export interface Partie {
   atouts: [Atouts, Atouts];
   /** Tirs que chaque bouclier arrêtera encore. */
   boucliers: [number, number];
+  /** Sur roues : de combien chaque château a avancé vers l'autre, en pixels entiers. */
+  roule: [number, number];
   champignons: Champignon[];
   portes: Porte[];
   /** Pluie de carottes : de 0 à PLUIE.pleine, pour chaque camp. */

@@ -188,14 +188,18 @@
   "La tour géante": "The giant tower",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "What you break stays broken, even if you lose. Dig your way to the bell!",
   "La tour garde ses trous : il en reste {n} %.": "The tower keeps its holes: {n}% left.",
-  "Tour géante": "Giant tower",
-  "Gros boum": "Big boom",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
   "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
   "Ding dong ! Il lui reste un tour.": "Ding dong! They have one turn left.",
-  "Même château": "Same castle",
   "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
   "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
-  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "A giant tower every five levels: what you break stays broken! And in duels, your castles are exactly the same."
+  "Des châteaux sur roues": "Castles on wheels",
+  "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Before you fire, roll your castle with the arrows. The foxes move too!",
+  "Accrochés à la falaise": "Hanging on the cliff",
+  "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Everything is sideways! Fire up at the sky to get over the mountain.",
+  "Fais rouler ton château pour trouver le bon angle, puis bats-toi accroché de travers à une falaise !": "Roll your castle to find the right angle, then battle hanging sideways on a cliff!",
+  "Sur roues": "On wheels",
+  "Sur la falaise": "On the cliff",
+  "Renards mobiles": "Moving foxes"
 }

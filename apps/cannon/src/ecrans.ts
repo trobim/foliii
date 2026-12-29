@@ -115,9 +115,11 @@ export function dessinerBase(
   p: Progression,
   style: Style = p.style,
 ): void {
-  const plan = creerNiveau(p.niveau, p.ameliorations).bases[0];
+  // Ici, le château est toujours debout sur son sol.
+  const debout = { ...creerNiveau(p.niveau, p.ameliorations), special: undefined };
+  const plan = debout.bases[0];
   let id = 0;
-  const { blocs, canons } = construire(0, plan, new Hasard(p.niveau * 9176 + 41), () => id++);
+  const { blocs, canons } = construire(0, debout, new Hasard(p.niveau * 9176 + 41), () => id++);
   const cave = Math.min(2, plan.cave ?? 0);
   const l = plan.colonnes + 1.6;
   const h = hauteurDe(plan, 0) + cave + 2.6;

@@ -148,8 +148,8 @@ describe('chaque achat', () => {
       let total = 0;
       for (let graine = 1; graine <= 12; graine++) {
         let id = 0;
-        const plan = creerNiveau(1, avec(a)).bases[0];
-        for (const b of construire(0, plan, new Hasard(graine), () => id++).blocs) total += b.pv;
+        const n = creerNiveau(1, avec(a));
+        for (const b of construire(0, n, new Hasard(graine), () => id++).blocs) total += b.pv;
       }
       return total;
     };

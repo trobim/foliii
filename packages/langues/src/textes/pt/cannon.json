@@ -188,14 +188,18 @@
   "La tour géante": "A torre gigante",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "O que partes fica partido, mesmo se perderes. Abre caminho até ao sino!",
   "La tour garde ses trous : il en reste {n} %.": "A torre fica com os buracos: restam {n} %.",
-  "Tour géante": "Torre gigante",
-  "Gros boum": "Grande bum",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
   "Égalité avec {pseudo} !": "Empate com {pseudo}!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
   "Ding dong ! Il lui reste un tour.": "Ding dong! Ainda falta uma jogada do outro lado.",
-  "Même château": "Mesmo castelo",
   "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
   "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
-  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "De cinco em cinco níveis, uma torre gigante: o que partes fica partido! E nos duelos, os vossos castelos são exatamente iguais."
+  "Des châteaux sur roues": "Castelos sobre rodas",
+  "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Antes de disparar, faz rolar o teu castelo com as setas. As raposas também se mexem!",
+  "Accrochés à la falaise": "Presos à falésia",
+  "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Está tudo de lado! Dispara para o céu para passar por cima da montanha.",
+  "Fais rouler ton château pour trouver le bon angle, puis bats-toi accroché de travers à une falaise !": "Faz rolar o teu castelo para encontrar o ângulo certo e depois luta preso de lado numa falésia!",
+  "Sur roues": "Sobre rodas",
+  "Sur la falaise": "Na falésia",
+  "Renards mobiles": "Raposas móveis"
 }

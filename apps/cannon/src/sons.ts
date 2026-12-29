@@ -189,6 +189,9 @@ export class Sons {
   bouclier(): void {
     [12, 19, 24].forEach((n, k) => this.note(520 * 2 ** (n / 12), 0.35, 0.09, undefined, k * 0.03));
   }
+  roule(): void {
+    if (this.pret('roule', 0.09)) this.note(105, 0.06, 0.1, 75);
+  }
   repare(): void {
     this.bruit('pose', 0.5);
   }

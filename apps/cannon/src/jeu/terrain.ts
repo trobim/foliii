@@ -1,4 +1,4 @@
-import { HAUTEUR, LARG, type Monde, type Relief } from '../regles';
+import { HAUTEUR, LARG, SOL, type Monde, type Relief } from '../regles';
 import { ENCRE, HABITS } from './mondes';
 
 const TUILE = 192;
@@ -71,7 +71,7 @@ export class Terrain {
           o[j + 2] = c[2];
           continue;
         }
-        if (g[i] === 2 && y > 3 && y < HAUTEUR - 30) {
+        if (g[i] === 2 && y > 3 && y < SOL) {
           // Le cœur qui tient les îles en l'air.
           o[j] = 120 + ((x * 3 + y) % 4) * 22;
           o[j + 1] = 235;

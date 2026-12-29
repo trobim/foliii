@@ -591,13 +591,17 @@ test('Popcorn Cannon : la tour géante garde ses trous', async ({ page }) => {
       const tours = JSON.parse(localStorage.getItem(c) ?? '{}') as Record<string, number[]>;
       return tours['10'] ?? [];
     }, cle);
-  /** « Essayer » mène à la dernière tour atteinte, avec la pluie prête. */
   const passer = async () => {
     const suite = page.locator('#fenetre').getByRole('button', { name: /^(OK|Suivant)$/ });
     while (await page.locator('#fenetre').isVisible()) await suite.first().click();
   };
+  // « Essayer » mène au dernier château de travers, et offre une pluie de carottes.
   await page.goto('/cannon/');
   await bouton(page, 'Essayer').click();
+  await expect(page.getByRole('heading', { name: 'Accrochés à la falaise' })).toBeVisible();
+  await page.goto('/cannon/');
+  await rangerAutocollants(page, 'cannon-1', 'cannon-2', 'cannon-5');
+  await bouton(page, 'Niveau 10').click();
   await expect(page.getByRole('heading', { name: 'La tour géante' })).toBeVisible();
   await page.screenshot({ path: 'test-results/cannon-tour.png', animations: 'disabled' });
   await passer();
@@ -611,12 +615,46 @@ test('Popcorn Cannon : la tour géante garde ses trous', async ({ page }) => {
   // On quitte, on revient : les trous sont toujours là.
   await page.reload();
   const abimee = await gardee();
-  await rangerAutocollants(page, 'cannon-1', 'cannon-2', 'cannon-5');
   await bouton(page, 'Niveau 10').click();
   await passer();
   await expect(aMoi(page)).toHaveText('À toi !');
   expect(await gardee()).toEqual(abimee);
   await page.screenshot({ path: 'test-results/cannon-tour-trouee.png' });
+});
+
+test('Popcorn Cannon : pousser son château sur roues, puis tirer', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.goto('/cannon/?niveau=4');
+  await expect(page.getByRole('heading', { name: 'Des châteaux sur roues' })).toBeVisible();
+  const fenetre = page.locator('#fenetre');
+  while (await fenetre.isVisible()) await fenetre.getByRole('button', { name: 'OK' }).click();
+  const chariot = () =>
+    page.evaluate(() => {
+      const { popcornCannon: s } = window as unknown as {
+        popcornCannon: {
+          partie: { roule: [number, number]; tirs: [number, number]; canons: { x: number }[] };
+          lieuEcran(x: number, y: number): { x: number; y: number };
+        };
+      };
+      const { roule, tirs, canons } = s.partie;
+      return { roule: roule[0], tirs: tirs[0], ...s.lieuEcran(canons[0]!.x, 202) };
+    });
+  const { x, y } = await chariot();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 90, y, { steps: 4 });
+  await expect.poll(async () => (await chariot()).roule).toBe(30);
+  await page.mouse.up();
+  // Le geste a poussé le chariot : aucun tir n'est parti.
+  expect((await chariot()).tirs).toBe(0);
+  await page.screenshot({ path: 'test-results/cannon-roues.png' });
+  await page.locator('#toile').press('ArrowRight');
+  await page.locator('#toile').press('Enter');
+  await expect.poll(async () => (await chariot()).tirs).toBe(1);
+  await page.goto('/cannon/?niveau=8');
+  await expect(page.getByRole('heading', { name: 'Accrochés à la falaise' })).toBeVisible();
+  while (await fenetre.isVisible()) await fenetre.getByRole('button', { name: 'OK' }).click();
+  await page.screenshot({ path: 'test-results/cannon-falaise.png' });
 });
 
 test('Popcorn Cannon : poser le doigt pendant que la caméra recule ne tire pas', async ({

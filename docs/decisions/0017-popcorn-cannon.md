@@ -98,3 +98,13 @@ La deuxième des trois mises à jour :
 - **Tour géante** : tous les cinq niveaux à partir du dixième (`aUneTour`), environ 70 blocs, un canon de plus que d'habitude, pas de bouclier. Sa forme est dans `TOUR_COLONNES` et ne dépend pas des achats du joueur.
 - **Ce qu'on casse reste cassé** (`src/regles/tour.ts`) : si on perd ou si on quitte, l'appareil garde ce que chaque bloc encaisse encore, et la tour reprend là. Chaque tour entamée est gardée, et effacée quand on la bat. Des robots gagnent toujours : du premier coup pour un bon joueur, en trois essais au plus pour un débutant.
 - **Grande casse** (`src/jeu/ravage.ts`) : la caméra suit l'obus et s'approche du château touché, deux blocs sur trois s'envolent entiers, les murs brûlent quelques secondes (jamais sous un personnage), et un gros coup passe un instant au ralenti. Le côté sombre s'éclaire pendant le tir. Rien que du dessin : les règles des duels ne changent pas. La caméra ne bouge pas quand on guide le piment, ni si l'appareil demande moins de mouvement.
+
+## Châteaux sur roues et sur la falaise (30 décembre 2026)
+
+La troisième et dernière mise à jour des huit idées. `src/regles/socle.ts` dit sur quoi repose un château : le sol, un chariot ou une falaise (`special` dans le niveau). Contre l'ordinateur seulement : en duel rien ne change, `VERSION_DUEL` reste à 6.
+
+- **Sur roues** : aux niveaux 4, 14, 24… Avant chaque tir, on pousse le chariot au doigt, ou on touche une des deux flèches au sol (touches A et D au clavier). Il roule de 10 pixels en arrière à 30 en avant (`ROUES`), un peu moins si le château est large. Les renards changent de place environ un tour sur deux, avant de viser. La route est plate et ne se creuse pas, le chariot ne se casse pas.
+- **Sur la falaise** : aux niveaux 8, 18, 38…, sauf dans une grotte. Les deux châteaux sont couchés, leur base contre la roche, et tirent par-dessus le sommet. « Le bas » d'un château, c'est la roche : un bloc qui n'est plus tenu glisse vers elle. Pas de ventilateur, faute de sol, et un tir raté n'abîme pas son propre château. S'il y a une porte, c'est toujours une x10, au ras du sommet.
+- **La cave** s'empile au-dessus du chariot ou des planches : il n'y a pas de terre où la creuser.
+- Des robots gagnent ces niveaux : un bon joueur presque toujours du premier coup, un débutant en quelques essais.
+- Chariots, planches, ferrures et cordes se dessinent en code (`src/jeu/socles.ts`). Les deux images de présentation (`images/socles`) sont prises dans le jeu.

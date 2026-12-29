@@ -1,4 +1,4 @@
-import { SOL, dome, type Camp, type PlanBase, type Style } from '../regles';
+import type { Camp, Dome, Style } from '../regles';
 
 /** Ce qui habille et protège un château, dessiné pixel par pixel : drapeau, dôme, ventilateur. */
 const ENCRE = '#34201e';
@@ -29,7 +29,7 @@ const toile = (l: number, h: number): [HTMLCanvasElement, CanvasRenderingContext
   return [c, c.getContext('2d')!];
 };
 /** Garde ce qui est long à dessiner. */
-const memoire = <V>(): ((cle: string, faire: () => V) => V) => {
+export const memoire = <V>(): ((cle: string, faire: () => V) => V) => {
   const m = new Map<string, V>();
   return (cle, faire) => {
     const deja = m.get(cle);
@@ -97,8 +97,11 @@ export function dessinerDrapeau(
 
 const domes = memoire<HTMLCanvasElement>();
 /** Le bouclier, posé sur le sol : un dôme de verre, en vrais pixels. */
-export function dessinerDome(ctx: CanvasRenderingContext2D, plan: PlanBase, camp: Camp): void {
-  const { x, rx, ry } = dome(plan, camp);
+export function dessinerDome(
+  ctx: CanvasRenderingContext2D,
+  { x, y, rx, ry, couche }: Dome,
+  camp: Camp,
+): void {
   const image = domes(`${rx} ${ry}`, () => {
     const [c, d] = toile(rx * 2 + 1, ry + 1);
     for (let b = 0; b <= ry; b++)
@@ -123,7 +126,11 @@ export function dessinerDome(ctx: CanvasRenderingContext2D, plan: PlanBase, camp
     }
     return c;
   });
-  ctx.drawImage(image, x - rx, SOL - ry);
+  ctx.save();
+  ctx.translate(x, y);
+  if (couche) ctx.rotate(((camp === 0 ? -1 : 1) * Math.PI) / 2);
+  ctx.drawImage(image, -rx, -ry);
+  ctx.restore();
 }
 
 const helices = memoire<HTMLCanvasElement>();

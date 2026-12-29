@@ -37,7 +37,7 @@ import {
   BLOC,
   BORD,
   OBUS_DES,
-  aUneTour,
+  specialDe,
   etatTour,
   PLUIE,
   RENARDS,
@@ -74,6 +74,7 @@ import {
   NEUF,
   OBUS_DITS,
   PORTES_DITES,
+  SOCLES_DITS,
   TOUR_DITE,
   RENFORTS_DITS,
   VICTOIRES,
@@ -503,7 +504,8 @@ function jamaisVu(quoi: string): boolean {
   return true;
 }
 /** Ce qu'il y a de neuf à ce niveau : son monde, un obus. */
-const aPresenter = ({ numero, monde, obstacle, porte, bases }: Niveau): Carton[] => [
+const aPresenter = ({ numero, monde, obstacle, porte, bases, special }: Niveau): Carton[] => [
+  ...(special && jamaisVu(special) ? [SOCLES_DITS[special]] : []),
   ...(bases[1].geante && jamaisVu('tour') ? [TOUR_DITE.tour] : []),
   ...(jamaisVu(monde) ? [MONDES[monde]] : []),
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
@@ -1055,9 +1057,9 @@ function direLesNouveautes(): void {
     fenetre.fermer();
     // La première pluie est offerte : on l'essaie tout de suite.
     garderJauge(PLUIE.pleine);
-    // La dernière tour géante déjà atteinte.
+    // Le dernier château sur roues ou en falaise déjà atteint.
     let n = progression.niveau;
-    while (n > 1 && !aUneTour(n)) n--;
+    while (n > 1 && !specialDe(n)) n--;
     lancer(n > 1 ? n : progression.niveau);
   };
   fenetre.ouvrir(

@@ -188,14 +188,18 @@
   "La tour géante": "Dev kule",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "Kırdığın kırık kalır, kaybetsen bile. Çana kadar yol aç!",
   "La tour garde ses trous : il en reste {n} %.": "Kule deliklerini koruyor: geriye %{n} kaldı.",
-  "Tour géante": "Dev kule",
-  "Gros boum": "Büyük patlama",
   "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İki aynı kale, aynı rüzgâr, eşit sayıda sıra: iyi nişancı kazanır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello durur.",
   "Égalité avec {pseudo} !": "{pseudo} ile berabere!",
   "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Çanın çaldı! Son şans: onunkini çaldır.",
   "Ding dong ! Il lui reste un tour.": "Ding dong! Onun bir sırası kaldı.",
-  "Même château": "Aynı kale",
   "Ton canon passera le prochain tour.": "Topun bir sonraki sırayı atlayacak.",
   "Son canon passera le prochain tour.": "Onun topu bir sonraki sırayı atlayacak.",
-  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "Her beş bölümde bir dev kule: kırdığın kırık kalır! Düelloda ise kaleleriniz tamamen aynı."
+  "Des châteaux sur roues": "Tekerlekli kaleler",
+  "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Ateş etmeden önce kaleni oklarla yuvarla. Tilkiler de hareket ediyor!",
+  "Accrochés à la falaise": "Uçurumda asılı",
+  "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Her şey yan yatmış! Dağın üstünden aşmak için gökyüzüne ateş et.",
+  "Fais rouler ton château pour trouver le bon angle, puis bats-toi accroché de travers à une falaise !": "Doğru açıyı bulmak için kaleni yuvarla, sonra uçurumda yan asılı dövüş!",
+  "Sur roues": "Tekerlekli",
+  "Sur la falaise": "Uçurumda",
+  "Renards mobiles": "Gezen tilkiler"
 }

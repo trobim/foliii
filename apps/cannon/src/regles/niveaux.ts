@@ -35,6 +35,7 @@ const PREMIERS: readonly [Obstacle, number][] = [
   ['rochers', 1.1],
   ['mur', 1],
 ];
+const ENTRE_ROUTES: readonly Obstacle[] = ['mur', 'arche', 'dome', 'pic', 'jumeaux'];
 export const mondeDe = (numero: number): Monde =>
   TOUR_DU_MONDE[Math.floor((numero - 1) / PAR_MONDE) % TOUR_DU_MONDE.length]!;
 
@@ -52,12 +53,18 @@ const auSommet = (numero: number): boolean =>
   mondeDe(numero) !== 'grotte';
 function porteDe(numero: number): Multiple | undefined {
   if (!aUnePorte(numero)) return undefined;
-  if (auSommet(numero)) return 10;
+  if (auSommet(numero) || specialDe(numero) === 'falaise') return 10;
   return paquetDe(numero) % 2 ? 2 : 5;
 }
 
 function obstacleDe(numero: number): [Obstacle, number] {
+  if (specialDe(numero) === 'falaise') return ['falaise', 1];
   if (auSommet(numero)) return ['sommet', 1];
+  // Entre deux routes, il n'y a de place que pour une montagne étroite.
+  // Sous un plafond, un sommet trop haut boucherait tout.
+  if (specialDe(numero) === 'roues' && mondeDe(numero) === 'grotte') return ['dome', 0.88];
+  if (specialDe(numero) === 'roues')
+    return [ENTRE_ROUTES[Math.floor(numero / 10) % ENTRE_ROUTES.length]!, 0.88];
   const fait = PREMIERS[numero - 1];
   if (fait) return fait;
   // Un paquet mélangé de huit obstacles, puis un autre : jamais deux fois de suite le même.
@@ -71,6 +78,14 @@ function obstacleDe(numero: number): [Obstacle, number] {
   if (ici[0] === melange(paquet - 1)[7]) ici.reverse();
   return [ici[(numero - 1) % 8]!, 0.85 + new Hasard(numero * 31).tirer() * 0.35];
 }
+
+/** Des châteaux sur roues au 4, au 14… ; cloués à une falaise au 8, au 18…, jamais sous le plafond d'une grotte. */
+export const specialDe = (numero: number): Niveau['special'] =>
+  numero % 10 === 4
+    ? 'roues'
+    : numero % 10 === 8 && mondeDe(numero) !== 'grotte'
+      ? 'falaise'
+      : undefined;
 
 /** Une tour géante attend à ce niveau. */
 export const aUneTour = (numero: number): boolean =>
@@ -138,6 +153,7 @@ export function creerNiveau(numero: number, a: Ameliorations = AMELIORATIONS_VID
     obstacle,
     taille,
     porte: porteDe(numero),
+    special: specialDe(numero),
     ventMax: numero === 1 ? 0 : Math.round(6 + 16 * d),
     bases,
     atouts: [atoutsDe(a), atoutsDesRenards(numero)],
