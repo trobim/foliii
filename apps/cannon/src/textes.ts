@@ -315,7 +315,7 @@ export const NEUF = traduire({
     'Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'portes/5', titre: 'Portes' },
+  { image: 'portes/5', titre: 'Porte rare' },
   { image: 'obus/foreuse', titre: 'Carottes' },
   { image: 'fete/grand-popcorn-joie', titre: 'Hiver' },
 ]);
