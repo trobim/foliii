@@ -13,14 +13,14 @@ export const TEXTES_SCENE = traduire({
 export const NEUF = traduire({
   niveaux: 'Huit niveaux',
   boss: 'Huit boss',
-  dragon: 'Un dragon à monter',
-  texte: 'Le monde 7 est ouvert : un château plein de légumes en armure !',
+  rail: 'Un grand huit à dévaler',
+  texte: 'Le monde 8 est ouvert : une fête foraine tenue par des légumes !',
 });
 const img = (nom: string): string => `<img src="${image(nom)}" alt="" />`;
 export const IMAGES_NEUF = [
-  { image: img('neuf-chateau'), titre: NEUF.niveaux },
+  { image: img('neuf-fete'), titre: NEUF.niveaux },
   { image: img('neuf-boss'), titre: NEUF.boss },
-  { image: img('neuf-dragon'), titre: NEUF.dragon },
+  { image: img('neuf-rail'), titre: NEUF.rail },
 ];
 
 /** Ce qu'il faut faire : en pause, puis avant de jouer avec ce qui rapporte en plus. */

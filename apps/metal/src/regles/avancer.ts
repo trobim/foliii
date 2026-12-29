@@ -35,7 +35,14 @@ import {
   EMEUTIER,
   FAISCEAU,
   BOULE_OR,
+  BALLES,
   CAGE,
+  CERCEAU,
+  DOUBLE,
+  FLAMME_BLEUE,
+  HALTERE,
+  HOMME,
+  NACELLE,
   CHOU,
   COURONNE,
   CROUTON,
@@ -97,7 +104,7 @@ import {
   VISEE,
 } from './reglages';
 import type { Fusil, TypeEnnemi } from './reglages';
-import { trouverBoss } from './boss';
+import { frapperSol, trouverBoss } from './boss';
 import { avancerEnnemi, boite, absent } from './ennemis';
 import {
   borner,
@@ -111,6 +118,7 @@ import {
   tenue,
 } from './monde';
 import { enPierre } from './legumesChateau';
+import { viserBond } from './bossFete';
 import { enSelle, galoper } from './legumesDinos';
 import { grandOuvert } from './bossEnPlus';
 import { enBoule } from './legumesEspace';
@@ -292,6 +300,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
     (['sensei', 'croco'].includes(boss.type) && boss.etat === 'disparait') ||
     // La sorcière passe là-haut, sur son balai.
     (boss.type === 'sorciere' && boss.etat === 'rugit') ||
+    (boss.type === 'comte' && boss.etat === 'charge') ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
@@ -1023,6 +1032,7 @@ const REGLES: readonly Tir['type'][] = [
   'maree',
   'trait',
   'couronne',
+  'double',
 ];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
@@ -1084,6 +1094,17 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.type === 'poutre') return avancerPoutre(m, t);
   if (t.type === 'mur') return avancerMur(m, t);
   if (t.type === 'couronne') return avancerCouronne(m, t);
+  if (t.type === 'nacelle') return avancerNacelle(m, t);
+  if (t.type === 'homme') return avancerHomme(m, t);
+  if (t.type === 'double') return avancerDouble(m, t);
+  if (t.type === 'cerceau') return avancerCerceau(m, t);
+  // Une auto vide rebondit sur le bord de l'écran, et rentre au garage.
+  if (t.type === 'auto') {
+    if (t.vx < 0 && t.x < m.camera + 26) {
+      t.vx *= -1;
+      m.evenements.push({ type: 'tampon', x: t.x - 18, y: t.y });
+    } else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 56) return false;
+  }
   // Le pot du génie flotte encore : il ne tombe qu'à son tour.
   if (t.type === 'pot' && t.reste > POT_TOMBE) {
     if (--t.reste === POT_TOMBE) t.g = POT.gravite;
@@ -1097,7 +1118,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
   }
   // La cuillère redescend au bout de sa course, et revient dans le dos du héros.
   if (t.type === 'cuillere' && t.vx > 0) t.y = Math.min(SOL - CUILLERE.bas, t.y + 2.6);
-  if (t.type === 'onde') t.y = SOL - 3;
+  if (t.type === 'onde') {
+    t.y = SOL - 3;
+    // L'haltère vient de tomber : la terre gronde un peu avant de trembler.
+    if (t.attend) return --t.attend >= 0;
+  }
   // Le couvercle revient, et retape au passage.
   if (t.type === 'couvercle' && t.reste === FUSILS.couvercle.reste / 2) {
     t.vx *= -1;
@@ -1129,6 +1154,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   )
     return false;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
+  if (t.type === 'flamme-bleue') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMME_BLEUE.virage);
   if (t.type === 'orbe') tourner(t, m.joueur.x, m.joueur.y - 24, ORBE.virage);
   if (t.type === 'torpille') tourner(t, m.joueur.x, m.joueur.y - 24, TORPILLE.virage);
   if (t.type === 'missile') tourner(t, m.joueur.x, m.joueur.y - 24, MISSILE.virage);
@@ -1170,9 +1196,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
           ? -ROULANT.rebond * allure
           : t.type === 'larme'
             ? -(t.gros ? LARME.grand : LARME.petit) * allure
-            : t.vy > 1.2
-              ? -t.vy * 0.35
-              : 0;
+            : t.type === 'jongle'
+              ? -(t.gros ? BALLES.grand : BALLES.petit) * allure
+              : t.vy > 1.2
+                ? -t.vy * 0.35
+                : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -1203,6 +1231,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
     } else if (estBombe(t)) {
       eclater(m, t);
       if (t.type === 'crouton') poserCrouton(m, t);
+      // L'haltère fait trembler la terre des deux côtés.
+      if (t.type === 'haltere')
+        for (const sens of [-1, 1] as const) {
+          frapperSol(m, t.x + sens * 24, sens);
+          m.tirs.at(-1)!.attend = HALTERE.secousse;
+        }
     } else m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
     return false;
   }
@@ -1213,7 +1247,9 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
-    if (['crochet', 'ancre', 'vinyle', 'cuillere', 'boule-or', 'chou-geant'].includes(t.type))
+    if (
+      ['crochet', 'ancre', 'vinyle', 'cuillere', 'boule-or', 'chou-geant', 'auto'].includes(t.type)
+    )
       continue;
     if (t.type === 'tonneau') {
       abimer(m, o, 99);
@@ -1297,7 +1333,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
         ? BOULE_OR.r - 5
         : roulant(t)
           ? ROULANT.r - 3
-          : bombe || ['crochet', 'ancre', 'cuillere', 'malefice'].includes(t.type)
+          : bombe || ['crochet', 'ancre', 'cuillere', 'malefice', 'auto'].includes(t.type)
             ? 8
             : 4;
   const touche =
@@ -1410,6 +1446,58 @@ function avancerCouronne(m: Monde, t: Tir): boolean {
   return true;
 }
 
+/** Une nacelle s'éloigne en tournant autour de la grande roue. Sous le sol, elle ne touche rien. */
+function avancerNacelle(m: Monde, t: Tir): boolean {
+  if (!trouverBoss(m)) return false;
+  t.large! += NACELLE.v;
+  t.phase! += NACELLE.tour * (t.sens ?? 1);
+  t.x = t.pivot! + Math.cos(t.phase!) * t.large!;
+  t.y = SOL - NACELLE.centre + Math.sin(t.phase!) * t.large!;
+  const { r } = NACELLE;
+  if (t.y < SOL && toucheHeros(m, t.x, t.y, r, r)) blesser(m, 1, 1);
+  return t.large! < t.pivot! - m.camera + 30;
+}
+
+/** L'homme-canon rebondit là où était le héros, puis rentre dans son canon. */
+function avancerHomme(m: Monde, t: Tir): boolean {
+  const canon = trouverBoss(m);
+  if (!canon) return false;
+  t.vy += t.g;
+  t.x += t.vx;
+  t.y += t.vy;
+  if (toucheHeros(m, t.x, t.y, HOMME.r - 4, HOMME.r - 4)) blesser(m, 1, -Math.sign(t.vx));
+  if (t.vy < 0 || t.y < SOL - HOMME.r) return --t.reste > 0;
+  if (t.x > canon.x - 40) return false;
+  t.y = SOL - HOMME.r;
+  m.evenements.push({ type: 'frappe', x: t.x, y: SOL });
+  t.attend = (t.attend ?? 1) - 1;
+  viserBond(t, t.attend > 0 ? Math.min(m.joueur.x, canon.x - 100) : canon.x - 20);
+  return true;
+}
+
+/** Le double refait le chemin du héros, `retard` pas plus tard. */
+function avancerDouble(m: Monde, t: Tir): boolean {
+  const j = m.joueur;
+  t.trace!.push(j.x, j.y);
+  if (t.trace!.length > DOUBLE.retard * 2) {
+    const x = t.trace!.shift()!;
+    if (Math.abs(x - t.x) > 0.2) t.vx = Math.sign(x - t.x);
+    [t.x, t.y] = [x, t.trace!.shift()!];
+    delete t.attend;
+    // En l'air il ne touche pas : il suffit de sauter par-dessus lui.
+    if (t.y >= SOL - 1 && toucheHeros(m, t.x, t.y - 22, 7, 14))
+      blesser(m, 1, Math.sign(t.x - j.x) || 1);
+  }
+  return --t.reste > 0;
+}
+
+/** Un cerceau en feu : seul son bas brûle, et ses bords quand on arrive de travers. */
+function avancerCerceau(m: Monde, t: Tir): boolean {
+  t.x += t.vx;
+  if (toucheHeros(m, t.x, t.y + CERCEAU.r, 7, 7)) blesser(m, 1, 1);
+  return t.x > m.camera - 50;
+}
+
 /** La hauteur d'un sortilège à cet endroit. */
 export const onduler = (x: number, phase: number): number =>
   SOL - MALEFICE.milieu + Math.sin(x / MALEFICE.onde + phase) * MALEFICE.haut;
@@ -1477,11 +1565,16 @@ const estBombe = (t: Tir): boolean =>
     'potion',
     'cle',
     'petit-chou',
+    'petard',
+    'tarte',
+    'noyau',
+    'haltere',
+    'jongle',
   ].includes(t.type);
 
 /** Les pois du métro et les pneus du dragster. */
 const roulant = (t: Tir): boolean =>
-  ['petit-roulant', 'pneu', 'bandelette', 'larme'].includes(t.type);
+  ['petit-roulant', 'pneu', 'bandelette', 'larme', 'jongle'].includes(t.type);
 /** Un projecteur éclaire du plafond jusqu'au sol. */
 const PISTE = { duree: FAISCEAU.duree, l: FAISCEAU.l, h: SOL };
 /** Ce qui sort du sol (ou tombe droit) sur son repère, et ne bouge plus. */

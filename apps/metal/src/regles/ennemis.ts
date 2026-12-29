@@ -55,6 +55,15 @@ import {
   efface,
 } from './legumesNeon';
 import {
+  avancerArtificier,
+  avancerAutotampon,
+  avancerChoufleur,
+  avancerDiablotin,
+  avancerEchassier,
+  avancerEsprit,
+  translucide,
+} from './legumesFete';
+import {
   avancerApprenti,
   avancerArbaletrier,
   avancerChauve,
@@ -126,6 +135,7 @@ export const absent = (e: Ennemi): boolean =>
   (e.etat === 'creuse' && e.y > SOL + 60) ||
   ((e.type === 'frigo' || e.type === 'fantome') && e.y < 0) ||
   e.etat === 'enterre' ||
+  translucide(e) ||
   // Le temps de s'effacer ou de réapparaître, on peut encore le toucher.
   (e.etat === 'disparait' && (e.type === 'sensei' ? efface(e) >= 1 : e.t > 12));
 
@@ -150,6 +160,8 @@ const inoffensif = (e: Ennemi): boolean =>
   (e.type === 'baudroie' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
   // Ceux qui passent au-dessus : c'est ce qu'ils sèment qui fait mal.
   (['scarabor', 'sorciere', 'dragon'].includes(e.type) && e.etat === 'rugit') ||
+  // Le comte en chauve-souris est plus petit que lui : son plongeon compte à part.
+  (e.type === 'comte' && e.etat === 'charge') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -217,6 +229,17 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   catapulte: avancerFiche,
   romanesco: avancerFiche,
   dragon: avancerFiche,
+  avocat: avancerFiche,
+  costaud: avancerFiche,
+  comte: avancerFiche,
+  patisson: avancerFiche,
+  clown: avancerFiche,
+  hommecanon: avancerFiche,
+  voyante: avancerFiche,
+  loyal: avancerFiche,
+  choufleur: avancerChoufleur,
+  esprit: avancerEsprit,
+  artificier: avancerArtificier,
   chauve: avancerChauve,
   gargouille: avancerGargouille,
   scarabee: avancerScarabee,
@@ -263,6 +286,9 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   jarre: avancerJarre,
   okra: avancerOkra,
   gardien: avancerGardien,
+  autotampon: avancerAutotampon,
+  echassier: avancerEchassier,
+  diablotin: avancerDiablotin,
   chevalier: avancerChevalier,
   apprenti: avancerApprenti,
   arbaletrier: avancerArbaletrier,
@@ -355,6 +381,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'chauve',
       'gargouille',
       'mimic',
+      'choufleur',
+      'esprit',
+      'artificier',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -805,7 +834,11 @@ export function lancer(
     | 'crouton'
     | 'potion'
     | 'cle'
-    | 'petit-chou',
+    | 'petit-chou'
+    | 'petard'
+    | 'tarte'
+    | 'noyau'
+    | 'haltere',
   x: number,
   y: number,
   cible: number,
