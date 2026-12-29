@@ -189,13 +189,12 @@
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "What you break stays broken, even if you lose. Dig your way to the bell!",
   "La tour garde ses trous : il en reste {n} %.": "The tower keeps its holes: {n}% left.",
   "Tour géante": "Giant tower",
-  "Gros boum": "Big boom",
-  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
-  "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
-  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
-  "Ding dong ! Il lui reste un tour.": "Ding dong! They have one turn left.",
-  "Même château": "Same castle",
   "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
   "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
-  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "A giant tower every five levels: what you break stays broken! And in duels, your castles are exactly the same."
+  "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "The same castle for both: the bigger one of yours. One shot, then two each: the first bell to ring wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
+  "En duel, vous jouez tous les deux avec le plus grand de vos deux châteaux. La première cloche qui sonne gagne !": "In duels, you both play with the bigger of your two castles. The first bell to ring wins!",
+  "Grand château": "Big castle",
+  "Ton château pour vous deux !": "Your castle for both of you!",
+  "Le château de {pseudo} pour vous deux !": "{pseudo}’s castle for both of you!",
+  "La cloche": "The bell"
 }

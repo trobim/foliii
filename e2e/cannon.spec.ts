@@ -2,10 +2,12 @@ import { creerFerme } from '../packages/game-core/src/index';
 import { appeler, mondeDeTest } from '../apps/api/src/faux';
 import {
   Hasard,
+  AMELIORATIONS_VIDES,
   VERSION_DUEL,
   jouerTir,
   rejouerDuel,
   viser,
+  type DepartDuel,
   type TirDuel,
 } from '../apps/cannon/src/regles';
 import { DuelRangeCannonSchema } from '../packages/protocol/src/index';
@@ -271,6 +273,11 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   await expect(tom.page.locator('#chrono')).toBeHidden();
   // Chacun se voit à gauche : le même geste tire vers l'autre.
   await tirer(tom.page, 80, 60);
+  // Après le premier tir du duel, chacun en fait deux de suite.
+  await expect(tom.page.locator('#obus')).toBeHidden();
+  await expect(tom.page.locator('#obus')).toBeVisible({ timeout: 20_000 });
+  await expect(aMoi(tom.page)).toHaveText('À toi !');
+  await tirer(tom.page, 80, 60);
   await expect(aLui(tom.page)).toHaveText('Zoe jouera plus tard', { timeout: 20_000 });
   await bouton(tom.page, 'Pause').click();
   await expect(tom.page.getByRole('heading', { name: 'Contre Zoe' })).toBeVisible();
@@ -332,7 +339,7 @@ test('Popcorn Cannon : un duel en direct, de l’invitation au départ', async (
 test('Popcorn Cannon : en duel, exactement le même château', async ({ browser }) => {
   test.slow();
   const { zoe, tom, depot } = await deuxAmis(browser);
-  // Zoe a presque tout acheté ; Tom débute. Seules les couleurs de Zoe se voient.
+  // Zoe a presque tout acheté ; Tom débute. Les deux ont le grand château de Zoe.
   depot.jeux.set(`cannon|${zoe.id}`, {
     ...{ revision: 1, gagnes: 30, points: 90, semaine: 0, lundi: null },
     progression: {
@@ -365,6 +372,7 @@ test('Popcorn Cannon : en duel, exactement le même château', async ({ browser 
   await bouton(tom.page, 'Rejoindre').click();
   await expect(aMoi(zoe.page)).toHaveText('À toi !', { timeout: 15_000 });
   await expect(aLui(tom.page)).toHaveText('Zoe vise…', { timeout: 15_000 });
+  await expect(zoe.page.locator('#tour')).toContainText('Ton château pour vous deux');
   await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-zoe.png' });
   await tom.page.screenshot({ path: 'test-results/cannon-chateaux-tom.png' });
   await tirer(zoe.page, 80, 60);
@@ -394,12 +402,18 @@ test('Popcorn Cannon : « plus tard », et l’ami commence sans attendre', asyn
   await expect(zoe.page.locator('#chrono')).toBeHidden();
 });
 
-/** Un duel à un tir de la fin, et les touches qui font sonner la cloche. Le second gagne tout de suite. */
+/** Deux débutants. */
+const de = (graine: number): DepartDuel => ({
+  graine,
+  chateau: AMELIORATIONS_VIDES,
+  equipe: ['popcorn', 'chocolat'],
+});
+/** Un duel à un tir de la fin, et les touches qui font sonner la cloche. Le second gagne. */
 function duelPresqueFini() {
   const pres = [0, -1, 1, -2, 2];
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel(graine, [])!;
+    const p = rejouerDuel(de(graine), [])!;
     const tirs: TirDuel[] = [];
     while (p.phase !== 'fini' && tirs.length < 60) {
       const tour = p.tour;
@@ -412,9 +426,9 @@ function duelPresqueFini() {
             const fort = Math.round((v.force - 0.7) / 0.02) + j;
             const rond = (x: number) => Math.round(x * 1e4) / 1e4;
             const [angle, force] = [rond(0.8 + haut * 0.02), rond(0.7 + fort * 0.02)];
-            const q = rejouerDuel(graine, tirs)!;
+            const q = rejouerDuel(de(graine), tirs)!;
             if (force <= 1 && jouerTir(q, { sorte: v.sorte, angle, force }) && q.gagnant === 1)
-              return { graine, tirs, sorte: v.sorte, haut, fort };
+              return { ...de(graine), tirs, sorte: v.sorte, haut, fort };
           }
       tirs.push(v);
     }
@@ -423,11 +437,11 @@ function duelPresqueFini() {
 /** Zoe et Tom finissent un duel en direct : le score est à l'écran des deux. */
 async function finEnDirect(browser: Browser) {
   const { zoe, tom, depot, horloge } = await deuxAmis(browser);
-  const { graine, tirs, sorte, haut, fort } = duelPresqueFini();
+  const { sorte, haut, fort, ...depart } = duelPresqueFini();
   const [a, b] = [zoe.id, tom.id].sort() as [string, string];
   await depot.ecrireDuelCannon({
     ...{ a, b, victoiresA: 0, victoiresB: 0, numero: 1, version: VERSION_DUEL },
-    donnees: { graine, tirs, premier: tom.id },
+    donnees: { ...depart, premier: tom.id },
     ...{ tour: zoe.id, aVoir: null, dernier: 'rate', changeLe: horloge() },
     ...{ presentA: 0, presentB: 0, revision: 0 },
   });
@@ -496,13 +510,13 @@ test('Popcorn Cannon : la revanche rejoint l’ami qui a déjà commencé', asyn
 function duelPerdu() {
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel(graine, [])!;
+    const p = rejouerDuel(de(graine), [])!;
     const tirs: TirDuel[] = [];
     while (p.phase !== 'fini' && tirs.length < 60) {
       const tour = p.tour;
       tirs.push(viser(p, tour, tour ? 0.3 : 2, h));
       jouerTir(p, tirs.at(-1)!);
-      if (p.gagnant === 1 && tour === 1) return { graine, tirs, camp: 0 };
+      if (p.gagnant === 1 && tour === 1) return { ...de(graine), tirs, camp: 0 };
     }
   }
 }

@@ -282,17 +282,15 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   dire(quoi) {
     const p = scene.partie!;
     if (quoi === 'alui') return;
+    if (quoi === 'atoi' && aQui) {
+      direAQui();
+      return;
+    }
     // Le premier niveau montre le geste, puis comment corriger.
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
-    else if (quoi !== 'atoi') dire(MOTS[quoi], quoi === 'riposte' ? 6000 : 2200);
-    // La pluie ne fait jamais sonner la cloche : pas un conseil pour une dernière chance.
-    else if (
-      p.jauges[scene.moi] >= PLUIE.pleine &&
-      p.niveau.numero !== 1 &&
-      !p.riposte &&
-      jamaisVu('pluie')
-    )
+    else if (quoi !== 'atoi') dire(MOTS[quoi], 2200);
+    else if (p.jauges[scene.moi] >= PLUIE.pleine && p.niveau.numero !== 1 && jamaisVu('pluie'))
       dire(MOTS.pluiePrete, 5000);
   },
   tire() {
@@ -660,11 +658,17 @@ async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void
   }
   voirDuels(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
 }
+/** À dire à son premier tour, quand le joueur a vu ce qu'il a manqué : à qui est ce grand château. */
+let aQui = '';
+function direAQui(): void {
+  if (aQui) dire(aQui, 5000);
+  aQui = '';
+}
 function commencerDuel(d: DuelCannon): void {
   const vu = (d.fin ?? d.duel)!;
   salle = null;
   duel = { d, connus: vu.tirs.length };
-  niveau = niveauDuel(vu.graine);
+  niveau = niveauDuel(vu);
   ecrit = '';
   montrer('jeu');
   const absents = scene.ouvrirDuel(vu);
@@ -673,6 +677,12 @@ function commencerDuel(d: DuelCannon): void {
   else {
     dire(d.etat === 'moi' && progression.niveau === 1 ? MOTS.geste : '', 0);
   }
+  aQui = '';
+  if (vu.fort !== undefined && !scene.partie?.tirs[scene.moi])
+    aQui = vu.fort === scene.moi ? DUELS.monChateau : DUELS.sonChateau(d.pseudo);
+  // Qui n'a jamais joué a d'abord besoin du geste.
+  if (progression.niveau === 1) aQui = '';
+  if (!absents) direAQui();
   coupe = false;
   depuis = Date.now();
 }
@@ -986,19 +996,16 @@ function nouvelles(ici: NonNullable<typeof duel>, d: DuelCannon): void {
 async function finDuel(p: Partie): Promise<void> {
   const ici = duel!;
   const gagne = p.gagnant === scene.moi;
-  const perdu = p.gagnant !== null && !gagne;
   const parti = await facteur.envoyer();
   if (duel !== ici) return;
   dire('');
   const { id, pseudo, moi, lui } = ici.d;
   // Pas encore arrivé au serveur : on compte ici.
-  // Le serveur a déjà compté la cloche à laquelle je viens de riposter.
-  const compte = p.riposte && scene.moi === 1 ? 1 : 0;
-  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (perdu ? 1 : 0) - compte];
-  if (perdu) sons.perdu();
-  else sons.gagne();
+  const score = parti ? [moi, lui] : [moi + (gagne ? 1 : 0), lui + (gagne ? 0 : 1)];
+  if (gagne) sons.gagne();
+  else sons.perdu();
   resultat = true;
-  const heros = !perdu ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
+  const heros = gagne ? (p.equipes[scene.moi][0] ?? 'popcorn') : listeDuels.herosDe(pseudo);
   fenetre.ouvrir(
     `<img class="vedette" src="${adresse(`heros/grand-${heros}-joie`)}" alt="" />
      <h2></h2><p class="score-duel" role="img" aria-label="${DUELS.score(score[0]!, score[1]!)}">${score.join(' : ')}</p>`,
@@ -1011,9 +1018,7 @@ async function finDuel(p: Partie): Promise<void> {
   // Un pseudo est écrit par un joueur : jamais de HTML.
   fenetre.dialog.querySelector('h2')!.textContent = gagne
     ? DUELS.gagne(pseudo)
-    : perdu
-      ? DUELS.perdu(pseudo)
-      : DUELS.egalite(pseudo);
+    : DUELS.perdu(pseudo);
 }
 /** L'ami est encore là : on se retrouve dans la salle. */
 async function revanche(id: string, pseudo: string): Promise<void> {
@@ -1053,12 +1058,7 @@ function direLesNouveautes(): void {
   const essayer = (): void => {
     nouveautes.noter();
     fenetre.fermer();
-    // La première pluie est offerte : on l'essaie tout de suite.
-    garderJauge(PLUIE.pleine);
-    // La dernière tour géante déjà atteinte.
-    let n = progression.niveau;
-    while (n > 1 && !aUneTour(n)) n--;
-    lancer(n > 1 ? n : progression.niveau);
+    voirDuels();
   };
   fenetre.ouvrir(
     pageNouveautes(
