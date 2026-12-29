@@ -97,6 +97,14 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   cobra: 'LE COBRA-HARICOT !',
   scarabor: 'LE SCARABEE D’OR !',
   pharaon: 'PHARAON-BUTTERNUT !',
+  panais: 'LE CHEVALIER-PANAIS !',
+  archer: 'L’ARCHER-POIREAU !',
+  cuistot: 'LE CHEF-TOMATE !',
+  geolier: 'LE GEOLIER-RADIS !',
+  sorciere: 'LA SORCIERE-CHAMPIGNON !',
+  catapulte: 'LA CATAPULTE-CHOU !',
+  romanesco: 'LE ROI ROMANESCO !',
+  dragon: 'LE DRAGON-PIMENT !',
 });
 
 function annonce(e: Evenement): string | undefined {

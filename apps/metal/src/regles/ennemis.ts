@@ -55,6 +55,14 @@ import {
   efface,
 } from './legumesNeon';
 import {
+  avancerApprenti,
+  avancerArbaletrier,
+  avancerChauve,
+  avancerChevalier,
+  avancerGargouille,
+  avancerMimic,
+} from './legumesChateau';
+import {
   avancerGardien,
   avancerJarre,
   avancerMomie,
@@ -140,8 +148,8 @@ const inoffensif = (e: Ennemi): boolean =>
   (e.type === 'reine' && !(e.etat === 'charge' && e.t > REINE.suit + REINE.signal)) ||
   (e.type === 'helichou' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
   (e.type === 'baudroie' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
-  // Le scarabée d'or passe au-dessus : c'est son or qui fait mal.
-  (e.type === 'scarabor' && e.etat === 'rugit') ||
+  // Ceux qui passent au-dessus : c'est ce qu'ils sèment qui fait mal.
+  (['scarabor', 'sorciere', 'dragon'].includes(e.type) && e.etat === 'rugit') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -201,6 +209,16 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   cobra: avancerFiche,
   scarabor: avancerFiche,
   pharaon: avancerFiche,
+  panais: avancerFiche,
+  archer: avancerFiche,
+  cuistot: avancerFiche,
+  geolier: avancerFiche,
+  sorciere: avancerFiche,
+  catapulte: avancerFiche,
+  romanesco: avancerFiche,
+  dragon: avancerFiche,
+  chauve: avancerChauve,
+  gargouille: avancerGargouille,
   scarabee: avancerScarabee,
   vautour: avancerVautour,
   helico: avancerHelico,
@@ -245,6 +263,10 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   jarre: avancerJarre,
   okra: avancerOkra,
   gardien: avancerGardien,
+  chevalier: avancerChevalier,
+  apprenti: avancerApprenti,
+  arbaletrier: avancerArbaletrier,
+  mimic: avancerMimic,
   plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
@@ -330,6 +352,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'scarabee',
       'vautour',
       'jarre',
+      'chauve',
+      'gargouille',
+      'mimic',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -776,7 +801,11 @@ export function lancer(
     | 'boulon'
     | 'caillou'
     | 'or'
-    | 'venin',
+    | 'venin'
+    | 'crouton'
+    | 'potion'
+    | 'cle'
+    | 'petit-chou',
   x: number,
   y: number,
   cible: number,

@@ -377,7 +377,17 @@ function direLesNouveautes(): void {
   nouveautes.noter();
   fenetre.ouvrir(
     pageNouveautes(TEXTES_NOUVEAUTES.titre, IMAGES_NEUF, NEUF.texte),
-    [{ mot: TEXTES_NOUVEAUTES.essayer, icone: 'jouer', gros: true, fait: () => defis.voir() }],
+    [
+      {
+        mot: TEXTES_NOUVEAUTES.essayer,
+        icone: 'jouer',
+        gros: true,
+        fait: () => {
+          fenetre.fermer();
+          voirMonde(mondeDe('pontlevis'));
+        },
+      },
+    ],
     fenetre.fermer,
     { croix: true },
   );

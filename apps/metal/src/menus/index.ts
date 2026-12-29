@@ -92,6 +92,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   fleuve: 'FLEUVE',
   tresor: 'TRESOR',
   pyramide: 'PYRAMIDE',
+  pontlevis: 'PONT-LEVIS',
+  foret: 'FORET',
+  cuisines: 'CUISINES',
+  cachots: 'CACHOTS',
+  sortileges: 'MAGIE',
+  remparts: 'REMPARTS',
+  banquet: 'BANQUET',
+  donjon: 'DONJON',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -273,6 +281,39 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   pyramide: {
     phrase: 'Le Pharaon-Butternut a une cuillère géante, et il a mis ton nom au menu.',
     fini: 'Velouté royal',
+  },
+  pontlevis: {
+    phrase: 'Toc toc ! Le pont-levis est baissé, mais les herses ont faim.',
+    fini: 'Panais en purée',
+  },
+  foret: {
+    phrase: 'Une forêt enchantée. Si un coffre te sourit, recule !',
+    fini: 'Poireau vinaigrette',
+  },
+  cuisines: {
+    phrase: 'Le chef cuisine de la soupe de cochon d’Inde. Sans toi, il lui manque un ingrédient.',
+    fini: 'Sauce tomate',
+  },
+  cachots: {
+    phrase: 'Il fait noir, des boules de fer se balancent, et le geôlier a perdu sa bonne humeur.',
+    fini: 'Radis libéré',
+  },
+  sortileges: {
+    phrase: 'La sorcière cherche un cobaye pour ses potions. Mauvaise nouvelle : c’est toi.',
+    fini: 'Potion renversée',
+  },
+  remparts: {
+    phrase:
+      'Un petit dragon bleu t’attend pour survoler les remparts. Attention, il pleut des choux !',
+    fini: 'Retour à l’envoyeur',
+  },
+  banquet: {
+    phrase: 'Le roi Romanesco t’invite à table. Enfin… il t’invite sur la table.',
+    fini: 'Roi gratiné',
+  },
+  donjon: {
+    phrase: 'Tout en haut, le Dragon-Piment ronfle. Chaque ronflement brûle un rideau.',
+    fini: 'Piment refroidi',
   },
 });
 
@@ -467,6 +508,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
     'La ville fait la fête, et les néons chantent du metal ! Mais dans le désert, une pyramide s’ouvre…',
   pyramide:
     'Le désert danse, et les momies jouent de la batterie ! Mais sur la colline, un château s’allume…',
+  donjon:
+    'Le château danse, et le petit dragon joue de la guitare ! Mais au loin, une grande roue s’allume…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

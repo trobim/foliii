@@ -4,9 +4,21 @@ import { enBoule, rayon } from './legumesEspace';
 import { morsure } from './bossEnPlus';
 import { phare } from './bossNeon';
 import { bande } from './bossPyramides';
-import { ATTAQUES, COMMANDANT, COU, ENNEMIS, MURENE, PINCE, PRESSE, REINE, SOL } from './reglages';
+import {
+  ATTAQUES,
+  CAGE,
+  COMMANDANT,
+  COU,
+  ENNEMIS,
+  HERSE,
+  MURENE,
+  PINCE,
+  PRESSE,
+  REINE,
+  SOL,
+} from './reglages';
 import { enVol } from './vol';
-import type { Commande, Monde } from './types';
+import type { Commande, Monde, Tir } from './types';
 import { RIEN } from './types';
 
 /**
@@ -37,7 +49,12 @@ export function robot(m: Monde): Commande {
     const face = ecart > 0 ? 1 : -1;
     // Les flammes ne portent pas loin.
     const loin =
-      (j.fusil === 'flammes' || j.fusil === 'vapeur' || court) && !ENNEMIS[cible.type].boss
+      // Un coffre qui dort ne se réveille que de près.
+      (j.fusil === 'flammes' ||
+        j.fusil === 'vapeur' ||
+        court ||
+        (cible.type === 'mimic' && cible.etat === 'marche')) &&
+      !ENNEMIS[cible.type].boss
         ? 60
         : ENNEMIS[cible.type].boss
           ? court
@@ -166,14 +183,42 @@ export function robot(m: Monde): Commande {
       else c.saut = false;
     } else c.saut = false;
   }
+  // La trouée du rideau de flèches se promène : on reste dessous, d'après la volée la plus basse.
+  const volees = m.tirs.filter((t) => t.type === 'trait' && t.y < SOL - 46);
+  if (volees.length > 0) {
+    const { trouee } = volees.reduce((a, b) => (b.y > a.y ? b : a));
+    c.droite = trouee! - j.x > 8;
+    c.gauche = j.x - trouee! > 8;
+    c.bas = false;
+  }
+  // La soupe va déborder : on monte sur un croûton, et on y reste.
+  const croutons = m.plateformes.filter((p) => p.reste !== undefined);
+  if (croutons.length > 0) {
+    const milieu = (p: (typeof croutons)[number]): number => Math.abs(p.x + p.l / 2 - j.x);
+    const p = croutons.reduce((a, b) => (milieu(b) < milieu(a) ? b : a));
+    const but = p.x + p.l / 2;
+    c.droite = but - j.x > 14;
+    c.gauche = j.x - but > 14;
+    c.bas = false;
+    if (j.y > p.y && milieu(p) < p.l / 2 + 10) saute();
+  }
+  // Une herse ou une cage va tomber : on va au coin tranquille le plus proche.
   // Le sable bouillonne autour de nous : on va au coin tranquille le plus proche.
-  const bouillons = m.tirs.filter((t) => t.type === 'tentacule').map((t) => t.x);
-  if (bouillons.some((x) => Math.abs(x - j.x) < 40)) {
+  const large = (t: Tir): number =>
+    t.type === 'tentacule'
+      ? 42
+      : t.type === 'herse'
+        ? HERSE.l / 2 + 12
+        : t.type === 'cage' && t.reste <= CAGE.fige + CAGE.duree
+          ? CAGE.l / 2 + 14
+          : 0;
+  const bouillons = m.tirs.filter((t) => large(t) > 0);
+  if (bouillons.some((t) => Math.abs(t.x - j.x) < large(t) - 2)) {
     const fin = (boss?.x ?? m.camera + m.largeurVue) - 90;
     let calme = j.x;
     for (let d = 0; d < 300 && calme === j.x; d += 10)
       for (const x of [j.x - d, j.x + d])
-        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b - x) >= 42))
+        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b.x - x) >= large(b)))
           calme = x;
     c.droite = calme > j.x;
     c.gauche = calme < j.x;
@@ -193,9 +238,16 @@ export function robot(m: Monde): Commande {
     c.droite = !c.gauche && d < (boss?.x ?? 0) - 150;
   }
   for (const t of m.tirs) {
-    if (t.ami || t.type === 'rune' || (t.type === 'pot' && pots.length > 0 && t.vy < 1)) continue;
+    if (
+      t.ami ||
+      t.type === 'rune' ||
+      t.type === 'trait' ||
+      t.type === 'mur' ||
+      (t.type === 'pot' && pots.length > 0 && t.vy < 1)
+    )
+      continue;
     const dans = (t.x - j.x) / -t.vx;
-    if (t.cible !== undefined) {
+    if (t.cible !== undefined && large(t) === 0) {
       if (
         (t.vy > 1 || ['geyser', 'faisceau', 'dard', 'machoire'].includes(t.type)) &&
         Math.abs(t.cible - j.x) < 42
@@ -285,6 +337,22 @@ export function robot(m: Monde): Commande {
         c.droite = j.x < m.camera + 70 || (j.x >= e.ancre && j.x < m.camera + m.largeurVue - 70);
         c.gauche = !c.droite;
       }
+  // Une gargouille a choisi où tomber : on s'en va.
+  for (const e of m.ennemis)
+    if (e.type === 'gargouille' && ['elan', 'bond'].includes(e.etat) && e.ancre !== undefined)
+      if (Math.abs(e.ancre - j.x) < 48) {
+        c.droite = j.x < m.camera + 70 || (j.x >= e.ancre && j.x < m.camera + m.largeurVue - 70);
+        c.gauche = !c.droite;
+      }
+  // Le mur de feu : en bas on ne saute pas, en haut on saute juste à temps.
+  for (const t of m.tirs) {
+    if (t.type !== 'mur' || t.x < j.x - 30) continue;
+    const dans = (t.attend ?? 0) + (t.x - j.x) / -t.vx;
+    if (!t.gros) {
+      if (dans < 46) c.saut = false;
+    } else if (dans < 15) saute();
+    else if (dans < 50) c.saut = false;
+  }
   // Un scarabée fonce : on saute par-dessus.
   for (const e of m.ennemis)
     if (e.type === 'scarabee' && e.etat === 'bond' && (j.x - e.x) * e.dir > 0)

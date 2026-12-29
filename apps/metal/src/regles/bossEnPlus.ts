@@ -15,6 +15,7 @@ import {
   type Fiche,
 } from './attaques';
 import { frapperSol } from './boss';
+import { FICHES_CHATEAU } from './bossChateau';
 import { FICHES_NEON } from './bossNeon';
 import { FICHES_PYRAMIDES } from './bossPyramides';
 import { roulerRocher } from './legumesDinos';
@@ -237,8 +238,13 @@ function lueur(m: Monde, e: Ennemi): void {
   m.evenements.push({ type: 'tirEnnemi', quoi: 'orbe', x, y });
 }
 
-export const avancerFiche = (m: Monde, e: Ennemi): void =>
-  conduire(m, e, (FICHES[e.type] ?? FICHES_NEON[e.type] ?? FICHES_PYRAMIDES[e.type])!);
+const TOUTES: Partial<Record<TypeEnnemi, Fiche>> = {
+  ...FICHES,
+  ...FICHES_NEON,
+  ...FICHES_PYRAMIDES,
+  ...FICHES_CHATEAU,
+};
+export const avancerFiche = (m: Monde, e: Ennemi): void => conduire(m, e, TOUTES[e.type]!);
 
 /** Quand il a plus mal : la carapace ouverte, la gueule grande ouverte ou la tête au sol. */
 export function grandOuvert(e: Ennemi): boolean {
@@ -247,8 +253,8 @@ export function grandOuvert(e: Ennemi): boolean {
   // Porte ouverte, à bout de fil ou les bras en l'air : la ville néon a ses points faibles aussi.
   if (e.type === 'metro') return e.etat === 'lance';
   if (e.type === 'araignee') return e.etat === 'pose';
-  // Le dard planté dans le sol, le sphinx qui attend la réponse : on en profite.
-  if (e.type === 'scorpion' || e.type === 'sphinx') return e.etat === 'canon';
+  // Le dard planté dans le sol, le sphinx qui attend la réponse, la marmite renversée : on en profite.
+  if (['scorpion', 'sphinx', 'cuistot'].includes(e.type)) return e.etat === 'canon';
   if (e.type === 'diplo')
     return (
       e.etat === 'frappe' && e.t > ATTAQUES.visee && (e.t - ATTAQUES.visee) % COU.ecart <= COU.dure
