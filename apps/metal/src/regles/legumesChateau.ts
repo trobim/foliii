@@ -116,7 +116,8 @@ export function avancerGargouille(m: Monde, e: Ennemi): void {
   } else {
     // Dans une arène, elle vole jusqu'à être bien en vue avant de se changer en pierre.
     if (m.arene && !vu(m, e.x, 60)) {
-      e.dir = ecart > 0 ? 1 : -1;
+      // Vers le milieu, pas vers le héros : collé au bord avec lui, elle n'attaquerait jamais.
+      e.dir = e.x < m.camera + m.largeurVue / 2 ? 1 : -1;
       e.vx = e.dir * r.vitesse;
       e.x += e.vx;
     } else {
