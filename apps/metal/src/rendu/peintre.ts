@@ -85,6 +85,18 @@ import {
   dessinerTirPyramides,
   dessinerTourbillonSable,
 } from './pyramides';
+import {
+  dessinerBouleDeFer,
+  dessinerChampignon,
+  dessinerCrouton,
+  dessinerDouve,
+  dessinerHerse,
+  dessinerMousse,
+  dessinerOubliette,
+  dessinerPassage,
+  dessinerRadeau,
+  dessinerTirChateau,
+} from './chateau';
 import { dessinerGeyser, dessinerMonture, dessinerTirDino } from './prehistoire';
 import {
   dessinerDecharge,
@@ -136,6 +148,7 @@ const VOLENT: readonly Ennemi['type'][] = [
   'helico',
   'scarabee',
   'vautour',
+  'chauve',
 ];
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
 const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
@@ -281,6 +294,7 @@ export class Peintre {
     this.repeter(decor.sol.nom, cam - sx, SOL - decor.sol.dessus + sy, false);
     ctx.save();
     ctx.translate(sx - cam, sy);
+    if (decor.chateau === 'foret') dessinerMousse(ctx, cam, l);
     this.glace(m, cam);
     if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
     else if (m.niveau.trou === 'mer') this.bras(m, cam);
@@ -309,7 +323,10 @@ export class Peintre {
     this.barrieres(m, cam);
     this.stalactites(m, cam, decor.pendu);
     for (const b of m.niveau.balanciers ?? [])
-      if (visible(b.x, cam, l + 200)) dessinerBalancier(ctx, p, b, m.t);
+      if (visible(b.x, cam, l + 200)) {
+        if (decor.chateau) dessinerBouleDeFer(ctx, b, m.t);
+        else dessinerBalancier(ctx, p, b, m.t);
+      }
     this.action(m, cam, decor);
     ctx.restore();
     if (!m.niveau.trou) this.coulee(m, cam, sx);
@@ -462,12 +479,12 @@ export class Peintre {
     for (const t of m.niveau.tapis ?? [])
       if (t.x < cam + l && t.x + t.l > cam) dessinerTapis(this.ctx, this.p, t, m.t);
     for (const { x, decalage } of m.niveau.presses ?? [])
-      if (visible(x, cam, l))
-        this.presse(x, avantPresse(m, { decalage }), 0, theme(m.niveau.id).desert);
+      if (visible(x, cam, l)) this.presse(x, avantPresse(m, { decalage }), 0, theme(m.niveau.id));
   }
 
-  private presse(x: number, avant: number, descend = 0, desert = false): void {
-    if (desert) dessinerBloc(this.ctx, this.p, x, avant);
+  private presse(x: number, avant: number, descend = 0, decor?: Theme): void {
+    if (decor?.desert) dessinerBloc(this.ctx, this.p, x, avant);
+    else if (decor?.chateau) dessinerHerse(this.ctx, this.p, x, avant);
     else dessinerPresse(this.ctx, this.p, x, avant, descend);
     if (avant > PRESSE.alerte || avant < 0) return;
     this.repere(x, avant);
@@ -479,6 +496,11 @@ export class Peintre {
     for (const r of m.ressorts) {
       if (!visible(r.x, cam, this.toile.width)) continue;
       const plat = r.t < 7;
+      if (theme(m.niveau.id).chateau) {
+        this.eclairer(r.x, SOL - 26, 100);
+        dessinerChampignon(this.ctx, r.x, r.t);
+        continue;
+      }
       if (theme(m.niveau.id).prehistoire) {
         this.eclairer(r.x, SOL - 26, 100);
         const saute = Math.sin(r.t / 2.4) * 0.22 * Math.max(0, 1 - r.t / 30);
@@ -541,7 +563,7 @@ export class Peintre {
     }
   }
 
-  private plateformes(m: Monde, cam: number, { passerelle, desert }: Theme): void {
+  private plateformes(m: Monde, cam: number, { passerelle, desert, chateau }: Theme): void {
     const parti = m.niveau.trou && m.coulee !== null ? m.coulee : -Infinity;
     const { ctx, p } = this;
     const { nom, dessus, coupe, suspendue = false, pieds = false, flotte = false } = passerelle;
@@ -551,6 +573,14 @@ export class Peintre {
     const tranche = { x: 0, y: coupe, l, h: pied };
     for (const f of m.plateformes) {
       if (f.x + f.l < parti || f.wagon || !visible(f.x + f.l / 2, cam, this.toile.width)) continue;
+      if (f.reste !== undefined) {
+        dessinerCrouton(ctx, f, m.t);
+        continue;
+      }
+      if (chateau) {
+        dessinerPassage(ctx, p, f, chateau === 'dedans');
+        continue;
+      }
       if (f.verre && !suspendue) {
         this.vitre(f);
         continue;
@@ -770,6 +800,10 @@ export class Peintre {
       if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
       // Sous l'avion, le vide est bien plus large que l'écran.
       const x = Math.max(b.x, cam - 60);
+      if (theme(m.niveau.id).chateau) {
+        dessinerOubliette(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+        continue;
+      }
       if (theme(m.niveau.id).desert) {
         dessinerPuits(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
         continue;
@@ -841,6 +875,10 @@ export class Peintre {
         : ['#5e3a24', '#8a5a34', '#c98a4a'];
     for (const b of m.niveau.boue) {
       if (b.x > cam + this.toile.width + 20 || b.x + b.l < cam - 20) continue;
+      if (theme(m.niveau.id).chateau) {
+        dessinerDouve(ctx, b, m.t);
+        continue;
+      }
       dessinerMer(ctx, b.x, b.x + b.l, SOL + 12, m.t);
       for (const [x, clair] of [
         [b.x - 5, false],
@@ -1036,7 +1074,8 @@ export class Peintre {
     assombrir(ctx, m, HAUTEUR_VUE);
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
-        if (decor.prehistoire || decor.neon || decor.desert)
+        if (decor.chateau) dessinerRadeau(ctx, p, f, decor.chateau === 'dedans', m.t);
+        else if (decor.prehistoire || decor.neon || decor.desert)
           poser(
             ctx,
             p,
@@ -1093,8 +1132,12 @@ export class Peintre {
       dessinerPhare(ctx, e);
       dessinerFil(ctx, e);
       dessinerBande(ctx, m, e);
-      // Là où le vautour va se planter.
-      if (e.type === 'vautour' && e.ancre && ['elan', 'bond'].includes(e.etat))
+      // Là où le vautour ou la gargouille va se planter.
+      if (
+        ['vautour', 'gargouille'].includes(e.type) &&
+        e.ancre &&
+        ['elan', 'bond'].includes(e.etat)
+      )
         this.repere(e.ancre, e.t);
       const vise = morsure(m, e);
       if (vise?.bout === null) dessinerLigne(ctx, cam, e.x - 50, vise.y, e.t);
@@ -1152,6 +1195,13 @@ export class Peintre {
         this.eclairer(t.x, SOL - 30, 120, this.spectre);
         if (t.reste > TENTACULE.duree) this.repere(t.x, m.t);
         dessinerTentacule(ctx, t.x, t.reste, m.t);
+      } else if (dessinerTirChateau(ctx, p, t, m.t, decor.chateau !== undefined)) {
+        if (!['herse', 'cage', 'maree', 'mur', 'trait'].includes(t.type))
+          this.eclairer(t.x, t.y, 40);
+        else if (t.type === 'mur') for (const h of [30, 90, 150]) this.eclairer(t.x, SOL - h, 90);
+        if (t.type === 'geyser' && t.reste > GEYSER.duree) this.repere(t.x, m.t);
+        else if (t.cible !== undefined && t.type !== 'herse' && t.type !== 'cage')
+          this.repere(t.cible, m.t);
       } else if (
         dessinerTirPyramides(ctx, p, t, m.t, {
           desert: decor.desert === true,

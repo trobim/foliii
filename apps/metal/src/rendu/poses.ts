@@ -9,6 +9,11 @@ import {
   MECANO,
   KRAKEN,
   MIXEUR,
+  APPRENTI,
+  ARBALETRIER,
+  CHAUVE,
+  GARGOUILLE,
+  MIMIC,
   PINCE,
   PLONGEUR,
   HELICO,
@@ -339,6 +344,55 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     }
     if (e.bouclier <= 0 && e.touche > 0) return { pose: 'aie' };
     return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
+  },
+  chevalier(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.92;
+      return { pose: 'attaque', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'charge') return { pose: 'attaque', dy: e.t % 10 < 5 ? 0 : -2 };
+    // Essoufflé, il se plie en deux.
+    if (e.etat === 'attente') {
+      o.echelleY = 0.95 + Math.sin(e.t / 4) * 0.04;
+      return { pose: 'a' };
+    }
+    return { pose: pas(e, 9) };
+  },
+  apprenti(e) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < APPRENTI.visee ? tremble(e) : 0 };
+    return { pose: e.vx === 0 ? 'a' : pas(e, 8) };
+  },
+  chauve(e, o) {
+    // Les ailes repliées, elle tremble ; puis elle plonge.
+    if (e.etat === 'elan') return { pose: 'a', dx: tremble(e, 2) };
+    if (e.etat === 'bond') {
+      o.angle = e.dir * (e.t < CHAUVE.duree / 2 ? 0.35 : -0.3);
+      return { pose: 'attaque' };
+    }
+    return { pose: e.t % 14 < 7 ? 'b' : 'attaque' };
+  },
+  arbaletrier(e) {
+    if (e.etat === 'lance')
+      return { pose: 'attaque', dx: e.t < ARBALETRIER.visee ? tremble(e) : 0 };
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  },
+  gargouille(e, o) {
+    if (e.etat === 'elan') return { pose: 'b', dx: tremble(e, 2) };
+    if (e.etat === 'bond') {
+      o.angle = e.dir * 0.4;
+      return { pose: 'attaque' };
+    }
+    if (e.etat === 'pose') return { pose: 'aie', dx: e.t > GARGOUILLE.pose - 12 ? tremble(e) : 0 };
+    return { pose: e.vx === 0 ? 'a' : 'attaque' };
+  },
+  mimic(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.86 + (e.t / MIMIC.elan) * 0.2;
+      return { pose: 'b', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    if (e.etat === 'attente') return { pose: 'b' };
+    return { pose: 'a' };
   },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };

@@ -24,7 +24,7 @@ const NOIR = '#2a160c';
 const SABLE = ['#a8682c', '#e0a850', '#ffe6a8'] as const;
 
 /** Un rond plein, en lignes de pixels. */
-function rond(
+export function rond(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

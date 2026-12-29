@@ -197,6 +197,9 @@ export function avancerPieges(m: Monde): void {
   // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.
   const charge = m.ennemis.some((e) => e.type === 'draisine' && e.etat === 'charge');
   if (sous && !charge && m.t % POUTRE.periode === 0) lancerPoutre(m);
+  // Les croûtons du cuisinier finissent par fondre dans la soupe.
+  if (m.plateformes.some((p) => p.reste !== undefined))
+    m.plateformes = m.plateformes.filter((p) => p.reste === undefined || --p.reste > 0);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;
