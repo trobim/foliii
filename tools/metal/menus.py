@@ -7,6 +7,7 @@ découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b, NV-
 Demande Pillow et numpy.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -202,3 +203,26 @@ for nom, x, y in (
 ):
     vue = desert.crop((x - 184, y - 83, x + 184, y + 83))
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# Le monde 7, pareil.
+chateau = planche("W11-carte")
+sauver(chateau.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.85)), "fond-carte7", 72)
+for nom, x, y in (
+    ("pontlevis", 184, 330),
+    ("foret", 270, 240),
+    ("cuisines", 460, 270),
+    ("cachots", 650, 270),
+    ("sortileges", 820, 220),
+    ("remparts", 960, 350),
+    ("banquet", 1090, 270),
+    ("donjon", 1192, 130),
+):
+    vue = chateau.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# « Du nouveau ! » : la tour, le boss et le petit dragon, pris dans l'atlas du jeu.
+sauver(chateau.crop((1040, 10, 1376, 346)).resize((240, 240), Image.Resampling.NEAREST), "neuf-chateau")
+IMAGES = SORTIE.parent.parent / "rendu"
+fiche = json.loads((IMAGES / "chateau.json").read_text())
+atlas = Image.open(IMAGES / "images" / "chateau.png").convert("RGBA")
+for nom, dessin in (("boss", "dragon-furieux"), ("dragon", "dragonnet-b")):
+    x, y, l, h = fiche[dessin][:4]
+    sauver(atlas.crop((x, y, x + l, y + h)).resize((l * 2, h * 2), Image.Resampling.NEAREST), f"neuf-{nom}")

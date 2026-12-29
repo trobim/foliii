@@ -188,19 +188,20 @@ const bouler: Attaque = (m, e, pas, colere) => {
   return pas > 84 * (n - 1) && !m.tirs.some((t) => t.type === 'boule-or');
 };
 
-/** Il s'envole en semant son or, sort par la gauche, et revient à pied par la droite. */
-const semer: Attaque = (m, e, pas) => {
-  const { haut, passage, ecart, gravite } = SEMIS;
-  e.y += borner(SOL - haut - e.y, -5, 5);
-  if (pas < 0) return false;
-  e.x -= passage;
-  const large = e.x > m.camera + 20 && e.x < m.camera + m.largeurVue - 130;
-  if (large && pas % ecart === 0) lancer(m, 'or', e.x, e.y + 4, e.x, 0, gravite);
-  if (e.x > m.camera - 80) return false;
-  [e.x, e.y] = [m.camera + m.largeurVue + 40, SOL];
-  passer(e, 'arrive');
-  return false;
-};
+/** Il s'envole en semant ce qu'il porte, sort par la gauche, et revient par la droite. */
+export const semer =
+  (type: Parameters<typeof lancer>[1], { haut, passage, ecart, gravite }: typeof SEMIS): Attaque =>
+  (m, e, pas) => {
+    e.y += borner(SOL - haut - e.y, -5, 5);
+    if (pas < 0) return false;
+    e.x -= passage;
+    const large = e.x > m.camera + 20 && e.x < m.camera + m.largeurVue - 130;
+    if (large && pas % ecart === 0) lancer(m, type, e.x, e.y + 4, e.x, 0, gravite);
+    if (e.x > m.camera - 80) return false;
+    [e.x, e.y] = [m.camera + m.largeurVue + 40, SOL];
+    passer(e, 'arrive');
+    return false;
+  };
 
 /** La cuillère du pharaon passe au-dessus des têtes, puis revient au ras du sol. */
 const cuillere: Attaque = (m, e, pas, colere) => {
@@ -299,7 +300,7 @@ export const FICHES_PYRAMIDES: Partial<Record<TypeEnnemi, Fiche>> = {
   scarabor: {
     place: 74,
     suite: ['lance', 'rugit', 'charge', 'lance', 'frappe'],
-    enRoute: { rugit: semer, charge: foncer(7.6) },
+    enRoute: { rugit: semer('or', SEMIS), charge: foncer(7.6) },
     surPlace: { lance: bouler, frappe: ondes(3, 62, 54) },
     renfort: { appeler: parLaGauche('scarabee', SCARABEE.altitude), max: 2 },
   },

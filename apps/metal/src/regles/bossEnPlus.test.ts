@@ -4,6 +4,7 @@ import { avancer, creerMonde, ENNEMIS, morsure, MURENE, NIVEAUX, RIEN, SOL, TORT
 import { ATTAQUES, COU, PHARE, SENSEI } from './reglages';
 import { ajouterEnnemi, ajouterTir, frapper } from './avancer';
 import { FICHES as DEUX_MONDES } from './bossEnPlus';
+import { FICHES_CHATEAU } from './bossChateau';
 import { FICHES_NEON, phare } from './bossNeon';
 import { FICHES_PYRAMIDES } from './bossPyramides';
 import { efface } from './legumesNeon';
@@ -19,7 +20,7 @@ const VIDE: Niveau = {
   arenes: [],
   reprises: [60],
 };
-const FICHES = { ...DEUX_MONDES, ...FICHES_NEON, ...FICHES_PYRAMIDES };
+const FICHES = { ...DEUX_MONDES, ...FICHES_NEON, ...FICHES_PYRAMIDES, ...FICHES_CHATEAU };
 const NOUVEAUX = Object.keys(FICHES) as TypeEnnemi[];
 
 /** Le boss à sa place, au début de cet état, le héros à `x` de la caméra. */

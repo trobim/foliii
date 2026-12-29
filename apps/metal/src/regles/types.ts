@@ -222,7 +222,22 @@ export type TypeTir =
   | 'venin'
   | 'boule-or'
   | 'or'
-  | 'cuillere';
+  | 'cuillere'
+  | 'sort'
+  | 'carreau'
+  | 'herse'
+  | 'trait'
+  | 'crouton'
+  | 'maree'
+  | 'potion'
+  | 'cage'
+  | 'cle'
+  | 'malefice'
+  | 'chou-geant'
+  | 'petit-chou'
+  | 'couronne'
+  | 'mur'
+  | 'flamme-piment';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -245,6 +260,12 @@ export interface Tir {
   rappel?: number;
   /** Une dalle de l'énigme : sa largeur. Avec `gros`, c'est la bonne : elle ne brûle pas. */
   large?: number;
+  /** Une flèche du rideau : où est la trouée de sa volée. */
+  trouee?: number;
+  /** Où en est l'ondulation d'un sortilège. */
+  phase?: number;
+  /** Un mur de feu se montre tant de pas avant d'avancer. */
+  attend?: number;
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
 }
@@ -320,6 +341,8 @@ export interface Plateforme {
   casse: number;
   /** Un wagonnet : il va de `de` à `a` et revient, en `periode` pas. */
   wagon?: Wagon;
+  /** Un croûton du cuisinier : il disparaît dans tant de pas. */
+  reste?: number;
 }
 /** `t` : 0 accrochée, puis elle tremble, puis elle est tombée. */
 export interface Stalactite {

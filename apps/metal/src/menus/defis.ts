@@ -11,16 +11,16 @@ export const TEXTES_SCENE = traduire({
   bonus: 'Bats le boss : la vie qui te reste et ta vitesse rapportent des points.',
 });
 export const NEUF = traduire({
-  ami: 'Son héros à côté',
-  vie: 'Une seule vie',
-  score: 'Le meilleur score',
-  texte: 'Défie un ami : il joue le même niveau, avec la même arme.',
+  niveaux: 'Huit niveaux',
+  boss: 'Huit boss',
+  dragon: 'Un dragon à monter',
+  texte: 'Le monde 7 est ouvert : un château plein de légumes en armure !',
 });
 const img = (nom: string): string => `<img src="${image(nom)}" alt="" />`;
 export const IMAGES_NEUF = [
-  { image: img('portrait-chocolat'), titre: NEUF.ami },
-  { image: img('vie'), titre: NEUF.vie },
-  { image: img('etoile'), titre: NEUF.score },
+  { image: img('neuf-chateau'), titre: NEUF.niveaux },
+  { image: img('neuf-boss'), titre: NEUF.boss },
+  { image: img('neuf-dragon'), titre: NEUF.dragon },
 ];
 
 /** Ce qu'il faut faire : en pause, puis avant de jouer avec ce qui rapporte en plus. */

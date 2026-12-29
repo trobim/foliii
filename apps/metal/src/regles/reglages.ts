@@ -105,7 +105,21 @@ export type TypeEnnemi =
   | 'momiarque'
   | 'cobra'
   | 'scarabor'
-  | 'pharaon';
+  | 'pharaon'
+  | 'chevalier'
+  | 'apprenti'
+  | 'chauve'
+  | 'arbaletrier'
+  | 'gargouille'
+  | 'mimic'
+  | 'panais'
+  | 'archer'
+  | 'cuistot'
+  | 'geolier'
+  | 'sorciere'
+  | 'catapulte'
+  | 'romanesco'
+  | 'dragon';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -407,6 +421,20 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   cobra: { vie: 1100, l: 58, h: 108, points: 104000, boss: { garde: 56 } },
   scarabor: { vie: 1160, l: 68, h: 104, points: 108000, boss: { garde: 60 } },
   pharaon: { vie: 1320, l: 76, h: 108, points: 125000, boss: { garde: 64 } },
+  chevalier: { vie: 11, l: 36, h: 52, points: 500, ecrous: 3, fusil: 'couvercle' },
+  apprenti: { vie: 8, l: 30, h: 50, points: 480, ecrous: 2, fusil: 'follets' },
+  chauve: { vie: 7, l: 38, h: 40, points: 480, ecrous: 2, fusil: 'guitare' },
+  arbaletrier: { vie: 9, l: 30, h: 58, points: 500, ecrous: 2, fusil: 'harpon' },
+  gargouille: { vie: 9, l: 40, h: 44, points: 520, ecrous: 3, fusil: 'pioche' },
+  mimic: { vie: 9, l: 38, h: 38, points: 520, ecrous: 4, fusil: 'canon' },
+  panais: { vie: 1060, l: 70, h: 112, points: 98000, boss: { garde: 58 } },
+  archer: { vie: 1080, l: 54, h: 116, points: 100000, boss: { garde: 54 } },
+  cuistot: { vie: 1120, l: 78, h: 108, points: 104000, boss: { garde: 64 } },
+  geolier: { vie: 1160, l: 74, h: 110, points: 106000, boss: { garde: 62 } },
+  sorciere: { vie: 1080, l: 60, h: 96, points: 108000, boss: { garde: 58 } },
+  catapulte: { vie: 1220, l: 88, h: 88, points: 110000, boss: { garde: 68 } },
+  romanesco: { vie: 1260, l: 84, h: 106, points: 116000, boss: { garde: 66 } },
+  dragon: { vie: 1420, l: 92, h: 112, points: 135000, boss: { garde: 72 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -1207,6 +1235,66 @@ export const BOULE_OR = { vitesse: 3.6, r: 22 };
 export const SEMIS = { haut: 160, passage: 3.8, ecart: 22, gravite: 0.11 };
 /** La cuillère du pharaon part en haut et revient en bas, dans le dos. */
 export const CUILLERE = { rappel: 0.05, bord: 60, haut: 82, bas: 18 };
+
+// --- Le château -----------------------------------------------------------------------------------
+
+/** Il baisse sa fourche, charge, puis souffle un peu : c'est là qu'on tire. */
+export const CHEVALIER = {
+  vitesse: 1.2,
+  portee: 190,
+  elan: 34,
+  charge: 4.3,
+  duree: 66,
+  repos: 46,
+};
+export const APPRENTI = {
+  vitesse: 1.2,
+  distance: 190,
+  portee: 380,
+  pause: 68,
+  visee: 36,
+  sort: 2.9,
+};
+/** Elle plonge en creux : le bas du plongeon tombe là où était le héros. */
+export const CHAUVE = {
+  altitude: 124,
+  distance: 130,
+  vitesse: 2,
+  portee: 210,
+  pause: 56,
+  elan: 34,
+  duree: 62,
+};
+/** Deux carreaux à la suite, à la même hauteur : deux sauts. */
+export const ARBALETRIER = {
+  vitesse: 1.2,
+  distance: 240,
+  portee: 420,
+  pause: 80,
+  visee: 44,
+  ecart: 52,
+  carreau: 4.6,
+};
+export const GARGOUILLE = { vitesse: 2, portee: 230, pause: 64, elan: 36, plonge: 5.6, pose: 46 };
+/** Le coffre dort tant qu'on ne s'approche pas à `portee`. */
+export const MIMIC = { portee: 96, elan: 30, saut: 5.6, saute: 130, repos: 34 };
+
+/** Les herses tombent une place sur deux ; `tour` pas plus tard, c'est aux autres. */
+export const HERSE = { alerte: 56, duree: 16, l: 78, h: SOL, tour: 68 };
+/** La trouée du rideau de flèches : sa demi-largeur, et l'allure où elle se promène. */
+export const TRAIT = { ecart: 14, pasX: 34, demi: 48, v: 1.3, chute: 5.2 };
+/** Les croûtons du cuisinier : `reste` pas après leur chute, la soupe les a mangés. */
+export const CROUTON = { pas: 150, elan: 7.4, gravite: 0.17, l: 84, h: 36, reste: 250 };
+export const MAREE = { apres: 140, alerte: 56, duree: 96, l: 0, h: 16 };
+/** L'ombre de la cage suit, se fige, et la cage tombe : on a le temps de sortir. */
+export const CAGE = { suit: 50, fige: 36, duree: 14, l: 70, h: 90, v: 3.2, tour: 108 };
+export const MALEFICE = { vitesse: 3, ecart: 58, onde: 52, milieu: 58, haut: 44 };
+export const POTIONS = { haut: 156, passage: 3.8, ecart: 24, gravite: 0.11 };
+/** Le gros chou : cassé avant de nous toucher, il repart sur la catapulte. */
+export const CHOU = { vitesse: 2.1, vie: 12, r: 22, ecart: 124, degats: 60 };
+export const COURONNE = { v: 3.3, duree: 320, retour: 70, r: 13 };
+/** Le mur de feu se dresse, attend, puis avance. Son ouverture est en bas, ou au-dessus d'une marche. */
+export const MUR = { attend: 46, vitesse: 3.1, ecart: 100, l: 26, bas: 64, marche: 32, haut: 170 };
 
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
 export const MONTURE = {
