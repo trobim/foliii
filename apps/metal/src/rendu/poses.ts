@@ -9,6 +9,9 @@ import {
   MECANO,
   KRAKEN,
   MIXEUR,
+  ARTIFICIER,
+  CHOUFLEUR,
+  DIABLOTIN,
   APPRENTI,
   ARBALETRIER,
   CHAUVE,
@@ -393,6 +396,64 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.etat === 'bond') return { pose: 'attaque' };
     if (e.etat === 'attente') return { pose: 'b' };
     return { pose: 'a' };
+  },
+  autotampon(e) {
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    if (e.etat === 'charge') return { pose: 'attaque', dy: e.t % 8 < 4 ? 0 : -1 };
+    // Le moteur a calé : elle voit des étoiles.
+    if (e.etat === 'attente') return { pose: 'aie', dx: tremble(e) };
+    return { pose: pas(e, 7) };
+  },
+  choufleur(e, o) {
+    if (e.etat === 'elan') {
+      if (e.t < CHOUFLEUR.elan) return { pose: 'attaque', dx: tremble(e) };
+      o.echelleY = 1.08;
+    }
+    return { pose: pas(e, 16) };
+  },
+  echassier(e, o) {
+    if (e.etat === 'elan') {
+      o.angle = -e.dir * Math.min(0.28, e.t / 80);
+      return { pose: 'a' };
+    }
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    if (e.etat === 'attente') {
+      o.angle = Math.sin(e.t / 5) * 0.16;
+      return { pose: 'aie' };
+    }
+    return { pose: pas(e, 9) };
+  },
+  diablotin(e, o) {
+    // Fermée, ce n'est qu'une boîte ; puis le couvercle tremble.
+    if (e.etat === 'elan') return { pose: 'b', dx: tremble(e, 2) };
+    if (e.etat === 'lance') {
+      const sort = Math.max(0, 1 - e.t / 24);
+      o.echelleY = 1 + Math.sin(e.t / 2.2) * 0.22 * sort;
+      return { pose: e.t < DIABLOTIN.jaillit + 26 ? 'attaque' : 'a' };
+    }
+    return { pose: 'b' };
+  },
+  esprit(e, o) {
+    if (e.etat === 'elan') return { pose: 'b', dx: tremble(e, 2) };
+    if (e.etat === 'bond') {
+      o.angle = e.dir * 0.3;
+      return { pose: 'attaque' };
+    }
+    return { pose: e.etat === 'attente' ? 'aie' : 'a' };
+  },
+  artificier(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.94;
+      return { pose: 'a', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'saute') return { pose: 'attaque' };
+    if (e.etat === 'bond') {
+      // Il redescend la tête la première.
+      o.echelleY = -1;
+      return { pose: 'attaque', dy: -40 };
+    }
+    if (e.etat === 'pose') return { pose: 'aie', dx: e.t > ARTIFICIER.pose - 14 ? tremble(e) : 0 };
+    return { pose: 'a', dy: e.vx !== 0 && e.t % 12 < 6 ? -2 : 0 };
   },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };

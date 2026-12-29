@@ -105,6 +105,14 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   catapulte: 'LA CATAPULTE-CHOU !',
   romanesco: 'LE ROI ROMANESCO !',
   dragon: 'LE DRAGON-PIMENT !',
+  avocat: 'LE ROI AVOCAT !',
+  costaud: 'LE MAIS COSTAUD !',
+  comte: 'LE COMTE AUBERGINE !',
+  patisson: 'LA ROUE PATISSON !',
+  clown: 'LE CLOWN-RADIS !',
+  hommecanon: 'LE PETIT POIS CANON !',
+  voyante: 'LA VOYANTE-ENDIVE !',
+  loyal: 'MONSIEUR BETTERAVE !',
 });
 
 function annonce(e: Evenement): string | undefined {

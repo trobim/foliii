@@ -384,7 +384,7 @@ function direLesNouveautes(): void {
         gros: true,
         fait: () => {
           fenetre.fermer();
-          voirMonde(mondeDe('pontlevis'));
+          voirMonde(mondeDe('autos'));
         },
       },
     ],

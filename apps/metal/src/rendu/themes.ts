@@ -8,6 +8,7 @@ import { GROTTE } from './decorGrotte';
 import { MARAIS } from './decorMarais';
 import { PIRATES } from './decorPirates';
 import * as chateau from './decorChateau';
+import * as fete from './decorFete';
 import * as dinos from './decorDinos';
 import * as mer from './decorMer';
 import * as neon from './decorNeon';
@@ -69,5 +70,13 @@ const THEMES: Partial<Record<NiveauMetal, Theme>> = {
   remparts: chateau.THEME_REMPARTS,
   banquet: chateau.THEME_BANQUET,
   donjon: chateau.THEME_DONJON,
+  autos: fete.THEME_AUTOS,
+  stands: fete.THEME_STANDS,
+  manoir: fete.THEME_MANOIR,
+  roue: fete.THEME_ROUE,
+  miroirs: fete.THEME_MIROIRS,
+  montagnes: fete.THEME_MONTAGNES,
+  voyance: fete.THEME_VOYANCE,
+  chapiteau: fete.THEME_CHAPITEAU,
 };
 export const theme = (niveau: NiveauMetal): Theme => THEMES[niveau] ?? JARDIN;

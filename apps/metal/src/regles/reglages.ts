@@ -119,7 +119,21 @@ export type TypeEnnemi =
   | 'sorciere'
   | 'catapulte'
   | 'romanesco'
-  | 'dragon';
+  | 'dragon'
+  | 'autotampon'
+  | 'choufleur'
+  | 'echassier'
+  | 'diablotin'
+  | 'esprit'
+  | 'artificier'
+  | 'avocat'
+  | 'costaud'
+  | 'comte'
+  | 'patisson'
+  | 'clown'
+  | 'hommecanon'
+  | 'voyante'
+  | 'loyal';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -435,6 +449,20 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   catapulte: { vie: 1220, l: 88, h: 88, points: 110000, boss: { garde: 68 } },
   romanesco: { vie: 1260, l: 84, h: 106, points: 116000, boss: { garde: 66 } },
   dragon: { vie: 1420, l: 92, h: 112, points: 135000, boss: { garde: 72 } },
+  autotampon: { vie: 11, l: 48, h: 40, points: 540, ecrous: 3, fusil: 'canon' },
+  choufleur: { vie: 7, l: 34, h: 52, points: 520, ecrous: 2, fusil: 'fusees' },
+  echassier: { vie: 10, l: 30, h: 58, points: 540, ecrous: 2, fusil: 'harpon' },
+  diablotin: { vie: 10, l: 34, h: 50, points: 540, ecrous: 3, fusil: 'guitare' },
+  esprit: { vie: 8, l: 32, h: 42, points: 560, ecrous: 3, fusil: 'follets' },
+  artificier: { vie: 9, l: 30, h: 48, points: 560, ecrous: 3, fusil: 'flammes' },
+  avocat: { vie: 1140, l: 84, h: 112, points: 104000, boss: { garde: 66 } },
+  costaud: { vie: 1160, l: 72, h: 108, points: 106000, boss: { garde: 76 } },
+  comte: { vie: 1140, l: 60, h: 120, points: 108000, boss: { garde: 56 } },
+  patisson: { vie: 1220, l: 88, h: 116, points: 112000, boss: { garde: 68 } },
+  clown: { vie: 1200, l: 66, h: 118, points: 114000, boss: { garde: 58 } },
+  hommecanon: { vie: 1260, l: 96, h: 88, points: 116000, boss: { garde: 74 } },
+  voyante: { vie: 1260, l: 68, h: 118, points: 120000, boss: { garde: 72 } },
+  loyal: { vie: 1480, l: 78, h: 118, points: 140000, boss: { garde: 66 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -1357,6 +1385,81 @@ export const BOUE = { ralenti: 0.55, delai: 70 };
 /** Temps entre la chute du héros et l'écran « on recommence ». */
 export const DUREE_KO = 100;
 export const DUREE_VICTOIRE = 170;
+
+// --- La fête foraine ------------------------------------------------------------------------------
+
+/** Elle fonce, rebondit une fois sur le bord de l'écran, puis cale : c'est là qu'on tire. */
+export const AUTOTAMPON = {
+  vitesse: 1.3,
+  portee: 220,
+  elan: 34,
+  charge: 4.4,
+  duree: 90,
+  repos: 52,
+};
+export const CHOUFLEUR = {
+  altitude: 150,
+  vitesse: 1.4,
+  portee: 26,
+  pause: 50,
+  elan: 24,
+  gravite: 0.11,
+};
+export const ECHASSIER = {
+  vitesse: 1.1,
+  portee: 190,
+  elan: 32,
+  saut: 7.4,
+  enjambee: 190,
+  repos: 44,
+};
+export const DIABLOTIN = {
+  portee: 280,
+  pause: 40,
+  elan: 30,
+  jaillit: 8,
+  ouvert: 74,
+  jet: 5.6,
+  gravite: 0.13,
+  vitesse: 1.8,
+};
+/** Il ne se montre que pour attaquer, puis reste visible le temps de souffler. */
+export const ESPRIT = {
+  vitesse: 1.3,
+  distance: 90,
+  portee: 150,
+  pause: 60,
+  elan: 36,
+  file: 4.4,
+  duree: 40,
+  repos: 64,
+};
+/** Il monte, choisit où tomber, attend `vise` pas tout là-haut, et tombe. */
+export const ARTIFICIER = {
+  vitesse: 1.2,
+  distance: 200,
+  portee: 330,
+  pause: 60,
+  elan: 40,
+  monte: 7,
+  vise: 40,
+  tombe: 8,
+  pose: 66,
+};
+
+export const AUTO = { vitesse: 4.2, ecart: 84 };
+export const HALTERE = { ecart: 112, elan: 8.6, gravite: 0.17, secousse: 26 };
+export const FLAMME_BLEUE = { ecart: 34, vitesse: 2.1, virage: 0.034, duree: 220, vie: 1 };
+/** Le plongeon du comte : sa hauteur, la demi-largeur du creux, son allure. */
+export const PIQUE = { haut: 150, large: 150, vitesse: 4.4 };
+/** Les nacelles s'éloignent de `v` par pas et tournent de `tour` radians. */
+export const NACELLE = { nombre: 7, ecart: 110, tour: 0.006, v: 1.7, centre: 64, r: 12 };
+export const BALLES = { ecart: 66, vitesse: 2.7, gravite: 0.16, grand: 7.2, petit: 2 };
+export const HOMME = { bonds: 4, duree: 72, gravite: 0.17, r: 15 };
+/** Le double part `retard` pas après nous. */
+export const DOUBLE = { retard: 70, duree: 200 };
+/** Le centre d'un cerceau en feu, au-dessus du sol : en bas on saute dedans, en haut on passe dessous. */
+export const CERCEAU = { vitesse: 3.1, ecart: 62, bas: 50, haut: 128, r: 42 };
 
 /**
  * Facile et difficile se déduisent du moyen, pour tous les niveaux à la fois : on ne règle un

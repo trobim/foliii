@@ -83,7 +83,7 @@ describe('la progression', () => {
       expect(niveauActuel(p)).toBe(n);
       p = finir(p, n, gagne());
     }
-    expect(niveauActuel(p)).toBe('donjon');
+    expect(niveauActuel(p)).toBe('chapiteau');
   });
 
   it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {

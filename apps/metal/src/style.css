@@ -169,6 +169,9 @@ dl {
 .carte[data-page='7'] {
   background-image: url('./menus/images/fond-carte7.webp');
 }
+.carte[data-page='8'] {
+  background-image: url('./menus/images/fond-carte8.webp');
+}
 .victoire {
   background: url('./menus/images/fond-victoire.webp') center bottom / cover;
 }
@@ -657,6 +660,30 @@ dl {
 }
 .donjon:not(:disabled) .rond {
   background-image: url('./menus/images/vue-donjon.webp');
+}
+.autos:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-autos.webp');
+}
+.stands:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-stands.webp');
+}
+.manoir:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-manoir.webp');
+}
+.roue:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-roue.webp');
+}
+.miroirs:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-miroirs.webp');
+}
+.montagnes:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-montagnes.webp');
+}
+.voyance:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-voyance.webp');
+}
+.chapiteau:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-chapiteau.webp');
 }
 /* Huit niveaux : des médaillons un peu plus petits, qui montent et descendent avec le chemin. */
 .niveaux:has(:nth-child(7)) .rond {

@@ -335,6 +335,42 @@ const CACHOT: Riff = {
   caisse: [8],
   grosse: [0, 3, 6, 10, 12],
 };
+/** La fête foraine : une valse d'orgue de Barbarie passée dans un ampli. */
+const FETE: Riff = {
+  double: 60 / 150 / 4,
+  notes: [
+    ...[0, null, 7, 7, 4, null, 7, 7, 0, null, 7, 7, 9, 7, 4, null],
+    ...[-5, null, 5, 5, 2, null, 5, 5, -5, null, 5, 5, 7, 5, 2, null],
+    ...[-3, null, 4, 4, 0, null, 4, 4, -3, null, 4, 4, 5, 4, 0, null],
+    ...[-7, null, 0, 0, -5, null, 2, 2, 4, 5, 7, 9, 11, null, 12, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 6, 8, 10],
+};
+/** Le wagonnet et le chapiteau : la même fanfare, à toute allure. */
+const CIRQUE: Riff = {
+  double: 60 / 184 / 4,
+  notes: [
+    ...[0, 0, null, 0, 12, 11, 10, 11, 12, null, 7, null, 4, null, 0, null],
+    ...[-5, -5, null, -5, 7, 6, 5, 6, 7, null, 5, null, 2, null, -1, null],
+    ...[-3, -3, null, -3, 9, 8, 7, 8, 9, null, 4, null, 0, null, -3, null],
+    ...[-7, null, -7, -5, null, -5, -1, 0, 2, 4, 5, 7, 11, null, 12, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 11, 14],
+};
+/** La maison hantée : l'orgue descend l'escalier sans se presser. */
+const HANTISE: Riff = {
+  double: 60 / 112 / 4,
+  notes: [
+    ...[0, null, null, 0, 3, null, 6, null, 9, null, 6, null, 3, null, 2, null],
+    ...[-1, null, null, -1, 2, null, 5, null, 8, null, 5, null, 2, null, 1, null],
+    ...[-2, null, null, -2, 1, null, 4, null, 7, null, 4, null, 1, null, 0, null],
+    ...[-4, null, -4, null, 3, null, 2, null, -1, null, 2, null, 5, null, 8, null],
+  ],
+  caisse: [8],
+  grosse: [0, 3, 8, 11],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -398,6 +434,14 @@ const RIFFS = {
   remparts: TOURNOI,
   banquet: CHATEAU,
   donjon: CACHOT,
+  autos: FETE,
+  stands: FETE,
+  manoir: HANTISE,
+  roue: FETE,
+  miroirs: HANTISE,
+  montagnes: CIRQUE,
+  voyance: HANTISE,
+  chapiteau: CIRQUE,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -651,6 +695,11 @@ export class Sons {
             'potion',
             'petit-chou',
             'couronne',
+            'petard',
+            'tarte',
+            'noyau',
+            'jongle',
+            'carte',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
@@ -661,7 +710,7 @@ export class Sons {
           this.onde('triangle', 620, 300, t, 0.08, 0.16, s);
         }
         // La magie : trois notes qui montent.
-        else if (e.quoi === 'pot' || e.quoi === 'sort' || e.quoi === 'malefice')
+        else if (['pot', 'sort', 'malefice', 'flamme-bleue', 'double'].includes(e.quoi))
           for (const [i, f] of [523, 659, 988].entries())
             this.onde('sine', f, f, t + i * 0.08, 0.16, 0.2, s);
         else if (e.quoi === 'rune') this.souffle(t, 0.3, 1600, 0.14, s, 'lowpass', 500);
@@ -669,7 +718,13 @@ export class Sons {
         else if (e.quoi === 'herse' || e.quoi === 'cage')
           for (let i = 0; i < 4; i++)
             this.onde('square', 1500 - i * 130, 900, t + i * 0.07, 0.04, 0.06, s);
-        else if (e.quoi === 'mur' || e.quoi === 'flamme-piment' || e.quoi === 'maree')
+        // Un klaxon de fête foraine, puis des ailes qui battent.
+        else if (e.quoi === 'auto' || e.quoi === 'nacelle')
+          for (const f of [330, 415]) this.onde('square', f, f, t, 0.22, 0.07, s);
+        else if (e.quoi === 'nuee' || e.quoi === 'colombe')
+          for (let i = 0; i < 3; i++)
+            this.souffle(t + i * 0.06, 0.05, 2200, 0.24, s, 'bandpass', 900);
+        else if (['mur', 'flamme-piment', 'maree', 'cerceau'].includes(e.quoi))
           this.souffle(t, 0.5, 900, 0.5, s, 'lowpass', 220);
         else if (e.quoi === 'laser') {
           this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);

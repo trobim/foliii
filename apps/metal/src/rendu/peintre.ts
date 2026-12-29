@@ -50,6 +50,7 @@ import {
   MONTURE,
   tenue,
   TONNEAU,
+  translucide,
   trouverBoss,
   VERRE,
 } from '../regles';
@@ -97,6 +98,19 @@ import {
   dessinerRadeau,
   dessinerTirChateau,
 } from './chateau';
+import {
+  dessinerAuvent,
+  dessinerCible,
+  dessinerFacettes,
+  dessinerFilet,
+  dessinerGondole,
+  dessinerPoids,
+  dessinerRails,
+  dessinerRoulade,
+  dessinerSecousse,
+  dessinerTirFete,
+  dessinerTrampoline,
+} from './fete';
 import { dessinerGeyser, dessinerMonture, dessinerTirDino } from './prehistoire';
 import {
   dessinerDecharge,
@@ -149,6 +163,8 @@ const VOLENT: readonly Ennemi['type'][] = [
   'scarabee',
   'vautour',
   'chauve',
+  'choufleur',
+  'esprit',
 ];
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
 const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
@@ -294,6 +310,7 @@ export class Peintre {
     this.repeter(decor.sol.nom, cam - sx, SOL - decor.sol.dessus + sy, false);
     ctx.save();
     ctx.translate(sx - cam, sy);
+    if (decor.fete === 'rails') dessinerRails(ctx, m.niveau, cam, l);
     if (decor.chateau === 'foret') dessinerMousse(ctx, cam, l);
     this.glace(m, cam);
     if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
@@ -325,6 +342,7 @@ export class Peintre {
     for (const b of m.niveau.balanciers ?? [])
       if (visible(b.x, cam, l + 200)) {
         if (decor.chateau) dessinerBouleDeFer(ctx, b, m.t);
+        else if (decor.fete) dessinerFacettes(ctx, b, m.t);
         else dessinerBalancier(ctx, p, b, m.t);
       }
     this.action(m, cam, decor);
@@ -485,6 +503,7 @@ export class Peintre {
   private presse(x: number, avant: number, descend = 0, decor?: Theme): void {
     if (decor?.desert) dessinerBloc(this.ctx, this.p, x, avant);
     else if (decor?.chateau) dessinerHerse(this.ctx, this.p, x, avant);
+    else if (decor?.fete) dessinerPoids(this.ctx, x, avant, this.t);
     else dessinerPresse(this.ctx, this.p, x, avant, descend);
     if (avant > PRESSE.alerte || avant < 0) return;
     this.repere(x, avant);
@@ -499,6 +518,11 @@ export class Peintre {
       if (theme(m.niveau.id).chateau) {
         this.eclairer(r.x, SOL - 26, 100);
         dessinerChampignon(this.ctx, r.x, r.t);
+        continue;
+      }
+      if (theme(m.niveau.id).fete) {
+        this.eclairer(r.x, SOL - 26, 100);
+        dessinerTrampoline(this.ctx, this.p, r.x, r.t);
         continue;
       }
       if (theme(m.niveau.id).prehistoire) {
@@ -563,7 +587,7 @@ export class Peintre {
     }
   }
 
-  private plateformes(m: Monde, cam: number, { passerelle, desert, chateau }: Theme): void {
+  private plateformes(m: Monde, cam: number, { passerelle, desert, chateau, fete }: Theme): void {
     const parti = m.niveau.trou && m.coulee !== null ? m.coulee : -Infinity;
     const { ctx, p } = this;
     const { nom, dessus, coupe, suspendue = false, pieds = false, flotte = false } = passerelle;
@@ -579,6 +603,10 @@ export class Peintre {
       }
       if (chateau) {
         dessinerPassage(ctx, p, f, chateau === 'dedans');
+        continue;
+      }
+      if (fete) {
+        dessinerAuvent(ctx, p, f, fete, m.t);
         continue;
       }
       if (f.verre && !suspendue) {
@@ -802,6 +830,10 @@ export class Peintre {
       const x = Math.max(b.x, cam - 60);
       if (theme(m.niveau.id).chateau) {
         dessinerOubliette(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+        continue;
+      }
+      if (theme(m.niveau.id).fete) {
+        dessinerFilet(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
         continue;
       }
       if (theme(m.niveau.id).desert) {
@@ -1075,6 +1107,7 @@ export class Peintre {
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
         if (decor.chateau) dessinerRadeau(ctx, p, f, decor.chateau === 'dedans', m.t);
+        else if (decor.fete) dessinerGondole(ctx, p, f, m.t);
         else if (decor.prehistoire || decor.neon || decor.desert)
           poser(
             ctx,
@@ -1139,6 +1172,7 @@ export class Peintre {
         ['elan', 'bond'].includes(e.etat)
       )
         this.repere(e.ancre, e.t);
+      dessinerCible(ctx, e, m.t);
       const vise = morsure(m, e);
       if (vise?.bout === null) dessinerLigne(ctx, cam, e.x - 50, vise.y, e.t);
       if (dessinerMorsure(ctx, p, m, e)) continue;
@@ -1195,6 +1229,17 @@ export class Peintre {
         this.eclairer(t.x, SOL - 30, 120, this.spectre);
         if (t.reste > TENTACULE.duree) this.repere(t.x, m.t);
         dessinerTentacule(ctx, t.x, t.reste, m.t);
+      } else if (
+        dessinerTirFete(ctx, p, t, m.t, {
+          fete: decor.fete !== undefined,
+          heros: m.joueur.heros,
+          boss: trouverBoss(m),
+        })
+      ) {
+        if (!['auto', 'noyau', 'haltere', 'tarte', 'nacelle', 'petard', 'jongle'].includes(t.type))
+          this.eclairer(t.x, Math.min(t.y, SOL - 14), t.type === 'cerceau' ? 130 : 44);
+        if (t.type === 'geyser' && t.reste > GEYSER.duree) this.repere(t.x, m.t);
+        else if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (dessinerTirChateau(ctx, p, t, m.t, decor.chateau !== undefined)) {
         if (!['herse', 'cage', 'maree', 'mur', 'trait'].includes(t.type))
           this.eclairer(t.x, t.y, 40);
@@ -1229,8 +1274,10 @@ export class Peintre {
       } else if (dessinerTirDino(ctx, p, t, m.t)) {
         this.eclairer(t.x, t.y, 30);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
-      } else if (t.type === 'onde') this.onde(t.x, m.t);
-      else if (t.type === 'geyser') this.geyser(t.x, t.reste, m.t);
+      } else if (t.type === 'onde') {
+        if (t.attend) dessinerSecousse(ctx, t, m.t);
+        else this.onde(t.x, m.t);
+      } else if (t.type === 'geyser') this.geyser(t.x, t.reste, m.t);
       else if (t.type === 'guitare') {
         this.eclairer(t.x, t.y, 60);
         const r = 10 + (1 - t.reste / FUSILS.guitare.reste) * 14;
@@ -1721,7 +1768,10 @@ export class Peintre {
       o.echelleX = o.echelleY = 1 + e.t / 130 + (e.t % 6 < 3 ? 0.05 : 0);
       this.eclairer(e.x, e.y - 18, 60 + e.t);
     } else if (e.etat === 'bond' || e.vy > 0) pose = 'attaque';
+    // Tant qu'on voit à travers le fantôme, rien ne le touche.
+    if (translucide(e)) this.ctx.globalAlpha = 0.42 + Math.sin(this.t / 12) * 0.08;
     poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 3 - saut, o);
+    this.ctx.globalAlpha = 1;
     this.gel(e);
   }
 
@@ -1758,6 +1808,7 @@ export class Peintre {
     }
     if (e.type === 'tortue' && e.etat === 'charge') return dessinerToupie(this.ctx, this.p, e);
     if (dessinerBossPyramides(this.ctx, this.p, e)) return;
+    if (dessinerRoulade(this.ctx, this.p, e, visee)) return;
     if (vaTomber(e)) this.repere(e.x, e.t);
     if (['rhubarbe', 'baleine', 'sumo', 'robochou'].includes(e.type) && e.etat === 'bond')
       this.repere(chute(e), e.t);
