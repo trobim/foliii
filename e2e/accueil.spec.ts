@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 
 test("l'écran d'accueil montre Popcorn et Chocolat", async ({ page }) => {
   await page.goto('/farm/');
+  // D'abord : Piquou ne dit bonjour que 10 s, et la scène met parfois plus longtemps à charger.
+  await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(/Bonjour/);
   // Le titre est pour les lecteurs d'écran : à l'œil, la ferme suffit (retour de Fabio).
   const titre = page.getByRole('heading', { level: 1, name: 'Popcorn Farm' });
   await expect(titre).toBeAttached();
@@ -21,7 +23,6 @@ test("l'écran d'accueil montre Popcorn et Chocolat", async ({ page }) => {
   }
   await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'Prairie de Popcorn et Chocolat' })).toBeVisible();
-  await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(/Bonjour/);
   await page.screenshot({ path: 'test-results/accueil.png' });
 });
 
