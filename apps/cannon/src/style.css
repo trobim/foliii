@@ -1054,6 +1054,8 @@ header .rond .etoile {
 
 /* ---------- Combat ---------- */
 #toile {
+  /* La caméra la grossit depuis ce coin (jeu/ravage.ts). */
+  transform-origin: 0 0;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1235,6 +1237,11 @@ header .rond .etoile {
 [data-joue='moi'] #ombre::before,
 [data-joue='lui'] #ombre::after {
   opacity: 1;
+}
+/* Pendant qu'un tir vole, tout est éclairé : on veut voir ce qui casse. */
+#jeu .vole ~ #ombre::before,
+#jeu .vole ~ #ombre::after {
+  opacity: 0;
 }
 /* Qui joue, et ce qui vient de se passer : une seule pastille, dans son coin. */
 #tour {

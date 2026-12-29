@@ -1,5 +1,5 @@
 import type { Hasard } from './hasard';
-import { BLOC, BORD, LARGEUR, PV, SOL } from './reglages';
+import { BLOC, BORD, LARGEUR, PV, SOL, TOUR_CLOCHE, TOUR_COLONNES } from './reglages';
 import type { Bloc, Camp, Canon, Matiere, PlanBase } from './types';
 
 /** La solidité d'un mur : le front est plus dur que l'arrière. */
@@ -26,22 +26,25 @@ export const colonne = (camp: Camp, i: number): number =>
 const renfort = (murs: number): number => Math.max(0, (murs - 9) / 10);
 
 /** Les colonnes des canons, le principal d'abord. */
-function colonnesCanons({ colonnes, canons = 1 }: PlanBase): number[] {
+function colonnesCanons({ colonnes, canons = 1, geante }: PlanBase): number[] {
+  if (geante) return [3, 5, 7].slice(0, canons);
   if (canons === 1) return [colonnes - 2];
   return [3, 1, 5].slice(0, canons).map((k) => colonnes - k);
 }
 /** La hauteur de chaque colonne : une tour derrière, puis des terrasses. */
 export function hauteurDe(p: PlanBase, i: number): number {
   const { colonnes, hauteur, canons = 1 } = p;
+  if (p.geante) return TOUR_COLONNES[i]!;
   if (i === 0) return hauteur + (canons === 3 ? 3 : 2);
   if (canons === 3 && i <= colonnes - 5) return hauteur + 1;
   return i >= colonnes - (canons > 1 ? 2 : 1) ? hauteur - 1 : hauteur;
 }
 /** Où se tient chacun : la tour derrière, deux places, puis le canon. */
-export function places(p: PlanBase): { tour: number; amis: [number, number]; canons: number[] } {
+export function places(p: PlanBase): { tour: number; amis: number[]; canons: number[] } {
   const canons = colonnesCanons(p);
+  if (p.geante) return { tour: 0, amis: [2, 1, 4, 6], canons };
   const libre = canons.includes(2) ? 3 : 2;
-  const amis: [number, number] = [1, canons.length > 1 ? libre : Math.max(2, p.colonnes - 3)];
+  const amis = [1, canons.length > 1 ? libre : Math.max(2, p.colonnes - 3)];
   return { tour: 0, amis, canons };
 }
 
@@ -54,8 +57,9 @@ export function construire(
   const blocs: Bloc[] = [];
   const { cave = 0, tresor = 0 } = p;
   // Au cœur, derrière au moins deux murs, jamais sous la tour.
-  const cloche = p.colonnes > 5 ? 2 : 1;
-  const fond = cave > 0 ? -Math.min(2, cave) : 1;
+  const [cloche, fond] = p.geante
+    ? TOUR_CLOCHE
+    : [p.colonnes > 5 ? 2 : 1, cave > 0 ? -Math.min(2, cave) : 1];
   // Deux rangées de cave au plus ; améliorée, elle est aussi plus solide.
   const dur = (j: number): number => (j < 0 ? cave * 1.2 : 0);
   const poser = (i: number, j: number, m: Matiere): void => {

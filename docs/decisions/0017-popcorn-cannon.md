@@ -83,3 +83,11 @@ Huit idées choisies par Fabio sur image, en trois mises à jour. La première :
 - **Pluie de carottes** : la jauge se remplit en tirant, en cassant et en passant les portes (`PLUIE` dans `reglages.ts`) ; pleine, le bouton fait tomber 22 carottes, à la place du tir du canon qui joue. Les portes ne la multiplient pas. Elle abîme, use le bouclier et découvre la cloche, mais ne gagne jamais seule. Contre l'ordinateur la jauge passe d'un niveau à l'autre, sur l'appareil ; en duel elle part de zéro et le serveur la vérifie en rejouant.
 - **Fêtes d'hiver** (`src/jeu/fete.ts`), du 1er décembre au 10 janvier, selon l'heure de l'appareil : bonnets, renards lutins, canons en sucre d'orge, boules de Noël, guirlandes ; neige et sapins en prairie et en montagne. Rien que du dessin : les règles ne changent pas, et une couleur achetée se garde.
 - **`VERSION_DUEL` 5** : les duels en cours s'arrêtent, sans perdant.
+
+## Tour géante et grande casse (29 décembre 2026)
+
+La deuxième des trois mises à jour :
+
+- **Tour géante** : tous les cinq niveaux à partir du dixième (`aUneTour`), environ 70 blocs, un canon de plus que d'habitude, pas de bouclier. Sa forme est dans `TOUR_COLONNES` et ne dépend pas des achats du joueur.
+- **Ce qu'on casse reste cassé** (`src/regles/tour.ts`) : si on perd ou si on quitte, l'appareil garde ce que chaque bloc encaisse encore, et la tour reprend là. Une seule tour gardée à la fois, effacée quand on la bat. Des robots gagnent toujours : du premier coup pour un bon joueur, en trois essais au plus pour un débutant.
+- **Grande casse** (`src/jeu/ravage.ts`) : la caméra suit l'obus et s'approche du château touché, deux blocs sur trois s'envolent entiers, les murs brûlent quelques secondes (jamais sous un personnage), et un gros coup passe un instant au ralenti. Le côté sombre s'éclaire pendant le tir. Rien que du dessin : les règles ne changent pas, `VERSION_DUEL` reste 5. La caméra ne bouge pas quand on guide le piment, ni si l'appareil demande moins de mouvement.

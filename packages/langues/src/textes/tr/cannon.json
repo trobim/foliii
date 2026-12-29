@@ -187,9 +187,12 @@
   "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "Zirvenin hemen üstünde bir x10 kapısı. Yalnızca bir kez işe yarar: iyi nişan al!",
   "Pluie de carottes": "Havuç yağmuru",
   "Pluie de carottes prête : touche les carottes !": "Havuç yağmuru hazır: havuçlara dokun!",
-  "Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !": "Nadir sihirli kapıları bul, havuç yağdır. Altın ve kristal blokların da artık çok daha sağlam!",
-  "Porte rare": "Nadir kapı",
-  "Carottes": "Havuçlar",
-  "Hiver": "Kış",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Nişan almak için parmağını geri çek, sonra bırak. Klavyede: nişan için oklar, atış için Enter, mermi için 1–7, havuç yağmuru için 8."
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Nişan almak için parmağını geri çek, sonra bırak. Klavyede: nişan için oklar, atış için Enter, mermi için 1–7, havuç yağmuru için 8.",
+  "La tour géante": "Dev kule",
+  "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "Kırdığın kırık kalır, kaybetsen bile. Çana kadar yol aç!",
+  "La tour garde ses trous : il en reste {n} %.": "Kule deliklerini koruyor: geriye %{n} kaldı.",
+  "Tous les cinq niveaux, une tour géante. Ce que tu casses reste cassé !": "Her beş bölümde bir dev kule. Kırdığın kırık kalır!",
+  "Tour géante": "Dev kule",
+  "Gros boum": "Büyük patlama",
+  "Bon vent !": "Güle güle!"
 }

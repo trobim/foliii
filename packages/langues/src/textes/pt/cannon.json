@@ -187,9 +187,12 @@
   "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "Uma porta x10 mesmo por cima do pico. Só funciona uma vez: aponta bem!",
   "Pluie de carottes": "Chuva de cenouras",
   "Pluie de carottes prête : touche les carottes !": "Chuva de cenouras pronta: toca nas cenouras!",
-  "Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !": "Encontra as raras portas mágicas e faz chover cenouras. E os teus blocos de ouro e cristal resistem muito mais!",
-  "Porte rare": "Porta rara",
-  "Carottes": "Cenouras",
-  "Hiver": "Inverno",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Puxa o dedo para trás para apontar e larga. No teclado: setas para apontar, Enter para disparar, 1 a 7 para escolher a bala, 8 para a chuva de cenouras."
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Puxa o dedo para trás para apontar e larga. No teclado: setas para apontar, Enter para disparar, 1 a 7 para escolher a bala, 8 para a chuva de cenouras.",
+  "La tour géante": "A torre gigante",
+  "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "O que partes fica partido, mesmo se perderes. Abre caminho até ao sino!",
+  "La tour garde ses trous : il en reste {n} %.": "A torre fica com os buracos: restam {n} %.",
+  "Tous les cinq niveaux, une tour géante. Ce que tu casses reste cassé !": "De cinco em cinco níveis, uma torre gigante. O que partes fica partido!",
+  "Tour géante": "Torre gigante",
+  "Gros boum": "Grande bum",
+  "Bon vent !": "Boa viagem!"
 }

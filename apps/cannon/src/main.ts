@@ -37,7 +37,8 @@ import {
   BLOC,
   BORD,
   OBUS_DES,
-  aUnePorte,
+  aUneTour,
+  etatTour,
   PLUIE,
   RENARDS,
   SOL,
@@ -73,6 +74,7 @@ import {
   NEUF,
   OBUS_DITS,
   PORTES_DITES,
+  TOUR_DITE,
   RENFORTS_DITS,
   VICTOIRES,
   type Carton,
@@ -173,7 +175,10 @@ function peindre(p: Partie, sorte: Sorte): void {
   const mes = p.munitions[scene.moi];
   const connus = SORTES.filter((s) => s === 'boulet' || p.niveau.munitions[scene.moi][s]);
   const jauge = Math.floor(p.jauges[scene.moi]);
-  if (!duel && !essai && !tout) garderJauge(jauge);
+  if (!duel && !essai && !tout) {
+    garderJauge(jauge);
+    garderTour(p);
+  }
   const etat = `${sorte}|${connus.map((s) => mes[s] ?? 0).join()}|${jauge}`;
   if (etat === ecrit) return;
   ecrit = etat;
@@ -200,6 +205,27 @@ function garderJauge(n: number): void {
     stockage.setItem(cleJauge, String(n));
   } catch {
     // Plus de place : elle repartira de zéro.
+  }
+}
+const cleTour = 'popcorn-cannon.tour';
+/** La tour géante garde ses trous, sur cet appareil, tant qu'on ne l'a pas battue. */
+function garderTour(p: Partie): void {
+  if (!p.niveau.bases[1].geante) return;
+  try {
+    if (p.gagnant === 0) stockage.setItem(cleTour, '[]');
+    else stockage.setItem(cleTour, JSON.stringify([p.niveau.numero, etatTour(p)]));
+  } catch {
+    // Plus de place : elle sera neuve la prochaine fois.
+  }
+}
+function tourGardee(numero: number): number[] | null {
+  if (essai || tout) return null;
+  try {
+    const [n, etat] = JSON.parse(stockage.getItem(cleTour) ?? '[]') as [number?, unknown?];
+    if (n !== numero || !Array.isArray(etat)) return null;
+    return etat.every((x) => typeof x === 'number') ? (etat as number[]) : null;
+  } catch {
+    return null;
   }
 }
 const jaugeGardee = (): number =>
@@ -467,13 +493,14 @@ function jamaisVu(quoi: string): boolean {
   return true;
 }
 /** Ce qu'il y a de neuf à ce niveau : son monde, un obus. */
-const aPresenter = ({ numero, monde, obstacle, porte }: Niveau): Carton[] => [
+const aPresenter = ({ numero, monde, obstacle, porte, bases }: Niveau): Carton[] => [
   ...(jamaisVu(monde) ? [MONDES[monde]] : []),
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
     .filter(jamaisVu)
     .map((s) => OBUS_DITS[s]),
   ...(porte && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
   ...(obstacle === 'sommet' && jamaisVu('sommet') ? [PORTES_DITES.sommet] : []),
+  ...(bases[1].geante && jamaisVu('tour') ? [TOUR_DITE.tour] : []),
   ...nouveauChezLesRenards(numero),
 ];
 /** Les renards se sont renforcés : une chose à la fois. */
@@ -494,7 +521,7 @@ function lancer(numero: number): void {
   ecrit = '';
   dire('');
   montrer('jeu');
-  scene.ouvrir(niveau, progression.equipe, progression.style, jaugeGardee());
+  scene.ouvrir(niveau, progression.equipe, progression.style, jaugeGardee(), tourGardee(numero));
   expliquer(scene.robot ? [] : aPresenter(niveau), () => {
     if (numero === 1) dire(MOTS.geste, 0);
     else dire(MOTS.niveau(numero));
@@ -519,7 +546,10 @@ function fini(p: Partie): void {
     return;
   }
   // Ce que le dernier tir a gagné compte aussi.
-  if (!essai && !tout) garderJauge(Math.floor(p.jauges[0]));
+  if (!essai && !tout) {
+    garderJauge(Math.floor(p.jauges[0]));
+    garderTour(p);
+  }
   const { numero } = p.niveau;
   const n = etoilesDe(p);
   dire('');
@@ -545,7 +575,7 @@ function fini(p: Partie): void {
     sons.perdu();
     fenetre.ouvrir(
       `<img class="vedette" src="${adresse('renards/grand-rit')}" alt="" />
-       <h2>${MOTS.perdu}</h2><p>${MOTS.revanche}</p>${gagne}`,
+       <h2>${MOTS.perdu}</h2><p>${p.niveau.bases[1].geante ? MOTS.trous(Math.round((p.blocs.filter((b) => b.camp === 1).length / p.depart[1]) * 100)) : MOTS.revanche}</p>${gagne}`,
       [{ ...rejouer, gros: true }, base, carte],
       voirCarte,
     );
@@ -1020,9 +1050,9 @@ function direLesNouveautes(): void {
     fenetre.fermer();
     // La première pluie est offerte : on l'essaie tout de suite.
     garderJauge(PLUIE.pleine);
-    // Le dernier niveau ouvert qui a une porte.
+    // La dernière tour géante déjà atteinte.
     let n = progression.niveau;
-    while (n > 1 && !aUnePorte(n)) n--;
+    while (n > 1 && !aUneTour(n)) n--;
     lancer(n > 1 ? n : progression.niveau);
   };
   fenetre.ouvrir(

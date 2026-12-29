@@ -128,6 +128,13 @@ export const OBSTACLES: readonly Obstacle[] = [
   'rochers',
   'mur',
 ];
+/** Une tour géante tous les cinq niveaux, à partir du dixième. */
+export const TOUR_TOUS_LES = 5;
+export const TOUR_DES = 10;
+/** De l'arrière vers l'avant : la hauteur de chaque colonne d'une tour géante. */
+export const TOUR_COLONNES = [12, 11, 11, 11, 8, 8, 4, 4] as const;
+/** Où est sa cloche : la colonne, puis la rangée. */
+export const TOUR_CLOCHE = [3, 5] as const;
 /** Les portes sont rares : une seule, dans un niveau sur quatre, tiré au sort, comme en duel. */
 export const PORTE_UN_SUR = 4;
 /** Une porte sur trois est au ras d'un grand pic seul, et c'est la plus forte. */

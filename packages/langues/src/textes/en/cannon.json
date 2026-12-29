@@ -187,9 +187,12 @@
   "Une porte x10 au ras du sommet. Elle ne sert qu’une fois : vise bien !": "A x10 gate right above the peak. It only works once, so aim well!",
   "Pluie de carottes": "Carrot rain",
   "Pluie de carottes prête : touche les carottes !": "Carrot rain ready: tap the carrots!",
-  "Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !": "Find the rare magic gates and make it rain carrots. And your gold and crystal blocks hold out much longer!",
-  "Porte rare": "Rare gate",
-  "Carottes": "Carrots",
-  "Hiver": "Winter",
-  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Pull your finger back to aim, then let go. On the keyboard: arrows to aim, Enter to shoot, 1 to 7 to choose the shell, 8 for the carrot rain."
+  "Tire ton doigt en arrière pour viser, puis lâche. Au clavier : flèches pour viser, Entrée pour tirer, 1 à 7 pour choisir l’obus, 8 pour la pluie de carottes.": "Pull your finger back to aim, then let go. On the keyboard: arrows to aim, Enter to shoot, 1 to 7 to choose the shell, 8 for the carrot rain.",
+  "La tour géante": "The giant tower",
+  "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "What you break stays broken, even if you lose. Dig your way to the bell!",
+  "La tour garde ses trous : il en reste {n} %.": "The tower keeps its holes: {n}% left.",
+  "Tous les cinq niveaux, une tour géante. Ce que tu casses reste cassé !": "A giant tower every five levels. What you break stays broken!",
+  "Tour géante": "Giant tower",
+  "Gros boum": "Big boom",
+  "Bon vent !": "Off they float!"
 }

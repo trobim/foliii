@@ -85,7 +85,13 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   // En duel, les deux bases ont exactement les mêmes blocs.
   const tirage = (): Hasard => (niveau.duel ? new Hasard(niveau.graine + 7) : hasard);
   const a = construire(0, niveau.bases[0], tirage(), suivant);
-  const b = construire(1, niveau.bases[1], tirage(), suivant);
+  // Une tour géante ne dépend pas des achats du joueur : elle garde ses trous d'un essai à l'autre.
+  const b = construire(
+    1,
+    niveau.bases[1],
+    niveau.bases[1].geante ? new Hasard(niveau.graine + 7) : tirage(),
+    suivant,
+  );
   const cx = milieuDe(niveau);
   const champignons: Champignon[] =
     niveau.monde === 'jungle'
