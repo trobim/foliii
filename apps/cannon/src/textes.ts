@@ -216,7 +216,7 @@ export const RENFORTS_DITS: Readonly<Record<'or' | 'bouclier' | 'canon' | 'cave'
       image: 'blocs/grand-or',
       titre: 'De l’or chez les renards',
       texte:
-        'Un bloc en or protège leur cloche. Il encaisse neuf coups : attaque aussi par les côtés !',
+        'Un bloc en or protège leur cloche. Il encaisse beaucoup de coups : attaque par les côtés !',
     },
     bouclier: {
       image: 'boutique/bouclier',

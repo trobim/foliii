@@ -340,7 +340,7 @@ function reparer(p: Partie, camp: Camp): void {
       y: haut(x) - BLOC,
       vy: 0,
       depuis: null,
-      pv: 1,
+      pv: PV.bois,
     });
     p.faits.push({ quoi: 'repare', camp, x: x + BLOC / 2, y: haut(x) });
     return;

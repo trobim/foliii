@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AMELIORATIONS_VIDES,
+  BLOC,
   DEBUT,
   Hasard,
   PV,
@@ -173,6 +174,17 @@ describe('chaque achat', () => {
     for (let n = 0; n < 40; n++)
       expect(solidite({ murs: n + 1 })).toBeGreaterThan(solidite({ murs: n }));
   });
+  it('un bloc reposé est neuf', () => {
+    // Trois réparations : les fêlures de mon propre tir d'abord, puis un bloc reposé.
+    const p = combat({ reparation: 3 });
+    const vieux = new Set(p.blocs.map((b) => b.id));
+    p.blocs = p.blocs.filter((b) => b.camp === 1 || b.matiere !== 'toit');
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    const neufs = p.blocs.filter((b) => !vieux.has(b.id));
+    expect(neufs.length).toBeGreaterThan(0);
+    for (const b of neufs) expect([b.matiere, b.pv]).toEqual(['bois', PV.bois]);
+  });
   it('un canon coincé pendant mon tour ne passe qu’un tour', () => {
     const p = combat({ canons: 1, taille: 4 });
     tirer(p, 0, { sorte: 'boulet', angle: 0.9, force: 0.6 });
@@ -215,6 +227,18 @@ function arriveA(n: number): Progression {
   return p;
 }
 describe('les renards renforcés', () => {
+  it('protègent leur cloche de mieux en mieux', () => {
+    const autour = (n: number, m: 'or' | 'cristal'): number => {
+      const { blocs } = creerPartie(creerNiveau(n), [[], []]);
+      const c = blocs.find((b) => b.camp === 1 && b.matiere === 'cloche')!;
+      return blocs.filter(
+        (b) => b.camp === 1 && b.matiere === m && Math.abs(b.x - c.x) + Math.abs(b.y - c.y) <= BLOC,
+      ).length;
+    };
+    expect([autour(19, 'or'), autour(20, 'or'), autour(40, 'or')]).toEqual([0, 1, 4]);
+    // Au fond de la cave, il n'y a rien sous la cloche.
+    expect(autour(65, 'cristal')).toBe(3);
+  });
   it.each([30, 45, 70])(
     'le niveau %i se gagne',
     (n) => {
