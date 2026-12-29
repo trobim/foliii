@@ -216,18 +216,20 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
 export function guider(p: Partie, x: number, y: number): boolean {
   // Sortis à plusieurs d'une porte, ils obéissent tous ensemble.
   const tous = p.phase === 'vol' ? p.obus.filter((u) => u.guide) : [];
-  let obeit = false;
+  const loin = (o: Obus): number => longueur(x - o.x, y - o.y);
+  if (!tous.some((o) => loin(o) >= 6)) return false;
   for (const o of tous) {
-    const l = longueur(x - o.x, y - o.y);
-    if (l < 6) continue;
-    const v = Math.max(170, longueur(o.vx, o.vy));
-    o.vx = ((x - o.x) / l) * v;
-    o.vy = ((y - o.y) / l) * v;
+    const l = loin(o);
+    // Déjà sous le doigt, il garde son cap ; le toucher compte pour lui aussi.
+    if (l >= 6) {
+      const v = Math.max(170, longueur(o.vx, o.vy));
+      o.vx = ((x - o.x) / l) * v;
+      o.vy = ((y - o.y) / l) * v;
+    }
     o.guide = o.encore;
     o.encore = false;
-    obeit = true;
   }
-  return obeit;
+  return true;
 }
 
 function sonner(p: Partie, b: Bloc): void {

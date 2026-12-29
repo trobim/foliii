@@ -164,6 +164,8 @@ export class Scene {
   private readonly obus: Record<Sorte | 'carotte', Tourne>;
   /** Les fêtes d'hiver : bonnets, neige et guirlandes. */
   private readonly fete = cestLaFete();
+  /** De combien le vent a poussé la neige. */
+  private derive = 0;
   /** Un tir vient de traverser cette porte : elle brille. */
   private eclat: { porte: Porte; reste: number } | null = null;
   private readonly tubes = new Map<string, Tourne>();
@@ -530,6 +532,7 @@ export class Scene {
   passer(dt: number): void {
     const p = this.partie!;
     this.t += dt;
+    this.derive += dt * (this.partie?.vent ?? 0);
     // La cloche a sonné : tout ralentit un instant.
     const vite = this.finDans > 0 && this.finDans > 1.6 ? 0.3 : 1;
     this.reste += dt * vite * (p.phase === 'vol' ? 1.15 : 1);
@@ -898,7 +901,7 @@ export class Scene {
         ctx,
         { x: this.ox, y: this.oy, l: this.vl, h: this.vh },
         this.calme ? 9 : this.t,
-        p.vent,
+        this.derive,
       );
     if (this.doigt && p.phase === 'vise') this.elastique(this.doigt);
     if (this.eclair > 0.4 && !this.calme) {

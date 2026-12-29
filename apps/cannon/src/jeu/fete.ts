@@ -36,16 +36,18 @@ export function neiger(
   ctx: CanvasRenderingContext2D,
   vue: { x: number; y: number; l: number; h: number },
   t: number,
-  vent: number,
+  /** De combien le vent les a déjà poussés. */
+  derive: number,
 ): void {
   for (let i = 0; i < 70; i++) {
     const gros = i % 4 === 0;
     const vite = gros ? 26 : 15 + (i % 5);
     const y = (i * 47.3 + t * vite) % vue.h;
-    const x = (i * 83.7 + t * vent * (gros ? 1.2 : 0.8) + Math.sin(t + i) * 5) % vue.l;
+    const x =
+      (((i * 83.7 + derive * (gros ? 1.2 : 0.8) + Math.sin(t + i) * 5) % vue.l) + vue.l) % vue.l;
     ctx.fillStyle = gros ? '#ffffff' : 'rgba(235,245,255,.75)';
     const cote = gros ? 2 : 1;
-    ctx.fillRect(Math.round(vue.x + (x < 0 ? x + vue.l : x)), Math.round(vue.y + y), cote, cote);
+    ctx.fillRect(Math.round(vue.x + x), Math.round(vue.y + y), cote, cote);
   }
 }
 

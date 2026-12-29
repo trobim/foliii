@@ -517,6 +517,8 @@ function fini(p: Partie): void {
     void finDuel(p);
     return;
   }
+  // Ce que le dernier tir a gagné compte aussi.
+  if (!essai && !tout) garderJauge(Math.floor(p.jauges[0]));
   const { numero } = p.niveau;
   const n = etoilesDe(p);
   dire('');

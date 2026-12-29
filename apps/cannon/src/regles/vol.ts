@@ -141,7 +141,8 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     if (!o.sorti && (o.camp === 0 ? o.x > bord : o.x < LARGEUR - bord)) o.sorti = true;
     if (d && o.y < SOL && longueur((o.x - d.x) / d.rx, (o.y - SOL) / d.ry) < 1)
       return { quoi: 'bouclier', camp: enFace };
-    if (!o.multiple && o.vx * sens(o.camp) > 0 && porteOuverte(a, o.camp))
+    // La pluie tombe à côté des portes : elle compte toujours le même nombre de carottes.
+    if (!o.multiple && o.sorte !== 'carotte' && o.vx * sens(o.camp) > 0 && porteOuverte(a, o.camp))
       for (const porte of a.portes)
         if (dansLaPorte(porte, o.x, o.y)) {
           o.multiple = porte.multiple;

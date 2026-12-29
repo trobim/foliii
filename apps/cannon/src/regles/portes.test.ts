@@ -7,6 +7,7 @@ import {
   avancer,
   creerNiveau,
   creerPartie,
+  guider,
   jouerTir,
   niveauDuel,
   rejouerDuel,
@@ -87,6 +88,15 @@ describe('les portes', () => {
     }
   });
 
+  it('un piment multiplié obéit une seule fois, même celui qui est déjà sous le doigt', () => {
+    const { p } = traverser(24, 'guide')!;
+    const o = p.obus[0]!;
+    expect(guider(p, o.x, o.y)).toBe(false);
+    p.obus[1]!.x += 30;
+    expect(guider(p, o.x, o.y)).toBe(true);
+    expect(p.obus.some((u) => u.guide)).toBe(false);
+  });
+
   it('en duel, elles sont pareilles pour les deux', () => {
     for (let g = 1; g <= 80; g++) {
       const { portes } = creerPartie(niveauDuel(depart(g)), EQUIPES);
@@ -111,7 +121,14 @@ describe('la pluie de carottes', () => {
     for (const n of [1, 2, 6, 9, 16, 28]) {
       const p = partie(n, PLUIE.pleine);
       const avant = p.blocs.filter((b) => b.camp === 1).reduce((s, b) => s + b.pv, 0);
-      jouerTir(p, PLUIE_TIR);
+      let plus = 0;
+      expect(tirer(p, 0, PLUIE_TIR)).toBe(true);
+      while (p.phase === 'vol') {
+        plus = Math.max(plus, p.obus.length);
+        avancer(p);
+      }
+      // Une porte ne multiplie pas la pluie.
+      expect(plus).toBe(PLUIE.carottes);
       expect(p.blocs.filter((b) => b.camp === 1).reduce((s, b) => s + b.pv, 0)).toBeLessThan(avant);
       expect(p.gagnant, `niveau ${n}`).toBeNull();
       expect(p.jauges[0], `niveau ${n}`).toBe(0);
