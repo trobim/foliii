@@ -5,6 +5,7 @@ import { ATTAQUES, COU, PHARE, SENSEI } from './reglages';
 import { ajouterEnnemi, ajouterTir, frapper } from './avancer';
 import { FICHES as DEUX_MONDES } from './bossEnPlus';
 import { FICHES_CHATEAU } from './bossChateau';
+import { FICHES_DETOURS } from './bossDetours';
 import { FICHES_FETE } from './bossFete';
 import { FICHES_NEON, phare } from './bossNeon';
 import { FICHES_PYRAMIDES } from './bossPyramides';
@@ -27,6 +28,7 @@ const FICHES = {
   ...FICHES_PYRAMIDES,
   ...FICHES_CHATEAU,
   ...FICHES_FETE,
+  ...FICHES_DETOURS,
 };
 const NOUVEAUX = Object.keys(FICHES) as TypeEnnemi[];
 

@@ -5,7 +5,7 @@ import {
   type PassageMetal,
 } from '@foliii/protocol';
 import { borner, creerMonde } from './monde';
-import { NIVEAUX } from './progression';
+import { NIVEAUX, ORDRE } from './progression';
 import { DEFI_AMI, ENNEMIS, HEROS, type Heros } from './reglages';
 import type { Joueur, Monde } from './types';
 
@@ -18,7 +18,10 @@ export const TOUS_LES = 10;
 /** Les angles de l'arme qu'on retient, de tout en haut à tout en bas. */
 const CRANS = 32;
 
-/** Les niveaux des défis, dans l'ordre de la carte ; après le dernier, on recommence. */
+/**
+ * Les niveaux des défis, dans leur ordre d'arrivée : un nouveau niveau s'ajoute à la fin de
+ * la liste, pour que ce numéro ne change pas. Après le dernier, on recommence.
+ */
 export function niveauDefi(numero: number): NiveauMetal {
   return NIVEAUX_METAL[(numero - 1) % NIVEAUX_METAL.length]!;
 }
@@ -30,7 +33,7 @@ export function creerDefi(heros: Heros, numero: number): Monde {
     graine: numero * 7919,
     difficulte: 'moyen',
     // Comme si tous les niveaux d'avant étaient finis.
-    arme: rang,
+    arme: Math.min(rang, ORDRE.indexOf(niveauDefi(numero))),
   });
 }
 

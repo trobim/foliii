@@ -12,7 +12,7 @@ export const PARTIE_METAL_MAX_OCTETS = 8 * 1024;
 
 export const HerosMetalSchema = z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']);
 
-/** Les niveaux, dans l'ordre de la carte : un monde après l'autre. */
+/** Les niveaux, dans leur ordre d'arrivée (celui de la carte est `MONDES_METAL`) : on ajoute à la fin. */
 export const NIVEAUX_METAL = [
   'potager',
   'serre',
@@ -73,20 +73,26 @@ export const NIVEAUX_METAL = [
   'montagnes',
   'voyance',
   'chapiteau',
+  // Ajoutés après coup aux deux premiers mondes : à la fin, car les défis comptent sur cet ordre.
+  'grange',
+  'cave',
+  'cuisine',
+  'ski',
+  'western',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
 
-/** Les niveaux de chaque monde, une page de la carte par monde. */
+/** Les niveaux de chaque monde, dans l'ordre de la carte, une page par monde. */
 export const MONDES_METAL: readonly (readonly NiveauMetal[])[] = [
-  NIVEAUX_METAL.slice(0, 5),
-  NIVEAUX_METAL.slice(5, 11),
+  ['potager', 'grange', 'serre', 'cave', 'grotte', 'cuisine', 'frigo', 'volcan'],
+  ['train', 'western', 'pirates', 'marais', 'usine', 'ski', 'ciel', 'espace'],
   NIVEAUX_METAL.slice(11, 19),
   NIVEAUX_METAL.slice(19, 27),
   NIVEAUX_METAL.slice(27, 35),
   NIVEAUX_METAL.slice(35, 43),
   NIVEAUX_METAL.slice(43, 51),
-  NIVEAUX_METAL.slice(51),
+  NIVEAUX_METAL.slice(51, 59),
 ];
 
 /** Les trois citrouilles d'un niveau : le finir, sans chute, en écrasant assez de légumes. */

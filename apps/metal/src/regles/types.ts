@@ -251,7 +251,20 @@ export type TypeTir =
   | 'double'
   | 'carte'
   | 'cerceau'
-  | 'colombe';
+  | 'colombe'
+  | 'fourche'
+  | 'botte-foin'
+  | 'balle-ronde'
+  | 'spore'
+  | 'moisi'
+  | 'goutte'
+  | 'salade'
+  | 'boule-neige'
+  | 'avalanche'
+  | 'canette'
+  | 'sauce'
+  | 'balle'
+  | 'lasso';
 export interface Tir {
   id: number;
   type: TypeTir;

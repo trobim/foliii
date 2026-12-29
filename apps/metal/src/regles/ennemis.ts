@@ -55,6 +55,18 @@ import {
   efface,
 } from './legumesNeon';
 import {
+  avancerBotte,
+  avancerBoulette,
+  avancerCavalier,
+  avancerCowboy,
+  avancerFourchette,
+  avancerFourcheur,
+  avancerMineur,
+  avancerSkieur,
+  avancerSporeux,
+  avancerTasse,
+} from './legumesDetours';
+import {
   avancerArtificier,
   avancerAutotampon,
   avancerChoufleur,
@@ -237,6 +249,11 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   hommecanon: avancerFiche,
   voyante: avancerFiche,
   loyal: avancerFiche,
+  tracteur: avancerFiche,
+  germe: avancerFiche,
+  essoreuse: avancerFiche,
+  yeti: avancerFiche,
+  jalapeno: avancerFiche,
   choufleur: avancerChoufleur,
   esprit: avancerEsprit,
   artificier: avancerArtificier,
@@ -289,6 +306,16 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   autotampon: avancerAutotampon,
   echassier: avancerEchassier,
   diablotin: avancerDiablotin,
+  fourcheur: avancerFourcheur,
+  botte: avancerBotte,
+  sporeux: avancerSporeux,
+  mineur: avancerMineur,
+  fourchette: avancerFourchette,
+  tasse: avancerTasse,
+  skieur: avancerSkieur,
+  boulette: avancerBoulette,
+  cowboy: avancerCowboy,
+  cavalier: avancerCavalier,
   chevalier: avancerChevalier,
   apprenti: avancerApprenti,
   arbaletrier: avancerArbaletrier,
@@ -838,7 +865,14 @@ export function lancer(
     | 'petard'
     | 'tarte'
     | 'noyau'
-    | 'haltere',
+    | 'haltere'
+    | 'fourche'
+    | 'botte-foin'
+    | 'moisi'
+    | 'goutte'
+    | 'boule-neige'
+    | 'canette'
+    | 'sauce',
   x: number,
   y: number,
   cible: number,

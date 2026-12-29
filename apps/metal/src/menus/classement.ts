@@ -1,15 +1,14 @@
-import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Avatar, DifficulteMetal, LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { imageAvatar } from '@foliii/navigateur';
-import { mondeDe, MONDES, NIVEAUX, type Heros } from '../regles';
+import { mondeDe, MONDES, NIVEAUX, ORDRE, type Heros } from '../regles';
 import { DIFFICULTES_NOMS, htmlPiments, image, LIEUX, NOMS, nombre } from './index';
 
 /** Tous les niveaux ensemble, ou un seul. */
 export type Onglet = 'total' | NiveauMetal;
 
 /** Un score sur un niveau pas encore sorti ne peut pas être vrai : il ne compte pas. */
-const SORTIS = NIVEAUX_METAL.filter((n) => n in NIVEAUX);
+const SORTIS = ORDRE.filter((n) => n in NIVEAUX);
 
 export interface Rang {
   rang: number;

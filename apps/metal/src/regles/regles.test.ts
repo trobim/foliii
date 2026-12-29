@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
   AIL,
@@ -113,6 +112,12 @@ import {
   TOMATE,
   VERRE,
   VISEE,
+  ORDRE,
+  GRANGE,
+  CAVE,
+  CUISINE,
+  WESTERN,
+  SKI,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
 import { lancerPoutre, roulerTonneau, tomberMeteore } from './pieges';
@@ -1944,10 +1949,15 @@ describe.each([
   ['montagnes', MONTAGNES],
   ['voyance', VOYANCE],
   ['chapiteau', CHAPITEAU],
+  ['grange', GRANGE],
+  ['cave', CAVE],
+  ['cuisine', CUISINE],
+  ['western', WESTERN],
+  ['ski', SKI],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
-    const arme = NIVEAUX_METAL.indexOf(niveau.id);
+    const arme = ORDRE.indexOf(niveau.id);
     let m = creerMonde(heros, { graine, largeurVue, niveau, arme });
     for (let i = 0; i < 60 * 60 * 12 && m.phase !== 'gagne'; i++) {
       if (m.phase === 'perdu') m = reprendre(m);

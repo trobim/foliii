@@ -1,4 +1,4 @@
-import { DIFFICULTES_METAL, MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
+import { DIFFICULTES_METAL, MEDAILLES_METAL } from '@foliii/protocol';
 import type { DifficulteMetal, MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
 import { remplir, t, traduire } from '@foliii/langues';
 import type { Heros, Monde, Note } from '../regles';
@@ -11,6 +11,7 @@ import {
   estOuvert,
   FORCES,
   MONDES,
+  ORDRE,
   mondeDe,
   niveauActuel,
   NIVEAUX,
@@ -108,6 +109,11 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   montagnes: 'RAILS',
   voyance: 'ROULOTTE',
   chapiteau: 'CIRQUE',
+  grange: 'GRANGE',
+  cave: 'CAVE',
+  cuisine: 'CUISINE',
+  ski: 'SKI',
+  western: 'WESTERN',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -118,6 +124,26 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   serre: {
     phrase: 'La serre brûle, les vitres cassent, et Brocolosse a faim.',
     fini: 'Brocoli en gratin',
+  },
+  grange: {
+    phrase: 'La grange est en bazar. Le foin a des yeux, et un poivron a pris le tracteur.',
+    fini: 'Poivron labouré',
+  },
+  cave: {
+    phrase: 'La cave est toute noire. Une vieille patate y dort depuis dix ans… enfin, dormait.',
+    fini: 'Patate épluchée',
+  },
+  cuisine: {
+    phrase: 'La cuisine, en pleine nuit. Tout est géant, et la laitue tourne à fond.',
+    fini: 'Laitue essorée',
+  },
+  western: {
+    phrase: 'Le western. Le shérif est parti, et Jalapeño dégaine avant de dire bonjour.',
+    fini: 'Jalapeño à l’ombre',
+  },
+  ski: {
+    phrase: 'La piste de ski. Ça glisse, ça souffle, et un yéti pousse derrière le sapin.',
+    fini: 'Yéti décongelé',
   },
   grotte: {
     phrase: 'La mine sous les racines. Le Baron Betterave y creuse, et il déteste le bruit.',
@@ -375,7 +401,7 @@ export function htmlParties(liste: (PartieMetal | null)[], choisie: string | nul
         return `<div class="fiche"><button class="cadre vide" type="button" data-fait="nouvelle"
           data-place="${i}"><span class="plus"></span>${t('NOUVELLE')}</button></div>`;
       const niveau = niveauActuel(p);
-      const rang = NIVEAUX_METAL.indexOf(niveau) + 1;
+      const rang = ORDRE.indexOf(niveau) + 1;
       return `<div class="fiche">
         <button class="cadre" type="button" data-partie="${p.id}" aria-pressed="${p.id === choisie}">
           ${img(`portrait-${p.heros}`, 'portrait')}

@@ -53,6 +53,7 @@ import {
   LARGEUR_VUE,
   medaillesGagnees,
   MONDES,
+  ORDRE,
   mondeDe,
   NIVEAUX,
   niveauActuel,
@@ -384,7 +385,7 @@ function direLesNouveautes(): void {
         gros: true,
         fait: () => {
           fenetre.fermer();
-          voirMonde(mondeDe('autos'));
+          voirMonde(mondeDe('grange'));
         },
       },
     ],
@@ -402,7 +403,7 @@ function partie(): PartieMetal | null {
   const p = parties.trouver(courante);
   if (!p || !niveauEssai) return p;
   // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
-  const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
+  const avant = ORDRE.slice(0, ORDRE.indexOf(niveauEssai));
   const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0, boss: true }]));
   return { ...p, enCours: null, enPause: undefined, niveaux: { ...finis, ...p.niveaux } };
 }
@@ -592,7 +593,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
         graine,
         difficulte: difficulteDe(p),
         // Comme si les niveaux d'avant étaient finis.
-        arme: NIVEAUX_METAL.indexOf(niveauVu),
+        arme: ORDRE.indexOf(niveauVu),
         reprise: borner(reprise, 0, NIVEAUX[niveauVu]!.reprises.length - 1),
       })
     : ouvrir(p, niveauVu, graine);
@@ -613,7 +614,10 @@ const defis = new Defis('metal', stockage, (...a) => fetch(...a), {
     fenetre.ouvrir(html, choix, quitter, { croix, retour: croix && !!quitter }),
   jouer: (d) => void lancerDefi(d),
   // Le plus loin des niveaux gagnés : on le connaît.
-  niveau: () => Math.max(1, 1 + NIVEAUX_METAL.findLastIndex((n) => partie()?.niveaux[n])),
+  niveau: () => {
+    const loin = ORDRE.findLast((n) => partie()?.niveaux[n]);
+    return loin ? 1 + NIVEAUX_METAL.indexOf(loin) : 1;
+  },
   carte: () => {
     fenetre.fermer();
     aller(partie() ? 'carte' : 'titre');

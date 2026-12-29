@@ -111,6 +111,13 @@ import {
   dessinerTirFete,
   dessinerTrampoline,
 } from './fete';
+import {
+  dessinerCabine,
+  dessinerCoussin,
+  dessinerCrevasse,
+  dessinerPlanche,
+  dessinerTirDetour,
+} from './detours';
 import { dessinerGeyser, dessinerMonture, dessinerTirDino } from './prehistoire';
 import {
   dessinerDecharge,
@@ -525,6 +532,10 @@ export class Peintre {
         dessinerTrampoline(this.ctx, this.p, r.x, r.t);
         continue;
       }
+      if (theme(m.niveau.id).detour) {
+        dessinerCoussin(this.ctx, r.x, r.t);
+        continue;
+      }
       if (theme(m.niveau.id).prehistoire) {
         this.eclairer(r.x, SOL - 26, 100);
         const saute = Math.sin(r.t / 2.4) * 0.22 * Math.max(0, 1 - r.t / 30);
@@ -587,7 +598,11 @@ export class Peintre {
     }
   }
 
-  private plateformes(m: Monde, cam: number, { passerelle, desert, chateau, fete }: Theme): void {
+  private plateformes(
+    m: Monde,
+    cam: number,
+    { passerelle, desert, chateau, fete, detour }: Theme,
+  ): void {
     const parti = m.niveau.trou && m.coulee !== null ? m.coulee : -Infinity;
     const { ctx, p } = this;
     const { nom, dessus, coupe, suspendue = false, pieds = false, flotte = false } = passerelle;
@@ -603,6 +618,10 @@ export class Peintre {
       }
       if (chateau) {
         dessinerPassage(ctx, p, f, chateau === 'dedans');
+        continue;
+      }
+      if (detour) {
+        dessinerPlanche(ctx, p, f, detour);
         continue;
       }
       if (fete) {
@@ -830,6 +849,10 @@ export class Peintre {
       const x = Math.max(b.x, cam - 60);
       if (theme(m.niveau.id).chateau) {
         dessinerOubliette(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+        continue;
+      }
+      if (theme(m.niveau.id).detour) {
+        dessinerCrevasse(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
         continue;
       }
       if (theme(m.niveau.id).fete) {
@@ -1107,6 +1130,7 @@ export class Peintre {
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
         if (decor.chateau) dessinerRadeau(ctx, p, f, decor.chateau === 'dedans', m.t);
+        else if (decor.detour) dessinerCabine(ctx, f, m.t);
         else if (decor.fete) dessinerGondole(ctx, p, f, m.t);
         else if (decor.prehistoire || decor.neon || decor.desert)
           poser(
@@ -1226,6 +1250,17 @@ export class Peintre {
         this.eclairer(t.x, t.y, 44, this.spectre);
         poser(ctx, p, 'cube', t.x, t.y, { angle: t.reste * 0.1 });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (dessinerTirDetour(ctx, p, t, m.t, { ou: decor.detour, boss: trouverBoss(m) })) {
+        if (['spore', 'moisi', 'goutte', 'sauce', 'balle'].includes(t.type))
+          this.eclairer(t.x, t.y, t.attend ? 70 : 40);
+        if (t.type === 'tentacule') this.eclairer(t.x, SOL - 20, 70);
+        if (
+          (t.type === 'geyser' && t.reste > GEYSER.duree) ||
+          (t.type === 'tentacule' && t.reste > TENTACULE.duree)
+        )
+          this.repere(t.x, m.t);
+        else if (t.cible !== undefined && t.type !== 'tentacule' && t.type !== 'geyser')
+          this.repere(t.cible, m.t);
       } else if (t.type === 'tentacule') {
         this.eclairer(t.x, SOL - 30, 120, this.spectre);
         if (t.reste > TENTACULE.duree) this.repere(t.x, m.t);
