@@ -1,17 +1,7 @@
-import { BLOC, BORD, LARGEUR, SOL } from './reglages';
+import { BLOC, BORD, FALAISE, LARGEUR, ROUES, SOL } from './reglages';
 import type { Camp, Niveau, PlanBase } from './types';
 
 /** Sur quoi repose un château : le sol, un chariot qui roule, ou des planches clouées à une falaise. */
-export const ROUES = {
-  /** Du sol au plancher du chariot. */
-  haut: 20,
-  arriere: -10,
-  avant: 30,
-  /** La route : jusque-là, rien ne dépasse et rien ne se creuse. */
-  route: 156,
-} as const;
-export const FALAISE = { demi: 56, haut: 62, bas: 198 } as const;
-
 type Vu = Pick<Niveau, 'special' | 'graine' | 'bases'>;
 export const surRoues = (n: Pick<Niveau, 'special'>): boolean => n.special === 'roues';
 export const enFalaise = (n: Pick<Niveau, 'special'>): boolean => n.special === 'falaise';

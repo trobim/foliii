@@ -1,7 +1,7 @@
 import { huitiemes, longueur } from './exact';
 import type { Hasard } from './hasard';
-import { EAU, HAUTEUR, LARGEUR, MARGE, SOL } from './reglages';
-import { enFalaise, FALAISE, milieuDe, ROUES, surRoues } from './socle';
+import { EAU, HAUTEUR, LARGEUR, MARGE, SOL, FALAISE, ROUES } from './reglages';
+import { enFalaise, milieuDe, surRoues } from './socle';
 import type { Eboulis, Niveau } from './types';
 
 export const LARG = LARGEUR + 2 * MARGE;
@@ -9,6 +9,8 @@ const AIR = 0;
 const ROCHE = 1;
 /** Ne se creuse pas, et tient en l'air tout ce qui y est attaché. */
 const DUR = 2;
+/** De la roche comme une autre à l'œil, mais que rien ne creuse : la route, le cœur d'une falaise. */
+const SOLIDE = 3;
 
 /** La montagne, pixel par pixel : elle se creuse, et ce qui ne tient plus tombe. */
 export class Relief {
@@ -240,7 +242,10 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
     case 'falaise': {
       forme = (x, y) => {
         const d = Math.abs(x - cx + 0.5) / FALAISE.demi;
-        return d < 1 && y > FALAISE.haut + 34 * d * d * d * d + fin(x) ? ROCHE : AIR;
+        const dessous = y - FALAISE.haut - 34 * d * d * d * d - fin(x);
+        if (d >= 1 || dessous <= 0) return AIR;
+        // Percée de part en part, la cloche d'en face se toucherait par derrière.
+        return d * FALAISE.demi < FALAISE.coeur && dessous > 8 ? SOLIDE : ROCHE;
       };
       break;
     }
@@ -277,9 +282,11 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       // Dans la mer, on ne creuse pas le fond.
       const v =
         y > s
-          ? (eau && y > EAU) || route
-            ? DUR
-            : ROCHE
+          ? route
+            ? SOLIDE
+            : eau && y > EAU
+              ? DUR
+              : ROCHE
           : y < bas
             ? y < 3
               ? DUR

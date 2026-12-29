@@ -17,9 +17,11 @@ import {
   SOL,
   VENTILATEUR,
   VITESSE,
+  FALAISE,
+  ROUES,
 } from './reglages';
 import { cosinus, longueur, sinus } from './exact';
-import { audessus, enFalaise, FALAISE, milieuDe, murDe, ROUES, surRoues } from './socle';
+import { audessus, enFalaise, milieuDe, murDe, surRoues } from './socle';
 import { dansLaPorte } from './portes';
 import type { Bloc, Camp, Obus, Partie, PlanBase, Porte, Sorte, Visee } from './types';
 
@@ -72,7 +74,7 @@ export function dome(a: Pick<Partie, 'niveau' | 'roule'>, camp: Camp): Dome {
   const x = BORD + (p.colonnes * BLOC) / 2 + a.roule[camp];
   return { x: camp === 0 ? x : LARGEUR - x, y: SOL, rx, ry, couche: false };
 }
-const sousLeDome = (d: Dome, camp: Camp, x: number, y: number): boolean =>
+export const sousLeDome = (d: Dome, camp: Camp, x: number, y: number): boolean =>
   d.couche
     ? (camp === 0 ? x < d.x : x > d.x) && longueur((y - d.y) / d.rx, (x - d.x) / d.ry) < 1
     : y < d.y && longueur((x - d.x) / d.rx, (y - d.y) / d.ry) < 1;

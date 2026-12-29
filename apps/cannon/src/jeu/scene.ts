@@ -179,7 +179,8 @@ export class Scene {
   private doigt: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   private clavier = false;
   /** Le doigt qui pousse mon chariot, et où chaque chariot va. */
-  private pousse: { id: number; x: number; de: number; bouge: boolean } | null = null;
+  private pousse: { id: number; x: number; avant: boolean; de: number; bouge: boolean } | null =
+    null;
   private vers: [number, number] = [0, 0];
   private roulis = 0;
   private readonly ctx: CanvasRenderingContext2D;
@@ -467,7 +468,15 @@ export class Scene {
     if (surRoues(p.niveau)) {
       const [a, b] = bordsDuChariot(p, this.moi);
       if (l.y > SOL - ROUES.haut - 4 && l.x > a - 30 && l.x < b + 30) {
-        this.pousse = { id: e.pointerId, x: l.x, de: p.roule[this.moi], bouge: false };
+        // La caméra recule peut-être encore : on mesure sur ce qui ne bouge pas.
+        const { x } = this.lieu(e, this.toile.parentElement!);
+        this.pousse = {
+          id: e.pointerId,
+          x,
+          avant: l.x > (a + b) / 2,
+          de: p.roule[this.moi],
+          bouge: false,
+        };
         return;
       }
     }
@@ -479,7 +488,7 @@ export class Scene {
   private glisser(e: PointerEvent): void {
     const r = this.pousse;
     if (r && r.id === e.pointerId) {
-      const x = this.lieu(e).x - r.x;
+      const x = this.lieu(e, this.toile.parentElement!).x - r.x;
       r.bouge ||= Math.abs(x) > 3;
       if (r.bouge) this.allerA(r.de + x * sens(this.moi));
       return;
@@ -514,8 +523,7 @@ export class Scene {
       const p = this.partie;
       if (!p || r.bouge) return;
       // Un simple toucher : un petit pas du côté touché.
-      const [a, b] = bordsDuChariot(p, this.moi);
-      this.allerA(r.de + (r.x > (a + b) / 2 ? 10 : -10) * sens(this.moi));
+      this.allerA(r.de + (r.avant ? 10 : -10) * sens(this.moi));
       return;
     }
     const d = this.doigt;
@@ -528,15 +536,17 @@ export class Scene {
     const p = this.partie;
     if (!p || this.gele || !this.aMoi(p)) return;
     const pas = e.shiftKey ? 0.004 : 0.02;
+    const touche = e.key.toLowerCase();
     if (e.key === 'ArrowUp') this.angle = Math.min(ANGLE_MAX, this.angle + pas);
     else if (e.key === 'ArrowDown') this.angle = Math.max(ANGLE_MIN, this.angle - pas);
     else if (e.key === 'ArrowRight') this.force = Math.min(1, this.force + pas);
     else if (e.key === 'ArrowLeft') this.force = Math.max(FORCE_MIN, this.force - pas);
-    else if (['q', 'a'].includes(e.key)) this.allerA(p.roule[this.moi] - 6);
-    else if (e.key === 'd') this.allerA(p.roule[this.moi] + 6);
+    else if (touche === 'a' || touche === 'q') this.allerA(p.roule[this.moi] - 6);
+    else if (touche === 'd') this.allerA(p.roule[this.moi] + 6);
     else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) this.tirer();
     else return;
-    this.clavier = e.key.startsWith('Arrow');
+    // Rouler ne cache pas la visée : on voit ce que ça change.
+    if (!'aqd'.includes(touche)) this.clavier = e.key.startsWith('Arrow');
     this.vise ||= this.clavier;
     e.preventDefault();
   }
@@ -645,7 +655,7 @@ export class Scene {
       (x, y) => p.relief.sommet(x - 3, 6, Math.max(0, y - 8)),
       (b) => p.blocs.includes(b),
     );
-    this.camera.avancer(dt, this.cadrer(p), this.doigt !== null);
+    this.camera.avancer(dt, this.cadrer(p), (this.doigt ?? this.pousse) !== null);
     this.toile.classList.toggle('vole', p.phase === 'vol' || p.phase === 'chute');
     this.secousse = Math.max(0, this.secousse - dt * 3);
     this.eclair = Math.max(0, this.eclair - dt * 5);

@@ -16,6 +16,7 @@ import {
   rouler,
   ROUES,
   SOL,
+  sousLeDome,
   specialDe,
   tirer,
   type Heros,
@@ -125,13 +126,35 @@ describe('la falaise', () => {
       expect(pied.y + BLOC).toBe(FALAISE.bas);
     }
   });
-  it('le bouclier couvre tout le château, couché', () => {
-    const p = partie(8, GRAND);
-    const d = dome(p, 0);
-    expect(d.couche).toBe(true);
-    for (const b of p.blocs.filter((q) => q.camp === 0 && q.matiere !== 'toit'))
-      expect(b.x).toBeGreaterThan(d.x - d.ry - 3 * BLOC);
+  it('le bouclier couvre tout le château, couché, des deux côtés', () => {
+    const p = partie(38, GRAND);
+    for (const camp of [0, 1] as const) {
+      const d = dome(p, camp);
+      const { colonnes, hauteur } = p.niveau.bases[camp];
+      // La tour dépasse, comme sur le sol.
+      for (let i = 1; i < colonnes; i++)
+        for (let j = 0; j < hauteur - 1; j++) {
+          const c = caseDe(p.niveau, camp, i, j);
+          expect(sousLeDome(d, camp, c.x + BLOC / 2, c.y + BLOC / 2)).toBe(true);
+        }
+    }
   });
+  it.each([8, 48, 58])(
+    'au niveau %i, la foreuse ne passe pas à travers la montagne',
+    (n) => {
+      for (const cave of [0, 2])
+        for (const camp of [0, 1] as const)
+          for (let angle = -0.3; angle < 0.5; angle += 0.05) {
+            const p = partie(n, { cave, foreuse: 5 });
+            if (camp === 1) p.tour = 1;
+            p.munitions[camp].foreuse = 1;
+            expect(tirer(p, camp, { sorte: 'foreuse', angle, force: 1 })).toBe(true);
+            while (p.phase === 'vol' || p.phase === 'chute') avancer(p);
+            expect(p.gagnant).toBeNull();
+          }
+    },
+    60_000,
+  );
   it('un tir raté n’abîme jamais son propre château', () => {
     const p = partie(8);
     const avant = p.blocs.filter((b) => b.camp === 0).length;

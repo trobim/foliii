@@ -332,8 +332,7 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte:
-    'Fais rouler ton château pour trouver le bon angle, puis bats-toi accroché de travers à une falaise !',
+  texte: 'Fais rouler ton château, ou bats-toi accroché à une falaise !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
   { image: 'socles/roues', titre: 'Sur roues' },

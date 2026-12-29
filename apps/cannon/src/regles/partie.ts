@@ -24,20 +24,11 @@ import {
   REPARE_TOUS_LES,
   SOL,
   TIRS_DUEL_MAX,
+  ROUES,
 } from './reglages';
 import { creerPortes, FILE_PORTE, PART_PORTE, POIS_PORTE } from './portes';
 import { creerRelief } from './relief';
-import {
-  audessus,
-  caseDe,
-  colonne,
-  courseDe,
-  enFalaise,
-  milieuDe,
-  murDe,
-  ROUES,
-  surRoues,
-} from './socle';
+import { audessus, caseDe, colonne, courseDe, enFalaise, milieuDe, murDe, surRoues } from './socle';
 import type {
   Atouts,
   Bloc,
@@ -109,6 +100,8 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   const ecarts = [0, 1].map(() => 78 + hasard.tirer() * 14);
   // En duel, au pixel près : le sol se lit alors pareil des deux côtés.
   if (niveau.duel) ecarts[0] = ecarts[1] = Math.round(ecarts[0]!);
+  // Sur la montagne plutôt que sur la route des chariots.
+  if (surRoues(niveau)) ecarts[0] = ecarts[1] = 56;
   const champignons: Champignon[] =
     niveau.monde === 'jungle' && !enFalaise(niveau)
       ? ecarts
@@ -190,12 +183,17 @@ function pleuvoir(p: Partie, camp: Camp): boolean {
   p.tirs[camp]++;
   const lui = autre(camp);
   const s = sens(camp);
-  const { colonnes } = p.niveau.bases[lui];
-  const large = colonnes * BLOC;
-  const bord = colonne(lui, lui === 0 ? 0 : colonnes - 1);
+  const { colonnes, hauteur, cave = 0 } = p.niveau.bases[lui];
+  // Entre deux falaises, elle tombe tout droit : la montagne cacherait le château.
+  const couche = enFalaise(p.niveau);
+  const large = (couche ? hauteur + 2 + Math.min(2, cave) : colonnes) * BLOC;
+  const bord = couche
+    ? murDe(p.niveau, lui) - (lui === 0 ? large : 0)
+    : colonne(lui, lui === 0 ? 0 : colonnes - 1) + sens(lui) * p.roule[lui];
+  const vx = couche ? 0 : PLUIE.vx;
   const depart = -30;
   // Où il faut lâcher une carotte pour qu'elle tombe au milieu du château.
-  const recul = (PLUIE.vx * (SOL - 40 - depart)) / PLUIE.vy;
+  const recul = (vx * (SOL - 40 - depart)) / PLUIE.vy;
   const visee: Visee = { sorte: 'boulet', angle: 0, force: 1 };
   for (let i = 0; i < PLUIE.carottes; i++) {
     // Un pas qui saute d'un bout à l'autre : jamais deux carottes de suite au même endroit.
@@ -208,7 +206,7 @@ function pleuvoir(p: Partie, camp: Camp): boolean {
       sorte: 'carotte',
       x: bord - 8 + ici * (large + 16) - s * recul,
       y: depart,
-      vx: s * PLUIE.vx,
+      vx: s * vx,
       vy: PLUIE.vy,
       rebonds: 0,
       sorti: true,

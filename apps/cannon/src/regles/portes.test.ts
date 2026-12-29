@@ -13,6 +13,7 @@ import {
   jouerTir,
   porteOuverte,
   rejouerDuel,
+  rouler,
   tirer,
   type Heros,
   type Partie,
@@ -125,8 +126,12 @@ describe('la pluie de carottes', () => {
   }, 60_000);
 
   it('casse des blocs, vide la jauge et ne gagne jamais toute seule', () => {
-    for (const n of [1, 2, 6, 9, 16, 28]) {
+    for (const n of [1, 2, 6, 8, 9, 14, 16, 18, 28, 38]) {
       const p = partie(n, PLUIE.pleine);
+      // Là où des chariots ont roulé, la pluie les suit.
+      p.tour = 1;
+      rouler(p, 1, 30);
+      p.tour = 0;
       const avant = p.blocs.filter((b) => b.camp === 1).reduce((s, b) => s + b.pv, 0);
       let plus = 0;
       expect(tirer(p, 0, PLUIE_TIR)).toBe(true);
@@ -136,7 +141,9 @@ describe('la pluie de carottes', () => {
       }
       // Une porte ne multiplie pas la pluie.
       expect(plus).toBe(PLUIE.carottes);
-      expect(p.blocs.filter((b) => b.camp === 1).reduce((s, b) => s + b.pv, 0)).toBeLessThan(avant);
+      expect(p.blocs.filter((b) => b.camp === 1).reduce((s, b) => s + b.pv, 0)).toBeLessThan(
+        avant * 0.85,
+      );
       expect(p.gagnant, `niveau ${n}`).toBeNull();
       expect(p.jauges[0], `niveau ${n}`).toBe(0);
     }

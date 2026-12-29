@@ -166,3 +166,15 @@ export const BOUCLIER = { cote: 26, haut: 5 * BLOC };
 export const VENTILATEUR = { large: 90, force: 70 };
 /** Les renards comprennent peu à peu d'où vient le souffle : après tant de tours. */
 export const VENTILATEUR_COMPRIS = 6;
+
+/** Le chariot d'un château : de combien il roule, en pixels, et jusqu'où va sa route. */
+export const ROUES = {
+  /** Du sol au plancher du chariot. */
+  haut: 20,
+  arriere: -10,
+  avant: 30,
+  /** La route : jusque-là, rien ne dépasse et rien ne se creuse. */
+  route: 156,
+} as const;
+/** La montagne à pic entre deux châteaux couchés ; `coeur` : ce que la foreuse ne traverse pas. */
+export const FALAISE = { demi: 56, haut: 62, bas: 198, coeur: 14 } as const;
