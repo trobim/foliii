@@ -315,7 +315,7 @@ export const NEUF = traduire({
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
   { image: 'portes/5', titre: 'Portes' },
   { image: 'obus/foreuse', titre: 'Carottes' },
-  { image: 'heros/grand-poupi-joie', titre: 'Hiver' },
+  { image: 'fete/grand-popcorn-joie', titre: 'Hiver' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
