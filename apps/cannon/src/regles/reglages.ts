@@ -62,13 +62,14 @@ export const FORAGE = 130;
 export const POIS = 5;
 export const REBONDS = 3;
 
+/** Coups que chaque bloc encaisse. Plus il coûte cher, plus l'écart se creuse (règle de Fabio). */
 export const PV: Record<Matiere, number> = {
   foin: 1,
-  bois: 1,
-  pierre: 2,
-  metal: 3,
-  or: 4,
-  cristal: 5,
+  bois: 2,
+  pierre: 3,
+  metal: 5,
+  or: 9,
+  cristal: 16,
   toit: 1,
   cloche: 1,
 };
@@ -122,8 +123,10 @@ export const FEU = 3;
 export const GLACE_TOUS_LES = 3;
 /** Chocolat : il répare un bloc tous les deux tours. */
 export const REPARE_TOUS_LES = 2;
+/** Une réparation rend cette part de la solidité du bloc, et au moins un coup. */
+export const REPARE_PART = 0.25;
 /** Un duel ne dure pas toujours : après ce nombre de tours, plus de réparations et des tirs plus forts à chaque tour. */
-export const DUEL_LONG = { tours: 6, plus: 1 };
+export const DUEL_LONG = { tours: 6, plus: 2 };
 /** Au bout de tous ces tirs, la cloche du château le plus abîmé sonne. */
 export const TIRS_DUEL_MAX = 120;
 export const PUISSANCE = 1.2;

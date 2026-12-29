@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   AMELIORATIONS_VIDES,
+  BLOC,
   DEBUT,
   Hasard,
+  PV,
   SOL,
   SORTES,
   TOUTES,
@@ -25,6 +27,7 @@ import {
   type Progression,
   type Sorte,
 } from '.';
+import { IMAGES_NEUF } from '../textes';
 
 const avec = (a: Partial<Ameliorations>): Ameliorations => ({ ...AMELIORATIONS_VIDES, ...a });
 /** Un combat à terrain plat et sans vent ; `eux` : ce qu'ont les renards. */
@@ -125,6 +128,27 @@ describe('ce qui s’achète', () => {
 });
 
 describe('chaque achat', () => {
+  it('plus un bloc est cher, plus l’écart avec le précédent est grand', () => {
+    const pv = (['foin', 'bois', 'pierre', 'metal', 'or', 'cristal'] as const).map((m) => PV[m]);
+    const ecarts = pv.slice(1).map((n, i) => n - pv[i]!);
+    expect(Math.min(...ecarts)).toBeGreaterThan(0);
+    expect(ecarts).toEqual([...ecarts].sort((a, b) => a - b));
+    expect(PV.cristal).toBeGreaterThan(PV.or * 1.5);
+    // La fenêtre « Du nouveau ! » dit les vrais nombres.
+    expect(IMAGES_NEUF.map((n) => Number(/\d+/.exec(n.titre)))).toEqual([
+      PV.metal,
+      PV.or,
+      PV.cristal,
+    ]);
+  });
+  it('une réparation compte aussi sur les blocs les plus durs', () => {
+    const p = combat({ reparation: 1, murs: 30 });
+    const dur = p.blocs.find((b) => b.camp === 0 && b.matiere === 'cristal')!;
+    dur.pv = 1;
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    expect(dur.pv).toBeCloseTo(1 + dur.max! / 4);
+  });
   it('change le château, quel que soit le nombre de canons', () => {
     /** Tout ce que les blocs encaissent, sur plusieurs tirages. */
     const solidite = (a: Partial<Ameliorations>): number => {
@@ -149,6 +173,17 @@ describe('chaque achat', () => {
       }
     for (let n = 0; n < 40; n++)
       expect(solidite({ murs: n + 1 })).toBeGreaterThan(solidite({ murs: n }));
+  });
+  it('un bloc reposé est neuf', () => {
+    // Trois réparations : les fêlures de mon propre tir d'abord, puis un bloc reposé.
+    const p = combat({ reparation: 3 });
+    const vieux = new Set(p.blocs.map((b) => b.id));
+    p.blocs = p.blocs.filter((b) => b.camp === 1 || b.matiere !== 'toit');
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    const neufs = p.blocs.filter((b) => !vieux.has(b.id));
+    expect(neufs.length).toBeGreaterThan(0);
+    for (const b of neufs) expect([b.matiere, b.pv]).toEqual(['bois', PV.bois]);
   });
   it('un canon coincé pendant mon tour ne passe qu’un tour', () => {
     const p = combat({ canons: 1, taille: 4 });
@@ -192,6 +227,18 @@ function arriveA(n: number): Progression {
   return p;
 }
 describe('les renards renforcés', () => {
+  it('protègent leur cloche de mieux en mieux', () => {
+    const autour = (n: number, m: 'or' | 'cristal'): number => {
+      const { blocs } = creerPartie(creerNiveau(n), [[], []]);
+      const c = blocs.find((b) => b.camp === 1 && b.matiere === 'cloche')!;
+      return blocs.filter(
+        (b) => b.camp === 1 && b.matiere === m && Math.abs(b.x - c.x) + Math.abs(b.y - c.y) <= BLOC,
+      ).length;
+    };
+    expect([autour(19, 'or'), autour(20, 'or'), autour(40, 'or')]).toEqual([0, 1, 4]);
+    // Au fond de la cave, il n'y a rien sous la cloche.
+    expect(autour(65, 'cristal')).toBe(3);
+  });
   it.each([30, 45, 70])(
     'le niveau %i se gagne',
     (n) => {

@@ -41,7 +41,7 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 - **Cinq rayons** : château (murs, taille, bouclier, cave, réparations, ventilateur), canons (puissance, nombre, réserve, vigie), obus (sept, dix niveaux chacun), équipe (quatre amis, dix niveaux chacun), style. **Murs et puissance n'ont pas de dernier niveau** : il reste toujours quelque chose à acheter. Tous les prix sont dans `src/regles/progression.ts`. Un premier toucher explique, le suivant achète. **Chaque achat change quelque chose** (un test le vérifie) : un agrandissement déjà donné par les canons épaissit les murs, et passé le cristal chaque niveau de murs ajoute de la solidité.
 - **Plusieurs canons** : chacun tire une fois par tour, le joueur vise chacun. Un canon coincé ou gelé passe son tour, les autres tirent. Un canon par terre reste perdu.
 - **Au niveau 5, chaque obus change** : la cosse lâche sept pois, le vent ne pousse plus la fusée, le piment se guide deux fois… Le niveau affiché est celui de la sauvegarde plus un.
-- **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20, bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
+- **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20 (un seul bloc sur la cloche, tout autour au 40), bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
 - **En duel**, tout ça compte depuis le 28 décembre (voir plus bas). L'habillage (`styles`) ne change que le dessin.
 - **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
 - Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
@@ -64,3 +64,12 @@ Le 27 décembre, Fabio a choisi « le projecteur » : le côté de celui qui ne 
 - **Un seul endroit pour tout dire** : la pastille `#tour`, en haut à gauche, derrière mes canons, là où aucun de mes tirs ne passe. Elle dit qui joue, le temps qui reste en direct, et le dernier message en quelques mots. Plus rien au-dessus des châteaux ni au milieu.
 - **Un cadre tout autour de l'écran** : doré quand c'est à moi, violet quand c'est à l'autre. Il s'élargit un instant à chaque tir à faire, même deux fois de suite.
 - Les obus ne cachent jamais la cave de l'autre, ni ma cloche : avec deux caves, ils passent sur le devant de la mienne pour garder de grands boutons.
+
+## Plus c'est cher, plus c'est dur (29 décembre 2026)
+
+Fabio : l'or et le diamant protégeaient presque pareil ; le plus cher doit être beaucoup plus solide.
+
+- **Coups encaissés** (`PV` dans `src/regles/reglages.ts`) : foin 1, bois 2, pierre 3, acier 5, or 9, cristal 16 (avant : 1, 1, 2, 3, 4, 5). L'écart grandit à chaque matière, un test le garde. Passé le cristal, chaque niveau de murs ajoute une part de cette solidité. La boutique montre ces nombres quand on touche « Murs ».
+- **Une réparation** rend un quart de la solidité du bloc (`REPARE_PART`), sinon réparer du cristal ne servait plus à rien.
+- **Les renards** ont les mêmes blocs. Pour que les combats ne traînent pas, leurs murs montent moins vite et leur or arrive petit à petit. Des robots, bons et débutants, gagnent toujours les niveaux 2 à 90 ; les combats durent un peu plus longtemps.
+- **En duel**, passé six tours, les tirs se renforcent deux fois plus vite. `VERSION_DUEL` 4 : les duels en cours s'arrêtent, sans perdant.

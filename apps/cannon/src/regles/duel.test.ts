@@ -211,7 +211,7 @@ describe('les duels', () => {
     }
     expect(parties.some((p) => p.blocs.length < p.depart[0] + p.depart[1])).toBe(true);
     const total = parties.reduce((n, p) => (Math.imul(n, 31) + empreinte(p)) | 0, 0);
-    expect([VERSION_DUEL, total]).toEqual([3, -708011610]);
+    expect([VERSION_DUEL, total]).toEqual([4, -2052927360]);
   });
 
   it('n’emploient aucun calcul qui change d’un navigateur à l’autre', () => {

@@ -49,6 +49,7 @@ export const RENARDS = {
   canon: 35,
   cave: 45,
   bouclier2: 55,
+  or2: 40,
   cristal: 65,
   bouclier3: 80,
   canon3: 90,
@@ -59,10 +60,10 @@ const baseDesRenards = (numero: number, d: number): PlanBase => {
   return {
     colonnes: numero < 3 ? 4 : numero < 9 ? 5 : numero < 40 ? 6 : numero < RENARDS.canon3 ? 7 : 8,
     hauteur: numero < 2 ? 3 : numero < 12 ? 4 : numero < 60 ? 5 : 6,
-    murs: 3.4 * d + apres * 0.045,
+    murs: 2.6 * d + apres * 0.045,
     cave: numero >= RENARDS.cave ? 1 : 0,
     canons,
-    tresor: numero >= RENARDS.cristal ? 2 : numero >= RENARDS.or ? 1 : 0,
+    tresor: [RENARDS.or, RENARDS.or2, RENARDS.cristal].filter((n) => numero >= n).length,
   };
 };
 const atoutsDesRenards = (numero: number): Atouts => ({
