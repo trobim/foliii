@@ -97,7 +97,10 @@ describe('les portes', () => {
   }, 60_000);
 
   it('un piment multiplié obéit une seule fois, même celui qui est déjà sous le doigt', () => {
-    const { p } = traverser(NIVEAUX.find((n) => n >= OBUS_DES.guide)!, 'guide')!;
+    const { p } = traverser(
+      NIVEAUX.find((n) => n >= OBUS_DES.guide)!,
+      'guide',
+    )!;
     const o = p.obus[0]!;
     expect(guider(p, o.x, o.y)).toBe(false);
     p.obus[1]!.x += 30;
