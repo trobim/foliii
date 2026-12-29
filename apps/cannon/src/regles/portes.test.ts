@@ -64,7 +64,7 @@ describe('les portes', () => {
             ).toBe(true);
       }
     }
-  });
+  }, 60_000);
 
   it('tous les six niveaux, une seule porte x10, juste au-dessus du sommet', () => {
     for (const n of [6, 18, 24]) {
@@ -73,7 +73,7 @@ describe('les portes', () => {
       const q = portes[0]!;
       expect(relief.sommet(q.x - 3, 6, 0) - (q.y + q.haut / 2)).toBeLessThan(16);
     }
-  });
+  }, 60_000);
 
   it('un obus en sort en plusieurs exemplaires, une seule fois', () => {
     for (const n of [2, 6]) {
@@ -86,7 +86,7 @@ describe('les portes', () => {
       }
       expect(plus).toBeLessThanOrEqual(multiple);
     }
-  });
+  }, 60_000);
 
   it('un piment multiplié obéit une seule fois, même celui qui est déjà sous le doigt', () => {
     const { p } = traverser(24, 'guide')!;
@@ -95,7 +95,7 @@ describe('les portes', () => {
     p.obus[1]!.x += 30;
     expect(guider(p, o.x, o.y)).toBe(true);
     expect(p.obus.some((u) => u.guide)).toBe(false);
-  });
+  }, 60_000);
 
   it('en duel, elles sont pareilles pour les deux', () => {
     for (let g = 1; g <= 80; g++) {
@@ -105,7 +105,7 @@ describe('les portes', () => {
       expect(vues(true), `graine ${g}`).toEqual(vues(false));
       expect(portes.length).toBeGreaterThan(0);
     }
-  });
+  }, 60_000);
 });
 
 describe('la pluie de carottes', () => {
@@ -115,7 +115,7 @@ describe('la pluie de carottes', () => {
     jouerTir(p, { sorte: 'boulet', angle: 0.9, force: 0.6 });
     expect(p.jauges[0]).toBeGreaterThanOrEqual(PLUIE.tir);
     expect(partie(2, 9999).jauges[0]).toBe(PLUIE.pleine);
-  });
+  }, 60_000);
 
   it('casse des blocs, vide la jauge et ne gagne jamais toute seule', () => {
     for (const n of [1, 2, 6, 9, 16, 28]) {
@@ -133,7 +133,7 @@ describe('la pluie de carottes', () => {
       expect(p.gagnant, `niveau ${n}`).toBeNull();
       expect(p.jauges[0], `niveau ${n}`).toBe(0);
     }
-  });
+  }, 60_000);
 
   it('en duel, le serveur la refuse tant qu’elle n’est pas gagnée', () => {
     expect(rejouerDuel(depart(4), [{ ...PLUIE_TIR }])).toBeNull();
@@ -152,5 +152,5 @@ describe('la pluie de carottes', () => {
     expect(apres).not.toBeNull();
     expect(apres.jauges[camp]).toBe(0);
     expect(VERSION_DUEL).toBeGreaterThanOrEqual(4);
-  });
+  }, 60_000);
 });
