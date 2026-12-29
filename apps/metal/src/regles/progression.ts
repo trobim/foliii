@@ -2,7 +2,6 @@ import {
   DIFFICULTES_METAL,
   MEDAILLES_METAL,
   MONDES_METAL,
-  NIVEAUX_METAL,
   type DifficulteMetal,
   type MedailleMetal,
   type NiveauMetal,
@@ -21,6 +20,7 @@ import * as neon from './neon';
 import * as pyramides from './pyramides';
 import * as chateau from './chateau';
 import * as fete from './fete';
+import * as detours from './detours';
 import * as dinos from './dinos';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
@@ -92,8 +92,15 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   montagnes: fete.MONTAGNES,
   voyance: fete.VOYANCE,
   chapiteau: fete.CHAPITEAU,
+  grange: detours.GRANGE,
+  cave: detours.CAVE,
+  cuisine: detours.CUISINE,
+  ski: detours.SKI,
+  western: detours.WESTERN,
 };
 export const MONDES = MONDES_METAL;
+/** Tous les niveaux dans l'ordre de la carte : le premier d'un monde suit le dernier de celui d'avant. */
+export const ORDRE: readonly NiveauMetal[] = MONDES.flat();
 export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
@@ -150,8 +157,8 @@ export function estOuvert(partie: PartieMetal, niveau: NiveauMetal): boolean {
 /** Où en est la partie : le niveau commencé, sinon le premier boss à battre, sinon le dernier ouvert. */
 export function niveauActuel(partie: PartieMetal): NiveauMetal {
   if (partie.enCours && estOuvert(partie, partie.enCours.niveau)) return partie.enCours.niveau;
-  const ouverts = NIVEAUX_METAL.filter((n) => estOuvert(partie, n));
-  return ouverts.find((n) => !bossBattu(partie, n)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
+  const ouverts = ORDRE.filter((n) => estOuvert(partie, n));
+  return ouverts.find((n) => !bossBattu(partie, n)) ?? ouverts.at(-1) ?? 'potager';
 }
 
 /**
@@ -159,12 +166,11 @@ export function niveauActuel(partie: PartieMetal): NiveauMetal {
  * fermé, un boss attend encore quelque part : c'est lui qu'on propose.
  */
 export function niveauApres(partie: PartieMetal, fini: NiveauMetal): NiveauMetal {
-  const suivant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(fini) + 1];
+  const suivant = ORDRE[ORDRE.indexOf(fini) + 1];
   // Les nouveaux boss d'abord : inutile de repasser par un niveau où tout est fait.
   if (suivant && bossBattu(partie, suivant)) {
-    const nouveaux = NIVEAUX_METAL.filter((n) => bossNouveau(partie, n));
-    const vers =
-      nouveaux.find((n) => NIVEAUX_METAL.indexOf(n) > NIVEAUX_METAL.indexOf(fini)) ?? nouveaux[0];
+    const nouveaux = ORDRE.filter((n) => bossNouveau(partie, n));
+    const vers = nouveaux.find((n) => ORDRE.indexOf(n) > ORDRE.indexOf(fini)) ?? nouveaux[0];
     if (vers) return vers;
   }
   if (suivant && estOuvert(partie, suivant)) return suivant;
@@ -197,7 +203,7 @@ export function scoreTotal(partie: PartieMetal): number {
 
 /** L'arme grandit d'un cran par boss battu, et le garde partout, même dans les anciens niveaux. */
 export const forceArme = (partie: PartieMetal): number =>
-  NIVEAUX_METAL.filter((n) => bossBattu(partie, n)).length;
+  ORDRE.filter((n) => bossBattu(partie, n)).length;
 
 /** La difficulté choisie ; une partie d'avant ce choix se joue en moyen, comme toujours. */
 export const difficulteDe = (partie: {
@@ -327,7 +333,7 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
 
 /** Un appareil pas encore à jour ne connaît pas les nouveaux boss : ceux battus ici le restent. */
 export function garderBoss(recue: PartieMetal, ici: PartieMetal): PartieMetal {
-  const perdus = NIVEAUX_METAL.filter((n) => bossNouveau(recue, n) && bossBattu(ici, n));
+  const perdus = ORDRE.filter((n) => bossNouveau(recue, n) && bossBattu(ici, n));
   if (recue.id !== ici.id || perdus.length === 0) return recue;
   const niveaux = { ...recue.niveaux };
   for (const n of perdus) niveaux[n] = { ...niveaux[n]!, boss: true };
@@ -340,7 +346,7 @@ export function garderBoss(recue: PartieMetal, ici: PartieMetal): PartieMetal {
  */
 export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
   const niveaux = { ...a.niveaux };
-  for (const n of NIVEAUX_METAL) {
+  for (const n of ORDRE) {
     const [x, y] = [a.niveaux[n], b.niveaux[n]];
     if (!y) continue;
     niveaux[n] = {

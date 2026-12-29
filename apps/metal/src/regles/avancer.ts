@@ -35,7 +35,9 @@ import {
   EMEUTIER,
   FAISCEAU,
   BOULE_OR,
+  AVALANCHE,
   BALLES,
+  BALLE_RONDE,
   CAGE,
   CERCEAU,
   DOUBLE,
@@ -1098,6 +1100,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.type === 'homme') return avancerHomme(m, t);
   if (t.type === 'double') return avancerDouble(m, t);
   if (t.type === 'cerceau') return avancerCerceau(m, t);
+  // Le duel : l'étincelle d'abord, la balle ensuite.
+  if (t.type === 'balle' && t.attend) {
+    t.attend--;
+    return trouverBoss(m) !== undefined;
+  }
   // Une auto vide rebondit sur le bord de l'écran, et rentre au garage.
   if (t.type === 'auto') {
     if (t.vx < 0 && t.x < m.camera + 26) {
@@ -1148,7 +1155,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.rappel) t.vx += t.rappel;
   // L'ancre du capitaine rentre au bout de sa chaîne.
   if (
-    ['ancre', 'vinyle', 'cuillere'].includes(t.type) &&
+    ['ancre', 'vinyle', 'cuillere', 'lasso'].includes(t.type) &&
     t.vx > 0 &&
     t.x > (trouverBoss(m)?.x ?? 0) - 50
   )
@@ -1177,9 +1184,14 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const dansUnTrou = (): boolean =>
     m.niveau.trou !== undefined && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
   const r =
-    { tonneau: TONNEAU.r, rocher: ROCHER.r, 'boule-or': BOULE_OR.r, 'chou-geant': CHOU.r }[
-      t.type as 'rocher'
-    ] ?? (roulant(t) ? ROULANT.r : 9);
+    {
+      tonneau: TONNEAU.r,
+      rocher: ROCHER.r,
+      'boule-or': BOULE_OR.r,
+      'chou-geant': CHOU.r,
+      'balle-ronde': BALLE_RONDE.r,
+      avalanche: AVALANCHE.r,
+    }[t.type as 'rocher'] ?? (roulant(t) ? ROULANT.r : 9);
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
       const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
@@ -1248,7 +1260,16 @@ function avancerTir(m: Monde, t: Tir): boolean {
       continue;
     }
     if (
-      ['crochet', 'ancre', 'vinyle', 'cuillere', 'boule-or', 'chou-geant', 'auto'].includes(t.type)
+      [
+        'crochet',
+        'ancre',
+        'vinyle',
+        'cuillere',
+        'boule-or',
+        'chou-geant',
+        'auto',
+        'lasso',
+      ].includes(t.type)
     )
       continue;
     if (t.type === 'tonneau') {
@@ -1271,7 +1292,13 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.ami) {
     for (const o of m.tirs) {
       if (o.ami || !o.vie || o.vie <= 0) continue;
-      const r = { tonneau: TONNEAU.r, 'chou-geant': CHOU.r }[o.type as 'tonneau'] ?? FLAMMECHE.r;
+      const r =
+        {
+          tonneau: TONNEAU.r,
+          'chou-geant': CHOU.r,
+          'balle-ronde': BALLE_RONDE.r,
+          avalanche: AVALANCHE.r + 4,
+        }[o.type as 'tonneau'] ?? FLAMMECHE.r;
       if (Math.hypot(t.x - o.x, t.y - o.y) > r + 5 || t.touches?.includes(o.id)) continue;
       o.vie -= force(t).degats;
       m.evenements.push({ type: 'impact', x: t.x, y: t.y });
@@ -1326,16 +1353,16 @@ function avancerTir(m: Monde, t: Tir): boolean {
       frapper(m, e, STALACTITE.degats, false);
     }
   const bombe = estBombe(t);
-  const rayon =
-    t.type === 'tonneau' || t.type === 'rocher'
-      ? TONNEAU.r - 2
-      : t.type === 'boule-or' || t.type === 'chou-geant'
-        ? BOULE_OR.r - 5
-        : roulant(t)
-          ? ROULANT.r - 3
-          : bombe || ['crochet', 'ancre', 'cuillere', 'malefice', 'auto'].includes(t.type)
-            ? 8
-            : 4;
+  const rayon = ['tonneau', 'rocher', 'balle-ronde', 'avalanche'].includes(t.type)
+    ? TONNEAU.r - 2
+    : t.type === 'boule-or' || t.type === 'chou-geant'
+      ? BOULE_OR.r - 5
+      : roulant(t)
+        ? ROULANT.r - 3
+        : bombe ||
+            ['crochet', 'ancre', 'cuillere', 'malefice', 'auto', 'lasso', 'spore'].includes(t.type)
+          ? 8
+          : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
@@ -1570,6 +1597,13 @@ const estBombe = (t: Tir): boolean =>
     'noyau',
     'haltere',
     'jongle',
+    'fourche',
+    'botte-foin',
+    'moisi',
+    'goutte',
+    'boule-neige',
+    'canette',
+    'sauce',
   ].includes(t.type);
 
 /** Les pois du métro et les pneus du dragster. */

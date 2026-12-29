@@ -27,6 +27,12 @@ import {
   NINJA,
   ROBODIS,
   ROBOT,
+  BOTTE,
+  COWBOY,
+  FOURCHEUR,
+  SPOREUX,
+  TASSE,
+  BOULETTE,
   VISEUR,
   SOLDAT,
   OEUF,
@@ -43,6 +49,7 @@ export interface Pose {
   dx?: number;
   dy?: number;
 }
+type PoseEnnemi = (e: Ennemi, o: OptionsSprite) => Pose;
 const tremble = (e: Ennemi, force = 1): number => (e.t % 4 < 2 ? force : -force);
 const pas = (e: Ennemi, rythme = 7): string => (Math.floor(e.t / rythme) % 2 ? 'b' : 'a');
 
@@ -50,7 +57,7 @@ const pas = (e: Ennemi, rythme = 7): string => (Math.floor(e.t / rythme) % 2 ? '
  * Les légumes du monde 2. Ils se tassent en marchant et avant de bondir (`o`), et montrent
  * toujours un signal avant d'attaquer.
  */
-export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => Pose>> = {
+export const POSES: Partial<Record<TypeEnnemi, PoseEnnemi>> = {
   flibustier(e, o) {
     if (e.etat === 'charge') return { pose: 'attaque' };
     if (e.etat === 'elan') {
@@ -461,6 +468,63 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
   },
 };
+
+/** Ceux qui visent, lancent, puis soufflent. */
+const lanceur =
+  (visee: number): PoseEnnemi =>
+  (e, o) => {
+    if (e.etat === 'lance')
+      return e.t < visee
+        ? { pose: 'b', dx: tremble(e) }
+        : { pose: e.t < visee + 18 ? 'attaque' : 'a' };
+    if (e.vx !== 0 && e.t % 16 < 8) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  };
+/** Ceux qui grattent le sol, foncent, puis voient des étoiles. */
+const fonceur: PoseEnnemi = (e) => {
+  if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+  if (e.etat === 'charge') return { pose: 'attaque', dy: e.t % 8 < 4 ? 0 : -1 };
+  return e.etat === 'attente' ? { pose: 'aie', dx: tremble(e) } : { pose: pas(e, 8) };
+};
+Object.assign(POSES, {
+  fourcheur: lanceur(FOURCHEUR.visee),
+  sporeux: lanceur(SPOREUX.visee),
+  tasse: lanceur(TASSE.visee),
+  cowboy: lanceur(COWBOY.visee),
+  mineur: fonceur,
+  skieur: fonceur,
+  cavalier: fonceur,
+  // Un tas de foin comme les autres… qui frémit.
+  botte(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.84 + (e.t / BOTTE.elan) * 0.2;
+      return { pose: 'b', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    return { pose: e.etat === 'attente' ? 'b' : 'a' };
+  },
+  fourchette(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.82;
+      return { pose: 'b', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    if (e.etat === 'attente') {
+      o.angle = Math.sin(e.t / 3) * 0.14;
+      return { pose: 'aie' };
+    }
+    return { pose: 'a', dy: e.t % 20 < 10 ? 0 : -3 };
+  },
+  boulette(e, o) {
+    if (e.etat === 'charge') return { pose: 'attaque' };
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    if (e.etat === 'attente') return { pose: 'aie' };
+    if (e.etat === 'lance')
+      return e.t < BOULETTE.visee ? { pose: 'a', dx: tremble(e) } : { pose: 'b' };
+    if (e.vx !== 0 && e.t % 16 < 8) o.echelleY = 0.95;
+    return { pose: 'a' };
+  },
+} satisfies typeof POSES);
 
 /** La pose de chaque boss du monde 2 ; `furieux` à moins de la moitié de sa vie. */
 export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) => string>> = {

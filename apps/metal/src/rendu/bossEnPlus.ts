@@ -220,6 +220,35 @@ export const POSES_FICHES: Partial<Record<TypeEnnemi, PoseDe>> = {
     if (e.etat === 'lance') return 'colombes';
     return e.etat === 'rugit' ? 'chapeau' : furieux(e);
   },
+  tracteur(e, visee) {
+    if (e.etat === 'charge') return visee ? 'cabre' : 'fonce';
+    if (e.etat === 'canon') return 'crache';
+    return e.etat === 'lance' ? 'lance' : 'repos';
+  },
+  germe(e, visee) {
+    if (e.etat === 'canon' || e.etat === 'rugit') return 'racines';
+    if (e.etat === 'lance') return 'spores';
+    return e.etat === 'frappe' ? coup(e, visee, 66, 'branche', 'fouet') : 'repos';
+  },
+  essoreuse(e, visee) {
+    if (e.etat === 'charge') return visee ? 'tourne' : 'couche';
+    if (e.etat === 'aspire') return 'ouvert';
+    if (e.etat === 'canon') return 'tourbillon';
+    return e.etat === 'lance' ? 'tourne' : 'repos';
+  },
+  yeti(e, visee) {
+    if (e.etat === 'canon') return 'boule';
+    if (e.etat === 'frappe') return coup(e, visee, 66, 'leve', 'tape');
+    if (e.etat === 'souffle') return 'souffle';
+    if (e.etat === 'lance') return 'leve';
+    return e.etat === 'charge' ? (visee ? 'leve' : 'tape') : 'repos';
+  },
+  jalapeno(e, visee) {
+    if (e.etat === 'canon') return 'tire';
+    if (e.etat === 'lance') return 'ciel';
+    if (e.etat === 'rugit') return 'lasso';
+    return e.etat === 'charge' && !visee ? 'saute' : 'repos';
+  },
   mammouth(e, visee) {
     if (e.etat === 'lance') return 'crache';
     if (e.etat === 'souffle') return 'souffle';
@@ -264,7 +293,7 @@ export function dessinerMorsure(
   return true;
 }
 
-function feuille(ctx: CanvasRenderingContext2D, t: Tir): void {
+export function dessinerFeuille(ctx: CanvasRenderingContext2D, t: Tir): void {
   const angle = t.cible === undefined ? Math.PI + Math.sin(t.reste / 4) * 0.35 : t.reste * 0.22;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   for (const [couleur, large, long] of [
@@ -378,7 +407,7 @@ export function dessinerTirBoss(
   temps: number,
   { mer, boss }: { mer: boolean; boss: Ennemi | undefined },
 ): boolean {
-  if (t.type === 'feuille') feuille(ctx, t);
+  if (t.type === 'feuille') dessinerFeuille(ctx, t);
   else if (t.type === 'goudron') goudron(ctx, t, temps);
   else if (t.type === 'ancre') ancre(ctx, p, t, boss);
   else if (t.type === 'geyser' && mer) jet(ctx, t, temps);

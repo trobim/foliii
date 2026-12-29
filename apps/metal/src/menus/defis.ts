@@ -11,16 +11,16 @@ export const TEXTES_SCENE = traduire({
   bonus: 'Bats le boss : la vie qui te reste et ta vitesse rapportent des points.',
 });
 export const NEUF = traduire({
-  niveaux: 'Huit niveaux',
-  boss: 'Huit boss',
-  rail: 'Un grand huit à dévaler',
-  texte: 'Le monde 8 est ouvert : une fête foraine tenue par des légumes !',
+  niveaux: 'Cinq niveaux',
+  boss: 'Cinq boss',
+  ski: 'Une piste de ski',
+  texte: 'Cinq niveaux de plus dans les mondes 1 et 2. Bats leurs boss pour ouvrir la suite !',
 });
 const img = (nom: string): string => `<img src="${image(nom)}" alt="" />`;
 export const IMAGES_NEUF = [
-  { image: img('neuf-fete'), titre: NEUF.niveaux },
+  { image: img('neuf-grange'), titre: NEUF.niveaux },
   { image: img('neuf-boss'), titre: NEUF.boss },
-  { image: img('neuf-rail'), titre: NEUF.rail },
+  { image: img('neuf-ski'), titre: NEUF.ski },
 ];
 
 /** Ce qu'il faut faire : en pause, puis avant de jouer avec ce qui rapporte en plus. */
