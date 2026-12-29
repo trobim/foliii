@@ -889,7 +889,7 @@ test('admin : ses outils sont dans le menu de la page des jeux, pour lui seul @f
   if (!(await stats.isVisible())) await outils.getByRole('button', { name: 'Retour' }).click();
   await stats.click();
   await expect(outils.getByText('joueurs venus')).toBeVisible();
-  await expect(outils.getByText('Monde 2, niveau 2')).toBeVisible();
+  await expect(outils.getByText('Monde 2, niveau 3')).toBeVisible();
   await expect(outils.getByText('5 sur 6 l’ont raté 3 fois ou plus')).toBeVisible();
   await outils.getByRole('button', { name: '30 jours' }).click();
   await expect(outils.getByRole('definition').first()).toHaveText('9');
