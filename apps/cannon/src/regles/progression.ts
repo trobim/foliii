@@ -108,36 +108,6 @@ export const depenseDe = (p: Pick<Progression, 'ameliorations' | 'styles'>): num
     return total;
   }, 0) + p.styles.reduce((total, s) => total + (PRIX_STYLES[Number(s.split('-')[1])] ?? 0), 0);
 
-/** Ces achats, sans dépasser ce que la boutique vend : une sauvegarde trafiquée ne passe pas en duel. */
-export const permises = (a: Ameliorations): Ameliorations =>
-  Object.fromEntries(TOUTES.map((q) => [q, Math.min(a[q], AMELIORATIONS[q].max)])) as Ameliorations;
-
-/** En duel, le plus petit château vaut au moins cette part du plus grand, en pièces dépensées. */
-export const PART_RENFORT = 0.7;
-/**
- * Ce château, avec le renfort qu'il reçoit face à un plus grand : ce qui lui manque le plus d'abord,
- * jamais plus que l'autre. Le même objet : il n'en a pas besoin.
- */
-export function renforcer(
-  a: Ameliorations,
-  autre: Ameliorations,
-  part = PART_RENFORT,
-): Ameliorations {
-  const total = (x: Ameliorations): number => depenseDe({ ameliorations: x, styles: [] });
-  const but = total(autre) * part;
-  let vaut = total(a);
-  if (vaut >= but) return a;
-  const n = { ...a };
-  while (vaut < but) {
-    const manque = TOUTES.filter((q) => n[q] < autre[q]);
-    if (!manque.length) break;
-    const q = manque.reduce((m, x) => (n[x] / autre[x] < n[m] / autre[m] ? x : m));
-    vaut += prixDe(n, q) ?? 0;
-    n[q]++;
-  }
-  return n;
-}
-
 export function acheter(p: Progression, quoi: Amelioration): Progression {
   const prix = prixDe(p.ameliorations, quoi);
   if (prix === null || prix > p.pieces) return p;

@@ -1,39 +1,41 @@
 import { atoutsDe, baseDe } from './atouts';
 import { Hasard } from './hasard';
 import { creerPartie, avancer, guider, tirer } from './partie';
-import { ANGLE_MAX, ANGLE_MIN, OBSTACLES, PAS, SORTES, TOUR_DU_MONDE } from './reglages';
+import { ANGLE_MAX, ANGLE_MIN, HEROS, OBSTACLES, PAS, SORTES, TOUR_DU_MONDE } from './reglages';
 import type { Fait, Heros, Munitions, Niveau, Partie, Visee } from './types';
-import type { Ameliorations } from './progression';
+import { AMELIORATIONS_VIDES, type Ameliorations } from './progression';
 
 /**
- * Un duel ne garde que sa graine, les deux équipes, leurs achats et la liste des tirs : chaque appareil, et le
+ * Un duel ne garde que sa graine et la liste des tirs : chaque appareil, et le
  * serveur, les rejouent et arrivent au même point. À augmenter dès qu'une règle change le résultat
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
-export const VERSION_DUEL = 5;
+export const VERSION_DUEL = 6;
 
 /** Un tir, et le toucher qui guide le piment, compté en soixantièmes de seconde après le tir. */
 export interface TirDuel extends Visee {
   touche?: { pas: number; x: number; y: number } | undefined;
 }
 
-/** De quoi commencer un duel : le terrain, et ce que chacun amène. */
-export interface DepartDuel {
-  graine: number;
-  equipes: readonly [readonly Heros[], readonly Heros[]];
-  /** Tout ce que chacun a acheté, tel que c'était quand le duel a commencé. */
-  ameliorations: readonly [Ameliorations, Ameliorations];
+/**
+ * Le château des duels, le même pour les deux et tout simple, comme au premier niveau (décisions de
+ * Fabio, 29 décembre 2026) : seule l'adresse compte.
+ */
+export const CHATEAU_DUEL: Ameliorations = { ...AMELIORATIONS_VIDES };
+/** Les deux amis de ce duel : tirés au sort, les mêmes dans les deux châteaux. */
+export function equipeDuel(graine: number): [Heros, Heros] {
+  const h = new Hasard(graine + 5);
+  const premier = h.parmi(HEROS);
+  return [premier, h.parmi(HEROS.filter((q) => q !== premier))];
 }
+const MUNITIONS: Munitions = Object.fromEntries(
+  SORTES.filter((s) => s !== 'boulet').map((s) => [
+    s,
+    s === 'guide' ? 1 : 2 + CHATEAU_DUEL.munitions,
+  ]),
+);
 
-const munitionsDe = (a: Ameliorations): Munitions =>
-  Object.fromEntries(
-    SORTES.filter((s) => s !== 'boulet').map((s) => [s, s === 'guide' ? 1 : 2 + a.munitions]),
-  );
-
-export function niveauDuel({
-  graine,
-  ameliorations: [a, b],
-}: Pick<DepartDuel, 'graine' | 'ameliorations'>): Niveau {
+export function niveauDuel(graine: number): Niveau {
   const h = new Hasard(graine);
   const obstacle = h.parmi([...OBSTACLES, 'sommet'] as const);
   // Aussi rare que contre les renards ; un grand pic seul a toujours la sienne.
@@ -46,14 +48,17 @@ export function niveauDuel({
     porte,
     taille: 0.85 + h.tirer() * 0.25,
     ventMax: 14,
-    bases: [baseDe(a), baseDe(b)],
-    atouts: [atoutsDe(a), atoutsDe(b)],
-    munitions: [munitionsDe(a), munitionsDe(b)],
+    bases: [baseDe(CHATEAU_DUEL), baseDe(CHATEAU_DUEL)],
+    atouts: [atoutsDe(CHATEAU_DUEL), atoutsDe(CHATEAU_DUEL)],
+    munitions: [MUNITIONS, MUNITIONS],
     erreur: 1,
     chef: false,
     duel: true,
   };
 }
+
+export const creerDuel = (graine: number): Partie =>
+  creerPartie(niveauDuel(graine), [equipeDuel(graine), equipeDuel(graine)]);
 
 /**
  * Joue ce tir jusqu'au bout, pour celui dont c'est le tour. false : il n'est pas permis.
@@ -80,11 +85,11 @@ export function jouerTir(p: Partie, t: TirDuel, faits?: Fait[]): boolean {
  * en cours a déjà fait : à plusieurs canons, il compte plusieurs tirs.
  */
 export function rejouerDuel(
-  d: DepartDuel,
+  graine: number,
   tirs: readonly TirDuel[],
   faits: Fait[] = [],
 ): Partie | null {
-  const p = creerPartie(niveauDuel(d), [[...d.equipes[0]], [...d.equipes[1]]]);
+  const p = creerDuel(graine);
   let tour = p.tour;
   for (const t of tirs) {
     if (!jouerTir(p, t, faits)) return null;

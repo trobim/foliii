@@ -146,7 +146,7 @@ export const REPARE_TOUS_LES = 2;
 export const REPARE_PART = 0.25;
 /** Un duel ne dure pas toujours : après ce nombre de tours, plus de réparations et des tirs plus forts à chaque tour. */
 export const DUEL_LONG = { tours: 6, plus: 2 };
-/** Au bout de tous ces tirs, la cloche du château le plus abîmé sonne. */
+/** Au bout de tous ces tirs, à la fin de la manche, le château le plus abîmé perd. */
 export const TIRS_DUEL_MAX = 120;
 export const PUISSANCE = 1.2;
 /** Au-delà de ce niveau, le canon fait surtout plus de dégâts : une explosion géante gâcherait tout. */

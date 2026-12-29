@@ -355,7 +355,6 @@
   "{pseudo} a rejoint Foliii !": "{pseudo} Foliii’ye katıldı!",
   "Avec ton invitation.": "Senin davetinle.",
   "Avec ton invitation « {invitation} ».": "“{invitation}” davetinle.",
-  "Une porte magique et une pluie de carottes !": "Sihirli bir kapı ve havuç yağmuru!",
   "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Davetiniz {n} kişi için, {date} tarihine kadar geçerli.",
   "Pour {n} personnes, jusqu’au {date}.": "{n} kişi için, {date} tarihine kadar.",
   "Combien de personnes ?": "Kaç kişi?",
@@ -640,5 +639,6 @@
   "Une seule vie ! À battre : {score}.": "Tek bir can! Geçilecek skor: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Tek bir can! {pseudo} aynı bölümü oynayacak.",
   "Rejoue ce niveau avec une seule vie, et ça part.": "Bu bölümü tek canla yeniden oyna, sonra gönderilir.",
-  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Kilerini, suluğunu ve yemliğini geliştir!"
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Kilerini, suluğunu ve yemliğini geliştir!",
+  "Les duels sont maintenant 100 % équitables !": "Düellolar artık %100 adil!"
 }
