@@ -17,6 +17,8 @@ export * from './mer';
 export * from './dinos';
 export * from './neon';
 export * from './pyramides';
+export * from './chateau';
+export { enPierre } from './legumesChateau';
 export { bande } from './bossPyramides';
 export { boule } from './pieges';
 export { efface, mire } from './legumesNeon';

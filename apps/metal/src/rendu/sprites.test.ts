@@ -12,6 +12,7 @@ import marais from './marais.json';
 import mer from './mer.json';
 import neon from './neon.json';
 import pirates from './pirates.json';
+import chateau from './chateau.json';
 import pyramides from './pyramides.json';
 import serre from './serre.json';
 import train from './train.json';
@@ -56,6 +57,7 @@ describe('les dessins d’un niveau', () => {
       dinos,
       neon,
       pyramides,
+      chateau,
     ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -109,6 +111,7 @@ describe('les dessins d’un niveau', () => {
         ...dinos,
         ...neon,
         ...pyramides,
+        ...chateau,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

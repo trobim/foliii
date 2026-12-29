@@ -57,6 +57,14 @@ export const NIVEAUX_METAL = [
   'fleuve',
   'tresor',
   'pyramide',
+  'pontlevis',
+  'foret',
+  'cuisines',
+  'cachots',
+  'sortileges',
+  'remparts',
+  'banquet',
+  'donjon',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
@@ -68,7 +76,8 @@ export const MONDES_METAL: readonly (readonly NiveauMetal[])[] = [
   NIVEAUX_METAL.slice(11, 19),
   NIVEAUX_METAL.slice(19, 27),
   NIVEAUX_METAL.slice(27, 35),
-  NIVEAUX_METAL.slice(35),
+  NIVEAUX_METAL.slice(35, 43),
+  NIVEAUX_METAL.slice(43),
 ];
 
 /** Les trois citrouilles d'un niveau : le finir, sans chute, en écrasant assez de légumes. */

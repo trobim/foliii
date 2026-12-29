@@ -119,6 +119,12 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   autel: { dx: 0, dy: 50, r: 130, c: 'spectre' },
   'tas-or': { dx: 0, dy: 26, r: 100, c: 'feu' },
   'coffre-or': { dx: 0, dy: 40, r: 110, c: 'feu' },
+  'tour-torche': { dx: 0, dy: 96, r: 150, c: 'feu' },
+  'pilier-torche': { dx: 0, dy: 104, r: 170, c: 'feu' },
+  cheminee: { dx: 0, dy: 40, r: 180, c: 'feu' },
+  'table-festin': { dx: 0, dy: 50, r: 120, c: 'feu' },
+  'marmite-verte': { dx: 0, dy: 60, r: 120, c: 'spectre' },
+  'tresor-guitare': { dx: 0, dy: 40, r: 110, c: 'feu' },
 };
 
 /** Tout ce qui change d'un niveau à l'autre à l'écran. */
@@ -172,6 +178,8 @@ export interface Theme {
   neon?: 'sec' | 'pluie';
   /** Dans le désert : le sable tourbillonne et jaillit, les dalles flottent par magie. */
   desert?: boolean;
+  /** Au château : les herses tombent, la soupe clapote ; dedans, tout pend à des chaînes. */
+  chateau?: 'dehors' | 'dedans' | 'foret';
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];
   milieu: Objet[];

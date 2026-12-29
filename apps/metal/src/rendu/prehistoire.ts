@@ -1,5 +1,6 @@
 import type { Joueur, Niveau, Tir } from '../regles';
 import { SOL, SOUFFLE } from '../regles';
+import { DRAGONNET } from './chateau';
 import { MOTO } from './neon';
 import { TAPIS_VOLANT } from './pyramides';
 import type { Planches } from './sprites';
@@ -38,14 +39,20 @@ export function dessinerMonture(
   j: Joueur,
   t: number,
 ): void {
-  const nom = engin ? { moto: MOTO, tapis: TAPIS_VOLANT }[engin] : PETIT_DINO;
+  const nom = engin ? { moto: MOTO, tapis: TAPIS_VOLANT, dragon: DRAGONNET }[engin] : PETIT_DINO;
   if (!j.selle || j.ko) {
     const content = !engin && t % 40 < 8 ? 3 : 0;
     poser(ctx, p, nom.assis, (j.x >= a ? a : j.x > de ? j.x - 30 : de) + 6, SOL + 3 - content);
     return;
   }
   if (j.invincible > 14 && t % 6 < 2) return;
-  const pas = Math.floor(t / 5) % 2;
+  const pas = Math.floor(t / (engin === 'dragon' ? 9 : 5)) % 2;
+  if (engin === 'dragon') {
+    // Plus petit et un peu plus bas : on voit bien le héros sur son dos. Il bat toujours des ailes.
+    const e = { echelleX: 0.82, echelleY: 0.82 };
+    poser(ctx, p, pas ? nom.a : nom.b, j.x + 8, j.y + (j.auSol ? 5 : 13), e);
+    return;
+  }
   poser(
     ctx,
     p,

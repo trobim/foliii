@@ -19,6 +19,7 @@ import { ESPACE } from './espace';
 import * as mer from './mer';
 import * as neon from './neon';
 import * as pyramides from './pyramides';
+import * as chateau from './chateau';
 import * as dinos from './dinos';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
@@ -74,6 +75,14 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   fleuve: pyramides.FLEUVE,
   tresor: pyramides.TRESOR,
   pyramide: pyramides.PYRAMIDE,
+  pontlevis: chateau.PONTLEVIS,
+  foret: chateau.FORET,
+  cuisines: chateau.CUISINES,
+  cachots: chateau.CACHOTS,
+  sortileges: chateau.SORTILEGES,
+  remparts: chateau.REMPARTS,
+  banquet: chateau.BANQUET,
+  donjon: chateau.DONJON,
 };
 export const MONDES = MONDES_METAL;
 export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));

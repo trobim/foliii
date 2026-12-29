@@ -30,7 +30,7 @@ export const JEUX: readonly Jeu[] = [
     nom: 'Popcorn Metal',
     adresse: '/metal/',
     ouvert: true,
-    nouveau: 'defis',
+    nouveau: 'chateau',
   },
   { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true, nouveau: 'defis' },
   {
@@ -76,7 +76,7 @@ export const JEUX: readonly Jeu[] = [
  */
 export const NOUVEAUTES_EN_BREF: Readonly<Partial<Record<JeuId, string>>> = traduire({
   farm: 'Améliore ton garde-manger, ton abreuvoir et ta mangeoire !',
-  metal: 'Joue à côté du héros d’un ami !',
+  metal: 'Le château ouvre ses portes : 8 niveaux, 8 boss !',
   guard: 'Envoie tes attaquants chez un ami !',
   tricycle: 'Fais la course contre tes amis !',
   pop: 'Défie tes amis sur le même plateau !',

@@ -144,6 +144,45 @@ export const POSES_FICHES: Partial<Record<TypeEnnemi, PoseDe>> = {
     if (e.etat === 'canon') return 'leve';
     return e.etat === 'rugit' || e.etat === 'souffle' ? 'magie' : furieux(e);
   },
+  panais(e, visee) {
+    if (e.etat === 'charge') return visee ? 'vise' : 'charge';
+    if (e.etat === 'canon') return 'vise';
+    return e.etat === 'frappe' ? coup(e, visee, 66, 'vise', 'repos') : 'repos';
+  },
+  archer(e) {
+    if (e.etat === 'canon' || e.etat === 'frappe') return 'ciel';
+    return e.etat === 'lance' ? 'vise' : 'repos';
+  },
+  cuistot(e, visee) {
+    if (e.etat === 'canon' && !visee) return 'verse';
+    if (e.etat === 'frappe') return coup(e, visee, 56, 'louche', 'repos');
+    return ['canon', 'lance', 'rugit'].includes(e.etat) ? 'louche' : 'repos';
+  },
+  geolier(e, visee) {
+    if (e.etat === 'canon' || e.etat === 'lance') return 'cle';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'boulet', 'repos');
+    return e.etat === 'charge' ? 'boulet' : 'repos';
+  },
+  sorciere(e) {
+    if (e.etat === 'lance') return 'magie';
+    return e.etat === 'rugit' || e.etat === 'frappe' ? 'potion' : 'repos';
+  },
+  catapulte(e, visee) {
+    if (e.etat === 'canon' || e.etat === 'lance') return visee ? 'charge' : 'lance';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'charge', 'lance');
+    return e.etat === 'charge' ? 'charge' : 'repos';
+  },
+  romanesco(e, visee) {
+    if (e.etat === 'canon') return 'lance';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'sceptre', 'frappe');
+    return e.etat === 'rugit' || e.etat === 'lance' ? 'sceptre' : furieux(e);
+  },
+  dragon(e, visee) {
+    if (e.etat === 'canon' || e.etat === 'lance') return visee ? 'gonfle' : 'souffle';
+    if (e.etat === 'souffle' || e.etat === 'rugit') return 'vole';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'gonfle', 'repos');
+    return furieux(e);
+  },
   mammouth(e, visee) {
     if (e.etat === 'lance') return 'crache';
     if (e.etat === 'souffle') return 'souffle';
