@@ -164,7 +164,7 @@ describe('les duels', () => {
 
   it('aucune base n’est enterrée dans la montagne', () => {
     for (let graine = 1; graine <= 200; graine++) {
-      const { relief, blocs, niveau } = creerDuel(de(graine));
+      const { relief, blocs, niveau } = creerDuel(de(graine, graine % 2 ? GRAND : undefined));
       // Une stalactite peut descendre assez bas ; un pan de roche, jamais.
       const pris = blocs.filter((b) => relief.lire(b.x + BLOC / 2, b.y + BLOC / 2));
       expect([graine, niveau.obstacle, pris.length]).toEqual([graine, niveau.obstacle, 0]);

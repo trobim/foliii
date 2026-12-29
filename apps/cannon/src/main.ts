@@ -276,6 +276,8 @@ function eclairer(): void {
   tour.querySelector('img')!.src = image;
 }
 let gain = 0;
+/** À dire à son premier tour, quand le joueur a vu ce qu'il a manqué : à qui est ce grand château. */
+let aQui = '';
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   etat: peindre,
   dire(quoi) {
@@ -356,6 +358,7 @@ function quitterCombat(): void {
   salle = null;
   proposee = null;
   resultat = false;
+  aQui = '';
   demande++;
   scene.fermer();
   niveau = null;
@@ -657,8 +660,6 @@ async function ouvrirDuel(l: Pick<LigneDuelCannon, 'id' | 'etat'>): Promise<void
   }
   voirDuels(!d ? DUELS.panne : d.version > VERSION_DUEL ? DUELS.version : DUELS.arrete);
 }
-/** À dire à son premier tour, quand le joueur a vu ce qu'il a manqué : à qui est ce grand château. */
-let aQui = '';
 function direAQui(): void {
   if (aQui) dire(aQui, 5000);
   aQui = '';

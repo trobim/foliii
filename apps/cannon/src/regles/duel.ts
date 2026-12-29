@@ -62,13 +62,19 @@ export function niveauDuel({ graine, chateau }: DepartDuel): Niveau {
 export const creerDuel = (d: DepartDuel): Partie =>
   creerPartie(niveauDuel(d), [[...d.equipe], [...d.equipe]]);
 
+/** Ce tir respecte-t-il les bornes, sans rien savoir du duel ? */
+export const tirPossible = (t: TirDuel): boolean =>
+  t.angle >= ANGLE_MIN &&
+  t.angle <= ANGLE_MAX &&
+  t.force <= 1 &&
+  (!t.touche || t.sorte === 'guide');
+
 /**
  * Joue ce tir jusqu'au bout, pour celui dont c'est le tour. false : il n'est pas permis.
  * `faits` reçoit tout ce qui s'est passé.
  */
 export function jouerTir(p: Partie, t: TirDuel, faits?: Fait[]): boolean {
-  if (!(t.angle >= ANGLE_MIN && t.angle <= ANGLE_MAX && t.force <= 1)) return false;
-  if (t.touche && t.sorte !== 'guide') return false;
+  if (!tirPossible(t)) return false;
   if (!tirer(p, p.tour, t)) return false;
   let guide = !t.touche;
   // Un tir et ses éboulements durent quelques secondes ; une minute, c'est un tir impossible.

@@ -8,6 +8,7 @@ import {
   plusFort,
   prixStyle,
   rejouerDuel,
+  tirPossible,
   type Ameliorations,
   type Camp,
   type Fait,
@@ -316,6 +317,8 @@ duelsCannon.post('/:ami/tirs', async (c) => {
   const moi = joueur.id;
   const ami = await amiDe(deps, moi, c.req.param('ami'));
   if (!ami) return erreur(c, 'pasAmis', 403);
+  // Rejouer tout un duel coûte cher : un tir hors bornes est refusé avant.
+  if (!tirPossible(tir)) return erreur(c, 'partieInvalide', 400);
   // L'autre peut écrire au même instant (il vient de voir une fin) : on relit et on revérifie tout.
   for (let essai = 0; essai < 3; essai++) {
     const l = await deps.depot.lireDuelCannon(moi, ami.id);

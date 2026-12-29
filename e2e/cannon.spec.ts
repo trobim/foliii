@@ -274,11 +274,11 @@ test('Popcorn Cannon : un duel entre deux amis, en direct puis plus tard', async
   // Chacun se voit à gauche : le même geste tire vers l'autre.
   await tirer(tom.page, 80, 60);
   // Après le premier tir du duel, chacun en fait deux de suite.
-  await expect(tom.page.locator('#obus')).toBeHidden();
-  await expect(tom.page.locator('#obus')).toBeVisible({ timeout: 20_000 });
-  await expect(aMoi(tom.page)).toHaveText('À toi !');
-  await tirer(tom.page, 80, 60);
-  await expect(aLui(tom.page)).toHaveText('Zoe jouera plus tard', { timeout: 20_000 });
+  // Le geste ne compte pas tant que l'obus vole : on le refait jusqu'à ce qu'il parte.
+  await expect(async () => {
+    await tirer(tom.page, 80, 60);
+    await expect(aLui(tom.page)).toHaveText('Zoe jouera plus tard', { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await bouton(tom.page, 'Pause').click();
   await expect(tom.page.getByRole('heading', { name: 'Contre Zoe' })).toBeVisible();
   await tom.page.screenshot({ path: 'test-results/cannon-duel-pause.png' });
@@ -605,13 +605,15 @@ test('Popcorn Cannon : la tour géante garde ses trous', async ({ page }) => {
       const tours = JSON.parse(localStorage.getItem(c) ?? '{}') as Record<string, number[]>;
       return tours['10'] ?? [];
     }, cle);
-  /** « Essayer » mène à la dernière tour atteinte, avec la pluie prête. */
   const passer = async () => {
     const suite = page.locator('#fenetre').getByRole('button', { name: /^(OK|Suivant)$/ });
     while (await page.locator('#fenetre').isVisible()) await suite.first().click();
   };
+  // La pluie est prête, pour casser beaucoup d'un coup.
+  await page.addInitScript(() => localStorage.setItem('popcorn-cannon.jauge', '100'));
   await page.goto('/cannon/');
-  await bouton(page, 'Essayer').click();
+  await bouton(page, 'Fermer').click();
+  await bouton(page, 'Niveau 10').click();
   await expect(page.getByRole('heading', { name: 'La tour géante' })).toBeVisible();
   await page.screenshot({ path: 'test-results/cannon-tour.png', animations: 'disabled' });
   await passer();
