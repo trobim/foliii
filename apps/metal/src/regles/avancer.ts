@@ -1252,6 +1252,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
         // Flammes et couvercle passent à travers tout, boucliers compris.
         if (t.touches.includes(e.id)) continue;
         t.touches.push(e.id);
+        // Sauf la pierre d'une gargouille endormie, que rien n'abîme.
+        if (enPierre(e)) {
+          parer(m, e, t);
+          continue;
+        }
         if (t.type === 'boule') givrer(m, e, force(t).degats, BOULE.gel);
         else frapper(m, e, force(t).degats);
         if (t.type === 'brasier') enflammer(e);
@@ -1305,6 +1310,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
     if (m.joueur.invincible > 0 || fonce(m.joueur)) return true;
     blesser(m, t.type === 'boulet' || t.type === 'fleuron' ? 2 : 1, -Math.sign(t.vx));
     if (bombe) m.evenements.push({ type: 'explosion', x: t.x, y: t.y, rayon: 30 });
+    // Reçu sur la tête, le croûton finit au sol quand même : c'est l'abri contre la soupe.
+    if (t.type === 'crouton') poserCrouton(m, t);
     return false;
   }
   return true;

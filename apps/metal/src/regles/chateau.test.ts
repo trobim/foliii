@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ajouterEnnemi, ajouterTir } from './avancer';
 import type { Commande, Ennemi, Monde, Niveau } from './index';
 import { avancer, creerMonde, enSelle, NIVEAUX, reprendre, RIEN, robot, SOL } from './index';
+import type { TypeTir } from './types';
 import {
   APPRENTI,
   ARBALETRIER,
@@ -87,18 +88,32 @@ describe('les légumes du château préviennent toujours', () => {
   });
 
   it('la gargouille est en pierre tant qu’elle dort', () => {
-    const perdu = (etat: 'marche' | 'pose'): number => {
+    const perdu = (etat: 'marche' | 'pose', type: TypeTir = 'mais'): number => {
       const m = monde();
       const e = ajouterEnnemi(m, 'gargouille', m.joueur.x + 300, SOL);
       [e.dir, e.etat, e.t] = [-1, etat, 0];
       const { vie } = e;
       const pose = { x: e.x - 60, y: SOL - 24, vx: 9, vy: 0, g: 0, reste: 60 };
-      ajouterTir(m, { type: 'mais', ami: true, ...pose });
+      const touches = type === 'flamme' ? { touches: [] } : {};
+      ajouterTir(m, { type, ami: true, ...pose, ...touches });
       jouer(m, {}, 12);
       return vie - e.vie;
     };
     expect(perdu('marche')).toBe(0);
+    // Les flammes passent à travers tout, sauf la pierre.
+    expect(perdu('marche', 'flamme')).toBe(0);
+    expect(perdu('pose', 'flamme')).toBeGreaterThan(0);
     expect(perdu('pose')).toBeGreaterThan(0);
+  });
+
+  it('un croûton reçu sur la tête reste un abri', () => {
+    const m = monde();
+    const { x, vie } = m.joueur;
+    const pose = { x, y: SOL - 70, vx: 0, vy: 3, g: 0, reste: 200 };
+    ajouterTir(m, { type: 'crouton', ami: false, ...pose });
+    jouer(m, {}, 30);
+    expect(m.joueur.vie).toBeLessThan(vie);
+    expect(m.plateformes.some((p) => p.reste !== undefined && x > p.x && x < p.x + p.l)).toBe(true);
   });
 
   it('le coffre-radis dort tant qu’on reste loin', () => {
