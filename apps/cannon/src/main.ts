@@ -208,25 +208,30 @@ function garderJauge(n: number): void {
   }
 }
 const cleTour = 'popcorn-cannon.tour';
-/** La tour géante garde ses trous, sur cet appareil, tant qu'on ne l'a pas battue. */
-function garderTour(p: Partie): void {
-  if (!p.niveau.bases[1].geante) return;
+/** Ce qui reste de chaque tour entamée, par niveau. */
+function tours(): Record<string, unknown> {
   try {
-    if (p.gagnant === 0) stockage.setItem(cleTour, '[]');
-    else stockage.setItem(cleTour, JSON.stringify([p.niveau.numero, etatTour(p)]));
+    const lu: unknown = JSON.parse(stockage.getItem(cleTour) ?? '{}');
+    return lu && typeof lu === 'object' && !Array.isArray(lu) ? { ...lu } : {};
+  } catch {
+    return {};
+  }
+}
+/** La tour géante garde ses trous, sur cet appareil, tant qu'on ne l'a pas battue. */
+function garderTour(p: Partie | null): void {
+  if (!p?.niveau.bases[1].geante || essai || tout) return;
+  const toutes = tours();
+  if (p.gagnant === 0) delete toutes[p.niveau.numero];
+  else toutes[p.niveau.numero] = etatTour(p);
+  try {
+    stockage.setItem(cleTour, JSON.stringify(toutes));
   } catch {
     // Plus de place : elle sera neuve la prochaine fois.
   }
 }
 function tourGardee(numero: number): number[] | null {
-  if (essai || tout) return null;
-  try {
-    const [n, etat] = JSON.parse(stockage.getItem(cleTour) ?? '[]') as [number?, unknown?];
-    if (n !== numero || !Array.isArray(etat)) return null;
-    return etat.every((x) => typeof x === 'number') ? (etat as number[]) : null;
-  } catch {
-    return null;
-  }
+  const etat = essai || tout ? null : tours()[numero];
+  return Array.isArray(etat) && etat.every((x) => typeof x === 'number') ? etat : null;
 }
 const jaugeGardee = (): number =>
   essai || tout ? PLUIE.pleine : Number(stockage.getItem(cleJauge)) || 0;
@@ -310,6 +315,7 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     gain = pieces;
     changer(apres);
     if (!essai && !tout) carnet.noter(numero, p.gagnant === 0);
+    garderTour(p);
   },
   fini,
 });
@@ -345,6 +351,8 @@ const bourse = (): void => {
 };
 
 function quitterCombat(): void {
+  // Même au milieu d'un tir, ce qui est cassé reste cassé.
+  garderTour(scene.partie);
   duel = null;
   salle = null;
   proposee = null;
@@ -501,7 +509,8 @@ const aPresenter = ({ numero, monde, obstacle, porte, bases }: Niveau): Carton[]
     .map((s) => OBUS_DITS[s]),
   ...(porte && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
   ...(obstacle === 'sommet' && jamaisVu('sommet') ? [PORTES_DITES.sommet] : []),
-  ...nouveauChezLesRenards(numero),
+  // Une tour a ses propres défenses : ces nouveautés se voient au château d'après.
+  ...(bases[1].geante ? [] : nouveauChezLesRenards(numero)),
 ];
 /** Les renards se sont renforcés : une chose à la fois. */
 function nouveauChezLesRenards(numero: number): Carton[] {
@@ -1149,6 +1158,7 @@ document.addEventListener('fullscreenchange', () => {
   else if (!fenetre.ouverte && !$('#carte').hidden) menu();
 });
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) garderTour(scene.partie);
   // En duel, on peut aller voir ailleurs en attendant : rien ne se passe sans nous.
   if (!document.hidden && enLigne) {
     tourChrono = null;

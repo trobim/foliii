@@ -199,9 +199,10 @@ export class Camera {
   private y = 0.5;
   private ecrit = '';
   constructor(private readonly toile: HTMLElement) {}
-  avancer(dt: number, but: { x: number; y: number; z: number } | null): void {
+  /** `presse` : un doigt vise déjà, il faut tout revoir vite. */
+  avancer(dt: number, but: { x: number; y: number; z: number } | null, presse: boolean): void {
     const vers = but ?? { x: this.x, y: this.y, z: 1 };
-    const part = 1 - Math.exp(-dt * (but ? 3.2 : 2.6));
+    const part = 1 - Math.exp(-dt * (but ? 3.2 : presse ? 14 : 2.6));
     // De loin, elle peut sauter d'un point à l'autre : ça ne se voit pas.
     const vite = this.z < 1.02 ? 1 : part;
     this.x += (vers.x - this.x) * vite;

@@ -256,9 +256,9 @@ export class Scene {
     this.retour.cadre();
     if (this.partie) this.dessiner();
   }
-  /** Un point du champ de bataille, en pixels de la page. */
+  /** Un point du champ de bataille, en pixels de la page, quand la caméra est au repos. */
   lieuEcran(x: number, y: number): { x: number; y: number } {
-    const r = this.toile.getBoundingClientRect();
+    const r = this.toile.parentElement!.getBoundingClientRect();
     return {
       x: r.left + ((x - this.ox) / this.vl) * r.width,
       y: r.top + ((y - this.oy) / this.vh) * r.height,
@@ -407,8 +407,9 @@ export class Scene {
 
   // --- Le doigt et le clavier --------------------------------------------------------------------
 
-  private lieu(e: PointerEvent): { x: number; y: number } {
-    const r = this.toile.getBoundingClientRect();
+  /** `cadre` : la toile suit la caméra, son parent ne bouge jamais. */
+  private lieu(e: PointerEvent, cadre: Element = this.toile): { x: number; y: number } {
+    const r = cadre.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * this.vl;
     return {
       x: (this.moi === 1 ? this.vl - x : x) + this.ox,
@@ -431,13 +432,15 @@ export class Scene {
     }
     if (!this.aMoi(p) || this.doigt) return;
     this.toile.setPointerCapture(e.pointerId);
-    this.doigt = { id: e.pointerId, ...l, dx: 0, dy: 0 };
+    // La caméra recule peut-être encore : le geste se mesure sur ce qui ne bouge pas.
+    const ici = this.lieu(e, this.toile.parentElement!);
+    this.doigt = { id: e.pointerId, ...ici, dx: 0, dy: 0 };
     this.clavier = false;
   }
   private glisser(e: PointerEvent): void {
     const d = this.doigt;
     if (!d || d.id !== e.pointerId) return;
-    const l = this.lieu(e);
+    const l = this.lieu(e, this.toile.parentElement!);
     d.dx = d.x - l.x;
     d.dy = l.y - d.y;
     const force = Math.hypot(d.dx, d.dy) / LONGUEUR_DOIGT;
@@ -576,7 +579,7 @@ export class Scene {
       (x, y) => p.relief.sommet(x - 3, 6, Math.max(0, y - 8)),
       (b) => p.blocs.includes(b),
     );
-    this.camera.avancer(dt, this.cadrer(p));
+    this.camera.avancer(dt, this.cadrer(p), this.doigt !== null);
     this.toile.classList.toggle('vole', p.phase === 'vol' || p.phase === 'chute');
     this.secousse = Math.max(0, this.secousse - dt * 3);
     this.eclair = Math.max(0, this.eclair - dt * 5);
@@ -767,7 +770,7 @@ export class Scene {
         const de = this.foyer;
         const souffle = de && Math.hypot(b.x + 7 - de.x, b.y + 7 - de.y) < 45 ? de : null;
         // Un sur trois part en morceaux, les autres s'envolent entiers.
-        if (b.id % 3) this.ravage.jeter(this.dessinDe(b), b.x + 7, b.y + 7, souffle);
+        if (b.id % 3 && !this.calme) this.ravage.jeter(this.dessinDe(b), b.x + 7, b.y + 7, souffle);
         else grains.morceaux(this.dessinDe(b), b.x, b.y, b.camp === 0 ? -0.6 : 0.6);
         this.casses++;
         // Un gros coup : tout ralentit un instant, une fois par tir.
