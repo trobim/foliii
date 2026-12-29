@@ -982,7 +982,10 @@ function direLesNouveautes(): void {
   const essayer = (): void => {
     nouveautes.noter();
     fenetre.fermer();
-    voirDuels();
+    rayon = 'chateau';
+    voirBase();
+    regard = { quoi: 'murs' };
+    peindreBase();
   };
   fenetre.ouvrir(
     pageNouveautes(

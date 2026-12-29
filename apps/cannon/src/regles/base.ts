@@ -22,8 +22,8 @@ function matiere(murs: number, front: number, h: Hasard): Matiere {
 export const colonne = (camp: Camp, i: number): number =>
   camp === 0 ? BORD + i * BLOC : LARGEUR - BORD - (i + 1) * BLOC;
 
-/** Des murs toujours plus solides : passé le cristal, chaque bloc encaisse encore un peu plus. */
-const renfort = (murs: number): number => Math.max(0, (murs - 9) / 2);
+/** Des murs toujours plus solides : passé le cristal, chaque niveau ajoute encore une part de solidité. */
+const renfort = (murs: number): number => Math.max(0, (murs - 9) / 10);
 
 /** Les colonnes des canons, le principal d'abord. */
 function colonnesCanons({ colonnes, canons = 1 }: PlanBase): number[] {
@@ -60,7 +60,7 @@ export function construire(
   const dur = (j: number): number => (j < 0 ? cave * 1.2 : 0);
   const poser = (i: number, j: number, m: Matiere): void => {
     const plus = renfort(p.murs + dur(j));
-    const max = PV[m] + plus;
+    const max = PV[m] * (1 + plus);
     blocs.push({
       id: id(),
       camp,
@@ -77,12 +77,19 @@ export function construire(
     const haut = hauteurDe(p, i);
     const front = i / (p.colonnes - 1);
     for (let j = -Math.min(2, cave); j < haut; j++) {
-      const pres = Math.max(Math.abs(i - cloche), Math.abs(j - fond));
+      const [di, dj] = [Math.abs(i - cloche), Math.abs(j - fond)];
+      // Un bloc en or sur la cloche, puis une croix autour, puis deux rangs de cristal.
+      const protege =
+        tresor > 2
+          ? Math.max(di, dj) <= 2
+          : tresor > 1
+            ? di + dj <= 1
+            : tresor > 0 && di === 0 && j === fond + 1;
       const m =
         i === cloche && j === fond
           ? 'cloche'
           : matiere(p.murs + dur(j), front - (j > 2 ? 0.5 : 0), h);
-      poser(i, j, m === 'cloche' || pres > tresor ? m : tresor > 1 ? 'cristal' : 'or');
+      poser(i, j, m === 'cloche' || !protege ? m : tresor > 2 ? 'cristal' : 'or');
     }
     if (i === 0) poser(i, haut, 'toit');
   }

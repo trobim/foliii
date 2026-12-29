@@ -3,6 +3,7 @@ import {
   AMELIORATIONS_VIDES,
   DEBUT,
   Hasard,
+  PV,
   SOL,
   SORTES,
   TOUTES,
@@ -25,6 +26,7 @@ import {
   type Progression,
   type Sorte,
 } from '.';
+import { IMAGES_NEUF } from '../textes';
 
 const avec = (a: Partial<Ameliorations>): Ameliorations => ({ ...AMELIORATIONS_VIDES, ...a });
 /** Un combat à terrain plat et sans vent ; `eux` : ce qu'ont les renards. */
@@ -125,6 +127,27 @@ describe('ce qui s’achète', () => {
 });
 
 describe('chaque achat', () => {
+  it('plus un bloc est cher, plus l’écart avec le précédent est grand', () => {
+    const pv = (['foin', 'bois', 'pierre', 'metal', 'or', 'cristal'] as const).map((m) => PV[m]);
+    const ecarts = pv.slice(1).map((n, i) => n - pv[i]!);
+    expect(Math.min(...ecarts)).toBeGreaterThan(0);
+    expect(ecarts).toEqual([...ecarts].sort((a, b) => a - b));
+    expect(PV.cristal).toBeGreaterThan(PV.or * 1.5);
+    // La fenêtre « Du nouveau ! » dit les vrais nombres.
+    expect(IMAGES_NEUF.map((n) => Number(/\d+/.exec(n.titre)))).toEqual([
+      PV.metal,
+      PV.or,
+      PV.cristal,
+    ]);
+  });
+  it('une réparation compte aussi sur les blocs les plus durs', () => {
+    const p = combat({ reparation: 1, murs: 30 });
+    const dur = p.blocs.find((b) => b.camp === 0 && b.matiere === 'cristal')!;
+    dur.pv = 1;
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    tirerEtVoir(p, 'boulet', 1.5, 0.3);
+    expect(dur.pv).toBeCloseTo(1 + dur.max! / 4);
+  });
   it('change le château, quel que soit le nombre de canons', () => {
     /** Tout ce que les blocs encaissent, sur plusieurs tirages. */
     const solidite = (a: Partial<Ameliorations>): number => {

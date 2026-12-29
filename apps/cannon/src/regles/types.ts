@@ -81,7 +81,7 @@ export interface PlanBase {
   cave?: number;
   /** De un à trois. */
   canons?: number;
-  /** Blocs en or autour de la cloche des renards ; en cristal, plus tard. */
+  /** Autour de la cloche des renards. 1 : un bloc en or dessus ; 2 : tout contre ; 3 : du cristal. */
   tresor?: number;
 }
 /** Ce qu'un camp a de plus que les règles de départ. */

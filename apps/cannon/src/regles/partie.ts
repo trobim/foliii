@@ -19,6 +19,7 @@ import {
   PUISSANCE,
   PUISSANCE_LARGE,
   PV,
+  REPARE_PART,
   REPARE_TOUS_LES,
   SOL,
   TIRS_DUEL_MAX,
@@ -312,12 +313,12 @@ function tomber(p: Partie, dt: number): boolean {
   return bouge;
 }
 
-/** Chocolat remet un bloc fêlé d'aplomb, ou en repose un. */
+/** Remet un bloc fêlé d'aplomb, d'autant plus qu'il est solide, ou en repose un. */
 function reparer(p: Partie, camp: Camp): void {
   const miens = p.blocs.filter((b) => b.camp === camp);
   const plein = (b: Bloc): number => b.max ?? PV[b.matiere];
   const fele = miens.find((b) => b.pv < plein(b));
-  if (fele) fele.pv = Math.min(plein(fele), fele.pv + 1);
+  if (fele) fele.pv = Math.min(plein(fele), fele.pv + Math.max(1, plein(fele) * REPARE_PART));
   else if (miens.length < p.depart[camp]) {
     const canons = canonsDe(p, camp).map((c) => Math.round(c.x - BLOC / 2));
     // La colonne la plus basse, du côté de l'autre base d'abord ; jamais sous un canon.

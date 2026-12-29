@@ -128,7 +128,7 @@ export const ACHATS: Readonly<Record<Exclude<Amelioration, Sorte | Heros>, Carto
     murs: {
       image: 'blocs/grand-pierre',
       titre: 'Murs',
-      texte: 'Des blocs plus durs : pierre, acier, or, puis cristal. Et ça continue.',
+      texte: 'Plus un bloc coûte cher, plus il encaisse de coups. Et ça continue après le cristal.',
     },
     taille: {
       image: 'blocs/grand-toit-bleu',
@@ -215,7 +215,8 @@ export const RENFORTS_DITS: Readonly<Record<'or' | 'bouclier' | 'canon' | 'cave'
     or: {
       image: 'blocs/grand-or',
       titre: 'De l’or chez les renards',
-      texte: 'Des blocs en or entourent leur cloche. Il faut taper plusieurs fois !',
+      texte:
+        'Un bloc en or protège leur cloche. Il encaisse neuf coups : attaque aussi par les côtés !',
     },
     bouclier: {
       image: 'boutique/bouclier',
@@ -296,12 +297,12 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'En duel, tu joues maintenant avec ton château et tout ce que tu as acheté.',
+  texte: 'L’acier, l’or et le cristal résistent beaucoup plus. Renforce tes murs !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'blocs/grand-toit-bleu', titre: 'Ton château' },
-  { image: 'boutique/canons', titre: 'Tes canons' },
-  { image: 'boutique/bouclier', titre: 'Ton bouclier' },
+  { image: 'blocs/grand-metal', titre: '5 coups' },
+  { image: 'blocs/grand-or', titre: '9 coups' },
+  { image: 'blocs/grand-cristal', titre: '16 coups' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);

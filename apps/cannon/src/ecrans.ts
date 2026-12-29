@@ -10,6 +10,7 @@ import {
   OBUS_DES,
   PAR_MONDE,
   PRIX_STYLES,
+  PV,
   RAYONS,
   SOL,
   SORTES,
@@ -291,6 +292,11 @@ export function dessinerAchats(
       .join('');
   else ou.innerHTML = RAYONS[rayon].map((q) => tuile(p, q, regard, ACHATS[q], true)).join('');
 }
+/** Tous les blocs, du plus tendre au plus dur, et les coups que chacun encaisse. */
+const solidites = (): string =>
+  `<span class="solidites">${(['foin', 'bois', 'pierre', 'metal', 'or', 'cristal'] as const)
+    .map((m) => `<span><img src="${adresse(`blocs/grand-${m}`)}" alt="" />${PV[m]}</span>`)
+    .join('')}</span>`;
 /** La phrase sous la boutique : ce que fait ce qu'on regarde, et s'il se paie. */
 export function expliquerRayon(p: Progression, rayon: Rayon, regard: Regard): string {
   const suite = (prix: number | null): string =>
@@ -312,5 +318,6 @@ export function expliquerRayon(p: Progression, rayon: Rayon, regard: Regard): st
         : [ACHATS[quoi as keyof typeof ACHATS].titre, ACHATS[quoi as keyof typeof ACHATS].texte];
   const dehors = quoi in ENTRAINEMENT && !p.equipe.includes(quoi as Heros);
   const equiper = dehors ? ` ${BOUTIQUE.equiper(titre)}` : '';
-  return `<b>${titre}</b> ${texte}${equiper}${suite(prixDe(p.ameliorations, quoi))}`;
+  const blocs = quoi === 'murs' ? solidites() : '';
+  return `<b>${titre}</b> ${texte}${equiper}${suite(prixDe(p.ameliorations, quoi))}${blocs}`;
 }
