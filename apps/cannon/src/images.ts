@@ -1,4 +1,5 @@
-import type { Heros, Monde, Sorte } from './regles';
+import type { Heros, Monde, Multiple, Sorte } from './regles';
+import { cestLaFete } from './jeu/fete';
 
 const adresses = import.meta.glob<string>('./images/**/*.webp', {
   eager: true,
@@ -16,6 +17,8 @@ export type NomImage =
   | `canons/${string}`
   | `boutique/${string}`
   | `decor/${string}`
+  | `fete/${string}`
+  | `portes/${Multiple}`
   | `carte/${1 | 2 | 3 | 4}`
   | 'pages/logo'
   | 'pages/titre';
@@ -36,7 +39,9 @@ async function prendre(url: string): Promise<HTMLImageElement> {
 
 /** Tout tient en moins d'un mégaoctet : on charge tout d'un coup. */
 export async function charger(avance: (part: number) => void): Promise<Images> {
-  const noms = Object.keys(adresses);
+  // Les habits de fête ne se chargent que pendant les fêtes.
+  const fete = cestLaFete();
+  const noms = Object.keys(adresses).filter((n) => fete || !n.startsWith('./images/fete/'));
   let faites = 0;
   const vues = new Map(
     await Promise.all(

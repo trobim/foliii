@@ -64,3 +64,13 @@ Le 27 décembre, Fabio a choisi « le projecteur » : le côté de celui qui ne 
 - **Un seul endroit pour tout dire** : la pastille `#tour`, en haut à gauche, derrière mes canons, là où aucun de mes tirs ne passe. Elle dit qui joue, le temps qui reste en direct, et le dernier message en quelques mots. Plus rien au-dessus des châteaux ni au milieu.
 - **Un cadre tout autour de l'écran** : doré quand c'est à moi, violet quand c'est à l'autre. Il s'élargit un instant à chaque tir à faire, même deux fois de suite.
 - Les obus ne cachent jamais la cave de l'autre, ni ma cloche : avec deux caves, ils passent sur le devant de la mienne pour garder de grands boutons.
+
+## Portes, pluie de carottes et fêtes d'hiver (29 décembre 2026)
+
+Huit idées choisies par Fabio sur image, en trois mises à jour. La première :
+
+- **Portes x2, x5 et x10** (`src/regles/portes.ts`) : un obus qui passe à travers en ressort multiplié, une seule fois par tir, seulement en avançant vers l'ennemi. Plus la porte multiplie, plus elle est petite et haute. Aucune au niveau 1, qui apprend à viser. Contre l'ordinateur elles se ferment aux renards ; en duel elles servent aux deux, placées en miroir exact. Au-delà de x10, on ne voit plus ce qui se passe.
+- **La courbe parfaite** : tous les six niveaux (hors grotte), un pic seul et une seule porte x10, au ras du sommet.
+- **Pluie de carottes** : la jauge se remplit en tirant, en cassant et en passant les portes (`PLUIE` dans `reglages.ts`) ; pleine, le bouton fait tomber 22 carottes et prend le tour. Elle abîme, use le bouclier et découvre la cloche, mais ne gagne jamais seule. Contre l'ordinateur la jauge passe d'un niveau à l'autre, sur l'appareil ; en duel elle part de zéro et le serveur la vérifie en rejouant.
+- **Fêtes d'hiver** (`src/jeu/fete.ts`), du 1er décembre au 10 janvier, selon l'heure de l'appareil : bonnets, renards lutins, canons en sucre d'orge, boules de Noël, guirlandes ; neige et sapins en prairie et en montagne. Rien que du dessin : les règles ne changent pas, et une couleur achetée se garde.
+- **`VERSION_DUEL` 4** : les duels en cours s'arrêtent, sans perdant.

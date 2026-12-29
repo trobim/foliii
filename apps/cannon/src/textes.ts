@@ -89,6 +89,20 @@ export const MONDES: Readonly<Record<Monde, Carton>> = traduireListe({
   },
 });
 
+/** Ce qui flotte dans le ciel : dit la première fois. */
+export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = traduireListe({
+  portes: {
+    image: 'portes/5',
+    titre: 'Des portes magiques',
+    texte: 'Tire à travers : ton obus en sort deux, cinq ou dix fois !',
+  },
+  sommet: {
+    image: 'portes/10',
+    titre: 'La courbe parfaite',
+    texte: 'Une porte x10 au ras du sommet. Un seul bon tir, et c’est le déluge.',
+  },
+});
+
 export const EQUIPE: Readonly<Record<Heros, Carton>> = traduireListe({
   popcorn: {
     image: 'heros/grand-popcorn-calme',
@@ -296,12 +310,12 @@ export const DUELS = traduire({
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'En duel, tu joues maintenant avec ton château et tout ce que tu as acheté.',
+  texte: 'Tire à travers les portes, puis fais pleuvoir des carottes quand ta jauge est pleine.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'blocs/grand-toit-bleu', titre: 'Ton château' },
-  { image: 'boutique/canons', titre: 'Tes canons' },
-  { image: 'boutique/bouclier', titre: 'Ton bouclier' },
+  { image: 'portes/5', titre: 'Portes' },
+  { image: 'obus/foreuse', titre: 'Carottes' },
+  { image: 'heros/grand-poupi-joie', titre: 'Hiver' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -318,6 +332,8 @@ export const MOTS = traduire({
   bouclier: 'Ton bouclier a tenu !',
   bouclierEux: 'Bouclier ! Tir arrêté.',
   touche: 'Touche où il doit aller !',
+  pluie: 'Pluie de carottes',
+  pluiePrete: 'Pluie de carottes prête : touche les carottes !',
   geste: 'Tire ton doigt en arrière, puis lâche.',
   corrige: 'Trop court ? Tire plus loin. Trop bas ? Descends ton doigt.',
   perdu: 'Ta cloche a sonné…',

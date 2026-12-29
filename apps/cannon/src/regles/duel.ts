@@ -10,7 +10,7 @@ import type { Ameliorations } from './progression';
  * serveur, les rejouent et arrivent au même point. À augmenter dès qu'une règle change le résultat
  * d'un tir (le test de duel.test.ts le rappelle) : les duels en cours s'arrêtent alors, sans perdant.
  */
-export const VERSION_DUEL = 3;
+export const VERSION_DUEL = 4;
 
 /** Un tir, et le toucher qui guide le piment, compté en soixantièmes de seconde après le tir. */
 export interface TirDuel extends Visee {
@@ -39,7 +39,7 @@ export function niveauDuel({
     numero: 0,
     graine,
     monde: h.parmi(TOUR_DU_MONDE),
-    obstacle: h.parmi(OBSTACLES),
+    obstacle: h.parmi([...OBSTACLES, 'sommet']),
     taille: 0.85 + h.tirer() * 0.25,
     ventMax: 14,
     bases: [baseDe(a), baseDe(b)],

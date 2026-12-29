@@ -15,6 +15,7 @@ import {
   MONDES,
   OBUS,
   PAS,
+  PLUIE,
   POIS,
   PUISSANCE,
   PUISSANCE_LARGE,
@@ -23,6 +24,7 @@ import {
   SOL,
   TIRS_DUEL_MAX,
 } from './reglages';
+import { creerPortes, FILE_PORTE, PART_PORTE, POIS_PORTE } from './portes';
 import { creerRelief, milieuDe } from './relief';
 import type {
   Atouts,
@@ -36,7 +38,7 @@ import type {
   Partie,
   Visee,
 } from './types';
-import { aSonEffet, creerObus, largeurBase, voler } from './vol';
+import { aSonEffet, creerObus, largeurBase, sens, voler } from './vol';
 
 export const autre = (c: Camp): Camp => (c === 0 ? 1 : 0);
 
@@ -72,7 +74,8 @@ function terrasser(p: Partie, camp: Camp): void {
   p.relief.version++;
 }
 
-export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]]): Partie {
+/** `jauge` : la pluie de carottes déjà gagnée dans les niveaux d'avant. */
+export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge = 0): Partie {
   const hasard = new Hasard(niveau.graine);
   const atouts = niveau.atouts ?? [SANS_ATOUT, SANS_ATOUT];
   const relief = creerRelief(niveau, hasard);
@@ -102,6 +105,9 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]]): Partie
     atouts,
     boucliers: [atouts[0].bouclier, atouts[1].bouclier],
     champignons,
+    portes: [],
+    jauges: [Math.max(0, Math.min(PLUIE.pleine, jauge)), 0],
+    pleut: false,
     equipes,
     munitions: [{ ...niveau.munitions[0] }, { ...niveau.munitions[1] }],
     obus: [],
@@ -121,6 +127,7 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]]): Partie
   soufflerVent(p);
   terrasser(p, 0);
   terrasser(p, 1);
+  p.portes = creerPortes(niveau, relief);
   p.file = canonsDe(p, 0)
     .map((_, i) => i)
     .slice(1);
@@ -140,9 +147,51 @@ export const reparationDe = (niveau: number): { blocs: number; tous: number } =>
   blocs: 1 + (niveau >= 3 ? 1 : 0) + (niveau >= 9 ? 1 : 0),
   tous: niveau >= 6 ? 1 : REPARE_TOUS_LES,
 });
+function remplir(p: Partie, camp: Camp, plus: number): void {
+  if (!p.pleut) p.jauges[camp] = Math.min(PLUIE.pleine, p.jauges[camp] + plus);
+}
+/** La pluie de carottes : tout le ciel tombe sur l'autre château, de l'arrière à l'avant. */
+function pleuvoir(p: Partie, camp: Camp): boolean {
+  if (p.jauges[camp] < PLUIE.pleine) return false;
+  p.jauges[camp] = 0;
+  p.pleut = true;
+  p.tirs[camp]++;
+  const lui = autre(camp);
+  const s = sens(camp);
+  const { colonnes } = p.niveau.bases[lui];
+  const large = colonnes * BLOC;
+  const bord = colonne(lui, lui === 0 ? 0 : colonnes - 1);
+  const depart = -30;
+  // Où il faut lâcher une carotte pour qu'elle tombe au milieu du château.
+  const recul = (PLUIE.vx * (SOL - 40 - depart)) / PLUIE.vy;
+  const visee: Visee = { sorte: 'boulet', angle: 0, force: 1 };
+  for (let i = 0; i < PLUIE.carottes; i++) {
+    // Un pas qui saute d'un bout à l'autre : jamais deux carottes de suite au même endroit.
+    const ici = (((i * 7) % PLUIE.carottes) + p.hasard.tirer()) / PLUIE.carottes;
+    p.obus.push({
+      ...creerObus(p, camp, canonActif(p, camp), visee),
+      sorte: 'carotte',
+      x: bord - 8 + ici * (large + 16) - s * recul,
+      y: depart,
+      vx: s * PLUIE.vx,
+      vy: PLUIE.vy,
+      rebonds: 0,
+      sorti: true,
+      rang: i,
+      attend: i * PLUIE.file,
+      feu: p.equipes[camp].includes('mimou'),
+    });
+  }
+  canonActif(p, camp).abri = false;
+  p.phase = 'vol';
+  p.faits.push({ quoi: 'pluie', camp });
+  return true;
+}
+
 /** Tire, si c'est bien à ce camp et s'il lui reste de ces obus. */
 export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
   if (p.phase !== 'vise' || p.tour !== camp || v.force < FORCE_MIN) return false;
+  if (v.pluie) return pleuvoir(p, camp);
   const reste = p.munitions[camp][v.sorte];
   if (v.sorte !== 'boulet') {
     if (!reste) return false;
@@ -156,6 +205,8 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
   o.glace = p.equipes[camp].includes('poupi') && p.tirs[camp] % glace === 0;
   c.abri = false;
   p.obus.push(o);
+  p.pleut = false;
+  remplir(p, camp, PLUIE.tir);
   p.phase = 'vol';
   p.faits.push({ quoi: 'tir', camp, x: o.x, y: o.y, angle: v.angle });
   return true;
@@ -163,16 +214,20 @@ export function tirer(p: Partie, camp: Camp, v: Visee): boolean {
 
 /** Un toucher pendant le vol : l'obus guidé file vers le doigt. */
 export function guider(p: Partie, x: number, y: number): boolean {
-  const o = p.obus.find((u) => u.guide && p.phase === 'vol');
-  if (!o) return false;
-  const l = longueur(x - o.x, y - o.y);
-  if (l < 6) return false;
-  const v = Math.max(170, longueur(o.vx, o.vy));
-  o.vx = ((x - o.x) / l) * v;
-  o.vy = ((y - o.y) / l) * v;
-  o.guide = o.encore;
-  o.encore = false;
-  return true;
+  // Sortis à plusieurs d'une porte, ils obéissent tous ensemble.
+  const tous = p.phase === 'vol' ? p.obus.filter((u) => u.guide) : [];
+  let obeit = false;
+  for (const o of tous) {
+    const l = longueur(x - o.x, y - o.y);
+    if (l < 6) continue;
+    const v = Math.max(170, longueur(o.vx, o.vy));
+    o.vx = ((x - o.x) / l) * v;
+    o.vy = ((y - o.y) / l) * v;
+    o.guide = o.encore;
+    o.encore = false;
+    obeit = true;
+  }
+  return obeit;
 }
 
 function sonner(p: Partie, b: Bloc): void {
@@ -186,6 +241,7 @@ function casser(p: Partie, b: Bloc, force: number): void {
     return;
   }
   p.blocs = p.blocs.filter((x) => x !== b);
+  if (b.camp !== p.tour) remplir(p, p.tour, PLUIE.casse);
   p.faits.push({ quoi: 'casse', bloc: b });
   if (b.matiere === 'cloche' && p.gagnant === null) sonner(p, b);
 }
@@ -204,18 +260,23 @@ const toursEnTrop = (p: Partie, camp: Camp): number =>
 function exploser(p: Partie, o: Obus, petit = false): void {
   const { puissance, obus, heros } = p.atouts[o.camp];
   const sorte = o.sorte === 'pois' ? 'grappe' : o.sorte;
-  const niveau = obus[sorte] ?? 0;
-  const effet = (s: typeof sorte): boolean => sorte === s && aSonEffet(p, o.camp, s);
+  const niveau = sorte === 'carotte' ? 0 : (obus[sorte] ?? 0);
+  const effet = (s: typeof sorte): boolean =>
+    sorte === s && s !== 'carotte' && aSonEffet(p, o.camp, s);
   const large = Math.min(puissance, PUISSANCE_LARGE);
   const r =
-    (petit ? 7 : OBUS[o.sorte].souffle) * (1 + (large * PUISSANCE) / 11) * (1 + niveau * 0.04) +
+    (petit ? 7 : OBUS[o.sorte].souffle) *
+      (o.multiple ? PART_PORTE[o.multiple] : 1) *
+      (1 + (large * PUISSANCE) / 11) *
+      (1 + niveau * 0.04) +
     (o.feu ? feuDe(heros.mimou ?? 0) : 0);
   // La betterave entraînée cogne deux fois plus fort.
   const degats =
     (1 + (puissance - large) * 0.15 + niveau * 0.08) *
     (effet('boulet') ? 2 : 1) *
     (1 + toursEnTrop(p, o.camp) * DUEL_LONG.plus) *
-    (petit ? 0.5 : 1);
+    (petit ? 0.5 : 1) *
+    (sorte === 'carotte' ? PLUIE.degats : 1);
   p.faits.push({ quoi: 'boum', x: o.x, y: o.y, r, feu: o.feu, glace: o.glace });
   p.relief.creuser(o.x, o.y, r * MONDES[p.niveau.monde].creuse);
   const loin = (b: Bloc): number =>
@@ -223,8 +284,8 @@ function exploser(p: Partie, o: Obus, petit = false): void {
   const touches = p.blocs.map((b) => ({ b, d: loin(b) })).filter(({ d }) => d <= r);
   const pres = Math.min(...touches.map(({ d }) => d));
   for (const { b, d } of touches) {
-    // La cloche ne craint rien tant qu'un mur prend le coup pour elle.
-    if (b.matiere === 'cloche' && d > pres) continue;
+    // La cloche ne craint rien tant qu'un mur prend le coup pour elle ; la pluie la découvre seulement.
+    if (b.matiere === 'cloche' && (d > pres || sorte === 'carotte')) continue;
     casser(p, b, degats);
   }
   const coince = r + (effet('mortier') ? 30 : 5);
@@ -408,6 +469,10 @@ export function avancer(p: Partie, dt = PAS): void {
   if (p.phase === 'vise' || p.phase === 'fini') return;
   if (p.phase === 'vol') {
     for (const o of [...p.obus]) {
+      if (o.attend > 0) {
+        o.attend -= dt;
+        continue;
+      }
       const c = voler(p, o, dt);
       if (!c) continue;
       const fait = { x: o.x, y: o.y };
@@ -415,11 +480,33 @@ export function avancer(p: Partie, dt = PAS): void {
       if (c.quoi === 'perce') {
         p.relief.creuser(o.x, o.y, 6.5);
         p.faits.push({ quoi: 'perce', ...fait });
+      } else if (c.quoi === 'porte') {
+        const { multiple } = c.porte;
+        // Sur la glace, dix obus qui rebondissent reviendraient chez nous.
+        if (o.sorte !== 'rebond') o.rebonds = 0;
+        p.faits.push({ quoi: 'porte', camp: o.camp, porte: c.porte, ...fait });
+        remplir(p, o.camp, PLUIE.porte);
+        // Lui d'abord, puis les autres derrière, chacun un peu à côté.
+        for (let i = 1; i < multiple; i++) {
+          const k = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+          p.obus.push({
+            ...o,
+            vx: o.vx * (1 + (k * 0.16) / multiple),
+            vy: o.vy + (k * 26) / multiple,
+            rang: i,
+            attend: i * FILE_PORTE,
+          });
+        }
       } else if (c.quoi === 'bouclier') {
-        // Il arrête tout le tir, même en morceaux.
         p.boucliers[c.camp]--;
-        p.obus = [];
         p.faits.push({ quoi: 'bouclier', camp: c.camp, ...fait });
+        if (o.sorte === 'carotte') {
+          // La pluie use le bouclier, puis passe.
+          oter();
+          continue;
+        }
+        // Il arrête tout le tir, même en morceaux.
+        p.obus = [];
         break;
       } else if (c.quoi === 'rebond' || c.quoi === 'champignon') {
         p.faits.push({ quoi: 'rebond', ...fait });
@@ -428,7 +515,9 @@ export function avancer(p: Partie, dt = PAS): void {
       } else if (c.quoi === 'ouvre') {
         oter();
         p.faits.push({ quoi: 'ouvre', ...fait });
-        const pois = POIS + (aSonEffet(p, o.camp, 'grappe') ? 2 : 0);
+        const pois = o.multiple
+          ? POIS_PORTE[o.multiple]
+          : POIS + (aSonEffet(p, o.camp, 'grappe') ? 2 : 0);
         for (let i = 0; i < pois; i++) {
           const k = i - (pois - 1) / 2;
           p.obus.push({ ...o, sorte: 'pois', vx: o.vx + k * 13, vy: o.vy + Math.abs(k) * 5 });

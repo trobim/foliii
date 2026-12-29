@@ -1,5 +1,5 @@
 import { Hasard } from './hasard';
-import { OBSTACLES, OBUS_DES, PAR_MONDE, SORTES, TOUR_DU_MONDE } from './reglages';
+import { OBSTACLES, OBUS_DES, PAR_MONDE, SOMMET_TOUS_LES, SORTES, TOUR_DU_MONDE } from './reglages';
 import { SANS_ATOUT } from './partie';
 import type { Atouts, Monde, Munitions, Niveau, Obstacle, PlanBase } from './types';
 import { atoutsDe, baseDe } from './atouts';
@@ -28,6 +28,8 @@ export const mondeDe = (numero: number): Monde =>
   TOUR_DU_MONDE[Math.floor((numero - 1) / PAR_MONDE) % TOUR_DU_MONDE.length]!;
 
 function obstacleDe(numero: number): [Obstacle, number] {
+  // Sous le plafond d'une grotte, un grand pic boucherait tout.
+  if (numero % SOMMET_TOUS_LES === 0 && mondeDe(numero) !== 'grotte') return ['sommet', 1];
   const fait = PREMIERS[numero - 1];
   if (fait) return fait;
   // Un paquet mélangé de huit obstacles, puis un autre : jamais deux fois de suite le même.

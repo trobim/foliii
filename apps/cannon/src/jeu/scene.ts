@@ -1,4 +1,5 @@
 import type { Images, NomImage } from '../images';
+import { cestLaFete, decorerToits, enFete, ilNeige, neiger } from './fete';
 import {
   ANGLE_MAX,
   ANGLE_MIN,
@@ -14,6 +15,7 @@ import {
   MARGE,
   OBUS,
   PAS,
+  PLUIE,
   PV,
   SOL,
   avancer,
@@ -29,6 +31,7 @@ import {
   milieuDe,
   niveauDuel,
   places,
+  porteOuverte,
   sens,
   tirer,
   viser,
@@ -39,6 +42,7 @@ import {
   type Niveau,
   type Obus,
   type Partie,
+  type Porte,
   type Sorte,
   type Style,
   type TirDuel,
@@ -55,11 +59,19 @@ import {
 } from './chateau';
 import { FEU, GLACE, Grains } from './grains';
 import { HABITS } from './mondes';
+import { dessinerPorte } from './portes';
 import { Terrain } from './terrain';
 import { Tourne } from './tourner';
 
 /** Jusqu'où tirer le doigt pour la pleine puissance, en pixels du jeu. */
 const LONGUEUR_DOIGT = 92;
+const ORANGE = ['#ffd9a0', '#ffb066', '#e88a4a', '#b9a09a'];
+/** Les étincelles de chaque porte. */
+const ECLATS = {
+  2: ['#eaffea', '#8dffa0', '#35c45a'],
+  5: ['#eaf6ff', '#8fd4ff', '#3a9cf0'],
+  10: ['#fffbe0', '#ffe06a', '#ffb01f'],
+};
 const MORCEAUX: Record<Bloc['matiere'], readonly string[]> = {
   foin: ['#ffe07a', '#e3ac3b', '#b9822a'],
   bois: ['#c98a4b', '#8f5a2e', '#5b371b'],
@@ -136,6 +148,7 @@ export class Scene {
   private vise = false;
   /** Soixantièmes de seconde depuis le dernier tir. */
   private pas = 0;
+  private readonly img: Images;
   gele = false;
   calme = false;
   /** Joue tout seul (essais). */
@@ -148,7 +161,11 @@ export class Scene {
   private clavier = false;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly grains = new Grains();
-  private readonly obus: Record<Sorte, Tourne>;
+  private readonly obus: Record<Sorte | 'carotte', Tourne>;
+  /** Les fêtes d'hiver : bonnets, neige et guirlandes. */
+  private readonly fete = cestLaFete();
+  /** Un tir vient de traverser cette porte : elle brille. */
+  private eclat: { porte: Porte; reste: number } | null = null;
   private readonly tubes = new Map<string, Tourne>();
   private terrain: Terrain | null = null;
   private plantes: Plante[] = [];
@@ -182,13 +199,14 @@ export class Scene {
 
   constructor(
     private readonly toile: HTMLCanvasElement,
-    private readonly img: Images,
+    images: Images,
     private readonly sons: Sons,
     private readonly retour: Retour,
   ) {
     this.ctx = toile.getContext('2d')!;
+    this.img = (nom) => images(enFete(nom, this.fete));
     const o = (s: Sorte, l: number): Tourne => {
-      const i = img(`obus/${s}`);
+      const i = this.img(`obus/${s}`);
       return new Tourne(i, l / i.width);
     };
     this.obus = {
@@ -199,6 +217,7 @@ export class Scene {
       fusee: o('fusee', 27),
       rebond: o('rebond', 15),
       guide: o('guide', 25),
+      carotte: o('foreuse', 21),
     };
     new ResizeObserver(() => this.mesurer()).observe(toile);
     toile.addEventListener('pointerdown', (e) => this.poser(e));
@@ -234,10 +253,11 @@ export class Scene {
     };
   }
 
-  ouvrir(n: Niveau, equipe: Heros[], style: Style): void {
+  /** `jauge` : la pluie de carottes déjà gagnée. */
+  ouvrir(n: Niveau, equipe: Heros[], style: Style, jauge = 0): void {
     this.moi = 0;
     this.arrives = null;
-    this.preparer(creerPartie(n, [equipe, []]), [style, null]);
+    this.preparer(creerPartie(n, [equipe, []], jauge), [style, null]);
   }
   /**
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
@@ -275,6 +295,7 @@ export class Scene {
     this.visees = [];
     this.angles = [[], []];
     this.choc = [0, 0];
+    this.eclat = null;
     this.plan = null;
     this.sorte = 'boulet';
     this.angle = this.angleRenard = 0.8;
@@ -314,18 +335,41 @@ export class Scene {
     this.retour.etat(p, s);
   }
 
+  /** La jauge est pleine, et c'est à moi : toutes les carottes d'un coup. */
+  pleuvoir(): void {
+    const p = this.partie;
+    if (!p || this.gele || !this.aMoi(p) || p.jauges[this.moi] < PLUIE.pleine) return;
+    this.doigt = null;
+    this.clavier = false;
+    const v: TirDuel = { sorte: 'boulet', angle: 0.8, force: 1, pluie: true };
+    if (!tirer(p, this.moi, v)) return;
+    this.pas = 0;
+    this.vise = false;
+    this.leMien = v;
+    this.envoyer();
+    this.retour.tire();
+    this.retour.etat(p, this.sorte);
+  }
+
   /** Des arbres et des fleurs, là où ils ne gênent ni les bases ni les tirs. */
   private planter(p: Partie): void {
     const h = new Hasard(p.niveau.graine + 5);
-    const { grands, petits } = HABITS[p.niveau.monde];
+    const habit = HABITS[p.niveau.monde];
+    const blanc = this.fete && ilNeige(p.niveau.monde);
+    const grands = blanc ? ['fete/sapin', 'fete/sapin-blanc'] : habit.grands;
+    const petits = blanc
+      ? ['fete/cadeaux', 'fete/bonhomme', 'fete/sucre', ...habit.petits]
+      : habit.petits;
     this.plantes = [];
     const mettre = (x: number, nom: string): void => {
-      const img = this.img(`decor/${nom}`);
+      const img = this.img((nom.includes('/') ? nom : `decor/${nom}`) as NomImage);
       let y = p.relief.sommet(x - 2, 4, p.niveau.monde === 'grotte' ? 90 : 0);
       if (y > (p.niveau.monde === 'mer' ? EAU - 3 : HAUTEUR - 4)) return;
       // Sur une pente raide, il pousserait de travers.
       const pente = Math.abs(p.relief.sommet(x + 6, 3, y - 20) - p.relief.sommet(x - 9, 3, y - 20));
       if (pente > 9) return;
+      // Rien ne pousse devant une porte.
+      if (p.portes.some((q) => Math.abs(q.x - x) < 24 && y - img.height < q.y + q.haut / 2)) return;
       y += 2;
       this.plantes.push({ img, x, y });
     };
@@ -503,6 +547,7 @@ export class Scene {
     this.grains.avancer(dt * vite);
     this.secousse = Math.max(0, this.secousse - dt * 3);
     this.eclair = Math.max(0, this.eclair - dt * 5);
+    if (this.eclat && (this.eclat.reste -= dt * 1.6) <= 0) this.eclat = null;
     this.choc = [Math.max(0, this.choc[0] - dt * 2), Math.max(0, this.choc[1] - dt * 2)];
     this.recul = [Math.max(0, this.recul[0] - dt * 16), Math.max(0, this.recul[1] - dt * 16)];
     for (const q of this.persos) {
@@ -604,7 +649,18 @@ export class Scene {
   }
 
   private traine(o: Obus): void {
-    if (o.camp === this.moi) {
+    if (o.attend > 0) return;
+    if (o.sorte === 'carotte') {
+      for (const [recul, couleurs] of [
+        [0.05, FEU],
+        [0.11, ORANGE],
+      ] as const)
+        if (Math.random() < 0.6)
+          this.grains.fumee(o.x - o.vx * recul, o.y - o.vy * recul, 1, 5, couleurs);
+      return;
+    }
+    // D'une porte sortent plusieurs obus : la trace suit le premier.
+    if (o.camp === this.moi && o.rang === 0) {
       const trace = (this.traces[this.partie!.actif] ??= []);
       const d = trace[trace.length - 1];
       if (!d || Math.hypot(d.x - o.x, d.y - o.y) > 7) trace.push({ x: o.x, y: o.y });
@@ -672,6 +728,19 @@ export class Scene {
       case 'ouvre':
         grains.fumee(f.x, f.y, 8, 30);
         sons.ouvre();
+        break;
+      case 'porte': {
+        const { porte } = f;
+        this.eclat = { porte, reste: 1 };
+        grains.eclats(porte.x, porte.y, ECLATS[porte.multiple], 10 + porte.multiple * 3, 150);
+        sons.porte(porte.multiple);
+        for (const q of this.persos) if (q.camp === f.camp) q.joie = 1.2;
+        break;
+      }
+      case 'pluie':
+        sons.pluie();
+        this.secousse = 0.6;
+        for (const q of this.persos) if (q.camp === f.camp) q.joie = 2.6;
         break;
       case 'plouf':
         grains.eclats(f.x, EAU, ['#ffffff', '#c9f3ff', '#59d0e8'], 18, 120);
@@ -784,6 +853,13 @@ export class Scene {
     terrain.dessiner();
     ctx.drawImage(terrain.image, -MARGE, 0);
     this.deborder(monde === 'grotte');
+    for (const porte of p.portes)
+      dessinerPorte(ctx, this.img(`portes/${porte.multiple}`), porte, {
+        ouverte: porteOuverte(p, p.tour),
+        t: this.calme ? 0 : this.t,
+        eclat: this.eclat?.porte === porte ? this.eclat.reste : 0,
+        miroir: this.moi === 1,
+      });
     for (const c of p.champignons) this.champignon(c);
     for (const b of p.eboulis) {
       ctx.fillStyle = '#6b5644';
@@ -813,10 +889,17 @@ export class Scene {
     for (const camp of [0, 1] as const) this.base(p, camp);
     if (this.aMoi(p) && (this.doigt || this.clavier)) this.visee(p, this.moi, this);
     if (this.viseVue && this.attend) this.visee(p, p.tour, this.viseVue);
-    for (const o of p.obus) this.dessinerObus(o);
+    for (const o of p.obus) if (o.attend <= 0) this.dessinerObus(o);
     if (p.niveau.numero === 1 && p.tirs[0] === 0 && p.phase === 'vise' && !this.doigt)
       this.demontrer();
     this.grains.dessiner(ctx);
+    if (this.fete && ilNeige(monde))
+      neiger(
+        ctx,
+        { x: this.ox, y: this.oy, l: this.vl, h: this.vh },
+        this.calme ? 9 : this.t,
+        p.vent,
+      );
     if (this.doigt && p.phase === 'vise') this.elastique(this.doigt);
     if (this.eclair > 0.4 && !this.calme) {
       ctx.fillStyle = `rgba(255,250,220,${(this.eclair - 0.4) * 0.35})`;
@@ -925,6 +1008,7 @@ export class Scene {
             ctx.fillRect(x + a, y + c, 1, 1);
       }
     }
+    if (this.fete) this.guirlandes(p, camp);
     const style = this.styles[camp];
     // Le drapeau tient sur le toit de la tour, tant qu'elle en a un.
     const toit = style && p.blocs.find((b) => b.camp === camp && b.matiere === 'toit');
@@ -957,6 +1041,21 @@ export class Scene {
       dessinerDome(ctx, plan, camp);
       ctx.globalAlpha = 1;
     }
+  }
+  /** Neige et guirlande sur le haut de chaque colonne. */
+  private guirlandes(p: Partie, camp: Camp): void {
+    const hauts = new Map<number, Bloc>();
+    for (const b of p.blocs) {
+      const x = Math.round(b.x);
+      const deja = hauts.get(x);
+      if (b.camp === camp && (!deja || b.y < deja.y)) hauts.set(x, b);
+    }
+    decorerToits(
+      this.ctx,
+      [...hauts].map(([x, b]) => ({ x, y: Math.round(b.y), toit: b.matiere === 'toit' })),
+      ilNeige(p.niveau.monde),
+      this.calme ? 0 : this.t,
+    );
   }
   private perso(p: Partie, q: Perso): void {
     const { ctx } = this;
@@ -1009,12 +1108,15 @@ export class Scene {
   private tube(p: Partie, camp: Camp): Tourne {
     const ami = this.aSonStyle(camp);
     const n = Math.min(2, Math.ceil(p.atouts[camp].puissance / 2)) + 1;
-    const nom = ami ? `tube-${n}` : 'tube-renard';
-    const couleur = COULEURS.canon[this.styles[camp]?.canon ?? 0] ?? null;
+    const choisie = COULEURS.canon[this.styles[camp]?.canon ?? 0] ?? null;
+    // Aux fêtes, du sucre d'orge ; une couleur choisie à la boutique se garde.
+    const sucre = this.fete && ami && !choisie;
+    const nom = ami ? (sucre ? 'fete/tube' : `canons/tube-${n}`) : 'canons/tube-renard';
+    const couleur = choisie;
     const cle = `${nom} ${couleur}`;
     const deja = this.tubes.get(cle);
     if (deja) return deja;
-    const t = new Tourne(teinter(this.img(`canons/${nom}`), couleur), 0.5, 0.36, 96);
+    const t = new Tourne(teinter(this.img(nom as NomImage), couleur), 0.5, 0.36, 96);
     this.tubes.set(cle, t);
     return t;
   }
@@ -1119,6 +1221,8 @@ export class Scene {
   private dessinerObus(o: Obus): void {
     const { ctx } = this;
     if (o.y < this.oy - 4) {
+      // La pluie arrive de tout le ciel : pas de flèches.
+      if (o.sorte === 'carotte') return;
       // Parti plus haut que l'écran : une flèche le suit.
       const x = Math.round(o.x);
       const y = this.oy + 4;

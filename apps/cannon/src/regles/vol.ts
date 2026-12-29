@@ -20,17 +20,19 @@ import {
 } from './reglages';
 import { cosinus, longueur, sinus } from './exact';
 import { milieuDe } from './relief';
-import type { Bloc, Camp, Obus, Partie, PlanBase, Sorte, Visee } from './types';
+import { dansLaPorte } from './portes';
+import type { Bloc, Camp, Obus, Partie, PlanBase, Porte, Sorte, Visee } from './types';
 
 export type Choc =
   | { quoi: 'bloc'; bloc: Bloc }
   | { quoi: 'bouclier'; camp: Camp }
+  | { quoi: 'porte'; porte: Porte }
   | { quoi: 'roche' | 'eau' | 'dehors' | 'ouvre' | 'rebond' | 'champignon' | 'perce' }
   | null;
 /** Ce qu'un obus en vol a besoin de connaître : une partie, ou la même vue par un tireur. */
 export type Air = Pick<
   Partie,
-  'niveau' | 'relief' | 'blocs' | 'champignons' | 'vent' | 'atouts' | 'boucliers'
+  'niveau' | 'relief' | 'blocs' | 'champignons' | 'portes' | 'vent' | 'atouts' | 'boucliers'
 >;
 
 export const BOUCHE = 17;
@@ -70,6 +72,9 @@ export function creerObus(a: Air, camp: Camp, pied: { x: number; y: number }, v:
     sorti: false,
     glace: false,
     feu: false,
+    multiple: 0,
+    rang: 0,
+    attend: 0,
   };
 }
 
@@ -91,6 +96,10 @@ function normale(a: Air, x: number, y: number): [number, number] {
 export const aSonEffet = (a: Air, camp: Camp, s: Sorte): boolean =>
   (a.atouts[camp].obus[s] ?? 0) >= EFFET_DES;
 
+/** Contre l'ordinateur, les portes se ferment aux renards ; en duel, elles servent aux deux. */
+export const porteOuverte = (a: Pick<Partie, 'niveau'>, camp: Camp): boolean =>
+  camp === 0 || a.niveau.duel === true;
+
 /** Fait voler l'obus un instant. Ne change que lui : les tireurs s'en servent pour essayer. */
 export function voler(a: Air, o: Obus, dt = PAS): Choc {
   const r = OBUS[o.sorte];
@@ -110,7 +119,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     }
   }
   const { ventilateur } = a.atouts[enFace];
-  if (ventilateur > 0 && o.y < SOL) {
+  if (ventilateur > 0 && o.y < SOL && o.sorte !== 'carotte') {
     const loin = (enFace === 0 ? o.x : LARGEUR - o.x) - largeurBase(base);
     if (loin > 0 && loin < VENTILATEUR.large)
       o.vx += sens(enFace) * ventilateur * VENTILATEUR.force * dt;
@@ -132,6 +141,12 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     if (!o.sorti && (o.camp === 0 ? o.x > bord : o.x < LARGEUR - bord)) o.sorti = true;
     if (d && o.y < SOL && longueur((o.x - d.x) / d.rx, (o.y - SOL) / d.ry) < 1)
       return { quoi: 'bouclier', camp: enFace };
+    if (!o.multiple && o.vx * sens(o.camp) > 0 && porteOuverte(a, o.camp))
+      for (const porte of a.portes)
+        if (dansLaPorte(porte, o.x, o.y)) {
+          o.multiple = porte.multiple;
+          return { quoi: 'porte', porte };
+        }
     for (const b of a.blocs)
       if (
         (o.sorti || b.camp !== o.camp) &&
@@ -141,7 +156,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
         o.y < b.y + BLOC + r.rayon * 0.6
       )
         return { quoi: 'bloc', bloc: b };
-    if (o.vy > 0)
+    if (o.vy > 0 && o.sorte !== 'carotte')
       for (const c of a.champignons)
         if (Math.abs(o.x - c.x) < c.r && Math.abs(o.y - c.y) < 4) {
           o.vy = -Math.max(120, Math.abs(o.vy) * 0.95);
@@ -152,6 +167,8 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     if (o.x < -MARGE - 20 || o.x > LARGEUR + MARGE + 20) return { quoi: 'dehors' };
     // Au-dessus de l'écran, rien ne gêne, sauf le plafond d'une grotte.
     if (o.y < 0 && !m.plafond) continue;
+    // La pluie traverse le plafond d'une grotte.
+    if (o.sorte === 'carotte' && o.y < 74) continue;
     const dur = a.relief.lire(o.x, o.y);
     if (!dur) continue;
     if (o.fore > 0 && dur === 1) {
@@ -193,7 +210,7 @@ export function debutDeCourbe(
     while (loin < 9) {
       const { x, y } = o;
       const c = voler(a, o);
-      if (c) return trace;
+      if (c && c.quoi !== 'porte') return trace;
       loin += longueur(o.x - x, o.y - y) || 9;
     }
     trace.push({ x: o.x, y: o.y });

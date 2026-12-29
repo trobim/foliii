@@ -30,12 +30,14 @@ import { Eveil } from './eveil';
 import { Facteur, ListeDuels, aMonTour, enDirect } from './duels';
 import { adresse, charger, type Images } from './images';
 import { defiler } from './jeu/defiler';
+import { cestLaFete, enFete } from './jeu/fete';
 import { Scene } from './jeu/scene';
 import { Pouls, RYTHME } from './pouls';
 import {
   BLOC,
   BORD,
   OBUS_DES,
+  PLUIE,
   RENARDS,
   SOL,
   SORTES,
@@ -69,6 +71,7 @@ import {
   MOTS,
   NEUF,
   OBUS_DITS,
+  PORTES_DITES,
   RENFORTS_DITS,
   VICTOIRES,
   type Carton,
@@ -168,17 +171,38 @@ function peindre(p: Partie, sorte: Sorte): void {
   eclairer();
   const mes = p.munitions[scene.moi];
   const connus = SORTES.filter((s) => s === 'boulet' || p.niveau.munitions[scene.moi][s]);
-  const etat = `${sorte}|${connus.map((s) => mes[s] ?? 0).join()}`;
+  const jauge = Math.floor(p.jauges[scene.moi]);
+  if (!duel && !essai && !tout) garderJauge(jauge);
+  const etat = `${sorte}|${connus.map((s) => mes[s] ?? 0).join()}|${jauge}`;
   if (etat === ecrit) return;
   ecrit = etat;
   boutonsObus.hidden = connus.length < 2;
   boutonsObus.innerHTML = connus
     .map((s) => {
       const n = mes[s] ?? 0;
-      return `<button type="button" data-obus="${s}" aria-pressed="${s === sorte}" aria-label="${OBUS_DITS[s].titre}" ${s !== 'boulet' && !n ? 'disabled' : ''}><img src="${adresse(`obus/${s}`)}" alt="" /><b>${s === 'boulet' ? '∞' : n}</b></button>`;
+      return `<button type="button" data-obus="${s}" aria-pressed="${s === sorte}" aria-label="${OBUS_DITS[s].titre}" ${s !== 'boulet' && !n ? 'disabled' : ''}><img src="${adresse(enFete(`obus/${s}`, cestLaFete()))}" alt="" /><b>${s === 'boulet' ? '∞' : n}</b></button>`;
     })
     .join('');
+  const pleine = jauge >= PLUIE.pleine;
+  boutonsObus.insertAdjacentHTML(
+    'beforeend',
+    `<button type="button" class="pluie" aria-label="${MOTS.pluie}" ${pleine ? '' : 'disabled'}>${`<img src="${adresse('obus/foreuse')}" alt="" />`.repeat(3)}</button>`,
+  );
+  boutonsObus
+    .querySelector<HTMLElement>('.pluie')!
+    .style.setProperty('--plein', `${(jauge / PLUIE.pleine) * 100}%`);
 }
+const cleJauge = 'popcorn-cannon.jauge';
+/** La jauge passe d'un niveau à l'autre, sur cet appareil. */
+function garderJauge(n: number): void {
+  try {
+    stockage.setItem(cleJauge, String(n));
+  } catch {
+    // Plus de place : elle repartira de zéro.
+  }
+}
+const jaugeGardee = (): number =>
+  essai || tout ? PLUIE.pleine : Number(stockage.getItem(cleJauge)) || 0;
 let effacer = 0;
 /** Un seul message à la fois. `duree` 0 : il reste. */
 function dire(texte: string, duree = 1500): void {
@@ -212,7 +236,9 @@ function eclairer(): void {
       : scene.attend && !scene.direct
         ? DUELS.plusTard(duel.d.pseudo)
         : DUELS.aLui(duel.d.pseudo);
-  const image = adresse(heros ? `heros/grand-${heros}-joie` : 'renards/grand-ordre');
+  const image = adresse(
+    enFete(heros ? `heros/grand-${heros}-joie` : 'renards/grand-ordre', cestLaFete()),
+  );
   if (tour.dataset.dit === mot + image) return;
   tour.dataset.dit = mot + image;
   $('#qui').textContent = mot;
@@ -232,6 +258,8 @@ const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
     if (quoi === 'atoi' && p.niveau.numero === 1 && p.tirs[0] < 3)
       dire(p.tirs[0] ? MOTS.corrige : MOTS.geste, 0);
     else if (quoi !== 'atoi') dire(MOTS[quoi], 2200);
+    else if (p.jauges[scene.moi] >= PLUIE.pleine && p.niveau.numero !== 1 && jamaisVu('pluie'))
+      dire(MOTS.pluiePrete, 5000);
   },
   tire() {
     dire('');
@@ -265,6 +293,7 @@ reglerCalme();
 calme.addEventListener('change', reglerCalme);
 
 boutonsObus.addEventListener('click', (e) => {
+  if ((e.target as Element).closest('.pluie')) scene.pleuvoir();
   const b = (e.target as Element).closest<HTMLElement>('[data-obus]');
   if (!b) return;
   scene.choisir(b.dataset.obus as Sorte);
@@ -272,7 +301,9 @@ boutonsObus.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   const s = SORTES[Number(e.key) - 1];
-  if (niveau && !fenetre.ouverte && s) scene.choisir(s);
+  if (!niveau || fenetre.ouverte) return;
+  if (s) scene.choisir(s);
+  else if (e.key === String(SORTES.length + 1)) scene.pleuvoir();
 });
 
 // --- La carte et la base --------------------------------------------------------------------------
@@ -435,11 +466,13 @@ function jamaisVu(quoi: string): boolean {
   return true;
 }
 /** Ce qu'il y a de neuf à ce niveau : son monde, un obus. */
-const aPresenter = ({ numero, monde }: Niveau): Carton[] => [
+const aPresenter = ({ numero, monde, obstacle }: Niveau): Carton[] => [
   ...(jamaisVu(monde) ? [MONDES[monde]] : []),
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
     .filter(jamaisVu)
     .map((s) => OBUS_DITS[s]),
+  ...(numero > 1 && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
+  ...(obstacle === 'sommet' && jamaisVu('sommet') ? [PORTES_DITES.sommet] : []),
   ...nouveauChezLesRenards(numero),
 ];
 /** Les renards se sont renforcés : une chose à la fois. */
@@ -460,7 +493,7 @@ function lancer(numero: number): void {
   ecrit = '';
   dire('');
   montrer('jeu');
-  scene.ouvrir(niveau, progression.equipe, progression.style);
+  scene.ouvrir(niveau, progression.equipe, progression.style, jaugeGardee());
   expliquer(scene.robot ? [] : aPresenter(niveau), () => {
     if (numero === 1) dire(MOTS.geste, 0);
     else dire(MOTS.niveau(numero));
@@ -982,7 +1015,9 @@ function direLesNouveautes(): void {
   const essayer = (): void => {
     nouveautes.noter();
     fenetre.fermer();
-    voirDuels();
+    // La première pluie est offerte : on l'essaie tout de suite.
+    garderJauge(PLUIE.pleine);
+    lancer(progression.niveau);
   };
   fenetre.ouvrir(
     pageNouveautes(
