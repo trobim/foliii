@@ -37,7 +37,6 @@ import {
   BLOC,
   BORD,
   OBUS_DES,
-  aUneTour,
   etatTour,
   PLUIE,
   RENARDS,
