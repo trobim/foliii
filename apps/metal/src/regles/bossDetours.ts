@@ -69,7 +69,7 @@ const pousser: Attaque = (m, e, pas, colere) => {
   return pas >= vague * (n - 1) + alerte + duree + 10;
 };
 
-/** Il souffle le blizzard, et deux boules de neige roulent avec le vent. */
+/** Il souffle le blizzard, et une boule de neige roule avec le vent (deux quand il est furieux). */
 const blizzard: Attaque = (m, e, pas, colere) => {
   rouler('avalanche', 1, AVALANCHE)(m, e, pas, colere);
   return souffler(-0.9, 130)(m, e, pas, colere);

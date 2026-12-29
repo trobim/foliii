@@ -150,6 +150,8 @@ export function estOuvert(partie: PartieMetal, niveau: NiveauMetal): boolean {
   if (niveau in partie.niveaux) return true;
   const monde = mondeDe(niveau);
   if ((bossRestants(partie)?.monde ?? monde) < monde) return false;
+  // Commencé avant qu'un niveau ne se glisse devant lui : il reste ouvert.
+  if ([partie.enCours, partie.enPause].some((c) => c?.niveau === niveau)) return true;
   const i = MONDES[monde]!.indexOf(niveau);
   return i === 0 || MONDES[monde]!.slice(i - 1).some((n) => n in partie.niveaux);
 }
@@ -272,9 +274,11 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
   const utile = (n: NiveauMetal): boolean => !bossBattu(partie, n);
   const { enPause, ...reste } = partie;
-  const ailleurs = [partie.enCours, enPause].find(
-    (c) => c && c.niveau !== niveau && utile(c.niveau),
-  );
+  // Une seule place de côté : pour le niveau le plus loin, celui qu'on a mis le plus de temps à ouvrir.
+  const ailleurs = [partie.enCours, enPause]
+    .filter((c) => c != null)
+    .filter((c) => c.niveau !== niveau && utile(c.niveau))
+    .sort((a, b) => ORDRE.indexOf(b.niveau) - ORDRE.indexOf(a.niveau))[0];
   if (!utile(niveau) && ailleurs) return partie;
   const { reprise, score, legumes, chutes, t, difficulte } = m;
   return {

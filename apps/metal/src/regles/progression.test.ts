@@ -148,8 +148,20 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('grange');
     expect(estOuvert(p, 'recif')).toBe(true);
     expect(estOuvert(p, 'algues')).toBe(false);
+    // Deux nouveaux niveaux commencés : celui d'avant, plus loin sur la carte, attend toujours.
+    p = noter(p, 'algues', gagne({ reprise: 4 }));
+    for (const n of ['grange', 'cave'] as const) p = noter(p, n, gagne({ reprise: 1 }));
+    expect(commence(p, 'algues')?.reprise).toBe(4);
     for (const n of nouveaux) p = finir(p, n, gagne());
     expect(estOuvert(p, 'algues')).toBe(true);
+    expect(p.enCours).toMatchObject({ niveau: 'algues', reprise: 4 });
+  });
+
+  it('un niveau commencé reste ouvert quand un nouveau se glisse devant lui', () => {
+    const p = noter(finir(partie, 'potager', gagne()), 'serre', gagne({ reprise: 3 }));
+    expect('grange' in p.niveaux).toBe(false);
+    expect(estOuvert(p, 'serre')).toBe(true);
+    expect(niveauActuel(p)).toBe('serre');
   });
 
   it('un boss arrivé après coup : rien n’est perdu, mais le monde d’après l’attend', () => {

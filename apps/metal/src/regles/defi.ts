@@ -18,7 +18,10 @@ export const TOUS_LES = 10;
 /** Les angles de l'arme qu'on retient, de tout en haut à tout en bas. */
 const CRANS = 32;
 
-/** Les niveaux des défis, dans leur ordre d'arrivée : ce numéro ne change jamais. Après le dernier, on recommence. */
+/**
+ * Les niveaux des défis, dans leur ordre d'arrivée : un nouveau niveau s'ajoute à la fin de
+ * la liste, pour que ce numéro ne change pas. Après le dernier, on recommence.
+ */
 export function niveauDefi(numero: number): NiveauMetal {
   return NIVEAUX_METAL[(numero - 1) % NIVEAUX_METAL.length]!;
 }

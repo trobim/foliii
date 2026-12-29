@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajouterEnnemi } from './avancer';
+import { ajouterEnnemi, ajouterTir } from './avancer';
 import type { Commande, Ennemi, Monde, Niveau } from './index';
 import { avancer, creerMonde, RIEN, robot, SOL } from './index';
 import { ATTAQUES, BOTTE, DUEL, POUSSES, SKIEUR, type TypeEnnemi } from './reglages';
@@ -57,7 +57,11 @@ describe('les légumes des niveaux ajoutés', () => {
     ajouterEnnemi(m, 'sporeux', m.joueur.x + 200, SOL);
     jusqua(m, 'spore');
     expect(vole(m, 'spore')).toHaveLength(2);
-    expect(vole(m, 'spore').every((t) => t.vie === 1)).toBe(true);
+    const [spore] = vole(m, 'spore');
+    const tir = { x: spore!.x - 10, y: spore!.y, vx: 9, vy: 0, g: 0, reste: 60 };
+    ajouterTir(m, { type: 'mais', ami: true, ...tir });
+    jouer(m, {}, 3);
+    expect(m.tirs).not.toContain(spore);
   });
 
   it('le skieur prévient, dévale, puis voit des étoiles', () => {
@@ -161,7 +165,6 @@ describe('les boss des niveaux ajoutés', () => {
         perdu += Math.max(0, vie - m.joueur.vie);
         m.joueur.vie = plein;
       }
-      if (process.env.BILAN) console.log(type, perdu);
       expect(perdu).toBeLessThan(40);
     },
   );
