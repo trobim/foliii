@@ -494,13 +494,13 @@ function jamaisVu(quoi: string): boolean {
 }
 /** Ce qu'il y a de neuf à ce niveau : son monde, un obus. */
 const aPresenter = ({ numero, monde, obstacle, porte, bases }: Niveau): Carton[] => [
+  ...(bases[1].geante && jamaisVu('tour') ? [TOUR_DITE.tour] : []),
   ...(jamaisVu(monde) ? [MONDES[monde]] : []),
   ...SORTES.filter((s) => s !== 'boulet' && OBUS_DES[s] === numero)
     .filter(jamaisVu)
     .map((s) => OBUS_DITS[s]),
   ...(porte && obstacle !== 'sommet' && jamaisVu('portes') ? [PORTES_DITES.portes] : []),
   ...(obstacle === 'sommet' && jamaisVu('sommet') ? [PORTES_DITES.sommet] : []),
-  ...(bases[1].geante && jamaisVu('tour') ? [TOUR_DITE.tour] : []),
   ...nouveauChezLesRenards(numero),
 ];
 /** Les renards se sont renforcés : une chose à la fois. */

@@ -881,7 +881,7 @@ export class Scene {
         !p.blocs.some((c) => c.camp === b.camp && c.x === b.x && c.y < b.y) &&
         // Personne n'a les pieds dans le feu.
         !this.persos.some((q) => Math.abs(q.x - b.x - 7) < 16) &&
-        !p.canons.some((c) => Math.abs(c.x - b.x - 7) < 12),
+        !canonsDe(p, b.camp).some((c) => Math.abs(c.x - b.x - 7) < 12),
     );
     for (const b of hauts.slice(0, 3)) if (Math.random() < 0.6) this.ravage.bruler(b);
   }

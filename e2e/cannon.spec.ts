@@ -587,3 +587,53 @@ test('Popcorn Cannon : du nouveau, la liste des duels, et la cloche qui sonne', 
   await expect(aMoi(page)).toHaveText('À toi !');
   expect(demandes).toEqual(['GET', 'POST vu', 'POST vu', 'POST']);
 });
+
+test('Popcorn Cannon : la tour géante garde ses trous', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.addInitScript(() => {
+    const session = { accessToken: 'a', refreshToken: 'r', expireLe: 0 };
+    const joueur = { id: '11111111-1111-4111-8111-111111111111', pseudo: 'Zoe', admin: false };
+    localStorage.setItem('foliii.compte.v1', JSON.stringify({ session, joueur }));
+  });
+  const progression = {
+    ...{ version: 1, etoiles: Array(12).fill(3), gagnees: 900, equipe: ['mimou'], cadeau: 9999 },
+    ameliorations: { murs: 0, taille: 0, canon: 0, munitions: 0 },
+  };
+  await page.route('**/api/cannon/**', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('duels') ? { duels: [] } : { progression },
+    }),
+  );
+  const cle = 'popcorn-cannon.tour';
+  const gardee = () =>
+    page.evaluate(
+      (c) => JSON.parse(localStorage.getItem(c) ?? '[0,[]]') as [number, number[]],
+      cle,
+    );
+  /** « Essayer » mène à la dernière tour atteinte, avec la pluie prête. */
+  const passer = async () => {
+    const suite = page.locator('#fenetre').getByRole('button', { name: /^(OK|Suivant)$/ });
+    while (await page.locator('#fenetre').isVisible()) await suite.first().click();
+  };
+  await page.goto('/cannon/');
+  await bouton(page, 'Essayer').click();
+  await expect(page.getByRole('heading', { name: 'La tour géante' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/cannon-tour.png', animations: 'disabled' });
+  await passer();
+  const neuve = await gardee();
+  expect(neuve[0]).toBe(10);
+  // Le bouton de la pluie bat sans arrêt : on passe par le clavier.
+  await page.locator('#toile').press('8');
+  const reste = async () => (await gardee())[1].reduce((a, b) => a + b, 0);
+  await expect.poll(reste, { timeout: 20_000 }).toBeLessThan(neuve[1].reduce((a, b) => a + b, 0));
+
+  // On quitte, on revient : les trous sont toujours là.
+  await page.reload();
+  const abimee = await gardee();
+  await rangerAutocollants(page, 'cannon-1', 'cannon-2', 'cannon-5');
+  await bouton(page, 'Niveau 10').click();
+  await passer();
+  await expect(aMoi(page)).toHaveText('À toi !');
+  expect(await gardee()).toEqual(abimee);
+  await page.screenshot({ path: 'test-results/cannon-tour-trouee.png' });
+});
