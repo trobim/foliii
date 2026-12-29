@@ -1,13 +1,11 @@
 import { creerFerme } from '../packages/game-core/src/index';
 import { appeler, mondeDeTest } from '../apps/api/src/faux';
 import {
-  AMELIORATIONS_VIDES,
   Hasard,
   VERSION_DUEL,
   jouerTir,
   rejouerDuel,
   viser,
-  type Heros,
   type TirDuel,
 } from '../apps/cannon/src/regles';
 import { DuelRangeCannonSchema } from '../packages/protocol/src/index';
@@ -331,10 +329,10 @@ test('Popcorn Cannon : un duel en direct, de l’invitation au départ', async (
   await zoe.page.screenshot({ path: 'test-results/cannon-direct-parti.png' });
 });
 
-test('Popcorn Cannon : en duel, chacun amène son château', async ({ browser }) => {
+test('Popcorn Cannon : en duel, exactement le même château', async ({ browser }) => {
   test.slow();
   const { zoe, tom, depot } = await deuxAmis(browser);
-  // Zoe a trois canons, une cave et de l'or ; Tom débute.
+  // Zoe a presque tout acheté ; Tom débute. Seules les couleurs de Zoe se voient.
   depot.jeux.set(`cannon|${zoe.id}`, {
     ...{ revision: 1, gagnes: 30, points: 90, semaine: 0, lundi: null },
     progression: {
@@ -365,18 +363,11 @@ test('Popcorn Cannon : en duel, chacun amène son château', async ({ browser })
   await zoe.page.goto('/cannon/#duels');
   await bouton(zoe.page, 'En direct').click();
   await bouton(tom.page, 'Rejoindre').click();
-  await expect(annonce(zoe.page)).toHaveText('Tom reçoit du renfort !', { timeout: 15_000 });
+  await expect(aMoi(zoe.page)).toHaveText('À toi !', { timeout: 15_000 });
+  await expect(aLui(tom.page)).toHaveText('Zoe vise…', { timeout: 15_000 });
   await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-zoe.png' });
-  await expect(annonce(tom.page)).toHaveText('Ton château est renforcé !');
   await tom.page.screenshot({ path: 'test-results/cannon-chateaux-tom.png' });
-  // Trois canons, trois tirs : « À toi ! » passe à chaque fois.
-  for (const suite of [true, true, false]) {
-    await tirer(zoe.page, 80, 60);
-    await expect(aMoi(zoe.page)).toHaveCount(0);
-    if (!suite) break;
-    await expect(aMoi(zoe.page)).toHaveText('À toi !', { timeout: 20_000 });
-    await zoe.page.screenshot({ path: 'test-results/cannon-chateaux-encore.png' });
-  }
+  await tirer(zoe.page, 80, 60);
   await expect(aLui(zoe.page)).toHaveText('Tom vise…', { timeout: 20_000 });
   await expect(aMoi(tom.page)).toHaveText('À toi !', { timeout: 20_000 });
   await tom.page.screenshot({ path: 'test-results/cannon-chateaux-atom.png' });
@@ -403,33 +394,27 @@ test('Popcorn Cannon : « plus tard », et l’ami commence sans attendre', asyn
   await expect(zoe.page.locator('#chrono')).toBeHidden();
 });
 
-/** Deux châteaux tout neufs. */
-const ameliorations = [AMELIORATIONS_VIDES, AMELIORATIONS_VIDES] as const;
-/** Un duel à un tir de la fin, et les touches qui font sonner la cloche. */
+/** Un duel à un tir de la fin, et les touches qui font sonner la cloche. Le second gagne tout de suite. */
 function duelPresqueFini() {
-  const equipes: [Heros[], Heros[]] = [
-    ['popcorn', 'mimou'],
-    ['poupi', 'chocolat'],
-  ];
   const pres = [0, -1, 1, -2, 2];
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel({ graine, equipes, ameliorations }, [])!;
+    const p = rejouerDuel(graine, [])!;
     const tirs: TirDuel[] = [];
-    while (p.phase !== 'fini' && tirs.length < 30) {
+    while (p.phase !== 'fini' && tirs.length < 60) {
       const tour = p.tour;
-      const v = viser(p, tour, tour ? 2 : 0.3, h);
+      const v = viser(p, tour, tour ? 0.3 : 2, h);
       jouerTir(p, v);
-      if (p.gagnant === 0 && tour === 0)
+      if (p.gagnant === 1 && tour === 1)
         for (const i of pres)
           for (const j of pres) {
             const haut = Math.round((v.angle - 0.8) / 0.02) + i;
             const fort = Math.round((v.force - 0.7) / 0.02) + j;
             const rond = (x: number) => Math.round(x * 1e4) / 1e4;
             const [angle, force] = [rond(0.8 + haut * 0.02), rond(0.7 + fort * 0.02)];
-            const q = rejouerDuel({ graine, equipes, ameliorations }, tirs)!;
-            if (force <= 1 && jouerTir(q, { sorte: v.sorte, angle, force }) && q.gagnant === 0)
-              return { graine, equipes, tirs, sorte: v.sorte, haut, fort };
+            const q = rejouerDuel(graine, tirs)!;
+            if (force <= 1 && jouerTir(q, { sorte: v.sorte, angle, force }) && q.gagnant === 1)
+              return { graine, tirs, sorte: v.sorte, haut, fort };
           }
       tirs.push(v);
     }
@@ -438,11 +423,11 @@ function duelPresqueFini() {
 /** Zoe et Tom finissent un duel en direct : le score est à l'écran des deux. */
 async function finEnDirect(browser: Browser) {
   const { zoe, tom, depot, horloge } = await deuxAmis(browser);
-  const { graine, equipes, tirs, sorte, haut, fort } = duelPresqueFini();
+  const { graine, tirs, sorte, haut, fort } = duelPresqueFini();
   const [a, b] = [zoe.id, tom.id].sort() as [string, string];
   await depot.ecrireDuelCannon({
     ...{ a, b, victoiresA: 0, victoiresB: 0, numero: 1, version: VERSION_DUEL },
-    donnees: { graine, equipes, ameliorations, tirs, premier: zoe.id },
+    donnees: { graine, tirs, premier: tom.id },
     ...{ tour: zoe.id, aVoir: null, dernier: 'rate', changeLe: horloge() },
     ...{ presentA: 0, presentB: 0, revision: 0 },
   });
@@ -509,19 +494,15 @@ test('Popcorn Cannon : la revanche rejoint l’ami qui a déjà commencé', asyn
 
 /** Un duel joué par deux robots, dont le dernier tir fait sonner la cloche du camp 0. */
 function duelPerdu() {
-  const equipes: [Heros[], Heros[]] = [
-    ['popcorn', 'mimou'],
-    ['poupi', 'chocolat'],
-  ];
   for (let graine = 1; ; graine++) {
     const h = new Hasard(graine);
-    const p = rejouerDuel({ graine, equipes, ameliorations }, [])!;
+    const p = rejouerDuel(graine, [])!;
     const tirs: TirDuel[] = [];
-    while (p.phase !== 'fini' && tirs.length < 30) {
+    while (p.phase !== 'fini' && tirs.length < 60) {
       const tour = p.tour;
       tirs.push(viser(p, tour, tour ? 0.3 : 2, h));
       jouerTir(p, tirs.at(-1)!);
-      if (p.gagnant === 1 && tour === 1) return { graine, equipes, ameliorations, tirs, camp: 0 };
+      if (p.gagnant === 1 && tour === 1) return { graine, tirs, camp: 0 };
     }
   }
 }

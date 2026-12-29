@@ -170,8 +170,6 @@
   "Toit": "Roof",
   "Choisis {nom} pour en profiter.": "Pick {nom} to use it.",
   "Les renards visent…": "The foxes are aiming…",
-  "Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.": "Take turns, right away or tomorrow. You each play with your own castle; a much smaller one gets help. After three days without a shot, the duel stops.",
-  "{pseudo} reçoit du renfort !": "{pseudo} gets some help!",
   "Ton canon est coincé.": "Your cannon is stuck.",
   "Canon coincé, tu rejoues.": "Cannon stuck, go again.",
   "Canon gelé, tu rejoues.": "Cannon frozen, go again.",
@@ -180,7 +178,6 @@
   "Un canon coincé en face.": "You jammed one of their cannons.",
   "Ton bouclier a tenu !": "Your shield held!",
   "Bouclier ! Tir arrêté.": "Shield! Shot stopped.",
-  "Ton château est renforcé !": "Your castle got stronger!",
   "Une porte magique": "A magic gate",
   "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "A rare one! Shoot through it and your shell multiplies. It only works once.",
   "La courbe parfaite": "The perfect curve",
@@ -191,8 +188,14 @@
   "La tour géante": "The giant tower",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "What you break stays broken, even if you lose. Dig your way to the bell!",
   "La tour garde ses trous : il en reste {n} %.": "The tower keeps its holes: {n}% left.",
-  "Tous les cinq niveaux, une tour géante. Ce que tu casses reste cassé !": "A giant tower every five levels. What you break stays broken!",
   "Tour géante": "Giant tower",
   "Gros boum": "Big boom",
-  "Bon vent !": "Off they float!"
+  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
+  "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
+  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
+  "Ding dong ! Il lui reste un tour.": "Ding dong! They have one turn left.",
+  "Même château": "Same castle",
+  "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
+  "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
+  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "A giant tower every five levels: what you break stays broken! And in duels, your castles are exactly the same."
 }

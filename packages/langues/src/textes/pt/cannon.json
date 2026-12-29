@@ -170,8 +170,6 @@
   "Toit": "Telhado",
   "Choisis {nom} pour en profiter.": "Escolhe {nom} para aproveitar.",
   "Les renards visent…": "As raposas estão a apontar…",
-  "Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.": "Um de cada vez, já ou amanhã. Cada um joga com o seu castelo; um muito mais pequeno recebe reforços. Após três dias sem tiros, o duelo para.",
-  "{pseudo} reçoit du renfort !": "{pseudo} recebe reforços!",
   "Ton canon est coincé.": "O teu canhão está preso.",
   "Canon coincé, tu rejoues.": "Canhão preso, jogas outra vez.",
   "Canon gelé, tu rejoues.": "Canhão gelado, jogas outra vez.",
@@ -180,7 +178,6 @@
   "Un canon coincé en face.": "Um canhão do outro lado está preso.",
   "Ton bouclier a tenu !": "O teu escudo aguentou!",
   "Bouclier ! Tir arrêté.": "Escudo! Tiro parado.",
-  "Ton château est renforcé !": "O teu castelo foi reforçado!",
   "Une porte magique": "Uma porta mágica",
   "C’est rare ! Tire à travers et ton obus se multiplie. Elle ne sert qu’une fois.": "É rara! Dispara através dela e o teu projétil multiplica-se. Só funciona uma vez.",
   "La courbe parfaite": "A curva perfeita",
@@ -191,8 +188,14 @@
   "La tour géante": "A torre gigante",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "O que partes fica partido, mesmo se perderes. Abre caminho até ao sino!",
   "La tour garde ses trous : il en reste {n} %.": "A torre fica com os buracos: restam {n} %.",
-  "Tous les cinq niveaux, une tour géante. Ce que tu casses reste cassé !": "De cinco em cinco níveis, uma torre gigante. O que partes fica partido!",
   "Tour géante": "Torre gigante",
   "Gros boum": "Grande bum",
-  "Bon vent !": "Boa viagem!"
+  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
+  "Égalité avec {pseudo} !": "Empate com {pseudo}!",
+  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
+  "Ding dong ! Il lui reste un tour.": "Ding dong! Ainda falta uma jogada do outro lado.",
+  "Même château": "Mesmo castelo",
+  "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
+  "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
+  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "De cinco em cinco níveis, uma torre gigante: o que partes fica partido! E nos duelos, os vossos castelos são exatamente iguais."
 }
