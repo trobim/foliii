@@ -1,0 +1,77 @@
+{
+ "contexte": "Art for an ORIGINAL sideways mobile game for 10 to 13 year-olds: guinea pigs (left) and sneaky foxes (right) shoot shells at each other's homemade block castles over a mountain. The FIRST picture is a real screenshot of the game: keep EXACTLY its look: fine, colourful 2D pixel art, side view, same block castles made of small square blocks (hay, wood crates, brick, stone, steel), same painted background and rock texture, same scale of characters. The SECOND picture is the character sheet: Popcorn (white guinea pig with blue-grey patches, saucepan helmet, spyglass), Chocolat (dark brown and rust guinea pig), Mimou (orange), Poupi (white and beige with icy-blue scarf and beanie), and the orange foxes; use only these designs. Shells are metal shells barely disguised as vegetables: dark beetroot iron cannonballs, orange steel carrot-shaped shells with green fins. Spectacular and joyful, never scary: nobody hurt, no blood, no skulls, no humans, no skeletons. No interface, no buttons, no text and no letters except where asked. Sharp crisp pixels. The scene fills the whole picture to every edge, no frame, no border.",
+ "rendus": [
+  {
+   "id": "G1-gates",
+   "ratio": "16:9",
+   "references": [
+    "jeu-prairie.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot: same castles left and right, same meadow. Make the mountain in the middle a bit taller. GATE design: a tall slim glowing doorway floating in the air, two small golden corn-cob pillars at top and bottom, a shimmering see-through curtain of light between them, and a chunky white number with thick dark brown outline in the middle. Add THREE gates between the castles: a big wide GREEN gate reading \"x2\" low and easy on the left side of the mountain, a medium BLUE gate reading \"x5\" higher above the mountain, a small narrow GOLD gate reading \"x10\" very high near the top right of the sky. A beetroot cannonball fired by the guinea pigs flies on a thin white smoke curve through the blue x5 gate, and exactly FIVE beetroot cannonballs come out on the other side in a tight fan, each with its own thin white trail, falling towards the fox castle. The foxes panic."
+  },
+  {
+   "id": "G2-perfect-gate",
+   "ratio": "16:9",
+   "references": [
+    "jeu-desert.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot: same beach world, same castles. The mountain in the middle becomes a VERY tall, steep, narrow rounded peak reaching two thirds of the picture height. GATE design: a tall slim glowing doorway floating in the air, two small golden corn-cob pillars at top and bottom, a shimmering see-through curtain of light between them, and a chunky white number with thick dark brown outline in the middle. ONE GOLD gate reading \"x10\" floats just above the tip of the peak, with only a tiny space between the rock and the gate. One beetroot cannonball has flown in a perfect high curve (thin white smoke trail from the guinea pigs' cannon) grazing the peak through the gate, and TEN beetroot cannonballs pour down the other side in a long stream towards the fox castle. Small golden sparkles around the gate."
+  },
+  {
+   "id": "G3-carrot-rain",
+   "ratio": "16:9",
+   "references": [
+    "jeu-jungle.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot: same jungle, same castles. CARROT RAIN, the guinea pigs' special shot: the whole sky on the right half is filled with about thirty orange steel carrot-shaped shells with green fins, falling diagonally from the upper left to the lower right, each with a warm orange and white smoke trail. The first ones hit the fox castle: round yellow and orange pixel explosions, blocks flying, foxes jumping away surprised. On the left castle Popcorn raises both paws in triumph and Chocolat cheers. The left half of the sky stays clear."
+  },
+  {
+   "id": "G4-boss-tower",
+   "ratio": "16:9",
+   "references": [
+    "jeu-volcan.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot: same volcano world, same guinea pig castle on the left, small. On the RIGHT, replace the fox castle by a GIANT BOSS FOX TOWER that fills the right third and reaches almost the top of the picture: built of the same small square blocks (hundreds of dark red bricks, steel and stone blocks), stepped like a wedding cake with five purple-roofed turrets on different levels, a fox with a dark purple cannon on each turret, a golden bell glowing behind a small window at the heart of the tower, and the fox boss in top hat and cape on the very top. The tower is already damaged on its left side: a big bite is missing with ragged broken blocks, cracks around it, a few blocks falling and small puffs of dust. The mountain in the middle is lower so the tower is fully visible."
+  },
+  {
+   "id": "G5-destruction",
+   "ratio": "16:9",
+   "references": [
+    "jeu-desert.png",
+    "persos.png"
+   ],
+   "texte": "New CLOSE-UP view, camera zoomed in to follow the shells: the fox castle fills most of the picture, seen from the side, same beach world behind it, blocks large and detailed. Several beetroot cannonballs with smoke trails arrive from the upper left. A huge round yellow and orange pixel explosion bursts in the wall, the upper floors tip over and crumble, dozens of blocks (wood crates, bricks, barrels, steel) fly and tumble with dust, small flames burn on the wooden blocks that remain. Two or three foxes float away unharmed in the sky, each hanging from a small purple umbrella, looking grumpy and funny."
+  },
+  {
+   "id": "G6-wheels",
+   "ratio": "16:9",
+   "references": [
+    "jeu-prairie.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot: same meadow, but the ground is now one smooth rolling hill road with gentle slopes and the mountain in the middle. Both castles now stand on a sturdy wooden cart platform with big chunky wooden wheels with iron rims and gold hubs. The guinea pig castle on the left is rolling uphill to the right: little puffs of dust behind the wheels, a faint see-through ghost of the castle shows where it stood before, and a row of small white arrows on the ground shows how far it can still roll. The guinea pigs hold on happily. The fox castle on the right also stands on wheels."
+  },
+  {
+   "id": "G7-cliffs",
+   "ratio": "16:9",
+   "references": [
+    "jeu-neige.png",
+    "persos.png"
+   ],
+   "texte": "New composition in the same ice world: one enormous steep rounded ice mountain in the middle, its sides almost vertical, going from the bottom of the picture up to three quarters of the height. The guinea pig castle clings SIDEWAYS to the LEFT cliff: the whole castle is rotated 90 degrees, its base bolted to the ice with chunky wooden beams, iron claws and ropes, its towers pointing to the left. The fox castle clings SIDEWAYS to the RIGHT cliff the same way, its purple towers pointing to the right. The characters stand on little wooden balconies, upright, funny and a bit dizzy. A curved white smoke trail with a beetroot cannonball goes from the left castle up over the summit and down to the right castle. A small GOLD glowing gate with golden corn-cob pillars floats just above the summit, with a chunky white number \"x10\" outlined in dark brown."
+  },
+  {
+   "id": "G8-winter",
+   "ratio": "16:9",
+   "references": [
+    "jeu-neige.png",
+    "persos.png"
+   ],
+   "texte": "EDIT the screenshot into a magical WINTER HOLIDAY night: same castles, same ice mountains, but a huge pale full moon low behind the mountains, soft falling snow, thick snow on the castles, coloured string lights on the towers, a decorated fir tree, small wrapped presents at the foot of the castles, candy-striped cannons, icicles. Popcorn and Chocolat wear red Santa hats with white pompoms, the foxes wear green elf hats with a bell. A cannonball that looks like a shiny red bauble flies in a curve between the castles."
+  }
+ ]
+}
