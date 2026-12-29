@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { NIVEAUX_METAL } from '@foliii/protocol';
 import {
   avancer,
   bilanMonde,
@@ -24,6 +23,7 @@ import {
   noter,
   nouvellePartie,
   oublier,
+  ORDRE,
   ouvrir,
   RIEN,
   scoreTotal,
@@ -67,19 +67,8 @@ describe('la progression', () => {
     }
     expect(niveauActuel(p)).toBe('train');
     expect([mondeDe('volcan'), mondeDe('train')]).toEqual([0, 1]);
-    p = finir(p, 'train', gagne());
-    expect(niveauActuel(p)).toBe('pirates');
-    p = finir(p, 'pirates', gagne());
-    expect(niveauActuel(p)).toBe('marais');
-    p = finir(p, 'marais', gagne());
-    expect(niveauActuel(p)).toBe('usine');
-    p = finir(p, 'usine', gagne());
-    expect(niveauActuel(p)).toBe('ciel');
-    p = finir(p, 'ciel', gagne());
-    expect(niveauActuel(p)).toBe('espace');
-    // Les mondes suivants viennent dans l'ordre ; tout est fini : on reste sur le dernier niveau.
-    p = finir(p, 'espace', gagne());
-    for (const n of MONDES.slice(2).flat()) {
+    // Tout vient dans l'ordre de la carte ; tout est fini : on reste sur le dernier niveau.
+    for (const n of MONDES.slice(1).flat()) {
       expect(niveauActuel(p)).toBe(n);
       p = finir(p, n, gagne());
     }
@@ -88,9 +77,10 @@ describe('la progression', () => {
 
   it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {
     let p = partie;
-    for (const n of ['potager', 'serre', 'grotte'] as const) p = finir(p, n, gagne());
-    expect(niveauApres(p, 'potager')).toBe('serre');
-    expect(niveauApres(p, 'grotte')).toBe('frigo');
+    for (const n of ['potager', 'grange', 'serre', 'cave', 'grotte'] as const)
+      p = finir(p, n, gagne());
+    expect(niveauApres(p, 'potager')).toBe('grange');
+    expect(niveauApres(p, 'grotte')).toBe('cuisine');
     // Rien d'ouvert après : on reste où l'on est.
     expect(niveauApres(p, 'frigo')).toBe('frigo');
     expect(niveauApres(p, 'espace')).toBe('espace');
@@ -127,12 +117,12 @@ describe('la progression', () => {
   it('n’ouvre que les niveaux qui existent', () => {
     const p = finir(partie, 'potager', gagne());
     expect(estOuvert(partie, 'potager')).toBe(true);
-    expect(estOuvert(partie, 'serre')).toBe(false);
-    expect(estOuvert(p, 'serre')).toBe(true);
+    expect(estOuvert(partie, 'grange')).toBe(false);
+    expect(estOuvert(p, 'grange')).toBe(true);
     // Un boss battu : l'arme est meilleure partout, même en rejouant le potager.
     expect(forceArme(p)).toBe(1);
     expect(ouvrir(p, 'potager', 1).joueur.arme).toBe(1);
-    expect(niveauActuel(p)).toBe('serre');
+    expect(niveauActuel(p)).toBe('grange');
   });
 
   it('tous les boss d’un monde battus ouvrent le suivant, un seul oublié le garde fermé', () => {
@@ -147,9 +137,36 @@ describe('la progression', () => {
     expect(estOuvert(p, 'pirates')).toBe(false);
   });
 
+  it('un niveau glissé dans un monde déjà fini s’ouvre tout de suite, et rien n’est perdu', () => {
+    let p = partie;
+    const nouveaux = ['grange', 'cave', 'cuisine', 'western', 'ski'] as const;
+    const anciens = MONDES.slice(0, 2).flat();
+    for (const n of anciens.filter((n) => !(nouveaux as readonly string[]).includes(n)))
+      p = finir(p, n, gagne());
+    p = finir(p, 'recif', gagne());
+    for (const n of nouveaux) expect(estOuvert(p, n)).toBe(mondeDe(n) === 0);
+    expect(niveauActuel(p)).toBe('grange');
+    expect(estOuvert(p, 'recif')).toBe(true);
+    expect(estOuvert(p, 'algues')).toBe(false);
+    // Deux nouveaux niveaux commencés : celui d'avant, plus loin sur la carte, attend toujours.
+    p = noter(p, 'algues', gagne({ reprise: 4 }));
+    for (const n of ['grange', 'cave'] as const) p = noter(p, n, gagne({ reprise: 1 }));
+    expect(commence(p, 'algues')?.reprise).toBe(4);
+    for (const n of nouveaux) p = finir(p, n, gagne());
+    expect(estOuvert(p, 'algues')).toBe(true);
+    expect(p.enCours).toMatchObject({ niveau: 'algues', reprise: 4 });
+  });
+
+  it('un niveau commencé reste ouvert quand un nouveau se glisse devant lui', () => {
+    const p = noter(finir(partie, 'potager', gagne()), 'serre', gagne({ reprise: 3 }));
+    expect('grange' in p.niveaux).toBe(false);
+    expect(estOuvert(p, 'serre')).toBe(true);
+    expect(niveauActuel(p)).toBe('serre');
+  });
+
   it('un boss arrivé après coup : rien n’est perdu, mais le monde d’après l’attend', () => {
     let p = partie;
-    for (const n of NIVEAUX_METAL.slice(0, 20)) p = finir(p, n, gagne({ score: 700 }));
+    for (const n of ORDRE.slice(0, ORDRE.indexOf('nids'))) p = finir(p, n, gagne({ score: 700 }));
     // Une partie d'avant l'arrivée du boss du récif : le niveau est fini, sans boss battu.
     const avant = { ...p.niveaux.recif! };
     delete avant.boss;
@@ -171,7 +188,7 @@ describe('la progression', () => {
 
   it('retourner battre un nouveau boss met de côté le niveau commencé, sans perdre sa reprise', () => {
     let p = partie;
-    for (const n of NIVEAUX_METAL.slice(0, 19)) p = finir(p, n, gagne());
+    for (const n of ORDRE.slice(0, ORDRE.indexOf('fougeres'))) p = finir(p, n, gagne());
     for (const n of ['recif', 'epave'] as const) {
       p.niveaux[n] = { ...p.niveaux[n]! };
       delete p.niveaux[n].boss;
@@ -244,8 +261,8 @@ describe('la difficulté et les notes', () => {
       expect(bilanMonde(p, 0)).toMatchObject({ finis: i, note: null });
       p = finir(p, n, gagne(i === 0 ? {} : { chutes: 0, legumes: 999, difficulte: 'difficile' }));
     });
-    // Un C et quatre S : A.
-    expect(bilanMonde(p, 0)).toEqual({ finis: 5, total: 5, note: 'A' });
+    // Un C et sept S : A.
+    expect(bilanMonde(p, 0)).toEqual({ finis: 8, total: 8, note: 'A' });
   });
 
   it('un niveau commencé attend dans sa difficulté ; dans une autre, on repart du début', () => {

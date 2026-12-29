@@ -17,6 +17,11 @@ import cielSalleUrl from './images/ciel-salle.png';
 import cielFeteUrl from './images/ciel-fete.png';
 import cielManoirUrl from './images/ciel-manoir.png';
 import cielCirqueUrl from './images/ciel-cirque.png';
+import cielGrangeUrl from './images/ciel-grange.png';
+import cielCaveUrl from './images/ciel-cave.png';
+import cielCuisineUrl from './images/ciel-cuisine.png';
+import cielSkiUrl from './images/ciel-ski.png';
+import cielOuestUrl from './images/ciel-ouest.png';
 import cielDesertUrl from './images/ciel-desert.png';
 import cielDesertNuitUrl from './images/ciel-desert-nuit.png';
 import cielTempleUrl from './images/ciel-temple.png';
@@ -32,6 +37,8 @@ import dinosUrl from './images/dinos.png';
 import neonUrl from './images/neon.png';
 import chateauUrl from './images/chateau.png';
 import feteUrl from './images/fete.png';
+import fermeUrl from './images/ferme.png';
+import ouestUrl from './images/ouest.png';
 import pyramidesUrl from './images/pyramides.png';
 import espaceUrl from './images/espace.png';
 import forteresseUrl from './images/forteresse.png';
@@ -49,6 +56,8 @@ import ficheDinos from './dinos.json';
 import ficheNeon from './neon.json';
 import ficheChateau from './chateau.json';
 import ficheFete from './fete.json';
+import ficheFerme from './ferme.json';
+import ficheOuest from './ouest.json';
 import fichePyramides from './pyramides.json';
 import ficheEspace from './espace.json';
 import ficheForteresse from './forteresse.json';
@@ -79,7 +88,9 @@ export type NomSprite =
   | keyof typeof ficheNeon
   | keyof typeof fichePyramides
   | keyof typeof ficheChateau
-  | keyof typeof ficheFete;
+  | keyof typeof ficheFete
+  | keyof typeof ficheFerme
+  | keyof typeof ficheOuest;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = (teinte: Teinte) => CanvasImageSource;
@@ -100,7 +111,9 @@ type Feuille =
   | 'neon'
   | 'pyramides'
   | 'chateau'
-  | 'fete';
+  | 'fete'
+  | 'ferme'
+  | 'ouest';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -123,6 +136,8 @@ for (const [feuille, fiches] of [
   ['pyramides', fichePyramides],
   ['chateau', ficheChateau],
   ['fete', ficheFete],
+  ['ferme', ficheFerme],
+  ['ouest', ficheOuest],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 export const feuilleDe = (nom: NomSprite): Feuille => FICHES.get(nom)!.feuille;
@@ -200,6 +215,8 @@ const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
   pyramides: pyramidesUrl,
   chateau: chateauUrl,
   fete: feteUrl,
+  ferme: fermeUrl,
+  ouest: ouestUrl,
 };
 const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: string }>> = {
   serre: { feuille: 'serre', ciel: cielSerreUrl },
@@ -260,6 +277,11 @@ const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: 
   montagnes: { feuille: 'fete', ciel: cielFeteUrl },
   voyance: { feuille: 'fete', ciel: cielFeteUrl },
   chapiteau: { feuille: 'fete', ciel: cielCirqueUrl },
+  grange: { feuille: 'ferme', ciel: cielGrangeUrl },
+  cave: { feuille: 'ferme', ciel: cielCaveUrl },
+  cuisine: { feuille: 'ferme', ciel: cielCuisineUrl },
+  ski: { feuille: 'ouest', ciel: cielSkiUrl },
+  western: { feuille: 'ouest', ciel: cielOuestUrl },
 };
 /** Les armes dont les tirs sont dessinés avec un sprite. */
 const TIRS: Partial<Record<Fusil, NomSprite>> = {

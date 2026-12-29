@@ -133,7 +133,22 @@ export type TypeEnnemi =
   | 'clown'
   | 'hommecanon'
   | 'voyante'
-  | 'loyal';
+  | 'loyal'
+  | 'fourcheur'
+  | 'botte'
+  | 'sporeux'
+  | 'mineur'
+  | 'fourchette'
+  | 'tasse'
+  | 'skieur'
+  | 'boulette'
+  | 'cowboy'
+  | 'cavalier'
+  | 'tracteur'
+  | 'germe'
+  | 'essoreuse'
+  | 'yeti'
+  | 'jalapeno';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -463,6 +478,21 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   hommecanon: { vie: 1260, l: 96, h: 88, points: 116000, boss: { garde: 74 } },
   voyante: { vie: 1260, l: 68, h: 118, points: 120000, boss: { garde: 72 } },
   loyal: { vie: 1480, l: 78, h: 118, points: 140000, boss: { garde: 66 } },
+  fourcheur: { vie: 5, l: 28, h: 48, points: 160, ecrous: 2, fusil: 'pioche' },
+  botte: { vie: 4, l: 40, h: 34, points: 150, ecrous: 1, fusil: 'pois' },
+  sporeux: { vie: 5, l: 34, h: 42, points: 190, ecrous: 2, fusil: 'flammes' },
+  mineur: { vie: 6, l: 30, h: 48, points: 200, ecrous: 2, fusil: 'pioche' },
+  fourchette: { vie: 6, l: 24, h: 58, points: 220, ecrous: 2, fusil: 'givre' },
+  tasse: { vie: 6, l: 36, h: 42, points: 220, ecrous: 2, fusil: 'bulbes' },
+  skieur: { vie: 8, l: 32, h: 46, points: 330, ecrous: 2, fusil: 'givre' },
+  boulette: { vie: 9, l: 34, h: 42, points: 340, ecrous: 3, fusil: 'canon' },
+  cowboy: { vie: 7, l: 32, h: 44, points: 270, ecrous: 2, fusil: 'conserve' },
+  cavalier: { vie: 8, l: 40, h: 52, points: 290, ecrous: 3, fusil: 'pois' },
+  tracteur: { vie: 240, l: 116, h: 88, points: 6500, boss: { garde: 74 } },
+  germe: { vie: 310, l: 76, h: 104, points: 10000, boss: { garde: 62 } },
+  essoreuse: { vie: 375, l: 84, h: 98, points: 14000, boss: { garde: 66 } },
+  yeti: { vie: 850, l: 82, h: 114, points: 48000, boss: { garde: 68 } },
+  jalapeno: { vie: 680, l: 60, h: 112, points: 32000, boss: { garde: 58 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -1385,6 +1415,29 @@ export const BOUE = { ralenti: 0.55, delai: 70 };
 /** Temps entre la chute du héros et l'écran « on recommence ». */
 export const DUREE_KO = 100;
 export const DUREE_VICTOIRE = 170;
+
+// --- Les niveaux ajoutés aux deux premiers mondes ------------------------------------------------
+
+const LANCE = { vitesse: 1.1, distance: 170, portee: 280, pause: 56, visee: 30, repos: 34 };
+export const FOURCHEUR = { ...LANCE, pause: 70 };
+export const SPOREUX = { ...LANCE, distance: 140, portee: 230, visee: 26, v: 1.5, duree: 170 };
+export const TASSE = { ...LANCE, vitesse: 1.7, distance: 140, visee: 28 };
+export const COWBOY = { ...LANCE, vitesse: 1.3, distance: 190, portee: 310 };
+export const BOULETTE = { ...LANCE, distance: 180, portee: 290, charge: 4, duree: 80, repos: 50 };
+const CHARGE = { vitesse: 1.1, portee: 170, elan: 34, charge: 3.6, duree: 52, repos: 50 };
+export const MINEUR = CHARGE;
+export const SKIEUR = { ...CHARGE, vitesse: 1.5, portee: 260, charge: 5.2, duree: 76 };
+export const CAVALIER = { ...CHARGE, vitesse: 1.4, portee: 230, charge: 4.4, duree: 64 };
+export const BOTTE = { vitesse: 1.2, portee: 120, elan: 26, saut: 6, saute: 130, repos: 60 };
+export const FOURCHETTE = { vitesse: 1, portee: 170, elan: 30, saut: 8.4, saute: 180, repos: 54 };
+
+export const BALLE_RONDE = { vitesse: 2.8, ecart: 92, vie: 8, r: 15 };
+/** La boule de neige du yéti grossit en roulant ; au bout, on la saute encore. */
+export const AVALANCHE = { vitesse: 3.3, ecart: 78, vie: 16, r: 14 };
+/** Les germes : l'écart entre deux, le rayon de l'abri, l'alerte (le temps d'y courir). */
+export const POUSSES = { ecart: 36, calme: 48, alerte: 78, duree: 34, vague: 130 };
+export const DUEL = { ecart: 64, signal: 34, vitesse: 9 };
+export const LASSO = { vitesse: 8.4, rappel: 0.1, h: 15 };
 
 // --- La fête foraine ------------------------------------------------------------------------------
 

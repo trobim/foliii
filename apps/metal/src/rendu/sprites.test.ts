@@ -14,6 +14,8 @@ import neon from './neon.json';
 import pirates from './pirates.json';
 import chateau from './chateau.json';
 import fete from './fete.json';
+import ferme from './ferme.json';
+import ouest from './ouest.json';
 import pyramides from './pyramides.json';
 import serre from './serre.json';
 import train from './train.json';
@@ -60,6 +62,8 @@ describe('les dessins d’un niveau', () => {
       pyramides,
       chateau,
       fete,
+      ferme,
+      ouest,
     ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -115,6 +119,8 @@ describe('les dessins d’un niveau', () => {
         ...pyramides,
         ...chateau,
         ...fete,
+        ...ferme,
+        ...ouest,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

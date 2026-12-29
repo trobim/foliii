@@ -134,6 +134,18 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'orgue-fete': { dx: 0, dy: 60, r: 120, c: 'spectre' },
   miroir: { dx: 0, dy: 70, r: 120, c: 'spectre' },
   roulotte: { dx: 4, dy: 78, r: 130, c: 'spectre' },
+  'poutre-lanterne': { dx: 0, dy: 84, r: 150, c: 'feu' },
+  'chaudiere-cave': { dx: 0, dy: 40, r: 150, c: 'feu' },
+  'champis-cave': { dx: 0, dy: 40, r: 140, c: 'spectre' },
+  'racines-lampe': { dx: 0, dy: 60, r: 140, c: 'feu' },
+  bocaux: { dx: 0, dy: 50, r: 90, c: 'spectre' },
+  'grille-pain': { dx: 0, dy: 50, r: 120, c: 'feu' },
+  poele: { dx: 0, dy: 40, r: 110, c: 'feu' },
+  sapin: { dx: 0, dy: 80, r: 120, c: 'feu' },
+  chalet: { dx: 0, dy: 44, r: 150, c: 'feu' },
+  'statue-glace': { dx: 0, dy: 60, r: 120, c: 'spectre' },
+  saloon: { dx: 0, dy: 54, r: 160, c: 'feu' },
+  chapelle: { dx: 0, dy: 60, r: 110, c: 'feu' },
   'cercle-feu': { dx: 0, dy: 50, r: 130, c: 'feu' },
 };
 
@@ -192,6 +204,8 @@ export interface Theme {
   chateau?: 'dehors' | 'dedans' | 'foret';
   /** À la fête foraine : dehors, des stands ; dans la maison hantée ou au cirque, tout pend à des câbles. */
   fete?: 'dehors' | 'rails' | 'manoir' | 'cirque';
+  /** Les niveaux ajoutés aux deux premiers mondes : leurs planches, leurs trous et leurs tirs. */
+  detour?: 'grange' | 'cave' | 'cuisine' | 'ski' | 'ouest';
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];
   milieu: Objet[];
