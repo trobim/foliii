@@ -103,6 +103,7 @@ export function construire(
       depuis: null,
       bloque: 0,
       gele: false,
+      bientot: false,
       abri: false,
     })),
   };

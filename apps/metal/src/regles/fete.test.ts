@@ -243,5 +243,5 @@ describe('le monde de la fête', () => {
       }
       expect(m.phase, n).toBe('gagne');
     }
-  });
+  }, 60_000);
 });

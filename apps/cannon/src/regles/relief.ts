@@ -116,7 +116,7 @@ export class Relief {
 }
 
 /** Le milieu de l'obstacle, le même pour les règles et le dessin (cratère du volcan). */
-export const milieuDe = (n: Niveau): number => LARGEUR / 2 + ((n.graine % 17) - 8);
+export const milieuDe = (n: Niveau): number => LARGEUR / 2 + (n.duel ? 0 : (n.graine % 17) - 8);
 
 /** Une ligne qui ondule, toujours la même pour la même graine. */
 function onde(h: Hasard, pas: number, force: number): (x: number) => number {
@@ -271,5 +271,9 @@ export function creerRelief(n: Niveau, h: Hasard): Relief {
       if (v) r.poser(x, y, v);
     }
   }
+  // En duel, le même terrain vu des deux châteaux : la moitié droite est le reflet de la gauche.
+  if (n.duel)
+    for (let x = -MARGE; x < LARGEUR / 2; x++)
+      for (let y = 0; y < HAUTEUR; y++) r.poser(LARGEUR - 1 - x, y, r.lire(x, y));
   return r;
 }

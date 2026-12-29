@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AMELIORATIONS_VIDES,
   aUnePorte,
   LARGEUR,
   OBUS_DES,
@@ -8,14 +7,13 @@ import {
   VERSION_DUEL,
   avancer,
   creerNiveau,
+  creerDuel,
   creerPartie,
   guider,
   jouerTir,
-  niveauDuel,
   porteOuverte,
   rejouerDuel,
   tirer,
-  type DepartDuel,
   type Heros,
   type Partie,
   type Visee,
@@ -26,14 +24,6 @@ const partie = (n: number, jauge = 0): Partie => creerPartie(creerNiveau(n), EQU
 /** Les niveaux qui ont une porte. */
 const NIVEAUX = Array.from({ length: 60 }, (_, i) => i + 1).filter(aUnePorte);
 const PLUIE_TIR: Visee = { sorte: 'boulet', angle: 0.8, force: 1, pluie: true };
-const depart = (graine: number): DepartDuel => ({
-  graine,
-  equipes: [
-    ['popcorn', 'chocolat'],
-    ['mimou', 'poupi'],
-  ],
-  ameliorations: [AMELIORATIONS_VIDES, AMELIORATIONS_VIDES],
-});
 
 /** Le premier tir au boulet qui passe une porte, et combien d'obus volent alors. */
 function traverser(n: number, sorte: Visee['sorte'] = 'boulet') {
@@ -111,7 +101,7 @@ describe('les portes', () => {
   it('en duel, rares aussi, au milieu, et une fois pour chacun', () => {
     let combien = 0;
     for (let g = 1; g <= 100; g++) {
-      const p = creerPartie(niveauDuel(depart(g)), EQUIPES);
+      const p = creerDuel(g);
       expect(p.portes.length).toBeLessThan(2);
       for (const q of p.portes) {
         combien++;
@@ -153,7 +143,7 @@ describe('la pluie de carottes', () => {
   }, 60_000);
 
   it('en duel, le serveur la refuse tant qu’elle n’est pas gagnée', () => {
-    expect(rejouerDuel(depart(4), [{ ...PLUIE_TIR }])).toBeNull();
+    expect(rejouerDuel(4, [{ ...PLUIE_TIR }])).toBeNull();
     const tirs = Array.from({ length: 24 }, (_, i) => ({
       sorte: 'boulet' as const,
       angle: 0.95 + (i % 5) * 0.03,
@@ -161,11 +151,11 @@ describe('la pluie de carottes', () => {
     }));
     let k = 0;
     let p: Partie | null = null;
-    while (++k < tirs.length && (p = rejouerDuel(depart(4), tirs.slice(0, k)))!.phase !== 'fini')
+    while (++k < tirs.length && (p = rejouerDuel(4, tirs.slice(0, k)))!.phase !== 'fini')
       if (p!.jauges[p!.tour] >= PLUIE.pleine) break;
     expect(p!.jauges[p!.tour]).toBe(PLUIE.pleine);
     const camp = p!.tour;
-    const apres = rejouerDuel(depart(4), [...tirs.slice(0, k), { ...PLUIE_TIR }])!;
+    const apres = rejouerDuel(4, [...tirs.slice(0, k), { ...PLUIE_TIR }])!;
     expect(apres).not.toBeNull();
     expect(apres.jauges[camp]).toBe(0);
     expect(VERSION_DUEL).toBeGreaterThanOrEqual(4);

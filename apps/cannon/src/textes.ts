@@ -280,9 +280,8 @@ export const DUELS = traduire({
   absence: 'Pendant ton absence…',
   reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
   arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
-  renfort: 'Ton château est renforcé !',
   regle:
-    'Chacun son tour, tout de suite ou demain. Chacun joue avec son château ; un bien plus petit reçoit du renfort. Après trois jours sans tir, le duel s’arrête.',
+    'Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
   menu: 'Dans le jeu',
   niveau: 'Dans un niveau',
   duel: 'En duel',
@@ -301,23 +300,23 @@ export const DUELS = traduire({
   arrivee: (pseudo: string): string => t('{pseudo} est là !', { pseudo }),
   plusTard: (pseudo: string): string => t('{pseudo} jouera plus tard', { pseudo }),
   secondes: (n: number): string => t('{n} {n|seconde|secondes}', { n }),
-  sonRenfort: (pseudo: string): string => t('{pseudo} reçoit du renfort !', { pseudo }),
   contre: (pseudo: string): string => t('Contre {pseudo}', { pseudo }),
   aLui: (pseudo: string): string => t('{pseudo} vise…', { pseudo }),
   gagne: (pseudo: string): string => t('Tu as battu {pseudo} !', { pseudo }),
   perdu: (pseudo: string): string => t('{pseudo} a gagné, cette fois.', { pseudo }),
+  egalite: (pseudo: string): string => t('Égalité avec {pseudo} !', { pseudo }),
   score: (moi: number, lui: number): string => t('{moi} à {lui}', { moi, lui }),
 });
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
   texte:
-    'Trouve les rares portes magiques et fais pleuvoir des carottes. Et tes blocs en or et en cristal résistent bien plus !',
+    'En duel, vos châteaux sont maintenant tout simples, et exactement pareils. Et partout : des portes magiques rares, et une pluie de carottes !',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
-  { image: 'portes/5', titre: 'Porte rare' },
-  { image: 'obus/foreuse', titre: 'Carottes' },
-  { image: 'fete/grand-popcorn-joie', titre: 'Hiver' },
+  { image: 'blocs/grand-cloche', titre: 'Même château' },
+  { image: 'boutique/ventilateur', titre: 'Même vent' },
+  { image: 'obus/boulet', titre: 'Mêmes tours' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -333,6 +332,10 @@ export const MOTS = traduire({
   coincesUn: 'Un canon coincé en face.',
   bouclier: 'Ton bouclier a tenu !',
   bouclierEux: 'Bouclier ! Tir arrêté.',
+  passera: 'Ton canon passera le prochain tour.',
+  passeraLui: 'Son canon passera le prochain tour.',
+  riposte: 'Ta cloche a sonné ! Dernière chance : fais sonner la sienne.',
+  riposteLui: 'Ding dong ! Il lui reste un tour.',
   touche: 'Touche où il doit aller !',
   pluie: 'Pluie de carottes',
   pluiePrete: 'Pluie de carottes prête : touche les carottes !',
