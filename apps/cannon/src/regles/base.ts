@@ -1,6 +1,7 @@
 import type { Hasard } from './hasard';
-import { BLOC, BORD, LARGEUR, PV, PV_DUEL, SOL, TOUR_CLOCHE, TOUR_COLONNES } from './reglages';
-import type { Bloc, Camp, Canon, Matiere, PlanBase } from './types';
+import { PV, PV_DUEL, TOUR_CLOCHE, TOUR_COLONNES } from './reglages';
+import { caseDe, piedDe } from './socle';
+import type { Bloc, Camp, Canon, Matiere, Niveau, PlanBase } from './types';
 
 /** La solidité d'un mur : le front est plus dur que l'arrière. */
 function matiere(murs: number, front: number, h: Hasard): Matiere {
@@ -17,10 +18,6 @@ function matiere(murs: number, front: number, h: Hasard): Matiere {
             ? 'or'
             : 'cristal';
 }
-
-/** La colonne numéro `i`, 0 à l'arrière, comptée depuis le bord de l'écran. */
-export const colonne = (camp: Camp, i: number): number =>
-  camp === 0 ? BORD + i * BLOC : LARGEUR - BORD - (i + 1) * BLOC;
 
 /** Des murs toujours plus solides : passé le cristal, chaque niveau ajoute encore une part de solidité. */
 const renfort = (murs: number): number => Math.max(0, (murs - 9) / 10);
@@ -50,12 +47,13 @@ export function places(p: PlanBase): { tour: number; amis: number[]; canons: num
 
 export function construire(
   camp: Camp,
-  p: PlanBase,
+  n: Niveau,
   h: Hasard,
   id: () => number,
   duel = false,
 ): { blocs: Bloc[]; canons: Canon[] } {
   const blocs: Bloc[] = [];
+  const p = n.bases[camp];
   const { cave = 0, tresor = 0 } = p;
   // Au cœur, derrière au moins deux murs, jamais sous la tour.
   const [cloche, fond] = p.geante
@@ -71,8 +69,7 @@ export function construire(
       id: id(),
       camp,
       matiere: m,
-      x: colonne(camp, i),
-      y: SOL - (j + 1) * BLOC,
+      ...caseDe(n, camp, i, j),
       vy: 0,
       depuis: null,
       pv: m === 'cloche' || m === 'toit' ? PV[m] : max,
@@ -103,8 +100,7 @@ export function construire(
     blocs,
     canons: colonnesCanons(p).map((i) => ({
       camp,
-      x: colonne(camp, i) + BLOC / 2,
-      y: SOL - hauteurDe(p, i) * BLOC,
+      ...piedDe(n, camp, i, hauteurDe(p, i)),
       vy: 0,
       depuis: null,
       bloque: 0,

@@ -103,6 +103,20 @@ export const PORTES_DITES: Readonly<Record<'portes' | 'sommet', Carton>> = tradu
   },
 });
 
+/** Les châteaux qui ne sont pas posés par terre. */
+export const SOCLES_DITS: Readonly<Record<'roues' | 'falaise', Carton>> = traduireListe({
+  roues: {
+    image: 'socles/roues',
+    titre: 'Des châteaux sur roues',
+    texte: 'Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !',
+  },
+  falaise: {
+    image: 'socles/falaise',
+    titre: 'Accrochés à la falaise',
+    texte: 'Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.',
+  },
+});
+
 export const TOUR_DITE: Readonly<Record<'tour', Carton>> = traduireListe({
   tour: {
     image: 'renards/grand-chef',
@@ -320,12 +334,12 @@ export const DUELS = traduire({
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
   texte:
-    'En duel, vous jouez tous les deux avec le plus grand de vos deux châteaux. La première cloche qui sonne gagne !',
+    'Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
+  { image: 'socles/roues', titre: 'Sur roues' },
+  { image: 'socles/falaise', titre: 'Sur la falaise' },
   { image: 'blocs/grand-cristal', titre: 'Grand château' },
-  { image: 'blocs/grand-cloche', titre: 'La cloche' },
-  { image: 'renards/grand-chef', titre: 'Tour géante' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);

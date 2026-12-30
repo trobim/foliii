@@ -1,4 +1,4 @@
-import { colonne, construire } from './base';
+import { construire } from './base';
 import { longueur } from './exact';
 import { Hasard } from './hasard';
 import {
@@ -25,9 +25,11 @@ import {
   REPARE_TOUS_LES,
   SOL,
   TIRS_DUEL_MAX,
+  ROUES,
 } from './reglages';
 import { creerPortes, FILE_PORTE, PART_PORTE, POIS_PORTE } from './portes';
-import { creerRelief, milieuDe } from './relief';
+import { creerRelief } from './relief';
+import { audessus, caseDe, colonne, courseDe, enFalaise, milieuDe, murDe, surRoues } from './socle';
 import type {
   Atouts,
   Bloc,
@@ -62,6 +64,8 @@ export const canonActif = (p: Partie, camp: Camp): Canon =>
 
 /** Une base plus large que le plateau, ou une cave : on aplanit, puis on creuse. */
 function terrasser(p: Partie, camp: Camp): void {
+  // Ni la route ni la falaise ne se creusent.
+  if (p.niveau.special) return;
   const plan = p.niveau.bases[camp];
   const { cave = 0, colonnes } = plan;
   if (colonnes <= 6 && !cave) return;
@@ -85,11 +89,11 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   const suivant = (): number => ++id;
   // En duel, les deux bases ont exactement les mêmes blocs.
   const tirage = (): Hasard => (niveau.duel ? new Hasard(niveau.graine + 7) : hasard);
-  const a = construire(0, niveau.bases[0], tirage(), suivant, niveau.duel);
+  const a = construire(0, niveau, tirage(), suivant, niveau.duel);
   // Une tour géante ne dépend pas des achats du joueur : elle garde ses trous d'un essai à l'autre.
   const b = construire(
     1,
-    niveau.bases[1],
+    niveau,
     niveau.bases[1].geante ? new Hasard(niveau.graine + 7) : tirage(),
     suivant,
     niveau.duel,
@@ -98,8 +102,10 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   const ecarts = [0, 1].map(() => 78 + hasard.tirer() * 14);
   // En duel, au pixel près : le sol se lit alors pareil des deux côtés.
   if (niveau.duel) ecarts[0] = ecarts[1] = Math.round(ecarts[0]!);
+  // Sur la montagne plutôt que sur la route des chariots.
+  if (surRoues(niveau)) ecarts[0] = ecarts[1] = 56;
   const champignons: Champignon[] =
-    niveau.monde === 'jungle'
+    niveau.monde === 'jungle' && !enFalaise(niveau)
       ? ecarts
           .map((d, i) => cx + (i ? d : -d))
           .map((x) => ({
@@ -120,6 +126,7 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
     suite: 0,
     atouts,
     boucliers: [atouts[0].bouclier, atouts[1].bouclier],
+    roule: [0, 0],
     champignons,
     portes: [],
     jauges: [Math.max(0, Math.min(PLUIE.pleine, jauge)), 0],
@@ -180,12 +187,17 @@ function pleuvoir(p: Partie, camp: Camp): boolean {
   p.tirs[camp]++;
   const lui = autre(camp);
   const s = sens(camp);
-  const { colonnes } = p.niveau.bases[lui];
-  const large = colonnes * BLOC;
-  const bord = colonne(lui, lui === 0 ? 0 : colonnes - 1);
+  const { colonnes, hauteur, cave = 0 } = p.niveau.bases[lui];
+  // Entre deux falaises, elle tombe tout droit : la montagne cacherait le château.
+  const couche = enFalaise(p.niveau);
+  const large = (couche ? hauteur + 2 + Math.min(2, cave) : colonnes) * BLOC;
+  const bord = couche
+    ? murDe(p.niveau, lui) - (lui === 0 ? large : 0)
+    : colonne(lui, lui === 0 ? 0 : colonnes - 1) + sens(lui) * p.roule[lui];
+  const vx = couche ? 0 : PLUIE.vx;
   const depart = -30;
   // Où il faut lâcher une carotte pour qu'elle tombe au milieu du château.
-  const recul = (PLUIE.vx * (SOL - 40 - depart)) / PLUIE.vy;
+  const recul = (vx * (SOL - 40 - depart)) / PLUIE.vy;
   const visee: Visee = { sorte: 'boulet', angle: 0, force: 1 };
   for (let i = 0; i < PLUIE.carottes; i++) {
     // Un pas qui saute d'un bout à l'autre : jamais deux carottes de suite au même endroit.
@@ -198,7 +210,7 @@ function pleuvoir(p: Partie, camp: Camp): boolean {
       sorte: 'carotte',
       x: bord - 8 + ici * (large + 16) - s * recul,
       y: depart,
-      vx: s * PLUIE.vx,
+      vx: s * vx,
       vy: PLUIE.vy,
       rebonds: 0,
       sorti: true,
@@ -314,6 +326,8 @@ function exploser(p: Partie, o: Obus, petit = false): void {
   const touches = p.blocs.map((b) => ({ b, d: loin(b) })).filter(({ d }) => d <= r);
   const pres = Math.min(...touches.map(({ d }) => d));
   for (const { b, d } of touches) {
+    // De si près, sur la falaise, un tir trop court casserait son propre château.
+    if (b.camp === o.camp && enFalaise(p.niveau)) continue;
     // La cloche ne craint rien tant qu'un mur prend le coup pour elle ; la pluie la découvre seulement.
     if (b.matiere === 'cloche' && (d > pres || sorte === 'carotte')) continue;
     casser(p, b, degats);
@@ -322,7 +336,8 @@ function exploser(p: Partie, o: Obus, petit = false): void {
   const gele = 90 + (heros.poupi ?? 0) * 8;
   for (const c of tousLesCanons(p))
     if (c.camp !== o.camp) {
-      const d = longueur(c.x - o.x, c.y - 8 - o.y);
+      const milieu = audessus(p.niveau, c.camp, c, 8);
+      const d = longueur(milieu.x - o.x, milieu.y - o.y);
       if (d < coince) bloquer(p, c, false);
       else if (o.glace && d < gele) bloquer(p, c, true);
     }
@@ -332,38 +347,51 @@ function exploser(p: Partie, o: Obus, petit = false): void {
 /** Les blocs et les canons posés sur rien descendent. Vrai tant que quelque chose bouge. */
 function tomber(p: Partie, dt: number): boolean {
   let bouge = false;
-  const rangs = [...p.blocs].sort((a, b) => b.y - a.y);
+  // Sur la falaise, tout glisse vers la roche : `pente` dit de quel côté est « le bas ».
+  const couche = enFalaise(p.niveau);
+  const cale = (b: { x: number; y: number; camp: Camp }): number =>
+    !couche ? b.y : b.camp === 0 ? b.x : -b.x - BLOC;
+  const rangs = [...p.blocs].sort((a, b) => cale(b) - cale(a));
   const appui = new Map<string, number>();
-  const cle = (camp: Camp, x: number): string => `${camp}:${Math.round(x)}`;
+  const cle = (camp: Camp, voie: number): string => `${camp}:${Math.round(voie)}`;
   const descendre = (
-    c: { y: number; vy: number; depuis: number | null },
-    bas: number,
+    c: { x: number; y: number; vy: number; depuis: number | null; camp: Camp },
+    haut: number,
+    long: number,
     sol: number,
   ): number | null => {
+    const bas = haut + long;
     if (bas >= sol - 0.01 && c.depuis === null) return null;
-    if (c.depuis === null) c.depuis = c.y;
+    if (c.depuis === null) c.depuis = haut;
     c.vy += GRAVITE * 2.6 * dt;
     const pas = Math.min(c.vy * dt, sol - bas);
-    c.y += pas;
+    if (couche) c.x += c.camp === 0 ? pas : -pas;
+    else c.y += pas;
     bouge = true;
     if (bas + pas < sol - 0.01) return null;
-    const chute = c.y - c.depuis;
+    const chute = haut + pas - c.depuis;
     c.vy = 0;
     c.depuis = null;
     return chute;
   };
+  const fond = (camp: Camp, x: number, y: number): number =>
+    couche
+      ? (camp === 0 ? 1 : -1) * murDe(p.niveau, camp)
+      : surRoues(p.niveau)
+        ? SOL - ROUES.haut
+        : p.relief.sommet(x, BLOC, y);
   for (const b of rangs) {
-    const k = cle(b.camp, b.x);
-    const sol = appui.get(k) ?? p.relief.sommet(b.x, BLOC, b.y + BLOC - 1);
-    const chute = descendre(b, b.y + BLOC, sol);
+    const k = cle(b.camp, couche ? b.y : b.x);
+    const sol = appui.get(k) ?? fond(b.camp, b.x, b.y + BLOC - 1);
+    const chute = descendre(b, cale(b), BLOC, sol);
     if (chute !== null && chute > 2) p.faits.push({ quoi: 'chute', bloc: b });
     if (chute !== null && chute > CHUTE && b.matiere !== 'cloche') casser(p, b, 1);
-    appui.set(k, b.y);
+    appui.set(k, cale(b));
   }
   for (const c of tousLesCanons(p)) {
-    const x = c.x - BLOC / 2;
-    const sol = appui.get(cle(c.camp, x)) ?? p.relief.sommet(x, BLOC, c.y - 1);
-    const chute = descendre(c, c.y, sol);
+    const voie = (couche ? c.y : c.x) - BLOC / 2;
+    const sol = appui.get(cle(c.camp, voie)) ?? fond(c.camp, voie, c.y - 1);
+    const chute = descendre(c, !couche ? c.y : c.camp === 0 ? c.x : -c.x, 0, sol);
     if (chute !== null && chute > CHUTE) bloquer(p, c, false);
   }
   for (const e of [...p.eboulis]) {
@@ -410,34 +438,58 @@ function reparer(p: Partie, camp: Camp): void {
   const fele = miens.find((b) => b.pv < plein(b));
   if (fele) fele.pv = Math.min(plein(fele), fele.pv + Math.max(1, plein(fele) * REPARE_PART));
   else if (miens.length < p.depart[camp]) {
-    const canons = canonsDe(p, camp).map((c) => Math.round(c.x - BLOC / 2));
+    const n = p.niveau;
+    const couche = enFalaise(n);
+    const { colonnes } = n.bases[camp];
+    const canons = canonsDe(p, camp).map((c) => Math.round((couche ? c.y : c.x) - BLOC / 2));
     // La colonne la plus basse, du côté de l'autre base d'abord ; jamais sous un canon.
-    const { colonnes } = p.niveau.bases[camp];
-    const xs = Array.from({ length: colonnes }, (_, i) => colonne(camp, colonnes - 1 - i)).filter(
-      (x) => !canons.includes(x),
-    );
-    const haut = (x: number): number =>
+    const voies = Array.from({ length: colonnes }, (_, i) => {
+      const k = colonnes - 1 - i;
+      return couche ? caseDe(n, camp, k, 0).y : colonne(camp, k) + sens(camp) * p.roule[camp];
+    }).filter((v) => !canons.includes(v));
+    // Comme pour la chute : plus c'est grand, plus c'est bas.
+    const cale = (b: Bloc): number => (!couche ? b.y : camp === 0 ? b.x : -b.x - BLOC);
+    const haut = (v: number): number =>
       Math.min(
-        p.relief.sommet(x, BLOC, 60),
-        ...miens.filter((b) => Math.round(b.x) === x).map((b) => b.y),
+        couche
+          ? sens(camp) * murDe(n, camp)
+          : surRoues(n)
+            ? SOL - ROUES.haut
+            : p.relief.sommet(v, BLOC, 60),
+        ...miens.filter((b) => Math.round(couche ? b.y : b.x) === v).map(cale),
       );
-    const x = xs.reduce((m, v) => (haut(v) > haut(m) ? v : m));
+    const v = voies.reduce((m, w) => (haut(w) > haut(m) ? w : m));
+    const bout = haut(v) - BLOC;
+    const [x, y] = !couche ? [v, bout] : [camp === 0 ? bout : -bout - BLOC, v];
     const { bois } = p.niveau.duel ? PV_DUEL : PV;
     p.blocs.push({
       id: p.prochainId++,
       camp,
       matiere: 'bois',
       x,
-      y: haut(x) - BLOC,
+      y,
       vy: 0,
       depuis: null,
       pv: bois,
       ...(p.niveau.duel && { max: bois }),
     });
-    p.faits.push({ quoi: 'repare', camp, x: x + BLOC / 2, y: haut(x) });
+    p.faits.push({ quoi: 'repare', camp, x: x + BLOC / 2, y: y + BLOC / 2 });
     return;
   } else return;
   p.faits.push({ quoi: 'repare', camp, x: fele.x + BLOC / 2, y: fele.y + BLOC / 2 });
+}
+
+/** Le chariot de ce camp roule jusque-là (0 : sa place de départ), avant de tirer. Rend où il s'arrête. */
+export function rouler(p: Partie, camp: Camp, vers: number): number {
+  if (!surRoues(p.niveau) || p.phase !== 'vise' || p.tour !== camp) return p.roule[camp];
+  const [min, max] = courseDe(p.niveau, camp);
+  const ici = Math.round(Math.max(min, Math.min(max, vers)));
+  const pas = (ici - p.roule[camp]) * sens(camp);
+  if (!pas) return ici;
+  p.roule[camp] = ici;
+  for (const b of p.blocs) if (b.camp === camp) b.x += pas;
+  for (const c of canonsDe(p, camp)) c.x += pas;
+  return ici;
 }
 
 /** Parmi ces canons, ceux qui tireront. Coincé ou gelé, un canon passe ce tour, et sera prêt au suivant. */

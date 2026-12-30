@@ -188,13 +188,17 @@
   "La tour géante": "Der Riesenturm",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "Was du zerstörst, bleibt kaputt, auch wenn du verlierst. Grab dich bis zur Glocke!",
   "La tour garde ses trous : il en reste {n} %.": "Der Turm behält seine Löcher: noch {n} %.",
-  "Tour géante": "Riesenturm",
   "Ton canon passera le prochain tour.": "Deine Kanone setzt den nächsten Zug aus.",
   "Son canon passera le prochain tour.": "Die andere Kanone setzt den nächsten Zug aus.",
   "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Die gleiche Burg für beide: die größere von euren. Ein Schuss, dann je zwei: Die erste Glocke, die läutet, gewinnt. Spiel jetzt oder morgen. Nach drei Tagen ohne Schuss ist das Duell zu Ende.",
-  "En duel, vous jouez tous les deux avec le plus grand de vos deux châteaux. La première cloche qui sonne gagne !": "Im Duell spielt ihr beide mit der größeren eurer zwei Burgen. Die erste Glocke, die läutet, gewinnt!",
   "Grand château": "Große Burg",
   "Ton château pour vous deux !": "Deine Burg für euch beide!",
   "Le château de {pseudo} pour vous deux !": "Für euch beide: die Burg von {pseudo}!",
-  "La cloche": "Die Glocke"
+  "Des châteaux sur roues": "Burgen auf Rädern",
+  "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Roll deine Burg mit den Pfeilen, bevor du schießt. Die Füchse bewegen sich auch!",
+  "Accrochés à la falaise": "An der Felswand",
+  "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Alles hängt schief! Schieß in den Himmel, um über den Berg zu kommen.",
+  "Sur roues": "Auf Rädern",
+  "Sur la falaise": "An der Wand",
+  "Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.": "Roll deine Burg oder kämpfe an einer Felswand! Und im Duell spielt ihr beide mit der größeren eurer Burgen."
 }

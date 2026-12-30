@@ -1,6 +1,7 @@
 import { Hasard } from './hasard';
 import { LARGEUR, SOL } from './reglages';
-import { milieuDe, type Relief } from './relief';
+import type { Relief } from './relief';
+import { milieuDe } from './socle';
 import type { Multiple, Niveau, Porte } from './types';
 
 /** Hauteur de chaque porte : plus elle multiplie, plus elle est petite. */
@@ -50,17 +51,18 @@ export function creerPortes(n: Niveau, r: Relief): Porte[] {
   if (!n.porte) return [];
   const cx = n.duel ? LARGEUR / 2 : milieuDe(n);
   const h = new Hasard(n.graine + 11);
+  // Entre deux falaises, il n'y a de place qu'au-dessus.
+  const devant = (m: Multiple): boolean => m === 2 && !n.duel && n.obstacle !== 'falaise';
   const placer = (multiple: Multiple): Porte | null => {
     const haut = HAUT_PORTE[multiple];
-    const x = multiple === 2 && !n.duel ? cx - 74 - Math.round(h.tirer() * 10) : cx;
+    const x = devant(multiple) ? cx - 74 - Math.round(h.tirer() * 10) : cx;
     // Le plus haut de la roche autour : entre deux pics, la porte se cacherait.
     const roche = r.sommet(x - 30, 60, n.monde === 'grotte' ? 90 : 0);
-    const vise =
-      multiple === 2 && !n.duel
-        ? 118
-        : n.obstacle === 'sommet'
-          ? roche - AUTOUR.bas - 3 - haut / 2
-          : Math.max(58, roche - 14 - haut / 2);
+    const vise = devant(multiple)
+      ? 118
+      : n.obstacle === 'sommet' || n.obstacle === 'falaise'
+        ? roche - AUTOUR.bas - 3 - haut / 2
+        : Math.max(58, roche - 14 - haut / 2);
     const y = placeLibre(r, x, vise, multiple);
     return y === null ? null : { x, y, haut, multiple, servie: [false, false] };
   };

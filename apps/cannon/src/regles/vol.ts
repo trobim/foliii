@@ -17,9 +17,11 @@ import {
   SOL,
   VENTILATEUR,
   VITESSE,
+  FALAISE,
+  ROUES,
 } from './reglages';
 import { cosinus, longueur, sinus } from './exact';
-import { milieuDe } from './relief';
+import { audessus, enFalaise, milieuDe, murDe, surRoues } from './socle';
 import { dansLaPorte } from './portes';
 import type { Bloc, Camp, Obus, Partie, PlanBase, Porte, Sorte, Visee } from './types';
 
@@ -32,7 +34,15 @@ export type Choc =
 /** Ce qu'un obus en vol a besoin de connaître : une partie, ou la même vue par un tireur. */
 export type Air = Pick<
   Partie,
-  'niveau' | 'relief' | 'blocs' | 'champignons' | 'portes' | 'vent' | 'atouts' | 'boucliers'
+  | 'niveau'
+  | 'relief'
+  | 'blocs'
+  | 'champignons'
+  | 'portes'
+  | 'vent'
+  | 'atouts'
+  | 'boucliers'
+  | 'roule'
 >;
 
 export const BOUCHE = 17;
@@ -41,27 +51,53 @@ export const AXE = 9;
 export const sens = (camp: Camp): 1 | -1 => (camp === 0 ? 1 : -1);
 /** Le bord de la base, côté montagne, compté depuis le bord du champ. */
 export const largeurBase = (p: PlanBase): number => BORD + p.colonnes * BLOC;
-/** Le dôme du bouclier d'une base, posé sur le sol. */
-export function dome(p: PlanBase, camp: Camp): { x: number; rx: number; ry: number } {
-  const x = BORD + (p.colonnes * BLOC) / 2;
-  return {
-    x: camp === 0 ? x : LARGEUR - x,
-    rx: (p.colonnes * BLOC) / 2 + BOUCLIER.cote,
-    ry: p.hauteur * BLOC + BOUCLIER.haut,
-  };
+/** Le même bord, où que le chariot ait roulé. */
+export const bordDe = (a: Pick<Partie, 'niveau' | 'roule'>, camp: Camp): number =>
+  largeurBase(a.niveau.bases[camp]) + a.roule[camp];
+export interface Dome {
+  x: number;
+  y: number;
+  /** Du milieu au bord, le long de la base, puis au-dessus d'elle. */
+  rx: number;
+  ry: number;
+  couche: boolean;
 }
+/** Le dôme du bouclier d'une base, posé sur le sol ou sur la falaise. */
+export function dome(a: Pick<Partie, 'niveau' | 'roule'>, camp: Camp): Dome {
+  const n = a.niveau;
+  const p = n.bases[camp];
+  const cave = enFalaise(n) ? Math.min(2, p.cave ?? 0) * BLOC : 0;
+  const rx = (p.colonnes * BLOC) / 2 + BOUCLIER.cote;
+  const ry = p.hauteur * BLOC + BOUCLIER.haut + cave + (surRoues(n) ? ROUES.haut : 0);
+  if (enFalaise(n))
+    return { x: murDe(n, camp), y: FALAISE.bas - (p.colonnes * BLOC) / 2, rx, ry, couche: true };
+  const x = BORD + (p.colonnes * BLOC) / 2 + a.roule[camp];
+  return { x: camp === 0 ? x : LARGEUR - x, y: SOL, rx, ry, couche: false };
+}
+export const sousLeDome = (d: Dome, camp: Camp, x: number, y: number): boolean =>
+  d.couche
+    ? (camp === 0 ? x < d.x : x > d.x) && longueur((y - d.y) / d.rx, (x - d.x) / d.ry) < 1
+    : y < d.y && longueur((x - d.x) / d.rx, (y - d.y) / d.ry) < 1;
+/** L'obus tape dans le chariot : il est solide. */
+const dansLeChariot = (a: Air, camp: Camp, x: number, y: number): boolean => {
+  const loin = (camp === 0 ? x : LARGEUR - x) - a.roule[camp];
+  return (
+    y > SOL - ROUES.haut && y <= SOL && loin > BORD && loin < largeurBase(a.niveau.bases[camp])
+  );
+};
 export const vitesseMax = (a: Air): number =>
   VITESSE * Math.sqrt((1 + MONDES[a.niveau.monde].gravite) / 2);
 
 export function creerObus(a: Air, camp: Camp, pied: { x: number; y: number }, v: Visee): Obus {
   const c = cosinus(v.angle) * sens(camp);
   const s = -sinus(v.angle);
+  const axe = audessus(a.niveau, camp, pied, AXE);
   const elan = vitesseMax(a) * v.force * OBUS[v.sorte].elan;
   return {
     sorte: v.sorte,
     camp,
-    x: pied.x + c * BOUCHE,
-    y: pied.y - AXE + s * BOUCHE,
+    x: axe.x + c * BOUCHE,
+    y: axe.y + s * BOUCHE,
     vx: c * elan,
     vy: s * elan,
     age: 0,
@@ -106,7 +142,6 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
   const m = MONDES[a.niveau.monde];
   const montait = o.vy < 0;
   const enFace: Camp = o.camp === 0 ? 1 : 0;
-  const base = a.niveau.bases[enFace];
   const plein = FORAGE * (aSonEffet(a, o.camp, 'foreuse') ? 2 : 1);
   const dedans = o.fore > 0 && o.fore < plein && a.relief.lire(o.x, o.y) > 0;
   // Dans la roche, la foreuse file droit.
@@ -119,8 +154,8 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
     }
   }
   const { ventilateur } = a.atouts[enFace];
-  if (ventilateur > 0 && o.y < SOL && o.sorte !== 'carotte') {
-    const loin = (enFace === 0 ? o.x : LARGEUR - o.x) - largeurBase(base);
+  if (ventilateur > 0 && !enFalaise(a.niveau) && o.y < SOL && o.sorte !== 'carotte') {
+    const loin = (enFace === 0 ? o.x : LARGEUR - o.x) - bordDe(a, enFace);
     if (loin > 0 && loin < VENTILATEUR.large)
       o.vx += sens(enFace) * ventilateur * VENTILATEUR.force * dt;
   }
@@ -133,14 +168,13 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
   const dx = ((o.vx * dt) / n) * (dedans ? 0.55 : 1);
   const dy = ((o.vy * dt) / n) * (dedans ? 0.55 : 1);
   // Passé le bord de sa base, l'obus peut la toucher.
-  const bord = Math.max(124, largeurBase(a.niveau.bases[o.camp]) + 6);
-  const d = a.boucliers[enFace] > 0 ? dome(base, enFace) : null;
+  const bord = enFalaise(a.niveau) ? LARGEUR / 2 : Math.max(124, bordDe(a, o.camp) + 6);
+  const d = a.boucliers[enFace] > 0 ? dome(a, enFace) : null;
   for (let i = 0; i < n; i++) {
     o.x += dx;
     o.y += dy;
     if (!o.sorti && (o.camp === 0 ? o.x > bord : o.x < LARGEUR - bord)) o.sorti = true;
-    if (d && o.y < SOL && longueur((o.x - d.x) / d.rx, (o.y - SOL) / d.ry) < 1)
-      return { quoi: 'bouclier', camp: enFace };
+    if (d && sousLeDome(d, enFace, o.x, o.y)) return { quoi: 'bouclier', camp: enFace };
     // La pluie tombe à côté des portes : elle compte toujours le même nombre de carottes.
     if (!o.multiple && o.sorte !== 'carotte' && o.vx * sens(o.camp) > 0)
       for (const porte of a.portes)
@@ -157,6 +191,7 @@ export function voler(a: Air, o: Obus, dt = PAS): Choc {
         o.y < b.y + BLOC + r.rayon * 0.6
       )
         return { quoi: 'bloc', bloc: b };
+    if (surRoues(a.niveau) && dansLeChariot(a, enFace, o.x, o.y)) return { quoi: 'roche' };
     if (o.vy > 0 && o.sorte !== 'carotte')
       for (const c of a.champignons)
         if (Math.abs(o.x - c.x) < c.r && Math.abs(o.y - c.y) < 4) {

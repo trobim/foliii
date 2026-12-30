@@ -19,6 +19,7 @@ export type NomImage =
   | `decor/${string}`
   | `fete/${string}`
   | `portes/${Multiple}`
+  | `socles/${'roues' | 'falaise'}`
   | `carte/${1 | 2 | 3 | 4}`
   | 'pages/logo'
   | 'pages/titre';
