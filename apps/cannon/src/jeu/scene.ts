@@ -48,6 +48,7 @@ import {
   viser,
   type Bloc,
   type Camp,
+  type DepartDuel,
   type Heros,
   type Niveau,
   type Obus,
@@ -109,8 +110,6 @@ export interface Retour {
       | 'gele'
       | 'geleMoi'
       | 'touche'
-      | 'riposte'
-      | 'riposteLui'
       | 'passera'
       | 'passeraLui'
       | 'bouclier'
@@ -142,8 +141,7 @@ interface Plante {
 }
 
 /** Un duel vu par un des deux joueurs. */
-export interface DuelVu {
-  graine: number;
+export interface DuelVu extends DepartDuel {
   camp: Camp;
   tirs: readonly TirDuel[];
   styles?: readonly [Style, Style] | undefined;
@@ -307,10 +305,10 @@ export class Scene {
    * Reprend un duel là où il en est. Les derniers tirs de l'ami se regardent d'abord : rend combien.
    */
   ouvrirDuel(d: DuelVu): number {
-    const p = creerDuel(d.graine);
+    const p = creerDuel(d);
     // Qui a fait chaque tir : un canon coincé passe son tour, on ne peut pas juste compter.
     let vus = 0;
-    const essai = creerDuel(d.graine);
+    const essai = creerDuel(d);
     d.tirs.forEach((t, i) => {
       if (essai.tour === d.camp) vus = i + 1;
       jouerTir(essai, t);
@@ -972,22 +970,17 @@ export class Scene {
         break;
       }
       case 'cloche':
-        if (!f.encore) {
-          this.finDans = 2.6;
-          this.retour.sonne(p);
-        }
+        this.finDans = 2.6;
+        this.retour.sonne(p);
         grains.eclats(f.x, f.y, MORCEAUX.cloche, 40, 170);
         this.secousse = 1.2;
         sons.cloche();
-        for (const q of this.persos) if (q.camp !== f.camp) q.joie = f.encore ? 1.4 : 9;
-        break;
-      case 'riposte':
-        this.retour.dire(f.camp === this.moi ? 'riposte' : 'riposteLui');
+        for (const q of this.persos) if (q.camp !== f.camp) q.joie = 9;
         break;
       case 'fin':
         this.finDans = 1.6;
         this.retour.sonne(p);
-        for (const q of this.persos) if (p.egalite || q.camp === p.gagnant) q.joie = 9;
+        for (const q of this.persos) if (q.camp === p.gagnant) q.joie = 9;
         break;
       case 'canon':
         // Le canon suivant du même camp.

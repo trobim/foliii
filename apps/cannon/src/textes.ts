@@ -303,7 +303,7 @@ export const DUELS = traduire({
   reessaie: 'Pas d’Internet. Ton tir partira tout seul.',
   arrete: 'Ce duel s’est arrêté. Lance-lui un nouveau défi !',
   regle:
-    'Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
+    'Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.',
   menu: 'Dans le jeu',
   niveau: 'Dans un niveau',
   duel: 'En duel',
@@ -326,18 +326,20 @@ export const DUELS = traduire({
   aLui: (pseudo: string): string => t('{pseudo} vise…', { pseudo }),
   gagne: (pseudo: string): string => t('Tu as battu {pseudo} !', { pseudo }),
   perdu: (pseudo: string): string => t('{pseudo} a gagné, cette fois.', { pseudo }),
-  egalite: (pseudo: string): string => t('Égalité avec {pseudo} !', { pseudo }),
+  monChateau: 'Ton château pour vous deux !',
+  sonChateau: (pseudo: string): string => t('Le château de {pseudo} pour vous deux !', { pseudo }),
   score: (moi: number, lui: number): string => t('{moi} à {lui}', { moi, lui }),
 });
 
 /** La fenêtre « Du nouveau ! » : à changer à chaque mise à jour, avec `nouveau` dans jeux.ts. */
 export const NEUF = traduire({
-  texte: 'Fais rouler ton château, ou bats-toi accroché à une falaise !',
+  texte:
+    'Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.',
 });
 export const IMAGES_NEUF: readonly { image: NomImage; titre: string }[] = traduireListe([
   { image: 'socles/roues', titre: 'Sur roues' },
   { image: 'socles/falaise', titre: 'Sur la falaise' },
-  { image: 'renards/grand-fier', titre: 'Renards mobiles' },
+  { image: 'blocs/grand-cristal', titre: 'Grand château' },
 ]);
 
 export const VICTOIRES = traduire(['Dans le mille !', 'Ding dong !', 'Bien visé !', 'Boum !']);
@@ -355,8 +357,6 @@ export const MOTS = traduire({
   bouclierEux: 'Bouclier ! Tir arrêté.',
   passera: 'Ton canon passera le prochain tour.',
   passeraLui: 'Son canon passera le prochain tour.',
-  riposte: 'Ta cloche a sonné ! Dernière chance : fais sonner la sienne.',
-  riposteLui: 'Ding dong ! Il lui reste un tour.',
   touche: 'Touche où il doit aller !',
   pluie: 'Pluie de carottes',
   pluiePrete: 'Pluie de carottes prête : touche les carottes !',

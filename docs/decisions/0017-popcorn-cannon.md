@@ -23,7 +23,7 @@ Deux bases face à face, une montagne entre les deux. Chacun tire à son tour, p
 
 Première mise à jour, montrée à Fabio en images puis construite (26 décembre 2026).
 
-- **Règles** : entre amis seulement ; un tir chacun, tout de suite ou demain ; celui qui défie commence ; les deux châteaux sont exactement pareils depuis le 29 décembre (voir plus bas). Trois jours sans tir : le duel s'arrête et personne ne perd. Une ligne par paire d'amis garde le score.
+- **Règles** : entre amis seulement ; chacun ses tirs, tout de suite ou demain ; celui qui défie commence ; les deux châteaux sont exactement pareils (voir plus bas). Trois jours sans tir : le duel s'arrête et personne ne perd. Une ligne par paire d'amis garde le score.
 - **Un duel est une graine et une liste de tirs.** Chaque appareil et le serveur le rejouent (`src/regles/duel.ts`) et arrivent au même point. Pour ça, les règles n'emploient que des calculs identiques dans tous les navigateurs (`src/regles/exact.ts` : pas de `Math.sin`, `Math.hypot` ni `**`, un test le vérifie). **Changer une règle qui change un tir oblige à augmenter `VERSION_DUEL`** : un test le rappelle ; les duels en cours s'arrêtent alors, sans perdant.
 - **Le serveur fait foi** : il rejoue le duel à chaque tir (environ 5 ms par tir) et dit si le tir est permis, à qui c'est et qui a gagné. D'où la dépendance de `apps/api` vers `@foliii/cannon/regles`. Les étoiles et les achats, eux, viennent toujours du navigateur comme dans les autres jeux (voir 0006).
 - **En direct quand l'ami est là, plus tard sinon** (choix de Fabio, 27 décembre 2026). Tant que le jeu est à l'écran, il envoie son « pouls » (`src/pouls.ts`, `POST /api/cannon/pouls`) : où il est, avec quel ami, sa visée. La réponse apporte l'invitation d'un ami, sa visée et son tir. Toutes les 0,8 seconde dans la salle et en direct, 3 secondes devant un duel en différé, 4 dans les menus, 10 pendant un niveau ; rien quand la page est cachée. Pas de canal Realtime : même adresse, mêmes droits, et tout se teste avec le serveur en mémoire. Une seule ligne par joueur (`cannon_presents`), réécrite, visible de ses amis seulement ; la visée ne se montre qu'à l'ami du duel.
@@ -42,27 +42,23 @@ Demandée par Fabio (« les améliorations s'arrêtent et il reste des pièces �
 - **Plusieurs canons** : chacun tire une fois par tour, le joueur vise chacun. Un canon coincé ou gelé passe son tour, les autres tirent. Un canon par terre reste perdu.
 - **Au niveau 5, chaque obus change** : la cosse lâche sept pois, le vent ne pousse plus la fusée, le piment se guide deux fois… Le niveau affiché est celui de la sauvegarde plus un.
 - **Les renards suivent** (`RENARDS` dans `src/regles/niveaux.ts`) : or au niveau 20 (un seul bloc sur la cloche, tout autour au 40), bouclier au 25, deuxième canon au 35, cave au 45, puis encore au-delà. Une fenêtre présente chaque nouveauté la première fois. Des robots ont joué jusqu'au niveau 140 ; les tests gardent les niveaux 30, 45 et 70.
-- **En duel**, rien de tout ça ne compte (voir plus bas). L'habillage (`styles`) ne change que le dessin.
+- **En duel**, les deux ont le château du plus fort (voir plus bas). L'habillage (`styles`) ne change que le dessin.
 - **Sauvegarde** : les nouveaux achats valent zéro quand ils manquent, les anciens gardent leur valeur. Les couleurs achetées sont dans `styles`, celles portées dans `style`. L'équipe et l'habillage suivent le dernier appareil où on les a choisis.
 - Les images de la boutique, de l'or et du cristal sortent de `tools/cannon/boutique.mjs` ; drapeau, dôme, ventilateur et couleurs se dessinent en code (`src/jeu/chateau.ts`).
 
-## Des duels 100 % équitables (29 décembre 2026)
+## Des duels 100 % équitables, avec un grand château (30 décembre 2026)
 
-Fabio : « les duels doivent être 100 % équitables », puis « exactement les mêmes châteaux pour chaque joueur » et « des châteaux simples ». Ça remplace « chacun son château » (28 décembre), où chacun amenait ses achats et où le plus petit recevait du renfort.
+Fabio, le 29 décembre : « les duels doivent être 100 % équitables », « exactement les mêmes châteaux pour chaque joueur ». Des châteaux tout simples ont été en ligne une heure : les joueurs aimaient l'équité, mais pas de perdre leur grand château. D'où ses règles : **deux châteaux identiques, au niveau du plus fort** ; **la première cloche qui sonne gagne**, jamais d'égalité ; **moins de coups par bloc**, sinon ça ne finit jamais.
 
-- **Le même château** (`CHATEAU_DUEL`, `src/regles/duel.ts`), tout simple : celui du premier niveau, un canon, sans bouclier ni cave. Tous les obus sont là. Rien de ce qui s'achète n'y compte, sauf l'habillage, qui ne change que le dessin.
-- **Les mêmes amis** : deux, tirés au sort par la graine, les mêmes des deux côtés (`equipeDuel`). Dans la salle d'attente, chacun garde les siens.
+- **Le château du plus fort pour les deux** (`plusFort`, `src/regles/duel.ts`) : celui dont les achats valent le plus de pièces, avec tout ce qu'il a acheté et ses deux amis. Le serveur le copie quand le duel commence (`chateau`, `equipe`), sans dépasser ce que vend la boutique (`permises`). Au premier tour, le jeu dit à qui il est (`fort`). Chacun garde ses couleurs.
 - **Le même terrain** : la moitié droite est le reflet de la gauche, au pixel près ; un test vérifie que le même tir fait le même effet des deux côtés.
-- **Le même vent** : pendant une manche (un tour chacun), il pousse autant l'un que l'autre. Il change à la manche suivante.
-- **Autant de tours** : celui qui défie commence, mais s'il fait sonner la cloche, l'autre finit la manche (`riposte`). S'il réussit aussi : égalité, le score ne bouge pas.
-- **Tout change au même moment** (`nouvelleManche`) : un canon coincé ou gelé tire encore pendant cette manche et passe la suivante ; les réparations se font pour les deux au début d'une manche. Sans ça, qui commence coinçait l'autre un tour plus tôt et gagnait 473 duels de robots contre 382.
-- **Mesuré** avec des robots de même adresse, avec la porte et la pluie, sur 2015 duels : 955 victoires pour qui commence, 896 pour l'autre, 164 égalités (un écart qui tient du hasard). Environ 11 tirs par duel. Un canon qui vient de passer son tour est à l'abri toute la manche suivante : quand il perdait l'abri en tirant, seul le second en profitait (638 victoires contre 487).
-- **Ne pas riposter n'efface rien** : la victoire compte dès que la cloche sonne, et une riposte réussie la reprend. Après trois jours sans riposte, elle reste.
-- **Un duel finit toujours** : après six tours (`DUEL_LONG`), plus de réparations et des tirs plus forts à chaque tour ; à la fin de la manche où l'on atteint 120 tirs, la cloche du château le plus abîmé perd, et deux châteaux aussi abîmés font une égalité.
-- En direct, vingt secondes par tir.
-- **La porte rare et la pluie de carottes** : une seule porte, au milieu, une fois chacun ; la jauge de pluie part de zéro pour les deux, et les carottes tombent aux mêmes endroits.
-- `VERSION_DUEL` 6 : les duels en cours s'arrêtent, sans perdant. Les données d'un duel ne gardent que la graine, les tirs et l'habillage.
-- **L'écran reste allumé** (`src/eveil.ts`) en duel direct, et cinq minutes au plus seul dans la salle d'attente : sinon le téléphone s'éteint pendant que l'autre vise.
+- **Un tir, puis deux chacun** (`passerEnDuel`) : un, deux, deux, deux… Comme la première cloche gagne, un tour chacun donnait 124 victoires à qui commence contre 55, entre grands châteaux à trois canons. Avec cet ordre, sur des robots de même adresse : 312 contre 328 (grands châteaux), 418 contre 386 (moyens), 824 contre 939 (débutants, où le second garde un petit avantage).
+- **Une manche** : chaque canon prêt tire une fois. Tout ce qui change (vent, réparations, canons coincés) change pour les deux entre deux manches. Un canon coincé ou gelé tire encore pendant cette manche et passe la suivante ; ensuite il est à l'abri toute une manche.
+- **Plus court** : en duel, les blocs tiennent moins longtemps (`PV_DUEL` : de 1 pour le foin à 3 pour le cristal, au lieu de 16), le plus cher restant le plus dur (avec un canon de départ, qui fait un dégât par coup, le bois, la pierre et l'acier demandent tous deux coups ; l'écart se voit dès que le canon progresse) ; les murs sans fin n'ajoutent rien ; et dès le cinquième tour (`DUEL_LONG`), plus de réparations et des tirs plus forts. Entre deux très grands châteaux : environ 29 tirs au lieu de 54. Les niveaux contre les renards ne changent pas.
+- **Un duel finit toujours, avec un gagnant** : à 120 tirs, le château le plus abîmé perd ; à égalité on continue, et à 240 tirs le sort décide.
+- **La porte rare et la pluie de carottes** : une seule porte, au milieu, une fois chacun ; la jauge part de zéro, et les carottes tombent aux mêmes endroits.
+- `VERSION_DUEL` 7 : les duels en cours s'arrêtent, sans perdant.
+- En direct, vingt secondes par tir. **L'écran reste allumé** (`src/eveil.ts`) en duel direct, et cinq minutes au plus seul dans la salle d'attente.
 
 ## Qui joue, et les messages (28 décembre 2026)
 
@@ -79,7 +75,7 @@ Fabio : l'or et le diamant protégeaient presque pareil ; le plus cher doit êtr
 - **Coups encaissés** (`PV` dans `src/regles/reglages.ts`) : foin 1, bois 2, pierre 3, acier 5, or 9, cristal 16 (avant : 1, 1, 2, 3, 4, 5). L'écart grandit à chaque matière, un test le garde. Passé le cristal, chaque niveau de murs ajoute une part de cette solidité. La boutique montre ces nombres quand on touche « Murs ».
 - **Une réparation** rend un quart de la solidité du bloc (`REPARE_PART`), sinon réparer du cristal ne servait plus à rien.
 - **Les renards** ont les mêmes blocs. Pour que les combats ne traînent pas, leurs murs montent moins vite et leur or arrive petit à petit. Des robots, bons et débutants, gagnent toujours les niveaux 2 à 90 ; les combats durent un peu plus longtemps.
-- **En duel**, passé six tours, les tirs se renforcent deux fois plus vite. `VERSION_DUEL` 4 : les duels en cours s'arrêtent, sans perdant.
+- **En duel**, les blocs tiennent moins longtemps (`PV_DUEL`, voir plus haut). `VERSION_DUEL` 4 : les duels en cours s'arrêtent, sans perdant.
 
 ## Portes, pluie de carottes et fêtes d'hiver (29 décembre 2026)
 
@@ -101,7 +97,7 @@ La deuxième des trois mises à jour :
 
 ## Châteaux sur roues et sur la falaise (30 décembre 2026)
 
-La troisième et dernière mise à jour des huit idées. `src/regles/socle.ts` dit sur quoi repose un château : le sol, un chariot ou une falaise (`special` dans le niveau). Contre l'ordinateur seulement : en duel rien ne change, `VERSION_DUEL` reste à 6.
+La troisième et dernière mise à jour des huit idées. `src/regles/socle.ts` dit sur quoi repose un château : le sol, un chariot ou une falaise (`special` dans le niveau). Contre l'ordinateur seulement : en duel rien ne change, donc `VERSION_DUEL` non plus.
 
 - **Sur roues** : aux niveaux 4, 14, 24… Avant chaque tir, on pousse le chariot au doigt, ou on touche une des deux flèches au sol (touches A et D au clavier). Il roule de 10 pixels en arrière à 30 en avant (`ROUES`), un peu moins si le château est très large. Les renards changent de place environ un tour sur deux, avant de viser. La route est plate et ne se creuse pas, le chariot ne se casse pas.
 - **Sur la falaise** : aux niveaux 8, 18, 38…, sauf dans une grotte. Les deux châteaux sont couchés, leur base contre la roche, et tirent par-dessus le sommet. « Le bas » d'un château, c'est la roche : un bloc qui n'est plus tenu glisse vers elle. Pas de ventilateur, faute de sol, et un tir raté n'abîme pas son propre château. S'il y a une porte, c'est toujours une x10, au ras du sommet.

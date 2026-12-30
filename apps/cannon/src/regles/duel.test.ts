@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  AMELIORATIONS_VIDES,
   ANGLE_MAX,
   ANGLE_MIN,
   SORTES,
@@ -18,10 +19,27 @@ import {
   viser,
   PLUIE,
   TIRS_DUEL_MAX,
+  PV,
+  PV_DUEL,
+  plusFort,
+  type Ameliorations,
+  type DepartDuel,
   type Partie,
   type TirDuel,
 } from '.';
 
+/** Un petit château, ou un grand : trois canons, cave, bouclier, obus et amis entraînés. */
+const GRAND: Ameliorations = {
+  ...AMELIORATIONS_VIDES,
+  ...{ murs: 9, taille: 8, bouclier: 3, cave: 3, reparation: 2, ventilateur: 2, canon: 7 },
+  ...{ canons: 2, munitions: 4, vigie: 2, boulet: 5, grappe: 5, rebond: 5, guide: 5, foreuse: 5 },
+  ...{ mortier: 5, fusee: 5, popcorn: 4, chocolat: 7, mimou: 6, poupi: 9 },
+};
+const de = (graine: number, chateau = AMELIORATIONS_VIDES): DepartDuel => ({
+  graine,
+  chateau,
+  equipe: graine % 2 ? ['popcorn', 'chocolat'] : ['mimou', 'poupi'],
+});
 /** Tout ce qui compte, en un nombre : le relief, les blocs, les canons, le vent. */
 function empreinte(p: Partie): number {
   const texte = JSON.stringify([
@@ -44,11 +62,11 @@ function auJuge(p: Partie, h: Hasard): TirDuel {
   return { sorte: h.parmi(sortes), angle: 0.5 + h.tirer() * 0.6, force: 0.7 + h.tirer() * 0.3 };
 }
 /** Un duel entier. `vite` : des tirs au jugé, sinon des robots qui visent. */
-function duelDeRobots(graine: number, vite = false): { p: Partie; tirs: TirDuel[] } {
-  const p = rejouerDuel(graine, [])!;
-  const h = new Hasard(graine + 3);
+function duelDeRobots(d: DepartDuel, vite = false): { p: Partie; tirs: TirDuel[] } {
+  const p = rejouerDuel(d, [])!;
+  const h = new Hasard(d.graine + 3);
   const tirs: TirDuel[] = [];
-  while (p.phase !== 'fini' && tirs.length <= TIRS_DUEL_MAX) {
+  while (p.phase !== 'fini' && tirs.length <= TIRS_DUEL_MAX * 2) {
     const t = vite ? auJuge(p, h) : viser(p, p.tour, 1, h, 0.2);
     t.angle = Math.max(ANGLE_MIN, Math.min(ANGLE_MAX, t.angle));
     expect(jouerTir(p, t)).toBe(true);
@@ -60,7 +78,7 @@ function duelDeRobots(graine: number, vite = false): { p: Partie; tirs: TirDuel[
 describe('les duels', () => {
   it('tout est pareil des deux côtés : châteaux, amis, réserve, terrain', () => {
     for (let graine = 1; graine <= 60; graine++) {
-      const p = creerDuel(graine);
+      const p = creerDuel(de(graine, graine % 3 ? GRAND : undefined));
       const camp = (c: 0 | 1) =>
         p.blocs
           .filter((b) => b.camp === c)
@@ -88,7 +106,7 @@ describe('les duels', () => {
     for (let graine = 1; graine <= 12; graine++)
       for (const sorte of ['boulet', 'mortier', 'fusee', 'grappe'] as const) {
         const effet = (camp: 0 | 1) => {
-          const p = creerDuel(graine);
+          const p = creerDuel(de(graine, graine % 3 ? GRAND : undefined));
           p.tour = camp;
           p.vent = camp ? -9 : 9;
           tirer(p, camp, { sorte, angle: 0.9, force: 0.95 });
@@ -109,7 +127,7 @@ describe('les duels', () => {
     let portes = 0;
     for (let graine = 1; graine <= 20; graine++) {
       const effet = (camp: 0 | 1) => {
-        const p = creerDuel(graine);
+        const p = creerDuel(de(graine));
         for (const { x, servie } of p.portes) {
           portes++;
           expect([x, ...servie]).toEqual([LARGEUR / 2, false, false]);
@@ -132,7 +150,7 @@ describe('les duels', () => {
   }, 30_000);
 
   it('dans une manche, le vent souffle autant pour l’un que pour l’autre', () => {
-    const p = creerDuel(8);
+    const p = creerDuel(de(8));
     // Il tombe devant sa propre base : rien ne casse, personne ne passe son tour.
     const t = { sorte: 'boulet', angle: 0.5, force: 0.35 } as const;
     const vents: number[] = [];
@@ -146,7 +164,7 @@ describe('les duels', () => {
 
   it('aucune base n’est enterrée dans la montagne', () => {
     for (let graine = 1; graine <= 200; graine++) {
-      const { relief, blocs, niveau } = creerDuel(graine);
+      const { relief, blocs, niveau } = creerDuel(de(graine, graine % 2 ? GRAND : undefined));
       // Une stalactite peut descendre assez bas ; un pan de roche, jamais.
       const pris = blocs.filter((b) => relief.lire(b.x + BLOC / 2, b.y + BLOC / 2));
       expect([graine, niveau.obstacle, pris.length]).toEqual([graine, niveau.obstacle, 0]);
@@ -154,16 +172,17 @@ describe('les duels', () => {
   }, 60_000);
 
   it('se rejouent à l’identique depuis la liste des tirs, et se finissent', () => {
-    for (const [graine, vite] of [
+    for (const [graine, vite, chateau] of [
       [5, false],
       [6, true],
       [7, true],
+      [8, true, GRAND],
     ] as const) {
-      const { p, tirs } = duelDeRobots(graine, vite);
+      const { p, tirs } = duelDeRobots(de(graine, chateau), vite);
       expect(p.phase).toBe('fini');
       // Comme après un passage par le réseau et la base.
       const relus = JSON.parse(JSON.stringify(tirs)) as TirDuel[];
-      expect(empreinte(rejouerDuel(graine, relus)!)).toBe(empreinte(p));
+      expect(empreinte(rejouerDuel(de(graine, chateau), relus)!)).toBe(empreinte(p));
     }
   }, 60_000);
 
@@ -180,33 +199,50 @@ describe('les duels', () => {
     while (p.phase === 'vol' || p.phase === 'chute') avancer(p);
   };
 
-  it('qui commence ne gagne pas avant que l’autre ait eu autant de tours', () => {
-    const p = creerDuel(3);
+  it('la première cloche qui sonne gagne, tout de suite, et il n’y a jamais d’égalité', () => {
+    const p = creerDuel(de(3));
     sonnerLa(p, 1);
-    expect(p).toMatchObject({ phase: 'vise', tour: 1, riposte: true, gagnant: null });
-    expect(p.faits.map((f) => f.quoi)).toContain('riposte');
-    jouerTir(p, RATE);
-    expect(p).toMatchObject({ phase: 'fini', gagnant: 0, egalite: false });
+    expect(p).toMatchObject({ phase: 'fini', gagnant: 0 });
+    const q = creerDuel(de(3));
+    jouerTir(q, RATE);
+    sonnerLa(q, 0);
+    expect(q).toMatchObject({ phase: 'fini', gagnant: 1 });
   });
 
-  it('les deux cloches dans la même manche : égalité', () => {
-    const p = creerDuel(3);
-    sonnerLa(p, 1);
-    sonnerLa(p, 0);
-    expect(p).toMatchObject({ phase: 'fini', gagnant: null, egalite: true });
+  it('un tir, puis deux chacun, avec un canon comme avec trois', () => {
+    for (const chateau of [AMELIORATIONS_VIDES, GRAND]) {
+      const p = creerDuel(de(3, chateau));
+      const tours: number[] = [];
+      while (tours.length < 13) {
+        tours.push(p.tour);
+        jouerTir(p, RATE);
+      }
+      expect(tours).toEqual([0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0]);
+    }
   });
 
-  it('le second a déjà eu autant de tours : sa victoire est immédiate', () => {
-    const p = creerDuel(3);
-    jouerTir(p, RATE);
-    expect(p.tour).toBe(1);
-    sonnerLa(p, 0);
-    expect(p).toMatchObject({ phase: 'fini', gagnant: 1 });
+  it('les deux ont le château du plus fort, quel que soit l’ordre', () => {
+    const petit = { chateau: { ...AMELIORATIONS_VIDES, murs: 2 } };
+    const grand = { chateau: GRAND };
+    expect(plusFort(petit, grand)).toBe(grand);
+    expect(plusFort(grand, petit)).toBe(grand);
+    expect(plusFort(petit, { ...petit })).toBe(petit);
+  });
+
+  it('chaque bloc tient moins longtemps qu’en niveau, et le plus cher reste le plus dur', () => {
+    const murs = ['foin', 'bois', 'pierre', 'metal', 'or', 'cristal'] as const;
+    murs.forEach((m, i) => {
+      if (i) expect(PV_DUEL[m]).toBeGreaterThan(PV_DUEL[murs[i - 1]!]);
+      if (i) expect(PV_DUEL[m]).toBeLessThan(PV[m]);
+    });
+    // Des murs achetés sans fin ne font pas un duel sans fin.
+    const p = creerDuel(de(3, { ...GRAND, murs: 500 }));
+    expect(Math.max(...p.blocs.map((b) => b.pv))).toBe(PV_DUEL.cristal);
   });
 
   it('un canon visé à chaque tour passe aussi souvent son tour des deux côtés', () => {
     const rythme = (victime: 0 | 1): number[] => {
-      const p = creerDuel(3);
+      const p = creerDuel(de(3));
       const joues: [number[], number[]] = [[], []];
       while (p.tours[0] < 9 || p.tours[1] < 9) {
         const camp = p.tour;
@@ -229,7 +265,7 @@ describe('les duels', () => {
 
   it('un canon touché tire encore, puis passe la manche suivante, qui que ce soit', () => {
     for (const touche of [0, 1] as const) {
-      const p = creerDuel(3);
+      const p = creerDuel(de(3));
       if (touche === 0) jouerTir(p, RATE);
       const c = p.canons[touche];
       tirer(p, p.tour, RATE);
@@ -243,32 +279,37 @@ describe('les duels', () => {
         jouerTir(p, RATE);
       }
       // La manche en cours se finit, l'autre joue seul la suivante, puis tout reprend.
-      expect(tours).toEqual(touche === 1 ? [1, 0, 0, 1, 0] : [1, 0, 1, 0, 1]);
+      expect(tours).toEqual(touche === 1 ? [1, 0, 0, 1, 1] : [1, 0, 1, 1, 0]);
       expect(Math.abs(p.tours[0] - p.tours[1])).toBeLessThanOrEqual(1);
     }
   });
 
-  it('un duel finit toujours, et sur une manche entière', () => {
-    const p = rejouerDuel(3, Array<TirDuel>(TIRS_DUEL_MAX).fill(RATE))!;
-    // Personne n'a rien touché : personne ne perd.
-    expect(p).toMatchObject({ phase: 'fini', gagnant: null, egalite: true });
+  it('un duel finit toujours, avec un gagnant', () => {
+    // Personne ne touche jamais rien : le sort décide.
+    const p = creerDuel(de(3));
+    let tirs = 0;
+    while (p.phase !== 'fini' && tirs < TIRS_DUEL_MAX * 2 + 2) {
+      jouerTir(p, RATE);
+      tirs++;
+    }
+    expect(p.gagnant).not.toBeNull();
     expect(p.tirs[0]).toBe(p.tirs[1]);
   }, 60_000);
 
   it('le piment guidé tourne au même instant chez les deux joueurs', () => {
     const v = { sorte: 'guide', angle: 1.2, force: 0.8 } as const;
-    const direct = rejouerDuel(9, [])!;
+    const direct = rejouerDuel(de(9), [])!;
     tirer(direct, 0, v);
     for (let i = 0; i < 40; i++) avancer(direct);
     expect(guider(direct, 380, 150)).toBe(true);
     while (direct.phase !== 'vise') avancer(direct);
-    const chezLui = rejouerDuel(9, [{ ...v, touche: { pas: 40, x: 380, y: 150 } }])!;
+    const chezLui = rejouerDuel(de(9), [{ ...v, touche: { pas: 40, x: 380, y: 150 } }])!;
     expect(empreinte(chezLui)).toBe(empreinte(direct));
   });
 
   it('refusent un tir qui n’est pas permis', () => {
     const essayer = (t: Partial<TirDuel>) =>
-      rejouerDuel(4, [{ sorte: 'boulet', angle: 0.8, force: 0.6, ...t }]);
+      rejouerDuel(de(4), [{ sorte: 'boulet', angle: 0.8, force: 0.6, ...t }]);
     expect(essayer({})).not.toBeNull();
     expect(essayer({ angle: 3 })).toBeNull();
     expect(essayer({ angle: NaN })).toBeNull();
@@ -279,7 +320,7 @@ describe('les duels', () => {
     expect(essayer({ sorte: 'guide', touche: { pas: 3000, x: 1, y: 1 } })).toBeNull();
     const deux = { sorte: 'guide', angle: 0.8, force: 0.6 } as const;
     const autre = { sorte: 'boulet', angle: 1.5, force: 0.2 } as const;
-    expect(rejouerDuel(4, [deux, autre, deux])).toBeNull();
+    expect(rejouerDuel(de(4), [deux, autre, deux])).toBeNull();
   });
 
   it('les règles n’ont pas changé sans changer de version', () => {
@@ -287,7 +328,7 @@ describe('les duels', () => {
     // VERSION_DUEL, puis recopier le nouveau nombre.
     const sortes = ['mortier', 'grappe', 'foreuse', 'rebond', 'fusee', 'guide'] as const;
     const parties = sortes.map((sorte, i) =>
-      rejouerDuel(100 + i, [
+      rejouerDuel(de(100 + i), [
         { sorte, angle: 1.02 + i * 0.03, force: sorte === 'mortier' ? 0.8 : 1 },
         { sorte: 'boulet', angle: 1.1, force: 1 },
       ])!,
@@ -295,11 +336,11 @@ describe('les duels', () => {
     // Et tous les obus à la suite.
     for (const graine of [201, 202, 203]) {
       const tirs = sortes.map((sorte) => ({ sorte, angle: 1.05, force: 0.95 }));
-      parties.push(rejouerDuel(graine, tirs)!);
+      parties.push(rejouerDuel(de(graine, graine % 2 ? GRAND : undefined), tirs)!);
     }
     expect(parties.some((p) => p.blocs.length < p.depart[0] + p.depart[1])).toBe(true);
     const total = parties.reduce((n, p) => (Math.imul(n, 31) + empreinte(p)) | 0, 0);
-    expect([VERSION_DUEL, total]).toEqual([6, 130141509]);
+    expect([VERSION_DUEL, total]).toEqual([7, -203311830]);
   });
 
   it('n’emploient aucun calcul qui change d’un navigateur à l’autre', () => {

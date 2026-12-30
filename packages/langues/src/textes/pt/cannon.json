@@ -188,18 +188,17 @@
   "La tour géante": "A torre gigante",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "O que partes fica partido, mesmo se perderes. Abre caminho até ao sino!",
   "La tour garde ses trous : il en reste {n} %.": "A torre fica com os buracos: restam {n} %.",
-  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Dois castelos iguais, o mesmo vento, as mesmas jogadas: ganha a melhor pontaria. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
-  "Égalité avec {pseudo} !": "Empate com {pseudo}!",
-  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "O teu sino tocou! Última hipótese: faz tocar o outro.",
-  "Ding dong ! Il lui reste un tour.": "Ding dong! Ainda falta uma jogada do outro lado.",
   "Ton canon passera le prochain tour.": "O teu canhão vai falhar a próxima jogada.",
   "Son canon passera le prochain tour.": "O outro canhão vai falhar a próxima jogada.",
+  "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "O mesmo castelo para os dois: o maior dos vossos. Um tiro, depois dois para cada: ganha o primeiro sino a tocar. Joga já ou amanhã. Após três dias sem tiros, o duelo para.",
+  "Grand château": "Castelo grande",
+  "Ton château pour vous deux !": "O teu castelo para os dois!",
+  "Le château de {pseudo} pour vous deux !": "O castelo de {pseudo} para os dois!",
   "Des châteaux sur roues": "Castelos sobre rodas",
   "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Antes de disparar, faz rolar o teu castelo com as setas. As raposas também se mexem!",
   "Accrochés à la falaise": "Presos à falésia",
   "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Está tudo de lado! Dispara para o céu para passar por cima da montanha.",
   "Sur roues": "Sobre rodas",
   "Sur la falaise": "Na falésia",
-  "Renards mobiles": "Raposas móveis",
-  "Fais rouler ton château, ou bats-toi accroché à une falaise !": "Faz rolar o teu castelo ou luta preso a uma falésia!"
+  "Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.": "Faz rolar o teu castelo ou luta preso a uma falésia! E nos duelos, jogam os dois com o maior dos vossos castelos."
 }

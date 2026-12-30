@@ -188,18 +188,17 @@
   "La tour géante": "The giant tower",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "What you break stays broken, even if you lose. Dig your way to the bell!",
   "La tour garde ses trous : il en reste {n} %.": "The tower keeps its holes: {n}% left.",
-  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "Two identical castles, the same wind, the same number of turns: the best shot wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
-  "Égalité avec {pseudo} !": "It’s a draw with {pseudo}!",
-  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Your bell rang! Last chance: ring theirs.",
-  "Ding dong ! Il lui reste un tour.": "Ding dong! They have one turn left.",
   "Ton canon passera le prochain tour.": "Your cannon will skip the next turn.",
   "Son canon passera le prochain tour.": "Their cannon will skip the next turn.",
+  "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "The same castle for both: the bigger one of yours. One shot, then two each: the first bell to ring wins. Play right away or tomorrow. After three days without a shot, the duel stops.",
+  "Grand château": "Big castle",
+  "Ton château pour vous deux !": "Your castle for both of you!",
+  "Le château de {pseudo} pour vous deux !": "{pseudo}’s castle for both of you!",
   "Des châteaux sur roues": "Castles on wheels",
   "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Before you fire, roll your castle with the arrows. The foxes move too!",
   "Accrochés à la falaise": "Hanging on the cliff",
   "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Everything is sideways! Fire up at the sky to get over the mountain.",
   "Sur roues": "On wheels",
   "Sur la falaise": "On the cliff",
-  "Renards mobiles": "Moving foxes",
-  "Fais rouler ton château, ou bats-toi accroché à une falaise !": "Roll your castle, or battle hanging from a cliff!"
+  "Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.": "Roll your castle, or battle hanging from a cliff! And in duels, you both play with the bigger of your castles."
 }

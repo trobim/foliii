@@ -188,18 +188,17 @@
   "La tour géante": "Dev kule",
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "Kırdığın kırık kalır, kaybetsen bile. Çana kadar yol aç!",
   "La tour garde ses trous : il en reste {n} %.": "Kule deliklerini koruyor: geriye %{n} kaldı.",
-  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İki aynı kale, aynı rüzgâr, eşit sayıda sıra: iyi nişancı kazanır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello durur.",
-  "Égalité avec {pseudo} !": "{pseudo} ile berabere!",
-  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Çanın çaldı! Son şans: onunkini çaldır.",
-  "Ding dong ! Il lui reste un tour.": "Ding dong! Onun bir sırası kaldı.",
   "Ton canon passera le prochain tour.": "Topun bir sonraki sırayı atlayacak.",
   "Son canon passera le prochain tour.": "Onun topu bir sonraki sırayı atlayacak.",
+  "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İkinize de aynı kale: sizinkilerden büyük olanı. Önce bir atış, sonra herkese ikişer: ilk çalan çan kazandırır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello biter.",
+  "Grand château": "Büyük kale",
+  "Ton château pour vous deux !": "İkinize de senin kalen!",
+  "Le château de {pseudo} pour vous deux !": "İkinize de {pseudo} kalesi!",
   "Des châteaux sur roues": "Tekerlekli kaleler",
   "Avant de tirer, fais rouler ton château avec les flèches. Les renards bougent aussi !": "Ateş etmeden önce kaleni oklarla yuvarla. Tilkiler de hareket ediyor!",
   "Accrochés à la falaise": "Uçurumda asılı",
   "Tout est de travers ! Tire vers le ciel pour passer par-dessus la montagne.": "Her şey yan yatmış! Dağın üstünden aşmak için gökyüzüne ateş et.",
   "Sur roues": "Tekerlekli",
   "Sur la falaise": "Uçurumda",
-  "Renards mobiles": "Gezen tilkiler",
-  "Fais rouler ton château, ou bats-toi accroché à une falaise !": "Kaleni yuvarla ya da uçurumda asılı dövüş!"
+  "Fais rouler ton château, ou bats-toi accroché à une falaise ! Et en duel, vous jouez tous les deux avec le plus grand de vos châteaux.": "Kaleni yuvarla ya da uçurumda asılı dövüş! Düelloda ise ikiniz de kalelerinizden büyük olanıyla oynarsınız."
 }

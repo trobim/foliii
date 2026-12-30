@@ -355,7 +355,6 @@
   "{pseudo} a rejoint Foliii !": "{pseudo} ist jetzt bei Foliii!",
   "Avec ton invitation.": "Mit deiner Einladung.",
   "Avec ton invitation « {invitation} ».": "Mit deiner Einladung „{invitation}“.",
-  "Des châteaux sur roues, et d’autres accrochés à une falaise !": "Burgen auf Rädern und andere, die an einer Felswand hängen!",
   "Votre invitation marche pour {n} personnes, jusqu’au {date}.": "Eure Einladung gilt für {n} Personen, bis {date}.",
   "Pour {n} personnes, jusqu’au {date}.": "Für {n} Personen, bis {date}.",
   "Combien de personnes ?": "Wie viele Personen?",
@@ -640,5 +639,6 @@
   "Une seule vie ! À battre : {score}.": "Nur ein Leben! Zu schlagen: {score}.",
   "Une seule vie ! {pseudo} jouera le même niveau.": "Nur ein Leben! {pseudo} spielt dasselbe Level.",
   "Rejoue ce niveau avec une seule vie, et ça part.": "Spiel das Level mit nur einem Leben, dann geht es los.",
-  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Verbessere deine Vorratskammer, deine Tränke und deine Heuraufe!"
+  "Améliore ton garde-manger, ton abreuvoir et ta mangeoire !": "Verbessere deine Vorratskammer, deine Tränke und deine Heuraufe!",
+  "Des châteaux sur roues, et d’autres accrochés à une falaise !": "Burgen auf Rädern und andere, die an einer Felswand hängen!"
 }
