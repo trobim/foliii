@@ -1,5 +1,5 @@
 import type { Hasard } from './hasard';
-import { BLOC, BORD, LARGEUR, PV, SOL, TOUR_CLOCHE, TOUR_COLONNES } from './reglages';
+import { BLOC, BORD, LARGEUR, PV, PV_DUEL, SOL, TOUR_CLOCHE, TOUR_COLONNES } from './reglages';
 import type { Bloc, Camp, Canon, Matiere, PlanBase } from './types';
 
 /** La solidité d'un mur : le front est plus dur que l'arrière. */
@@ -53,6 +53,7 @@ export function construire(
   p: PlanBase,
   h: Hasard,
   id: () => number,
+  duel = false,
 ): { blocs: Bloc[]; canons: Canon[] } {
   const blocs: Bloc[] = [];
   const { cave = 0, tresor = 0 } = p;
@@ -63,8 +64,9 @@ export function construire(
   // Deux rangées de cave au plus ; améliorée, elle est aussi plus solide.
   const dur = (j: number): number => (j < 0 ? cave * 1.2 : 0);
   const poser = (i: number, j: number, m: Matiere): void => {
-    const plus = renfort(p.murs + dur(j));
-    const max = PV[m] * (1 + plus);
+    // Des murs sans fin feraient des duels sans fin.
+    const plus = duel ? 0 : renfort(p.murs + dur(j));
+    const max = (duel ? PV_DUEL : PV)[m] * (1 + plus);
     blocs.push({
       id: id(),
       camp,
@@ -74,7 +76,7 @@ export function construire(
       vy: 0,
       depuis: null,
       pv: m === 'cloche' || m === 'toit' ? PV[m] : max,
-      ...(plus > 0 && m !== 'cloche' && m !== 'toit' && { max }),
+      ...(max !== PV[m] && m !== 'cloche' && m !== 'toit' && { max }),
     });
   };
   for (let i = 0; i < p.colonnes; i++) {

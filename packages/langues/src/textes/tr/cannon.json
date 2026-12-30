@@ -189,13 +189,12 @@
   "Ce que tu casses reste cassé, même si tu perds. Creuse jusqu’à la cloche !": "Kırdığın kırık kalır, kaybetsen bile. Çana kadar yol aç!",
   "La tour garde ses trous : il en reste {n} %.": "Kule deliklerini koruyor: geriye %{n} kaldı.",
   "Tour géante": "Dev kule",
-  "Gros boum": "Büyük patlama",
-  "Deux châteaux pareils, le même vent, autant de tours : le meilleur tireur gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İki aynı kale, aynı rüzgâr, eşit sayıda sıra: iyi nişancı kazanır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello durur.",
-  "Égalité avec {pseudo} !": "{pseudo} ile berabere!",
-  "Ta cloche a sonné ! Dernière chance : fais sonner la sienne.": "Çanın çaldı! Son şans: onunkini çaldır.",
-  "Ding dong ! Il lui reste un tour.": "Ding dong! Onun bir sırası kaldı.",
-  "Même château": "Aynı kale",
   "Ton canon passera le prochain tour.": "Topun bir sonraki sırayı atlayacak.",
   "Son canon passera le prochain tour.": "Onun topu bir sonraki sırayı atlayacak.",
-  "Tous les cinq niveaux, une tour géante : ce que tu casses reste cassé ! Et en duel, vos châteaux sont exactement pareils.": "Her beş bölümde bir dev kule: kırdığın kırık kalır! Düelloda ise kaleleriniz tamamen aynı."
+  "Le même château pour les deux : le plus grand des vôtres. Un tir, puis deux chacun : la première cloche qui sonne gagne. Joue tout de suite ou demain. Après trois jours sans tir, le duel s’arrête.": "İkinize de aynı kale: sizinkilerden büyük olanı. Önce bir atış, sonra herkese ikişer: ilk çalan çan kazandırır. Hemen ya da yarın oyna. Üç gün atış olmazsa düello biter.",
+  "En duel, vous jouez tous les deux avec le plus grand de vos deux châteaux. La première cloche qui sonne gagne !": "Düelloda ikiniz de iki kalenizden büyük olanıyla oynarsınız. İlk çalan çan kazandırır!",
+  "Grand château": "Büyük kale",
+  "Ton château pour vous deux !": "İkinize de senin kalen!",
+  "Le château de {pseudo} pour vous deux !": "İkinize de {pseudo} kalesi!",
+  "La cloche": "Çan"
 }

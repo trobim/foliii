@@ -108,6 +108,13 @@ export const depenseDe = (p: Pick<Progression, 'ameliorations' | 'styles'>): num
     return total;
   }, 0) + p.styles.reduce((total, s) => total + (PRIX_STYLES[Number(s.split('-')[1])] ?? 0), 0);
 
+/**
+ * Ces achats, sans dépasser ce que la boutique vend. Les murs et le canon n'ont pas de maximum : une
+ * sauvegarde trafiquée y passe, mais les deux joueurs ont alors ce même château.
+ */
+export const permises = (a: Ameliorations): Ameliorations =>
+  Object.fromEntries(TOUTES.map((q) => [q, Math.min(a[q], AMELIORATIONS[q].max)])) as Ameliorations;
+
 export function acheter(p: Progression, quoi: Amelioration): Progression {
   const prix = prixDe(p.ameliorations, quoi);
   if (prix === null || prix > p.pieces) return p;

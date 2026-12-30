@@ -152,9 +152,7 @@ export type Fait =
   | { quoi: 'bouclier'; camp: Camp; x: number; y: number }
   | { quoi: 'porte'; camp: Camp; porte: Porte; x: number; y: number }
   | { quoi: 'pluie'; camp: Camp }
-  /** `encore` : l'autre a droit à une riposte, le combat n'est pas fini. */
-  | { quoi: 'cloche'; camp: Camp; x: number; y: number; encore: boolean }
-  | { quoi: 'riposte'; camp: Camp }
+  | { quoi: 'cloche'; camp: Camp; x: number; y: number }
   /** Fini sans qu'une cloche vienne de sonner. */
   | { quoi: 'fin' };
 
@@ -168,6 +166,10 @@ export interface Partie {
   /** Le canon qui vise ou vient de tirer (0 : le premier), et ceux qui tireront encore ce tour. */
   actif: number;
   file: number[];
+  /** En duel : les canons de chaque camp qui tireront encore cette manche. */
+  attente: [number[], number[]];
+  /** En duel : combien de tirs il lui reste à faire de suite, après celui-ci. */
+  suite: number;
   atouts: [Atouts, Atouts];
   /** Tirs que chaque bouclier arrêtera encore. */
   boucliers: [number, number];
@@ -190,10 +192,6 @@ export interface Partie {
   tours: [number, number];
   vent: number;
   gagnant: Camp | null;
-  /** En duel : la cloche du camp 1 a sonné, il finit la manche. */
-  riposte: boolean;
-  /** Les deux cloches ont sonné dans la même manche. */
-  egalite: boolean;
   /** Le vent de cette manche, vu par le camp 0. */
   ventManche: number;
   /** Blocs de chaque camp au départ. */

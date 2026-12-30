@@ -20,6 +20,7 @@ import {
   PUISSANCE,
   PUISSANCE_LARGE,
   PV,
+  PV_DUEL,
   REPARE_PART,
   REPARE_TOUS_LES,
   SOL,
@@ -84,13 +85,14 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   const suivant = (): number => ++id;
   // En duel, les deux bases ont exactement les mêmes blocs.
   const tirage = (): Hasard => (niveau.duel ? new Hasard(niveau.graine + 7) : hasard);
-  const a = construire(0, niveau.bases[0], tirage(), suivant);
+  const a = construire(0, niveau.bases[0], tirage(), suivant, niveau.duel);
   // Une tour géante ne dépend pas des achats du joueur : elle garde ses trous d'un essai à l'autre.
   const b = construire(
     1,
     niveau.bases[1],
     niveau.bases[1].geante ? new Hasard(niveau.graine + 7) : tirage(),
     suivant,
+    niveau.duel,
   );
   const cx = milieuDe(niveau);
   const ecarts = [0, 1].map(() => 78 + hasard.tirer() * 14);
@@ -114,6 +116,8 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
     renforts: [a.canons.slice(1), b.canons.slice(1)],
     actif: 0,
     file: [],
+    attente: [[], []],
+    suite: 0,
     atouts,
     boucliers: [atouts[0].bouclier, atouts[1].bouclier],
     champignons,
@@ -131,8 +135,6 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
     vent: 0,
     ventManche: 0,
     gagnant: null,
-    riposte: false,
-    egalite: false,
     depart: [a.blocs.length, b.blocs.length],
     hasard,
     faits: [],
@@ -143,15 +145,17 @@ export function creerPartie(niveau: Niveau, equipes: [Heros[], Heros[]], jauge =
   terrasser(p, 0);
   terrasser(p, 1);
   p.portes = creerPortes(niveau, relief);
-  p.file = canonsDe(p, 0)
-    .map((_, i) => i)
-    .slice(1);
+  const tous = (camp: Camp): number[] => canonsDe(p, camp).map((_, i) => i);
+  if (niveau.duel) p.attente = [tous(0).slice(1), tous(1)];
+  else p.file = tous(0).slice(1);
   return p;
 }
 /** En duel, le vent d'une manche est le même pour les deux : dans le dos, ou de face, autant pour l'un que pour l'autre. */
 function soufflerVent(p: Partie): void {
-  if (!p.niveau.duel || p.tour === 0)
-    p.ventManche = Math.round((p.hasard.tirer() * 2 - 1) * p.niveau.ventMax);
+  p.ventManche = Math.round((p.hasard.tirer() * 2 - 1) * p.niveau.ventMax);
+  orienterVent(p);
+}
+function orienterVent(p: Partie): void {
   p.vent = p.niveau.duel && p.tour === 1 ? 0 - p.ventManche : p.ventManche;
 }
 
@@ -254,17 +258,9 @@ export function guider(p: Partie, x: number, y: number): boolean {
   return true;
 }
 
-const decide = (p: Partie): boolean => p.gagnant !== null || p.egalite;
-/**
- * En duel, celui qui a commencé ne gagne pas tout de suite : l'autre finit la manche, pour avoir eu
- * autant de tours que lui. S'il fait sonner aussi, c'est une égalité.
- */
 function sonner(p: Partie, b: Bloc): void {
-  const encore = p.niveau.duel === true && !p.riposte && b.camp === 1 && p.tour === 0;
-  if (encore) p.riposte = true;
-  else if (p.riposte) p.egalite = true;
-  else p.gagnant = autre(b.camp);
-  p.faits.push({ quoi: 'cloche', camp: b.camp, x: b.x + BLOC / 2, y: b.y + BLOC / 2, encore });
+  p.gagnant = autre(b.camp);
+  p.faits.push({ quoi: 'cloche', camp: b.camp, x: b.x + BLOC / 2, y: b.y + BLOC / 2 });
 }
 function casser(p: Partie, b: Bloc, force: number): void {
   b.pv -= force;
@@ -275,10 +271,10 @@ function casser(p: Partie, b: Bloc, force: number): void {
   p.blocs = p.blocs.filter((x) => x !== b);
   if (b.camp !== p.tour) remplir(p, p.tour, PLUIE.casse);
   p.faits.push({ quoi: 'casse', bloc: b });
-  if (b.matiere === 'cloche' && !decide(p)) sonner(p, b);
+  if (b.matiere === 'cloche' && p.gagnant === null) sonner(p, b);
 }
 function bloquer(p: Partie, c: Canon, gele: boolean): void {
-  if (c.bloque || c.bientot || c.abri || decide(p)) return;
+  if (c.bloque || c.bientot || c.abri || p.gagnant !== null) return;
   // En duel, il passera la prochaine manche : sinon qui commence coincerait l'autre un tour plus tôt.
   if (p.niveau.duel) c.bientot = true;
   else c.bloque = 1;
@@ -426,6 +422,7 @@ function reparer(p: Partie, camp: Camp): void {
         ...miens.filter((b) => Math.round(b.x) === x).map((b) => b.y),
       );
     const x = xs.reduce((m, v) => (haut(v) > haut(m) ? v : m));
+    const { bois } = p.niveau.duel ? PV_DUEL : PV;
     p.blocs.push({
       id: p.prochainId++,
       camp,
@@ -434,7 +431,8 @@ function reparer(p: Partie, camp: Camp): void {
       y: haut(x) - BLOC,
       vy: 0,
       depuis: null,
-      pv: PV.bois,
+      pv: bois,
+      ...(p.niveau.duel && { max: bois }),
     });
     p.faits.push({ quoi: 'repare', camp, x: x + BLOC / 2, y: haut(x) });
     return;
@@ -458,13 +456,19 @@ function reveiller(p: Partie, camp: Camp, lesquels?: readonly number[]): number[
 const debout = (p: Partie, camp: Camp): number =>
   p.blocs.filter((b) => b.camp === camp).length / p.depart[camp];
 
-/** Le duel s'arrête sur cette manche : riposte manquée, ou bien trop de tirs. */
-function departager(p: Partie): void {
-  const [a, b] = p.riposte ? [1, 0] : [debout(p, 0), debout(p, 1)];
-  if (a === b) p.egalite = true;
-  else p.gagnant = a > b ? 0 : 1;
+/**
+ * Bien trop de tirs : le château le plus abîmé perd. Aussi abîmés l'un que l'autre, on joue encore une
+ * manche ; à deux fois trop de tirs, personne ne touche plus rien, et le sort décide : jamais d'égalité.
+ */
+function departager(p: Partie): boolean {
+  const tirs = p.tirs[0] + p.tirs[1];
+  if (tirs < TIRS_DUEL_MAX) return false;
+  const [a, b] = [debout(p, 0), debout(p, 1)];
+  if (a === b && tirs < TIRS_DUEL_MAX * 2) return false;
+  p.gagnant = a > b ? 0 : a < b ? 1 : p.hasard.tirer() < 0.5 ? 0 : 1;
   p.phase = 'fini';
   p.faits.push({ quoi: 'fin' });
+  return true;
 }
 
 /** Ce que l'équipe et Chocolat réparent quand un tour commence. */
@@ -477,19 +481,10 @@ function soigner(p: Partie, camp: Camp): void {
   for (let i = reparation + (chocolat ? soin.blocs : 0); i > 0; i--) reparer(p, camp);
 }
 
-/** Donne la main à ce camp, avec ses canons prêts. false : ils sont tous coincés, il passe. */
-function donnerLaMain(p: Partie, camp: Camp): boolean {
-  const prets = canonsDe(p, camp).flatMap((c, i) => (c.bloque ? [] : [i]));
-  if (!prets.length) return false;
-  p.tour = camp;
-  p.actif = prets.shift()!;
-  p.file = prets;
-  soufflerVent(p);
-  p.phase = 'vise';
-  p.faits.push({ quoi: 'tour', camp });
-  return true;
-}
-/** Une manche, c'est un tour chacun. Tout ce qui change entre deux tours change pour les deux à la fois. */
+/**
+ * Une manche : chaque canon prêt tire une fois. Tout ce qui change (canons coincés, réparations, vent)
+ * change pour les deux à la fois, entre deux manches.
+ */
 function nouvelleManche(p: Partie): void {
   for (const c of tousLesCanons(p)) {
     c.abri = c.bloque > 0;
@@ -498,41 +493,35 @@ function nouvelleManche(p: Partie): void {
   }
   soigner(p, 0);
   soigner(p, 1);
-  p.tour = 0;
+  for (const camp of [0, 1] as const)
+    p.attente[camp] = canonsDe(p, camp).flatMap((c, i) => (c.bloque ? [] : [i]));
   soufflerVent(p);
 }
+/**
+ * À qui de tirer ? Le premier tir du duel est seul, puis chacun en fait deux de suite : un, deux, deux,
+ * deux… Le premier qui fait sonner la cloche gagne ; un tir chacun, qui commence gagnerait plus souvent.
+ */
 function passerEnDuel(p: Partie): void {
-  if (decide(p)) {
+  if (p.gagnant !== null) {
     p.phase = 'fini';
     return;
   }
-  const suivant = p.riposte && p.tour === 0 ? undefined : p.file.shift();
-  if (suivant !== undefined) {
-    p.actif = suivant;
-    p.phase = 'vise';
-    p.faits.push({ quoi: 'canon', camp: p.tour });
-    return;
-  }
-  p.tours[p.tour]++;
-  if (p.tour === 0) {
-    // Son canon passe cette manche ? Pas de riposte à annoncer.
-    if (p.riposte && canonsDe(p, 1).some((c) => !c.bloque))
-      p.faits.push({ quoi: 'riposte', camp: 1 });
-    if (donnerLaMain(p, 1)) return;
+  while (!p.attente[0].length && !p.attente[1].length) {
+    p.tours[0]++;
     p.tours[1]++;
-  }
-  // La manche est finie : chacun a eu autant de tours.
-  if (p.riposte || p.tirs[0] + p.tirs[1] >= TIRS_DUEL_MAX) {
-    departager(p);
-    return;
-  }
-  for (;;) {
+    if (departager(p)) return;
     nouvelleManche(p);
-    for (const camp of [0, 1] as const) {
-      if (donnerLaMain(p, camp)) return;
-      p.tours[camp]++;
-    }
   }
+  const avant = p.tour;
+  const voulu = p.suite > 0 ? avant : autre(avant);
+  // Plus de canon prêt de ce côté : l'autre finit la manche.
+  p.tour = p.attente[voulu].length ? voulu : autre(voulu);
+  if (p.tour !== avant) p.suite = 1;
+  else if (p.suite > 0) p.suite--;
+  p.actif = p.attente[p.tour].shift()!;
+  orienterVent(p);
+  p.phase = 'vise';
+  p.faits.push({ quoi: p.tour === avant ? 'canon' : 'tour', camp: p.tour });
 }
 
 function passerLaMain(p: Partie): void {

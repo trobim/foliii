@@ -88,6 +88,20 @@ export const PV: Record<Matiere, number> = {
   toit: 1,
   cloche: 1,
 };
+/**
+ * En duel, chaque bloc encaisse moins de coups : entre deux grands châteaux, sinon, ça n'en finit pas
+ * (règle de Fabio). Le plus cher reste le plus dur.
+ */
+export const PV_DUEL: Record<Matiere, number> = {
+  foin: 1,
+  bois: 1.2,
+  pierre: 1.5,
+  metal: 2,
+  or: 2.5,
+  cristal: 3,
+  toit: 1,
+  cloche: 1,
+};
 /** Un bloc qui tombe de plus haut que ça s'abîme ; un canon se coince. */
 export const CHUTE = BLOC * 1.4;
 
@@ -152,7 +166,7 @@ export const REPARE_TOUS_LES = 2;
 /** Une réparation rend cette part de la solidité du bloc, et au moins un coup. */
 export const REPARE_PART = 0.25;
 /** Un duel ne dure pas toujours : après ce nombre de tours, plus de réparations et des tirs plus forts à chaque tour. */
-export const DUEL_LONG = { tours: 6, plus: 2 };
+export const DUEL_LONG = { tours: 3, plus: 2 };
 /** Au bout de tous ces tirs, à la fin de la manche, le château le plus abîmé perd. */
 export const TIRS_DUEL_MAX = 120;
 export const PUISSANCE = 1.2;

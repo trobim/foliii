@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AMELIORATIONS_VIDES,
   aUnePorte,
   LARGEUR,
   OBUS_DES,
@@ -15,6 +16,7 @@ import {
   rejouerDuel,
   tirer,
   type Heros,
+  type DepartDuel,
   type Partie,
   type Visee,
 } from '.';
@@ -41,6 +43,12 @@ function traverser(n: number, sorte: Visee['sorte'] = 'boulet') {
     }
   return null;
 }
+
+const de = (graine: number): DepartDuel => ({
+  graine,
+  chateau: AMELIORATIONS_VIDES,
+  equipe: ['popcorn', 'chocolat'],
+});
 
 describe('les portes', () => {
   it('sont rares : une seule, dans un niveau sur quatre, jamais dans la roche', () => {
@@ -101,7 +109,7 @@ describe('les portes', () => {
   it('en duel, rares aussi, au milieu, et une fois pour chacun', () => {
     let combien = 0;
     for (let g = 1; g <= 100; g++) {
-      const p = creerDuel(g);
+      const p = creerDuel(de(g));
       expect(p.portes.length).toBeLessThan(2);
       for (const q of p.portes) {
         combien++;
@@ -143,7 +151,7 @@ describe('la pluie de carottes', () => {
   }, 60_000);
 
   it('en duel, le serveur la refuse tant qu’elle n’est pas gagnée', () => {
-    expect(rejouerDuel(4, [{ ...PLUIE_TIR }])).toBeNull();
+    expect(rejouerDuel(de(4), [{ ...PLUIE_TIR }])).toBeNull();
     const tirs = Array.from({ length: 24 }, (_, i) => ({
       sorte: 'boulet' as const,
       angle: 0.95 + (i % 5) * 0.03,
@@ -151,11 +159,11 @@ describe('la pluie de carottes', () => {
     }));
     let k = 0;
     let p: Partie | null = null;
-    while (++k < tirs.length && (p = rejouerDuel(4, tirs.slice(0, k)))!.phase !== 'fini')
+    while (++k < tirs.length && (p = rejouerDuel(de(4), tirs.slice(0, k)))!.phase !== 'fini')
       if (p!.jauges[p!.tour] >= PLUIE.pleine) break;
     expect(p!.jauges[p!.tour]).toBe(PLUIE.pleine);
     const camp = p!.tour;
-    const apres = rejouerDuel(4, [...tirs.slice(0, k), { ...PLUIE_TIR }])!;
+    const apres = rejouerDuel(de(4), [...tirs.slice(0, k), { ...PLUIE_TIR }])!;
     expect(apres).not.toBeNull();
     expect(apres.jauges[camp]).toBe(0);
     expect(VERSION_DUEL).toBeGreaterThanOrEqual(4);

@@ -117,6 +117,11 @@ export type TirCannon = z.infer<typeof TirCannonSchema>;
 /** De quoi rejouer un duel depuis le début : les deux châteaux sont les mêmes, seul l'habillage est à chacun. */
 export const DonneesDuelCannonSchema = z.object({
   graine: Entier,
+  /** Le château des deux : celui du plus fort quand le duel a commencé, et ses deux amis. */
+  chateau: AmeliorationsSchema,
+  equipe: EquipeSchema,
+  /** À qui il est ; absent : les deux joueurs avaient des châteaux qui se valent. */
+  fort: z.union([z.literal(0), z.literal(1)]).optional(),
   tirs: z.array(TirCannonSchema),
   /** L'habillage du camp 0 (qui commence), puis du camp 1 : ça ne change que le dessin. */
   styles: z.tuple([StyleCannonSchema, StyleCannonSchema]).optional(),
