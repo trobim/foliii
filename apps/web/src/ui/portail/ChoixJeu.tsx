@@ -256,13 +256,17 @@ export function ChoixJeu({
     return jeu?.ouvert && !fermes[jeu.id] ? [{ defi, jeu }] : [];
   });
   /** Fermée, la bannière ne revient que pour un défi arrivé ensuite ; les cartes gardent les leurs. */
-  const [, setBanniereFermee] = useState(0);
-  const vueJusqua = joueur ? banniereFermee(stockage, joueur.id) : -1;
+  const [fermee, setFermee] = useState({ joueurId: '', depuis: -1 });
+  const vueJusqua = Math.max(
+    joueur ? banniereFermee(stockage, joueur.id) : -1,
+    joueur?.id === fermee.joueurId ? fermee.depuis : -1,
+  );
   const aAnnoncer = defis.find(({ defi }) => defi.depuis > vueJusqua);
   const fermerDefis = () => {
     if (!joueur) return;
-    fermerBanniere(stockage, joueur.id, Math.max(...defis.map(({ defi }) => defi.depuis)));
-    flushSync(() => setBanniereFermee((n) => n + 1));
+    const depuis = Math.max(...defis.map(({ defi }) => defi.depuis));
+    fermerBanniere(stockage, joueur.id, depuis);
+    flushSync(() => setFermee({ joueurId: joueur.id, depuis }));
     compte.current?.focus({ preventScroll: true });
   };
   /** Sur la carte d'un jeu : à moi de jouer d'abord, sinon un résultat à voir. */

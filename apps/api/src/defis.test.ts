@@ -185,10 +185,12 @@ describe('un défi', () => {
       { jeu: 'tricycle', pseudo: 'Zoe', etat: 'moi', score: 2 },
     ]);
     await m.repondre(m.tom, m.zoe, 1, trajet(1));
-    const vu = await m.attente(m.zoe);
-    expect(vu).toMatchObject([{ etat: 'fini' }]);
-    // L'heure du serveur : la bannière fermée ne revient que pour la suite.
-    expect((vu as { depuis: number }[])[0]!.depuis).toBeGreaterThan(0);
+    expect(await m.attente(m.zoe)).toMatchObject([{ etat: 'fini' }]);
+    // La bannière fermée revient pour ce qui arrive ensuite.
+    const avant = (await m.attente(m.zoe))[0]!.depuis;
+    m.avancer(1000);
+    await m.envoyer(m.zoe, m.tom, trajet(2));
+    expect((await m.attente(m.tom))[0]!.depuis).toBe(avant + 1000);
   });
 });
 

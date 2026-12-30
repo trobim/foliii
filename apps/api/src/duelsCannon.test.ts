@@ -9,6 +9,7 @@ import {
 } from '@foliii/cannon/regles';
 import { creerFerme } from '@foliii/game-core';
 import {
+  AttenteDefisSchema,
   CreerCompteReponseSchema,
   DuelCannonSchema,
   DuelsCannonSchema,
@@ -134,6 +135,21 @@ describe('/api/cannon/duels', () => {
       duel: { camp: 1, tirs: [TIR] },
     });
     expect((await m.liste(m.tom))[0]).toMatchObject({ etat: 'moi' });
+  });
+
+  it('sur la page des jeux, seul ce que fait l’ami est nouveau', async () => {
+    const m = await troisJoueurs();
+    const attente = async (qui: typeof m.zoe) =>
+      AttenteDefisSchema.parse(
+        (await appeler(m.app, 'GET', '/api/defis', { jeton: qui.jeton })).corps,
+      ).defis;
+    await m.defier(m.zoe, m.tom);
+    expect(await attente(m.zoe)).toMatchObject([{ jeu: 'cannon', etat: 'moi', depuis: 0 }]);
+    m.avancer(1000);
+    await m.tour(m.zoe, m.tom);
+    expect(await attente(m.tom)).toMatchObject([
+      { jeu: 'cannon', etat: 'moi', depuis: m.horloge() },
+    ]);
   });
 
   it('le plus grand château sert aux deux, qui que ce soit qui défie, sans dépasser la boutique', async () => {

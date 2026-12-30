@@ -127,8 +127,10 @@ function vueDe(l: DuelCannonLigne | null, moi: string, ami: Ami, t: number): Due
 export function duelsQuiAttendent(duels: DuelCannonLigne[], moi: string, t: number) {
   return duels.flatMap((l) => {
     const id = l.a === moi ? l.b : l.a;
-    const { etat } = ligneDe(l, moi, { id, pseudo: '' }, t);
-    return etat === 'moi' || etat === 'fini' ? [{ id, etat, depuis: l.changeLe }] : [];
+    const { etat, dernier } = ligneDe(l, moi, { id, pseudo: '' }, t);
+    // Le duel que j'ai lancé, ou mon tir d'avant : rien de neuf pour la bannière que j'ai fermée.
+    const deMoi = etat === 'moi' && (dernier === 'debut' || dernier === 'rejoue');
+    return etat === 'moi' || etat === 'fini' ? [{ id, etat, depuis: deMoi ? 0 : l.changeLe }] : [];
   });
 }
 
