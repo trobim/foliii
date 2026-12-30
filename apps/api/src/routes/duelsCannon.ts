@@ -128,7 +128,7 @@ export function duelsQuiAttendent(duels: DuelCannonLigne[], moi: string, t: numb
   return duels.flatMap((l) => {
     const id = l.a === moi ? l.b : l.a;
     const { etat } = ligneDe(l, moi, { id, pseudo: '' }, t);
-    return etat === 'moi' || etat === 'fini' ? [{ id, etat }] : [];
+    return etat === 'moi' || etat === 'fini' ? [{ id, etat, depuis: l.changeLe }] : [];
   });
 }
 

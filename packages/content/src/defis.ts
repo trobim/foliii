@@ -54,6 +54,8 @@ export const TEXTES_DEFIS = traduire({
   banniereFini: '{pseudo} a joué ton défi !',
   banniereDuel: '{pseudo} t’attend !',
   badge: 'À toi !',
+  badgeFini: 'Résultat !',
+  fermer: 'Fermer',
   /** Popcorn Machine : un casse-tête à inventer, puis à résoudre. Pas de score à battre. */
   casseTete: {
     aToi: 'Son défi t’attend',

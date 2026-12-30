@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NIVEAUX_METAL } from '@foliii/protocol';
-import { lireNiveaux, niveauxDe } from './niveaux';
+import { banniereFermee, fermerBanniere, lireNiveaux, niveauxDe } from './niveaux';
 import { decorDe } from './saison';
 
 describe('mes niveaux', () => {
@@ -14,6 +14,24 @@ describe('mes niveaux', () => {
   it('une sauvegarde abîmée repart de zéro', () => {
     for (const abimee of ['{oups', 'null'])
       expect(lireNiveaux({ getItem: () => abimee, setItem: () => undefined }, 'x')).toEqual({});
+  });
+});
+
+describe('la bannière des défis', () => {
+  it('se ferme pour un joueur, pas pour les autres de la tablette', () => {
+    const range = new Map<string, string>();
+    const stockage = {
+      getItem: (c: string) => range.get(c) ?? null,
+      setItem: (c: string, v: string) => void range.set(c, v),
+    };
+    expect(banniereFermee(stockage, 'zoe')).toBe(-1);
+    fermerBanniere(stockage, 'zoe', 42);
+    expect(banniereFermee(stockage, 'zoe')).toBe(42);
+    expect(banniereFermee(stockage, 'tom')).toBe(-1);
+  });
+  it('un stockage abîmé la montre', () => {
+    for (const abime of ['{oups', 'null', '"x"'])
+      expect(banniereFermee({ getItem: () => abime, setItem: () => undefined }, 'x')).toBe(-1);
   });
 });
 

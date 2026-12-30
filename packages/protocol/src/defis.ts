@@ -245,6 +245,8 @@ export const AttenteDefisSchema = z.object({
       avatar: AvatarLuSchema,
       etat: z.enum(['moi', 'fini']),
       score: Entier.nullable(),
+      /** Quand c'est arrivé, à l'heure du serveur : la bannière fermée revient pour ce qui suit. */
+      depuis: Entier.default(0),
     }),
   ),
 });

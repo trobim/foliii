@@ -5,7 +5,8 @@ Date : 27 décembre 2026. Décision de Fabio, sur deux planches : le même chemi
 ## Ce que vit le joueur
 
 1. Il gagne un niveau : « Défier un ami » envoie ce résultat. Depuis le menu, « Défis » permet aussi d'en lancer un : il joue d'abord son dernier niveau gagné, puis ça part.
-2. Son ami voit « Mila te défie ! » sur la page des jeux, « À toi ! » sur la carte du jeu, et reçoit une notification s'il en veut.
+2. Son ami voit « Mila te défie ! » sur la page des jeux, « À toi ! » sur la carte du jeu (« Résultat ! » quand le défi est fini), et reçoit une notification s'il en veut.
+   Une croix ferme la bannière (30 décembre 2026) : elle ne revient que pour un défi arrivé ensuite (`depuis`), retenu sur l'appareil pour chaque joueur.
 3. Il joue **le même niveau, avec les mêmes chances**. Tricycle : l'ami roule à côté, transparent, comme il a joué ; qui sert le plus ? Pop : même plateau, mêmes coups ; le score de l'ami monte coup après coup.
 4. Le résultat, le même pour les deux, puis « Revanche » sur le niveau d'après.
 
