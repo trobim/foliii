@@ -87,6 +87,35 @@ test('Défis : la page des jeux mène droit à celui qui attend', async ({ page 
   await page.screenshot({ path: 'test-results/defis-page.png' });
 });
 
+test('Défis : la croix ferme la bannière, les cartes gardent leur mot', async ({ page }) => {
+  await connecter(page);
+  const defis = [
+    { jeu: 'tricycle', ...ami(1, 'Mila', 'moi', { score: 15 }), depuis: 200 },
+    { jeu: 'pop', ...ami(2, 'Tom', 'fini'), depuis: 100 },
+  ];
+  await page.route('**/api/defis', (route) => route.fulfill({ json: { defis } }));
+  await page.goto('/');
+  const banniere = page.getByTestId('defi-banniere');
+  await expect(banniere).toContainText('Mila te défie !');
+  await page.screenshot({ path: 'test-results/defis-croix.png' });
+  await bouton(page, 'Fermer').click();
+  // Tout ce qui attendait se range d'un coup, et reste rangé à la visite suivante.
+  await expect(banniere).toHaveCount(0);
+  await expect(page).toHaveURL('/');
+  await page.reload();
+  await expect(page.locator('.jeu-defi')).toHaveText(['Résultat !', 'À toi !']);
+  await expect(page.getByRole('link', { name: /Popcorn Pop.*Résultat !/ })).toHaveAttribute(
+    'href',
+    '/pop/#defis',
+  );
+  await expect(banniere).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/defis-croix-fermee.png' });
+  // Un nouveau défi la ramène.
+  defis.unshift({ jeu: 'guard', ...ami(3, 'Lulu', 'moi'), depuis: 300 });
+  await page.reload();
+  await expect(banniere).toContainText('Lulu te défie !');
+});
+
 test('Défis : dans Popcorn Tricycle, l’ami roule à côté et le résultat arrive', async ({
   page,
 }) => {

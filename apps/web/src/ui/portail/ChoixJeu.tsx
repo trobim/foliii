@@ -6,7 +6,6 @@ import {
   TEXTES,
   TEXTES_AMIS_PORTAIL,
   TEXTES_CHAMPIONS,
-  TEXTES_DEFIS,
   TEXTES_LETTRES,
   TEXTES_PARENTS,
   TEXTES_NOTIFICATIONS,
@@ -46,7 +45,7 @@ import { Album, AlbumPose } from './Album';
 import { Amis } from './Amis';
 import { Annonce } from './Annonce';
 import { CadeauJour } from './CadeauJour';
-import { BadgeDefi, BanniereDefi, versDefis } from './Defis';
+import { BadgeDefi, BanniereDefi, motDefi, versDefis } from './Defis';
 import { Champions } from './Champions';
 import { EntrerParents } from './CreeParParent';
 import type { ProfilJoueur } from '../synchro';
@@ -54,7 +53,7 @@ import { LigneJoueur, MonProfil } from './MonProfil';
 import { Installer } from './Installer';
 import { appareilAEquiper } from './installer';
 import { Messages } from './Messages';
-import { noterNouveauteVue, nouveautesVues } from './niveaux';
+import { banniereFermee, fermerBanniere, noterNouveauteVue, nouveautesVues } from './niveaux';
 import { ProposerNotifications, ReglerNotifications } from './Notifications';
 import { Decor, Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
@@ -131,7 +130,7 @@ function SceneJeu({ jeu, joignable, niveau, ferme, defi, stockage, fini }: Scene
         deuxPoints(T.jouer, jeu.nom),
         ...(niveau === undefined ? [] : [remplir(T.niveau, { n: niveau })]),
         ...(neuf ? [T.nouveau] : []),
-        ...(defi ? [TEXTES_DEFIS.badge] : []),
+        ...(defi ? [motDefi(defi)] : []),
       ].join(', ')}
       onClick={(e) => {
         if (fini()) e.preventDefault();
@@ -256,6 +255,25 @@ export function ChoixJeu({
     const jeu = JEUX.find((j) => j.id === defi.jeu);
     return jeu?.ouvert && !fermes[jeu.id] ? [{ defi, jeu }] : [];
   });
+  /** Fermée, la bannière ne revient que pour un défi arrivé ensuite ; les cartes gardent les leurs. */
+  const [fermee, setFermee] = useState({ joueurId: '', depuis: -1 });
+  const vueJusqua = Math.max(
+    joueur ? banniereFermee(stockage, joueur.id) : -1,
+    joueur?.id === fermee.joueurId ? fermee.depuis : -1,
+  );
+  const aAnnoncer = defis.find(({ defi }) => defi.depuis > vueJusqua);
+  const fermerDefis = () => {
+    if (!joueur) return;
+    const depuis = Math.max(...defis.map(({ defi }) => defi.depuis));
+    fermerBanniere(stockage, joueur.id, depuis);
+    flushSync(() => setFermee({ joueurId: joueur.id, depuis }));
+    compte.current?.focus({ preventScroll: true });
+  };
+  /** Sur la carte d'un jeu : à moi de jouer d'abord, sinon un résultat à voir. */
+  const defiDe = (jeu: Jeu) => {
+    const siens = defis.filter((d) => d.jeu === jeu).map((d) => d.defi);
+    return siens.find((d) => d.etat === 'moi') ?? siens[0];
+  };
   const adminNeufs = estAdmin ? lus.avis + lus.plantages : 0;
   const { avis: motAvis, plantages: motPlantages } = TEXTES.compte.admin;
   const nomAdminNeufs = [[motAvis, lus.avis] as const, [motPlantages.titre, lus.plantages] as const]
@@ -436,7 +454,7 @@ export function ChoixJeu({
         <div className="portail-defile">
           <div className="portail-page">
             {annonce && <Annonce texte={annonce.texte} onOk={fermerAnnonce} />}
-            {defis[0] && <BanniereDefi {...defis[0]} />}
+            {aAnnoncer && <BanniereDefi {...aAnnoncer} onFermer={fermerDefis} />}
             <div className="portail-jeux" inert={depart}>
               {JEUX.map((jeu) => (
                 <SceneJeu
@@ -445,7 +463,7 @@ export function ChoixJeu({
                   joignable={horsLigne.joignable(jeu)}
                   niveau={niveaux[jeu.id]}
                   ferme={fermes[jeu.id]}
-                  defi={defis.find((d) => d.jeu === jeu && d.defi.etat === 'moi')?.defi}
+                  defi={defiDe(jeu)}
                   stockage={stockage}
                   fini={fini}
                 />

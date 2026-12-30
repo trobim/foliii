@@ -33,6 +33,27 @@ export function garderNiveaux(stockage: Stockage, joueurId: string, niveaux: Niv
   }
 }
 
+// --- La bannière des défis -----------------------------------------------------------------------
+
+/** L'heure du défi le plus récent quand le joueur a fermé la bannière ; -1 : jamais fermée. */
+const cleBanniere = (joueurId: string) => `foliii.defis-fermes.v1.${joueurId}`;
+
+export function banniereFermee(stockage: Stockage, joueurId: string): number {
+  try {
+    const lu: unknown = JSON.parse(stockage.getItem(cleBanniere(joueurId)) ?? '-1');
+    return typeof lu === 'number' ? lu : -1;
+  } catch {
+    return -1;
+  }
+}
+export function fermerBanniere(stockage: Stockage, joueurId: string, depuis: number): void {
+  try {
+    stockage.setItem(cleBanniere(joueurId), JSON.stringify(depuis));
+  } catch {
+    // Stockage refusé : elle reviendra à la prochaine visite.
+  }
+}
+
 // --- « Nouveau ! » --------------------------------------------------------------------------------
 
 /** Les nouveautés déjà vues sur cet appareil, jeu par jeu : leur mot (`Jeu.nouveau`). */

@@ -135,9 +135,11 @@ defis.get('/', async (c) => {
       const ami = amis.get(l.a === moi ? l.b : l.a);
       if (!jeu || !ami) return [];
       const { id, pseudo, avatar, etat, score } = ligneDe(jeu, l, moi, ami, false, t);
-      return etat === 'moi' || etat === 'fini' ? [{ jeu, id, pseudo, avatar, etat, score }] : [];
+      return etat === 'moi' || etat === 'fini'
+        ? [{ jeu, id, pseudo, avatar, etat, score, depuis: l.changeLe }]
+        : [];
     });
-  for (const { id, etat } of duelsQuiAttendent(duels, moi, t)) {
+  for (const { id, etat, depuis } of duelsQuiAttendent(duels, moi, t)) {
     const ami = amis.get(id);
     if (ami)
       attente.push({
@@ -147,6 +149,7 @@ defis.get('/', async (c) => {
         avatar: ami.avatar,
         etat,
         score: null,
+        depuis,
       });
   }
   return c.json({ defis: attente }, 200);
